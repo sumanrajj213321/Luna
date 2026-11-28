@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.example.R
 
 private val badgeSpriteIndex = mapOf(
@@ -76,7 +77,7 @@ fun BadgeArtwork(badgeId: String, badgeSize: Dp, animated: Boolean = true) {
             cameraDistance = 24f * density
         }
     ) {
-        val columns = 4
+        val columns = 5
         val rows = 3
         if (sprite.width < columns || sprite.height < rows) return@Canvas
 
