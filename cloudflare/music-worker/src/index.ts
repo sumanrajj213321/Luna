@@ -251,6 +251,9 @@ export default {
             return new Response(object.body, { status, headers });
           }
         }
+        if (!env.DBBYTE_API_KEY || !env.DBBYTE_BUCKET) {
+          return reply({ error: "Track not found." }, 404, h);
+        }
         const response = await dbbyte(env, "/download/" + encodeURIComponent(name), {
           method: "GET",
           headers: request.headers.has("Range") ? { Range: request.headers.get("Range")! } : {}
