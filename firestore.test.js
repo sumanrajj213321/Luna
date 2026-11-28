@@ -619,7 +619,7 @@ test("User profile creation, private subcollection isolation, daily reward, and 
       coinBalance: 1100500,
       lastDailyClaimDay: indiaDay(),
       lastDailyClaimAt: pastDate(1000),
-      xp: 200,
+      xp: 100,
       level: 1,
       updatedAt: pastDate(),
     })
