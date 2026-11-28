@@ -214,9 +214,7 @@ private fun BadgeGridCard(
     val accent = Color(badge.colorArgb)
     Surface(modifier = modifier, shape = RoundedCornerShape(14.dp), color = accent.copy(alpha = 0.10f), border = BorderStroke(1.dp, accent.copy(alpha = 0.65f))) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Surface(shape = RoundedCornerShape(50), color = accent.copy(alpha = 0.22f), border = BorderStroke(1.dp, accent)) {
-                Text("✦", modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp), color = accent, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
-            }
+            BadgeArtwork(badgeId = badge.id, badgeSize = 104.dp, animated = true)
             Text(badge.title, style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.Bold, maxLines = 2, minLines = 2)
             if (badge.coinPrice > 0L) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 VibeCoinIcon(modifier = Modifier.size(13.dp))
