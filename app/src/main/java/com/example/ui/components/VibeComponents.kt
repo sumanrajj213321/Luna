@@ -1544,12 +1544,16 @@ fun VoiceRoomCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.People,
-                                contentDescription = null,
-                                tint = VibeCyan,
-                                modifier = Modifier.size(13.dp)
-                            )
+                            Canvas(modifier = Modifier.size(15.dp)) {
+                                val iconColor = VibeCyan
+                                val unit = size.minDimension
+                                drawCircle(iconColor, radius = unit * 0.13f, center = Offset(unit * 0.5f, unit * 0.25f))
+                                drawCircle(iconColor, radius = unit * 0.105f, center = Offset(unit * 0.19f, unit * 0.39f))
+                                drawCircle(iconColor, radius = unit * 0.105f, center = Offset(unit * 0.81f, unit * 0.39f))
+                                drawArc(iconColor, 195f, 150f, false, topLeft = Offset(unit * 0.28f, unit * 0.43f), size = androidx.compose.ui.geometry.Size(unit * 0.44f, unit * 0.43f), style = Stroke(width = unit * 0.11f))
+                                drawArc(iconColor, 195f, 145f, false, topLeft = Offset(0f, unit * 0.57f), size = androidx.compose.ui.geometry.Size(unit * 0.39f, unit * 0.32f), style = Stroke(width = unit * 0.09f))
+                                drawArc(iconColor, 200f, 145f, false, topLeft = Offset(unit * 0.61f, unit * 0.57f), size = androidx.compose.ui.geometry.Size(unit * 0.39f, unit * 0.32f), style = Stroke(width = unit * 0.09f))
+                            }
                             Text(
                                 text = "${room.listenerCount + room.activeSpeakersCount}",
                                 color = Color.White,
