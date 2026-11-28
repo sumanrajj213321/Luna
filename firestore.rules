@@ -28,6 +28,31 @@ service cloud.firestore {
       return ts is timestamp && ts <= request.time;
     }
 
+    // Keep the daily reward check compact to stay below Firestore's per-request
+    // expression budget while retaining strict self-claim and reward validation.
+    function isValidDailyRewardClaim(userId) {
+      let oldData = resource.data;
+      let newData = request.resource.data;
+      let changed = newData.diff(oldData).affectedKeys();
+      let oldXp = ('xp' in oldData) ? oldData.xp : 0;
+      return isValidId(userId) && request.auth.uid == userId &&
+        newData.role == oldData.role &&
+        newData.accountStatus == oldData.accountStatus &&
+        newData.vipLevel == oldData.vipLevel &&
+        oldData.coinBalance is int && newData.coinBalance == oldData.coinBalance + 100000 &&
+        newData.lastDailyClaimDay is string &&
+        (!('lastDailyClaimDay' in oldData) || newData.lastDailyClaimDay != oldData.lastDailyClaimDay) &&
+        newData.lastDailyClaimAt is timestamp &&
+        newData.lastDailyClaimAt > request.time - duration.value(1, 'm') &&
+        newData.lastDailyClaimAt <= request.time &&
+        (!('lastDailyClaimAt' in oldData) ||
+          (oldData.lastDailyClaimAt + duration.value(330, 'm')).date() !=
+          (request.time + duration.value(330, 'm')).date()) &&
+        newData.xp is int && newData.xp == oldXp + 100 &&
+        newData.level is int && newData.level >= 1 && newData.level <= 999 &&
+        changed.hasOnly(['coinBalance', 'lastDailyClaimDay', 'lastDailyClaimAt', 'xp', 'level', 'updatedAt']);
+    }
+
 
     function isValidUniqueVisitorCountUpdate(userId) {
       let visitorId = request.auth.uid;
@@ -666,26 +691,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow update: if isSignedIn() && (
         incoming().diff(existing()).affectedKeys().hasAny(['lastDailyClaimDay', 'lastDailyClaimAt'])
-          ? (isValidId(userId) &&
-             request.auth.uid == userId &&
-             incoming().role == existing().role &&
-             incoming().accountStatus == existing().accountStatus &&
-             incoming().vipLevel == existing().vipLevel &&
-             incoming().coinBalance == existing().coinBalance + 100000 &&
-             incoming().lastDailyClaimDay is string &&
-             (!('lastDailyClaimDay' in existing()) || incoming().lastDailyClaimDay != existing().lastDailyClaimDay) &&
-             incoming().lastDailyClaimAt is timestamp &&
-             incoming().lastDailyClaimAt > request.time - duration.value(1, 'm') &&
-             incoming().lastDailyClaimAt <= request.time &&
-             (!('lastDailyClaimAt' in existing()) ||
-               (existing().lastDailyClaimAt + duration.value(330, 'm')).date() !=
-               (request.time + duration.value(330, 'm')).date()) &&
-             incoming().xp is int &&
-             incoming().xp == (('xp' in existing()) ? existing().xp : 0) + 100 &&
-             incoming().level is int && incoming().level >= 1 && incoming().level <= 999 &&
-             incoming().diff(existing()).affectedKeys().hasOnly([
-               'coinBalance', 'lastDailyClaimDay', 'lastDailyClaimAt', 'xp', 'level', 'updatedAt'
-             ]))
+          ? isValidDailyRewardClaim(userId)
           : (
 
         incoming().diff(existing()).affectedKeys().hasAny([
