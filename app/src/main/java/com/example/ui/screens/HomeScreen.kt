@@ -276,10 +276,6 @@ fun HomeScreen(
             }
         }
 
-        item(key = "home_public_moments_feed") {
-            HomeMomentsFeed(currentUser.userId)
-        }
-
         item {
             Surface(
                 modifier = Modifier
@@ -302,6 +298,67 @@ fun HomeScreen(
                         Text("Top Gifters · Top Receivers", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text("View", color = VibeCyan, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        // User ID search stays on Home; room search lives only in Rooms.
+        item {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Search user ID...") },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotBlank()) {
+                        IconButton(
+                            onClick = { searchQuery = "" },
+                            modifier = Modifier.testTag("home_clear_search_button")
+                        ) {
+                            Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .testTag("home_search_input")
+            )
+        }
+
+        // Exact user-ID results from the shared search box.
+        if (matchingUsers.isNotEmpty()) {
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Matching Users", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(matchingUsers, key = { "search_user_${it.userId}" }) { user ->
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable { onOpenUserProfile(user) }
+                                    .padding(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                VibeAvatar(
+                                    avatarUrl = user.avatarUrl,
+                                    username = user.username,
+                                    size = 42.dp,
+                                    vipLevel = if (user.isVipActive) user.vipLevel else 0L
+                                )
+                                Column {
+                                    Text(user.username, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                    Text("ID-${user.vibeId}", style = MaterialTheme.typography.labelSmall, color = VibeCyan)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -399,65 +456,8 @@ fun HomeScreen(
             }
         }
 
-        // User ID search stays on Home; room search lives only in Rooms.
-        item {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("Search user ID...") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (searchQuery.isNotBlank()) {
-                        IconButton(
-                            onClick = { searchQuery = "" },
-                            modifier = Modifier.testTag("home_clear_search_button")
-                        ) {
-                            Icon(Icons.Filled.Close, contentDescription = "Clear search")
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .testTag("home_search_input")
-            )
-        }
-
-        // Exact user-ID results from the shared search box.
-        if (matchingUsers.isNotEmpty()) {
-            item {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text("Matching Users", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(matchingUsers, key = { "search_user_${it.userId}" }) { user ->
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable { onOpenUserProfile(user) }
-                                    .padding(6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                VibeAvatar(
-                                    avatarUrl = user.avatarUrl,
-                                    username = user.username,
-                                    size = 42.dp,
-                                    vipLevel = if (user.isVipActive) user.vipLevel else 0L
-                                )
-                                Column {
-                                    Text(user.username, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                                    Text("ID-${user.vibeId}", style = MaterialTheme.typography.labelSmall, color = VibeCyan)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        item(key = "home_public_moments_feed") {
+            HomeMomentsFeed(currentUser.userId)
         }
 
         // Online Following & Active Creators Strip
