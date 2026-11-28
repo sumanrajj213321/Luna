@@ -1533,19 +1533,30 @@ fun VoiceRoomCard(
                         )
                     }
                 }
-                if (room.listenerCount > 0L) {
+                if (room.status.equals("LIVE", ignoreCase = true)) {
                     Surface(
                         modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
                         shape = RoundedCornerShape(10.dp),
-                        color = Color.Black.copy(alpha = 0.68f)
+                        color = Color.Black.copy(alpha = 0.76f)
                     ) {
-                        Text(
-                            text = "${room.listenerCount + room.activeSpeakersCount} online",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.People,
+                                contentDescription = null,
+                                tint = VibeCyan,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = "${room.listenerCount + room.activeSpeakersCount} people inside",
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
 
