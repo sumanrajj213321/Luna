@@ -1097,6 +1097,9 @@ fun PublicProfileSheet(
     var publicGiftTransactions by remember(targetUser.userId) {
         mutableStateOf<List<GiftTransaction>>(emptyList())
     }
+    var publicMoments by remember(targetUser.userId) {
+        mutableStateOf<List<Map<String, Any>>>(emptyList())
+    }
     val usesFirestoreCover = targetUser.coverUrl.startsWith("firestore-cover://")
 
     DisposableEffect(targetUser.userId, targetUser.coverUrl) {
@@ -1164,6 +1167,30 @@ fun PublicProfileSheet(
                 }
             }
         onDispose { giftRegistration.remove() }
+    }
+
+    // Public profile sheet must load the target user's Moments too; the full ProfileScreen
+    // is only used for the signed-in user's own tab.
+    DisposableEffect(targetUser.userId) {
+        val momentsRegistration = FirebaseFirestore.getInstance()
+            .collection("users")
+            .document(targetUser.userId)
+            .collection("moments")
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error == null) {
+                    publicMoments = snapshot?.documents.orEmpty()
+                        .filter { doc ->
+                            doc.getString("mediaType") == "image" &&
+                                doc.getString("contentType") == "image/jpeg" &&
+                                !doc.getString("photoBase64").isNullOrBlank()
+                        }
+                        .map { doc -> doc.data.orEmpty() + mapOf("id" to doc.id) }
+                } else {
+                    android.util.Log.w("VibePlayProfile", "Unable to load public profile Moments", error)
+                }
+            }
+        onDispose { momentsRegistration.remove() }
     }
 
     DisposableEffect(targetUser.userId) {
@@ -1382,6 +1409,55 @@ fun PublicProfileSheet(
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(10.dp)).then(if (isSelf) Modifier.clickable { followSheetTab = 1 } else Modifier).padding(horizontal = 14.dp, vertical = 4.dp)) {
                         Text("${targetUser.followingCount}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text("Following", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+
+            if (publicMoments.isNotEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Moments", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                        Text("${publicMoments.size} photos", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    publicMoments.take(6).forEach { moment ->
+                        val encoded = moment["photoBase64"] as? String ?: return@forEach
+                        val bitmap = remember(encoded) {
+                            runCatching {
+                                val bytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
+                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            }.getOrNull()
+                        }
+                        if (bitmap != null) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+                                border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.22f))
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(9.dp),
+                                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    val quote = moment["quote"] as? String ?: ""
+                                    if (quote.isNotBlank()) {
+                                        Text(quote, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                    }
+                                    Image(
+                                        bitmap = bitmap.asImageBitmap(),
+                                        contentDescription = "Moment photo by ${targetUser.username}",
+                                        modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(11.dp)),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
