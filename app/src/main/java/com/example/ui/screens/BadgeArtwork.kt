@@ -35,7 +35,7 @@ private val badgeSpriteIndex = mapOf(
 )
 
 @Composable
-fun BadgeArtwork(badgeId: String, size: Dp, animated: Boolean = true) {
+fun BadgeArtwork(badgeId: String, badgeSize: Dp, animated: Boolean = true) {
     val sprite = ImageBitmap.imageResource(id = R.drawable.vibeplay_badges_sheet)
     val index = badgeSpriteIndex[badgeId] ?: 11
     val pulse by rememberInfiniteTransition(label = "badge_glow").animateFloat(
@@ -45,7 +45,7 @@ fun BadgeArtwork(badgeId: String, size: Dp, animated: Boolean = true) {
         label = "badge_pulse"
     )
     Canvas(
-        modifier = Modifier.size(size).graphicsLayer {
+        modifier = Modifier.size(badgeSize).graphicsLayer {
             val scale = if (animated) pulse else 1f
             scaleX = scale
             scaleY = scale
@@ -62,7 +62,7 @@ fun BadgeArtwork(badgeId: String, size: Dp, animated: Boolean = true) {
             srcOffset = IntOffset(column * cellWidth, row * cellHeight),
             srcSize = IntSize(cellWidth, cellHeight),
             dstOffset = IntOffset.Zero,
-            dstSize = IntSize(size.width.toPx().toInt(), size.height.toPx().toInt())
+            dstSize = IntSize(this.size.width.toInt(), this.size.height.toInt())
         )
     }
 }
