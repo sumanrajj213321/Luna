@@ -408,7 +408,6 @@ internal fun RoomMusicPanel(
                             ) { Icon(Icons.Filled.Delete, contentDescription = "Remove", tint = Color(0xFF969BA5)) }
                         }
                     }
-                    }
                 }
 
                 OutlinedTextField(
