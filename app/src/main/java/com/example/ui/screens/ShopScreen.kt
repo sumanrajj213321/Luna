@@ -84,7 +84,7 @@ fun ShopScreen(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { VibeCoinIcon(modifier = Modifier.size(20.dp)); Text("${profile.coinBalance} Coins", color = VibeGold, fontWeight = FontWeight.Bold) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf("VIP", "Frames").forEachIndexed { index, label ->
+            listOf("VIP", "Frames", "Badges").forEachIndexed { index, label ->
                 FilterChip(
                     selected = selectedTab == index,
                     onClick = { selectedTab = index },
@@ -96,6 +96,7 @@ fun ShopScreen(
             when (selectedTab) {
                 0 -> "Upgrade your VIP level with coins"
                 1 -> "Premium avatar frames · shown around your profile photo"
+                2 -> "Collect badges and display up to 5 on your profile"
                 else -> "Premium avatar frames · shown around your profile photo"
             },
             style = MaterialTheme.typography.bodySmall,
@@ -122,6 +123,29 @@ fun ShopScreen(
                         icon = "",
                         vipLevel = tier.level
                     )
+                }
+                2 -> items(VibeShopCatalog.badges.chunked(3)) { badgeRow ->
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                        badgeRow.forEach { badge ->
+                            val owned = badge.id in profile.ownedBadgeIds
+                            val equipped = badge.id in profile.activeBadgeIds
+                            BadgeGridCard(
+                                modifier = Modifier.weight(1f),
+                                badge = badge,
+                                owned = owned,
+                                equipped = equipped,
+                                canEquip = profile.activeBadgeIds.size < 5 || equipped,
+                                canAfford = profile.coinBalance >= badge.coinPrice,
+                                onClick = {
+                                    when {
+                                        !owned && canAfford -> onPurchase("BADGE", badge.id)
+                                        owned -> onEquip("BADGE", badge.id)
+                                    }
+                                }
+                            )
+                        }
+                        repeat(3 - badgeRow.size) { Spacer(modifier = Modifier.weight(1f)) }
+                    }
                 }
                 1 -> items(visibleFrames.chunked(4)) { frameRow ->
                     Row(
@@ -160,12 +184,46 @@ fun ShopScreen(
                     }
                 }
             }
+            if (selectedTab == 2) {
+                item {
+                    Text("Equipped: ${profile.activeBadgeIds.size.coerceAtMost(5)}/5", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                    if (profile.activeBadgeIds.isNotEmpty()) Button(onClick = { onEquip("BADGE", null) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = VibeViolet)) { Text("Remove all badges") }
+                }
+            }
             if (selectedTab == 1 && profile.isFrameActive(profile.activeFrameId)) {
                 item {
                     Button(onClick = { onEquip("FRAME", null) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = VibeViolet)) {
                         Text("Remove equipped frame")
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BadgeGridCard(
+    modifier: Modifier,
+    badge: ShopCosmeticItem,
+    owned: Boolean,
+    equipped: Boolean,
+    canEquip: Boolean,
+    canAfford: Boolean,
+    onClick: () -> Unit
+) {
+    val accent = Color(badge.colorArgb)
+    Surface(modifier = modifier, shape = RoundedCornerShape(14.dp), color = accent.copy(alpha = 0.10f), border = BorderStroke(1.dp, accent.copy(alpha = 0.65f))) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Surface(shape = RoundedCornerShape(50), color = accent.copy(alpha = 0.22f), border = BorderStroke(1.dp, accent)) {
+                Text("✦", modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp), color = accent, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
+            }
+            Text(badge.title, style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.Bold, maxLines = 2, minLines = 2)
+            if (badge.coinPrice > 0L) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                VibeCoinIcon(modifier = Modifier.size(13.dp))
+                Text("${badge.coinPrice}", style = MaterialTheme.typography.labelSmall, color = VibeGold, fontWeight = FontWeight.Bold)
+            } else Text("FREE", style = MaterialTheme.typography.labelSmall, color = VibeGold, fontWeight = FontWeight.Bold)
+            Button(onClick = onClick, enabled = if (owned) canEquip else canAfford, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 5.dp), shape = RoundedCornerShape(9.dp), colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black)) {
+                Text(when { equipped -> "Remove"; owned && !canEquip -> "5/5 Full"; owned -> "Equip"; canAfford -> "Buy"; else -> "Need coins" }, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
     }
