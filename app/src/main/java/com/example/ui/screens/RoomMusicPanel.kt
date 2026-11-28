@@ -148,15 +148,11 @@ internal fun RoomMusicPanel(
         if (visible && client.isConfigured) refreshLibrary()
     }
 
-    // After leaving and rejoining, do not auto-resume the old room track on this device.
-    // A deliberate Play / Play now / Add to queue action re-enables local playback.
+    // Every participant in this room plays the same room-scoped track locally.
+    // Firestore room state synchronizes track position/status; this effect runs
+    // even while Share Songs is hidden so listeners hear the room's current song.
     LaunchedEffect(roomMusic?.trackId, tracks) {
         val state = roomMusic ?: return@LaunchedEffect
-        if (RoomMusicPlayback.requiresManualStart()) {
-            player.pause()
-            player.clearMediaItems()
-            return@LaunchedEffect
-        }
         if (!client.isConfigured) return@LaunchedEffect
         val track = tracks.firstOrNull { it.id == state.trackId }
         if (track == null) {
@@ -191,10 +187,6 @@ internal fun RoomMusicPanel(
     // Synchronize room play/pause commands without re-preparing the current song.
     LaunchedEffect(roomMusic?.trackId, roomMusic?.status) {
         val state = roomMusic ?: return@LaunchedEffect
-        if (RoomMusicPlayback.requiresManualStart()) {
-            player.pause()
-            return@LaunchedEffect
-        }
         if (state.trackId.isBlank()) return@LaunchedEffect
         when (state.status) {
             "PLAYING" -> player.play()
@@ -538,16 +530,11 @@ internal fun RoomMusicPanel(
 }
 
 
-/** Keeps shared room music alive while the room screen is temporarily covered. */
+/** Keeps room-scoped playback alive while the room screen is temporarily covered. */
 internal object RoomMusicPlayback {
     @Volatile private var sharedPlayer: ExoPlayer? = null
-    @Volatile private var manualStartRequired = false
 
-    fun requiresManualStart(): Boolean = manualStartRequired
-
-    fun allowPlaybackAfterUserAction() {
-        manualStartRequired = false
-    }
+    fun allowPlaybackAfterUserAction() = Unit
 
     @Synchronized
     fun get(context: Context): ExoPlayer {
@@ -565,7 +552,6 @@ internal object RoomMusicPlayback {
 
     @Synchronized
     fun release() {
-        manualStartRequired = true
         sharedPlayer?.let { player ->
             runCatching { player.stop() }
             player.release()
