@@ -52,6 +52,7 @@ fun BadgeArtwork(badgeId: String, badgeSize: Dp, animated: Boolean = true) {
     ) {
         val columns = 5
         val rows = 3
+        if (sprite.width < columns || sprite.height < rows) return@Canvas
         val cellWidth = sprite.width / columns
         val cellHeight = sprite.height / rows
         val column = index % columns
