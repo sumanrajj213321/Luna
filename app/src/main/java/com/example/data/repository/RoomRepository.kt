@@ -167,7 +167,20 @@ class RoomRepository(
                 "updatedBy" to uid,
                 "updatedAt" to FieldValue.serverTimestamp(),
                 "queueTrackIds" to queueTrackIds.distinct()
-            )
+            ),
+            com.google.firebase.firestore.SetOptions.merge()
+        ).await()
+    }
+
+    suspend fun updateRoomMusicLoop(roomId: String, loopOne: Boolean): Result<Unit> = runCatching {
+        val uid = requireUserId()
+        db.collection("rooms").document(roomId).collection("music").document("state").set(
+            mapOf(
+                "loopOne" to loopOne,
+                "updatedBy" to uid,
+                "updatedAt" to FieldValue.serverTimestamp()
+            ),
+            com.google.firebase.firestore.SetOptions.merge()
         ).await()
     }
 
