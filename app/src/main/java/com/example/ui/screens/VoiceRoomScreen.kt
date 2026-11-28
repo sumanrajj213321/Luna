@@ -229,6 +229,7 @@ fun VoiceRoomScreen(
         onUpdateRoomMusic = { trackId, status, positionMs, queueTrackIds ->
             roomViewModel.updateRoomMusic(trackId, status, positionMs, queueTrackIds)
         },
+        onUpdateRoomMusicLoop = { loopOne -> roomViewModel.updateRoomMusicLoop(loopOne) },
         onAddTrackToQueue = { trackId -> roomViewModel.addTrackToRoomMusicQueue(trackId) },
         onEnqueueTrackToQueue = { trackId -> roomViewModel.enqueueTrackToRoomMusicQueue(trackId) },
         onAdvanceRoomMusicQueue = { trackId -> roomViewModel.advanceRoomMusicQueue(trackId) },
@@ -319,6 +320,7 @@ internal fun VoiceRoomStageContent(
     roomError: String?,
     roomMusic: RoomMusicState? = null,
     onUpdateRoomMusic: (trackId: String, status: String, positionMs: Long, queueTrackIds: List<String>) -> Unit = { _, _, _, _ -> },
+    onUpdateRoomMusicLoop: (loopOne: Boolean) -> Unit = {},
     onAddTrackToQueue: (trackId: String) -> Unit = {},
     onEnqueueTrackToQueue: (trackId: String) -> Unit = {},
     onAdvanceRoomMusicQueue: (expectedTrackId: String) -> Unit = {},
@@ -1232,6 +1234,7 @@ internal fun VoiceRoomStageContent(
         canControl = isManager || mySeat != null,
         canUpload = isManager || mySeat != null,
         onUpdateRoomMusic = onUpdateRoomMusic,
+        onUpdateRoomMusicLoop = onUpdateRoomMusicLoop,
         onAddTrackToQueue = onAddTrackToQueue,
         onEnqueueTrackToQueue = onEnqueueTrackToQueue,
         onAdvanceQueue = onAdvanceRoomMusicQueue,
