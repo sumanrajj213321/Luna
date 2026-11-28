@@ -693,18 +693,11 @@ private fun HomeMomentCard(post: HomeMomentPost, currentUserId: String, mostLike
     ) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                if (avatarUrl.isNotBlank()) {
-                    AsyncImage(
-                        model = avatarUrl,
-                        contentDescription = "Profile photo of $username",
-                        modifier = Modifier.size(42.dp).clip(CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Box(Modifier.size(42.dp).clip(CircleShape).background(VibeViolet.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
-                        Text(username.take(1).uppercase(), fontWeight = FontWeight.Bold, color = VibeCyan)
-                    }
-                }
+                VibeAvatar(
+                    avatarUrl = avatarUrl,
+                    username = username,
+                    size = 42.dp
+                )
                 Column(Modifier.weight(1f)) {
                     Text(username, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("VibePlay Moment", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
