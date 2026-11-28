@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 
 private val badgeSpriteIndex = mapOf(
-    "lucky_star" to 11,
+    "lucky_star" to 0,
     "top_fan" to 1,
     "social_star" to 2,
     "explorer" to 3,
@@ -55,7 +55,7 @@ fun BadgeArtwork(badgeId: String, badgeSize: Dp, animated: Boolean = true) {
             BitmapFactory.decodeResource(context.resources, R.drawable.vibeplay_badges_sheet)?.asImageBitmap()
         }.getOrNull()
     }
-    val index = (badgeSpriteIndex[badgeId] ?: 11).coerceIn(0, 11)
+    val index = badgeSpriteIndex[badgeId] ?: return
     val transition = rememberInfiniteTransition(label = "premium_badge")
     val pulse by transition.animateFloat(
         initialValue = 0.985f,
