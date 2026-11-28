@@ -63,6 +63,13 @@ class RoomViewModel(
         }
     }
 
+    fun updateRoomMusicLoop(loopOne: Boolean) {
+        viewModelScope.launch {
+            roomRepository.updateRoomMusicLoop(roomId, loopOne)
+                .onFailure { error -> _roomError.value = error.localizedMessage ?: "Loop setting failed." }
+        }
+    }
+
     fun addTrackToRoomMusicQueue(trackId: String) {
         viewModelScope.launch {
             roomRepository.addTrackToRoomMusicQueue(roomId, trackId)
