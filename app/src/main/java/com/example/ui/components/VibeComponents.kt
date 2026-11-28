@@ -428,12 +428,27 @@ fun VibeAvatar(
                 ),
             contentAlignment = Alignment.Center
         ) {
+            // Decode avatars at a bounded size instead of their full source resolution.
+            // Stable keys allow every avatar instance to reuse the same decoded image.
             val avatarImageModel: Any? = if (firestoreAvatar) {
-                firestoreAvatarBytes
+                firestoreAvatarBytes?.let { bytes ->
+                    ImageRequest.Builder(avatarContext)
+                        .data(bytes)
+                        .size(256)
+                        .memoryCacheKey(avatarUrl)
+                        .diskCacheKey(avatarUrl)
+                        .crossfade(false)
+                        .memoryCachePolicy(CachePolicy.ENABLED)
+                        .diskCachePolicy(CachePolicy.ENABLED)
+                        .build()
+                }
             } else {
                 avatarUrl.takeIf { it.isNotBlank() }?.let { url ->
                     ImageRequest.Builder(avatarContext)
                         .data(url)
+                        .size(256)
+                        .memoryCacheKey(url)
+                        .diskCacheKey(url)
                         .crossfade(false)
                         .memoryCachePolicy(CachePolicy.ENABLED)
                         .diskCachePolicy(CachePolicy.ENABLED)
