@@ -1431,7 +1431,7 @@ fun PublicProfileSheet(
                         contentPadding = PaddingValues(horizontal = 2.dp)
                     ) {
                     items(publicMoments.take(6), key = { it["id"] as? String ?: it.hashCode().toString() }) { moment ->
-                        val encoded = moment["photoBase64"] as? String ?: return@forEach
+                        val encoded = moment["photoBase64"] as? String ?: return@items
                         val bitmap = remember(encoded) {
                             runCatching {
                                 val bytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
