@@ -264,24 +264,37 @@ fun VibeAvatar(
                 firestoreAvatarBytes = cached
                 return@LaunchedEffect
             }
-            // Retry briefly on transient network failures; never block the UI thread decoding bytes.
-            repeat(3) { attempt ->
+            val avatarRef = FirebaseFirestore.getInstance()
+                .collection("users").document(firestoreAvatarUid)
+                .collection("avatar").document("image")
+            // Check Firestore's on-device cache before waiting for the network.
+            val localBytes = runCatching {
+                val localSnapshot = avatarRef.get(com.google.firebase.firestore.Source.CACHE).await()
+                val encoded = localSnapshot.getString("data")
+                if (encoded.isNullOrBlank()) null else withContext(Dispatchers.IO) {
+                    Base64.decode(encoded, Base64.DEFAULT)
+                }
+            }.getOrNull()
+            if (!localBytes.isNullOrEmpty()) {
+                VibeAvatarMemoryCache.putPersistent(avatarContext, avatarUrl, localBytes)
+                firestoreAvatarBytes = localBytes
+                return@LaunchedEffect
+            }
+            // Retry network only when neither memory, disk nor Firestore's local cache has the photo.
+            repeat(2) { attempt ->
                 val loaded = runCatching {
-                    val snapshot = FirebaseFirestore.getInstance()
-                        .collection("users").document(firestoreAvatarUid)
-                        .collection("avatar").document("image")
-                        .get().await()
+                    val snapshot = avatarRef.get(com.google.firebase.firestore.Source.SERVER).await()
                     val encoded = snapshot.getString("data")
                     if (encoded.isNullOrBlank()) null else withContext(Dispatchers.IO) {
                         Base64.decode(encoded, Base64.DEFAULT)
                     }
                 }.getOrNull()
-                if (loaded != null && loaded.isNotEmpty()) {
+                if (!loaded.isNullOrEmpty()) {
                     VibeAvatarMemoryCache.putPersistent(avatarContext, avatarUrl, loaded)
                     firestoreAvatarBytes = loaded
                     return@LaunchedEffect
                 }
-                if (attempt < 2) delay(500L * (attempt + 1))
+                if (attempt == 0) delay(350L)
             }
         }
     }
