@@ -275,7 +275,7 @@ fun VibeAvatar(
                     Base64.decode(encoded, Base64.DEFAULT)
                 }
             }.getOrNull()
-            if (!localBytes.isNullOrEmpty()) {
+            if (localBytes != null && localBytes.isNotEmpty()) {
                 VibeAvatarMemoryCache.putPersistent(avatarContext, avatarUrl, localBytes)
                 firestoreAvatarBytes = localBytes
                 return@LaunchedEffect
@@ -289,7 +289,7 @@ fun VibeAvatar(
                         Base64.decode(encoded, Base64.DEFAULT)
                     }
                 }.getOrNull()
-                if (!loaded.isNullOrEmpty()) {
+                if (loaded != null && loaded.isNotEmpty()) {
                     VibeAvatarMemoryCache.putPersistent(avatarContext, avatarUrl, loaded)
                     firestoreAvatarBytes = loaded
                     return@LaunchedEffect
