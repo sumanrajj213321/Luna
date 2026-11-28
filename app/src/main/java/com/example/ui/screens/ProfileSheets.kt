@@ -1426,7 +1426,11 @@ fun PublicProfileSheet(
                         Text("Moments", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
                         Text("${publicMoments.size} photos", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    publicMoments.take(6).forEach { moment ->
+                    androidx.compose.foundation.lazy.LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(horizontal = 2.dp)
+                    ) {
+                    items(publicMoments.take(6), key = { it["id"] as? String ?: it.hashCode().toString() }) { moment ->
                         val encoded = moment["photoBase64"] as? String ?: return@forEach
                         val bitmap = remember(encoded) {
                             runCatching {
@@ -1436,13 +1440,13 @@ fun PublicProfileSheet(
                         }
                         if (bitmap != null) {
                             Surface(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.width(132.dp).height(168.dp),
                                 shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
                                 border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.22f))
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(9.dp),
+                                    modifier = Modifier.fillMaxSize().padding(7.dp),
                                     verticalArrangement = Arrangement.spacedBy(7.dp)
                                 ) {
                                     val quote = moment["quote"] as? String ?: ""
@@ -1452,12 +1456,13 @@ fun PublicProfileSheet(
                                     Image(
                                         bitmap = bitmap.asImageBitmap(),
                                         contentDescription = "Moment photo by ${targetUser.username}",
-                                        modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(11.dp)),
-                                        contentScale = ContentScale.Fit
+                                        modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(11.dp)),
+                                        contentScale = ContentScale.Crop
                                     )
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
