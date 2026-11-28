@@ -13,103 +13,102 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.drawImage
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Dp
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
+import com.example.R
 
-private val badgePalette = listOf(
-    Color(0xFF35D6A0), Color(0xFFFFC857), Color(0xFFFF6FAE),
-    Color(0xFF45B7F0), Color(0xFF9B7BFF), Color(0xFF36C9E8),
-    Color(0xFFFF984F), Color(0xFFFF5D73), Color(0xFFC084FC),
-    Color(0xFFD4AF37), Color(0xFFFFB347), Color(0xFF8B7CFF)
+private val badgeSpriteIndex = mapOf(
+    "lucky_star" to 0,
+    "top_fan" to 1,
+    "social_star" to 2,
+    "explorer" to 3,
+    "dreamer" to 4,
+    "super_star" to 5,
+    "friendship" to 6,
+    "party_king" to 7,
+    "fashion_icon" to 8,
+    "royal" to 9,
+    "legend_badge" to 10,
+    "vibeplay_star" to 11
 )
 
-private val badgeIndices = mapOf(
-    "lucky_star" to 0, "top_fan" to 1, "social_star" to 2,
-    "explorer" to 3, "dreamer" to 4, "super_star" to 5,
-    "friendship" to 6, "party_king" to 7, "fashion_icon" to 8,
-    "royal" to 9, "legend_badge" to 10, "vibeplay_star" to 11
-)
-
+/**
+ * Displays the real, individually illustrated badge sprites from the bundled
+ * VibePlay artwork sheet. Animation is a restrained 3D-style tilt/pulse plus
+ * a moving metallic light sweep; it does not replace the source artwork.
+ */
 @Composable
 fun BadgeArtwork(badgeId: String, badgeSize: Dp, animated: Boolean = true) {
-    val index = badgeIndices[badgeId] ?: 11
-    val accent = badgePalette[index]
-    val pulse by rememberInfiniteTransition(label = "badge_glow").animateFloat(
+    val sprite = ImageBitmap.imageResource(id = R.drawable.vibeplay_badges_sheet)
+    val index = (badgeSpriteIndex[badgeId] ?: 11).coerceIn(0, 11)
+    val transition = rememberInfiniteTransition(label = "premium_badge")
+    val pulse by transition.animateFloat(
         initialValue = 0.985f,
-        targetValue = 1.015f,
-        animationSpec = infiniteRepeatable(tween(1400), repeatMode = RepeatMode.Reverse),
+        targetValue = 1.025f,
+        animationSpec = infiniteRepeatable(tween(1350), repeatMode = RepeatMode.Reverse),
         label = "badge_pulse"
     )
+    val tilt by transition.animateFloat(
+        initialValue = -1.8f,
+        targetValue = 1.8f,
+        animationSpec = infiniteRepeatable(tween(2200), repeatMode = RepeatMode.Reverse),
+        label = "badge_tilt"
+    )
+    val shine by transition.animateFloat(
+        initialValue = -1.2f,
+        targetValue = 1.2f,
+        animationSpec = infiniteRepeatable(tween(1900), repeatMode = RepeatMode.Restart),
+        label = "badge_shine"
+    )
+
     Canvas(
         modifier = Modifier.size(badgeSize).graphicsLayer {
             val scale = if (animated) pulse else 1f
             scaleX = scale
             scaleY = scale
+            rotationZ = if (animated) tilt else 0f
+            shadowElevation = if (animated) 8.dp.toPx() else 0f
+            cameraDistance = 24f * density
         }
     ) {
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val radius = size.minDimension * 0.43f
+        val columns = 4
+        val rows = 3
+        if (sprite.width < columns || sprite.height < rows) return@Canvas
 
-        // Layered metallic medallion with a soft cast shadow and polished rim.
-        drawCircle(Color.Black.copy(alpha = 0.28f), radius * 0.98f, Offset(cx, cy + radius * 0.075f))
-        drawCircle(
-            Brush.linearGradient(listOf(Color.White, accent, accent.copy(alpha = 0.72f), Color(0xFF25213D))),
-            radius,
-            Offset(cx, cy)
-        )
-        drawCircle(Color(0xFF171426), radius * 0.83f, Offset(cx, cy))
-        drawCircle(
-            Brush.linearGradient(listOf(Color.White.copy(alpha = 0.9f), accent, Color(0xFF6A4B24))),
-            radius * 0.77f,
-            Offset(cx, cy),
-            style = Stroke(width = radius * 0.075f)
-        )
-        drawCircle(
-            Brush.linearGradient(listOf(accent.copy(alpha = 0.42f), Color(0xFF242039))),
-            radius * 0.69f,
-            Offset(cx, cy)
+        val cellWidth = sprite.width / columns
+        val cellHeight = sprite.height / rows
+        if (cellWidth <= 0 || cellHeight <= 0) return@Canvas
+
+        val column = index % columns
+        val row = index / columns
+        drawImage(
+            image = sprite,
+            srcOffset = IntOffset(column * cellWidth, row * cellHeight),
+            srcSize = IntSize(cellWidth, cellHeight),
+            dstOffset = IntOffset.Zero,
+            dstSize = IntSize(size.width.toInt(), size.height.toInt())
         )
 
-        val emblem = Path()
-        when (index % 4) {
-            0, 1 -> {
-                val points = 10
-                for (point in 0 until points) {
-                    val angle = -PI / 2.0 + point * PI / 5.0
-                    val r = if (point % 2 == 0) radius * 0.55f else radius * 0.25f
-                    val x = cx + cos(angle).toFloat() * r
-                    val y = cy + sin(angle).toFloat() * r
-                    if (point == 0) emblem.moveTo(x, y) else emblem.lineTo(x, y)
-                }
-                emblem.close()
-            }
-            2, 3 -> {
-                emblem.moveTo(cx, cy - radius * 0.53f)
-                emblem.lineTo(cx + radius * 0.46f, cy - radius * 0.12f)
-                emblem.lineTo(cx + radius * 0.34f, cy + radius * 0.42f)
-                emblem.lineTo(cx, cy + radius * 0.57f)
-                emblem.lineTo(cx - radius * 0.34f, cy + radius * 0.42f)
-                emblem.lineTo(cx - radius * 0.46f, cy - radius * 0.12f)
-                emblem.close()
-            }
-        }
-        drawPath(
-            path = emblem,
-            brush = Brush.linearGradient(
-                listOf(Color.White, accent.copy(alpha = 0.98f), accent.copy(alpha = 0.55f)),
-                start = Offset(cx - radius * 0.5f, cy - radius * 0.55f),
-                end = Offset(cx + radius * 0.45f, cy + radius * 0.55f)
+        if (animated) {
+            val sweepX = size.width * ((shine + 1.2f) / 2.4f)
+            drawRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color.White.copy(alpha = 0.04f),
+                        Color.White.copy(alpha = 0.34f),
+                        Color.White.copy(alpha = 0.05f),
+                        Color.Transparent
+                    ),
+                    start = Offset(sweepX - size.width * 0.28f, 0f),
+                    end = Offset(sweepX + size.width * 0.28f, size.height)
+                )
             )
-        )
-        drawPath(path = emblem, color = Color.White.copy(alpha = 0.7f), style = Stroke(width = radius * 0.035f))
-        drawCircle(Color.White.copy(alpha = 0.72f), radius * 0.10f, Offset(cx - radius * 0.36f, cy - radius * 0.48f))
-        drawCircle(Color.White.copy(alpha = 0.5f), radius * 0.045f, Offset(cx + radius * 0.43f, cy - radius * 0.24f))
-        drawCircle(accent.copy(alpha = 0.8f), radius * 0.055f, Offset(cx, cy + radius * 0.72f))
+        }
     }
 }
