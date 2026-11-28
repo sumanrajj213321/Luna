@@ -156,14 +156,15 @@ class MusicLibraryClient(
             } ?: throw IOException("Could not read the selected audio file.")
         }
         if (bytes.isEmpty()) throw IllegalArgumentException("Selected audio file is empty.")
-        // Preserve the exact source-device filename, including its extension, as the library title.
-        // The optional panel title must not overwrite the original filename.
-        val originalFileName = fileName
         val fileBody = bytes.toRequestBody(mime.toMediaTypeOrNull())
+        val safeTitle = title.trim().take(120).ifBlank {
+            fileName.substringBeforeLast('.', fileName).take(120).ifBlank { "Untitled" }
+        }
+        val safeArtist = artist.trim().take(80).ifBlank { "Unknown artist" }
         val multipart = MultipartBody.Builder()
             .setType(MultipartBody.FORM)
-            .addFormDataPart("title", originalFileName.take(120))
-            .addFormDataPart("artist", artist.take(80))
+            .addFormDataPart("title", safeTitle)
+            .addFormDataPart("artist", safeArtist)
             .addFormDataPart("file", fileName, fileBody)
             .build()
         val request = authorizedRequest("/v1/music").post(multipart).build()
@@ -175,7 +176,7 @@ class MusicLibraryClient(
                 MusicTrack(
                     id = item.optString("id"),
                     title = item.optString("title", title),
-                    artist = item.optString("artist", artist),
+                    artist = item.optString("artist", safeArtist),
                     size = item.optLong("size", bytes.size.toLong()),
                     contentType = item.optString("contentType", mime),
                     uploadedBy = item.optString("uploadedBy")
