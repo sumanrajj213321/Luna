@@ -410,8 +410,9 @@ class VibePlayViewModel(
                     val detail = firestoreError?.localizedMessage
                         ?: error.localizedMessage
                         ?: "No error details returned"
-                    _statusMessage.value = "Frame purchase failed [$code] · $itemId: $detail"
-                    Log.e(TAG, "Frame purchase failed: category=$category itemId=$itemId code=$code", error)
+                    val itemLabel = if (category == "BADGE") "Badge" else "Frame"
+                    _statusMessage.value = "$itemLabel purchase failed [$code] · $itemId: $detail"
+                    Log.e(TAG, "$itemLabel purchase failed: category=$category itemId=$itemId code=$code", error)
                 }
         }
     }
