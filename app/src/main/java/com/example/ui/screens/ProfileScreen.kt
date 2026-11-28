@@ -738,6 +738,9 @@ fun ProfileScreen(
             }
         }
 
+        // Equipped profile badges appear above the Gift Wall.
+        item { ProfileBadgeStrip(badgeIds = profile.activeBadgeIds) }
+
         // Gift Wall: distinct gifts received by this profile with their combined quantities.
         item {
             val receivedGiftWall = remember(giftHistory, profile.userId) {
