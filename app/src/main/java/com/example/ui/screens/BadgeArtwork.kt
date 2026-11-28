@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 
 private val badgeSpriteIndex = mapOf(
-    "lucky_star" to 0,
+    "lucky_star" to 11,
     "top_fan" to 1,
     "social_star" to 2,
     "explorer" to 3,
