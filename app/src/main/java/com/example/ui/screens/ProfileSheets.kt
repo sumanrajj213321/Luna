@@ -1452,8 +1452,8 @@ fun PublicProfileSheet(
                                     Image(
                                         bitmap = bitmap.asImageBitmap(),
                                         contentDescription = "Moment photo by ${targetUser.username}",
-                                        modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(11.dp)),
-                                        contentScale = ContentScale.Crop
+                                        modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(11.dp)),
+                                        contentScale = ContentScale.Fit
                                     )
                                 }
                             }
