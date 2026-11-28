@@ -79,6 +79,11 @@ internal fun RoomMusicPanel(
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var volume by remember { mutableFloatStateOf(1f) }
+    var showMySongs by remember { mutableStateOf(false) }
+    var loopOne by remember { mutableStateOf(false) }
+    var pendingUploadUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var uploadTitle by remember { mutableStateOf("") }
+    var uploadArtist by remember { mutableStateOf("") }
 
     // Advance the shared queue when the current track finishes. Only a room music
     // controller writes the next shared state, so listeners do not race one another.
@@ -90,7 +95,14 @@ internal fun RoomMusicPanel(
                     canControl
                 ) {
                     val finishedTrackId = roomMusic?.trackId.orEmpty()
-                    if (finishedTrackId.isNotBlank()) onAdvanceQueue(finishedTrackId)
+                    if (finishedTrackId.isNotBlank()) {
+                        if (loopOne) {
+                            player.seekTo(0L)
+                            player.play()
+                        } else {
+                            onAdvanceQueue(finishedTrackId)
+                        }
+                    }
                 }
             }
 
@@ -186,45 +198,61 @@ internal fun RoomMusicPanel(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            scope.launch {
-                loading = true
-                error = null
-                try {
-                    val fallbackTitle = context.contentResolver.query(
-                        uri,
-                        arrayOf(OpenableColumns.DISPLAY_NAME),
-                        null,
-                        null,
-                        null
-                    )?.use { cursor ->
-                        if (cursor.moveToFirst()) {
-                            val nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                            if (nameColumn >= 0) cursor.getString(nameColumn) else null
-                        } else null
-                    }?.take(120)?.takeIf { it.isNotBlank() }
-                        ?: uri.lastPathSegment?.substringAfterLast('/')?.take(120)
-                        ?: "Untitled"
-                    val uploaded = client.upload(
-                        context.contentResolver,
-                        uri,
-                        fallbackTitle,
-                        "Unknown artist"
-                    )
-                    refreshLibrary()
-                    RoomMusicPlayback.allowPlaybackAfterUserAction()
-                    onUpdateRoomMusic(
-                        uploaded.id,
-                        "PLAYING",
-                        0L,
-                        roomMusic?.queueTrackIds.orEmpty()
-                    )
-                } catch (e: Exception) {
-                    error = e.localizedMessage ?: "Upload failed."
-                } finally {
-                    loading = false
-                }
-            }
+            pendingUploadUri = uri
+            val suggested = context.contentResolver.query(
+                uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (index >= 0) cursor.getString(index) else null
+                } else null
+            }?.substringBeforeLast('.')?.take(120).orEmpty()
+            uploadTitle = suggested
+            uploadArtist = ""
         }
+    }
+
+    if (pendingUploadUri != null) {
+        AlertDialog(
+            onDismissRequest = { pendingUploadUri = null },
+            title = { Text("Upload song") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = uploadTitle,
+                        onValueChange = { uploadTitle = it.take(120) },
+                        label = { Text("Song title") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = uploadArtist,
+                        onValueChange = { uploadArtist = it.take(80) },
+                        label = { Text("Artist") },
+                        singleLine = true
+                    )
+                    Text("This upload will appear in the shared VibePlay song list for every user and room.")
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = uploadTitle.isNotBlank() && uploadArtist.isNotBlank() && !loading, onClick = {
+                    val uri = pendingUploadUri ?: return@TextButton
+                    pendingUploadUri = null
+                    scope.launch {
+                        loading = true
+                        error = null
+                        try {
+                            client.upload(context.contentResolver, uri, uploadTitle, uploadArtist)
+                            refreshLibrary()
+                        } catch (e: Exception) {
+                            error = e.localizedMessage ?: "Upload failed."
+                        } finally {
+                            loading = false
+                        }
+                    }
+                }) { Text("Upload") }
+            },
+            dismissButton = { TextButton(onClick = { pendingUploadUri = null }) { Text("Cancel") } }
+        )
     }
 
     if (!visible) return
@@ -303,7 +331,24 @@ internal fun RoomMusicPanel(
                         }
                     ) { Text("Next in queue") }
                 }
-                Text("Queue · ${roomMusic?.queueTrackIds?.size ?: 0}")
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Queue · ${roomMusic?.queueTrackIds?.size ?: 0}")
+                    TextButton(
+                        enabled = canControl && !roomMusic?.queueTrackIds.isNullOrEmpty(),
+                        onClick = {
+                            onUpdateRoomMusic(
+                                roomMusic?.trackId.orEmpty(),
+                                roomMusic?.status ?: "STOPPED",
+                                player.currentPosition.coerceAtLeast(0L),
+                                emptyList()
+                            )
+                        }
+                    ) { Text("Clear") }
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Loop current song")
+                    androidx.compose.material3.Switch(checked = loopOne, onCheckedChange = { loopOne = it })
+                }
                 roomMusic?.queueTrackIds?.forEachIndexed { index, id ->
                     val queued = tracks.firstOrNull { it.id == id }
                     Row(
@@ -312,15 +357,21 @@ internal fun RoomMusicPanel(
                     ) {
                         Text("${index + 1}. ${queued?.title ?: "Track"}", style = MaterialTheme.typography.labelSmall)
                         if (canControl) {
-                            TextButton(onClick = {
-                                val queue = roomMusic?.queueTrackIds.orEmpty()
-                                onUpdateRoomMusic(
-                                    roomMusic?.trackId.orEmpty(),
-                                    roomMusic?.status ?: "STOPPED",
-                                    player.currentPosition.coerceAtLeast(0L),
-                                    queue.filterIndexed { itemIndex, _ -> itemIndex != index }
-                                )
-                            }) { Text("Remove") }
+                            Row {
+                                TextButton(
+                                    enabled = index > 0,
+                                    onClick = {
+                                        val queue = roomMusic?.queueTrackIds.orEmpty().toMutableList()
+                                        val item = queue.removeAt(index)
+                                        queue.add(index - 1, item)
+                                        onUpdateRoomMusic(roomMusic?.trackId.orEmpty(), roomMusic?.status ?: "STOPPED", player.currentPosition.coerceAtLeast(0L), queue)
+                                    }
+                                ) { Text("↑") }
+                                TextButton(onClick = {
+                                    val queue = roomMusic?.queueTrackIds.orEmpty()
+                                    onUpdateRoomMusic(roomMusic?.trackId.orEmpty(), roomMusic?.status ?: "STOPPED", player.currentPosition.coerceAtLeast(0L), queue.filterIndexed { itemIndex, _ -> itemIndex != index })
+                                }) { Text("Remove") }
+                            }
                         }
                     }
                 }
@@ -329,6 +380,10 @@ internal fun RoomMusicPanel(
                     volume = it
                     player.volume = it
                 })
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TextButton(onClick = { showMySongs = false }) { Text("SONG LIST") }
+                    TextButton(onClick = { showMySongs = true }) { Text("MY SONGS") }
+                }
                 OutlinedTextField(
                     value = search,
                     onValueChange = { search = it },
@@ -359,7 +414,8 @@ internal fun RoomMusicPanel(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     tracks.filter {
-                        it.title.contains(search, true) || it.artist.contains(search, true)
+                        (!showMySongs || it.uploadedBy == FirebaseAuth.getInstance().currentUser?.uid) &&
+                            (it.title.contains(search, true) || it.artist.contains(search, true))
                     }.forEach { track ->
                         Surface(
                             shape = RoundedCornerShape(10.dp),
