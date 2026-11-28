@@ -138,7 +138,7 @@ fun ShopScreen(
                                 canAfford = profile.coinBalance >= badge.coinPrice,
                                 onClick = {
                                     when {
-                                        !owned && canAfford -> onPurchase("BADGE", badge.id)
+                                        !owned && profile.coinBalance >= badge.coinPrice -> onPurchase("BADGE", badge.id)
                                         owned -> onEquip("BADGE", badge.id)
                                     }
                                 }
