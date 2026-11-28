@@ -1462,6 +1462,8 @@ fun PublicProfileSheet(
                 }
             }
 
+            ProfileBadgeStrip(badgeIds = targetUser.activeBadgeIds)
+
             val publicGiftWall = remember(giftHistory, publicGiftTransactions, targetUser.userId) {
                 publicGiftTransactions
                     .distinctBy { it.id }
@@ -1662,5 +1664,27 @@ fun PublicProfileSheet(
                 TextButton(onClick = { selectedGiftPrice = null }) { Text("OK") }
             }
         )
+    }
+}
+
+
+@Composable
+fun ProfileBadgeStrip(badgeIds: List<String>, modifier: Modifier = Modifier) {
+    val badges = com.example.data.model.VibeShopCatalog.badges.filter { it.id in badgeIds }.take(5)
+    if (badges.isNotEmpty()) {
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Badges", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                badges.forEach { badge ->
+                    val accent = Color(badge.colorArgb)
+                    Surface(shape = RoundedCornerShape(12.dp), color = accent.copy(alpha = 0.12f), border = BorderStroke(1.dp, accent.copy(alpha = 0.7f))) {
+                        Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("✦", color = accent, fontWeight = FontWeight.Black)
+                            Text(badge.title, color = accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
