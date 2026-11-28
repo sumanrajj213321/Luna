@@ -5,10 +5,14 @@ import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,9 +21,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -40,6 +53,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
@@ -64,6 +79,7 @@ internal fun RoomMusicPanel(
     canControl: Boolean,
     canUpload: Boolean,
     onUpdateRoomMusic: (trackId: String, status: String, positionMs: Long, queueTrackIds: List<String>) -> Unit,
+    onUpdateRoomMusicLoop: (Boolean) -> Unit = {},
     onAddTrackToQueue: (trackId: String) -> Unit,
     onEnqueueTrackToQueue: (trackId: String) -> Unit,
     onAdvanceQueue: (expectedTrackId: String) -> Unit,
@@ -80,7 +96,7 @@ internal fun RoomMusicPanel(
     var error by remember { mutableStateOf<String?>(null) }
     var volume by remember { mutableFloatStateOf(1f) }
     var showMySongs by remember { mutableStateOf(false) }
-    var loopOne by remember { mutableStateOf(false) }
+    val loopOne = roomMusic?.loopOne ?: false
     var pendingUploadUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var uploadTitle by remember { mutableStateOf("") }
     var uploadArtist by remember { mutableStateOf("") }
@@ -257,224 +273,272 @@ internal fun RoomMusicPanel(
 
     if (!visible) return
 
-    AlertDialog(
+    val currentTrack = tracks.firstOrNull { it.id == roomMusic?.trackId }
+    val queueTracks = roomMusic?.queueTrackIds.orEmpty().mapNotNull { id ->
+        tracks.firstOrNull { it.id == id }
+    }
+
+    Dialog(
         onDismissRequest = onDismiss,
-        title = { Text("Room Music") },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = (configuration.screenHeightDp * 0.62f).dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = when {
-                        roomMusic?.status == "PLAYING" -> "Now playing"
-                        roomMusic?.status == "PAUSED" -> "Paused"
-                        else -> "Shared music library"
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = tracks.firstOrNull { it.id == roomMusic?.trackId }
-                        ?.let { "${it.title} · ${it.artist}" } ?: "No track selected",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconButton(
-                        enabled = canControl && roomMusic?.trackId?.isNotBlank() == true,
-                        onClick = {
-                            val id = roomMusic?.trackId.orEmpty()
-                            if (id.isNotBlank()) {
-                                if (RoomMusicPlayback.requiresManualStart()) {
-                                    RoomMusicPlayback.allowPlaybackAfterUserAction()
-                                    player.seekTo(0L)
-                                    onUpdateRoomMusic(id, "PLAYING", 0L, roomMusic?.queueTrackIds.orEmpty())
-                                    player.play()
-                                } else if (roomMusic?.status == "PLAYING") {
-                                    onUpdateRoomMusic(id, "PAUSED", player.currentPosition, roomMusic?.queueTrackIds.orEmpty())
-                                    player.pause()
-                                } else {
-                                    RoomMusicPlayback.allowPlaybackAfterUserAction()
-                                    onUpdateRoomMusic(id, "PLAYING", player.currentPosition, roomMusic?.queueTrackIds.orEmpty())
-                                    player.play()
-                                }
-                            }
-                        }
-                    ) {
-                        Icon(
-                            if (roomMusic?.status == "PLAYING") Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = "Play or pause"
-                        )
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color.White
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color(0xFF424242))
                     }
+                    Text(
+                        "Share Songs",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = Color(0xFF333333)
+                    )
                     IconButton(
-                        enabled = canControl && roomMusic?.trackId?.isNotBlank() == true,
-                        onClick = {
-                            val id = roomMusic?.trackId.orEmpty()
-                            if (id.isNotBlank()) {
-                                player.pause()
-                                player.seekTo(0L)
-                                onUpdateRoomMusic(id, "STOPPED", 0L, roomMusic?.queueTrackIds.orEmpty())
-                            }
-                        }
+                        enabled = canUpload && !loading && client.isConfigured,
+                        onClick = { picker.launch(arrayOf("audio/*", "video/mp4", "application/mp4")) }
                     ) {
-                        Icon(Icons.Filled.Stop, contentDescription = "Stop music")
+                        Icon(Icons.Filled.Add, contentDescription = "Upload song", tint = Color(0xFF555555))
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        enabled = canControl && !roomMusic?.queueTrackIds.isNullOrEmpty(),
-                        onClick = {
-                            val queue = roomMusic?.queueTrackIds.orEmpty()
-                            val nextId = queue.firstOrNull() ?: return@Button
-                            RoomMusicPlayback.allowPlaybackAfterUserAction()
-                            onUpdateRoomMusic(nextId, "PLAYING", 0L, queue.drop(1))
-                        }
-                    ) { Text("Next in queue") }
-                }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Queue · ${roomMusic?.queueTrackIds?.size ?: 0}")
-                    TextButton(
-                        enabled = canControl && !roomMusic?.queueTrackIds.isNullOrEmpty(),
-                        onClick = {
-                            onUpdateRoomMusic(
-                                roomMusic?.trackId.orEmpty(),
-                                roomMusic?.status ?: "STOPPED",
-                                player.currentPosition.coerceAtLeast(0L),
-                                emptyList()
-                            )
-                        }
-                    ) { Text("Clear") }
-                }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Loop current song")
-                    androidx.compose.material3.Switch(checked = loopOne, onCheckedChange = { loopOne = it })
-                }
-                roomMusic?.queueTrackIds?.forEachIndexed { index, id ->
-                    val queued = tracks.firstOrNull { it.id == id }
+
+                if (queueTracks.isNotEmpty()) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("${index + 1}. ${queued?.title ?: "Track"}", style = MaterialTheme.typography.labelSmall)
-                        if (canControl) {
-                            Row {
+                        Icon(Icons.Filled.MusicNote, contentDescription = null, tint = Color(0xFF777777))
+                        Text(
+                            "  Loop (1)",
+                            modifier = Modifier.weight(1f),
+                            color = Color(0xFF333333),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        androidx.compose.material3.Switch(
+                            checked = loopOne,
+                            onCheckedChange = onUpdateRoomMusicLoop,
+                            enabled = canControl
+                        )
+                        IconButton(
+                            enabled = canControl,
+                            onClick = {
+                                onUpdateRoomMusic(
+                                    roomMusic?.trackId.orEmpty(),
+                                    roomMusic?.status ?: "STOPPED",
+                                    player.currentPosition.coerceAtLeast(0L),
+                                    emptyList()
+                                )
+                            }
+                        ) { Icon(Icons.Filled.Delete, contentDescription = "Clear queue", tint = Color(0xFF969BA5)) }
+                    }
+                    queueTracks.forEachIndexed { index, track ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.size(52.dp).background(Color(0xFFFFE6EF), RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center
+                            ) { Icon(Icons.Filled.MusicNote, contentDescription = null, tint = Color(0xFFFF3F75)) }
+                            Column(Modifier.weight(1f)) {
+                                Text(track.title, color = Color(0xFFFF3F75), maxLines = 1)
+                                Text(track.artist, color = Color(0xFF858B98), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                            }
+                            if (track.id == roomMusic?.trackId && roomMusic?.status == "PLAYING") {
+                                Icon(Icons.Filled.Equalizer, contentDescription = "Playing", tint = Color(0xFFFF3F75))
+                            } else {
                                 TextButton(
-                                    enabled = index > 0,
+                                    enabled = canControl && index > 0,
                                     onClick = {
                                         val queue = roomMusic?.queueTrackIds.orEmpty().toMutableList()
-                                        val item = queue.removeAt(index)
-                                        queue.add(index - 1, item)
-                                        onUpdateRoomMusic(roomMusic?.trackId.orEmpty(), roomMusic?.status ?: "STOPPED", player.currentPosition.coerceAtLeast(0L), queue)
+                                        val from = queue.indexOf(track.id)
+                                        if (from > 0) {
+                                            val item = queue.removeAt(from)
+                                            queue.add(from - 1, item)
+                                            onUpdateRoomMusic(roomMusic?.trackId.orEmpty(), roomMusic?.status ?: "STOPPED", player.currentPosition.coerceAtLeast(0L), queue)
+                                        }
                                     }
-                                ) { Text("↑") }
-                                TextButton(onClick = {
-                                    val queue = roomMusic?.queueTrackIds.orEmpty()
-                                    onUpdateRoomMusic(roomMusic?.trackId.orEmpty(), roomMusic?.status ?: "STOPPED", player.currentPosition.coerceAtLeast(0L), queue.filterIndexed { itemIndex, _ -> itemIndex != index })
-                                }) { Text("Remove") }
+                                ) { Text("↑", color = Color(0xFF777777)) }
                             }
+                            IconButton(
+                                enabled = canControl,
+                                onClick = {
+                                    val queue = roomMusic?.queueTrackIds.orEmpty().filterNot { it == track.id }
+                                    onUpdateRoomMusic(roomMusic?.trackId.orEmpty(), roomMusic?.status ?: "STOPPED", player.currentPosition.coerceAtLeast(0L), queue)
+                                }
+                            ) { Icon(Icons.Filled.Delete, contentDescription = "Remove", tint = Color(0xFF969BA5)) }
                         }
                     }
                 }
-                Text("Volume")
-                Slider(value = volume, onValueChange = {
-                    volume = it
-                    player.volume = it
-                })
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextButton(onClick = { showMySongs = false }) { Text("SONG LIST") }
-                    TextButton(onClick = { showMySongs = true }) { Text("MY SONGS") }
-                }
+
                 OutlinedTextField(
                     value = search,
                     onValueChange = { search = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
                     singleLine = true,
-                    label = { Text("Search music") }
+                    placeholder = { Text("Search by Artists or Songs") },
+                    shape = RoundedCornerShape(28.dp)
                 )
-                if (canUpload) {
-                    Button(
-                        onClick = { picker.launch(arrayOf("audio/*", "video/mp4", "application/mp4")) },
-                        enabled = !loading && client.isConfigured,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Upload audio") }
-                } else {
-                    Text(
-                        "Only users sitting on a speaker seat can upload songs.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                TextButton(
-                    onClick = { scope.launch { refreshLibrary() } },
-                    enabled = !loading && client.isConfigured
-                ) { Text("Refresh shared library") }
-                if (loading) CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(28.dp)
                 ) {
-                    tracks.filter {
-                        (!showMySongs || it.uploadedBy == FirebaseAuth.getInstance().currentUser?.uid) &&
-                            (it.title.contains(search, true) || it.artist.contains(search, true))
-                    }.forEach { track ->
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (track.id == roomMusic?.trackId)
-                                MaterialTheme.colorScheme.secondaryContainer
-                            else MaterialTheme.colorScheme.surfaceVariant,
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(9.dp)) {
-                                Text(track.title, style = MaterialTheme.typography.bodyMedium)
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    if (canUpload) {
-                                        TextButton(
-                                            onClick = {
-                                                RoomMusicPlayback.allowPlaybackAfterUserAction()
-                                                onAddTrackToQueue(track.id)
-                                            },
-                                            enabled = canControl
-                                        ) { Text("Add to queue") }
-                                        TextButton(
-                                            onClick = {
-                                                RoomMusicPlayback.allowPlaybackAfterUserAction()
-                                                onAddTrackToQueue(track.id)
-                                            },
-                                            enabled = canControl
-                                        ) { Text("Play now") }
+                    TextButton(onClick = { showMySongs = false }) {
+                        Text("SONG LIST", color = if (!showMySongs) Color(0xFF333333) else Color(0xFF969BA5))
+                    }
+                    TextButton(onClick = { showMySongs = true }) {
+                        Text("MY SONGS", color = if (showMySongs) Color(0xFF333333) else Color(0xFF969BA5))
+                    }
+                }
+
+                val visibleTracks = tracks.filter {
+                    (!showMySongs || it.uploadedBy == FirebaseAuth.getInstance().currentUser?.uid) &&
+                        (it.title.contains(search, true) || it.artist.contains(search, true))
+                }
+                if (visibleTracks.isEmpty() && !loading) {
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxWidth().padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(Icons.Filled.MusicNote, contentDescription = null, tint = Color(0xFFFFD9E6), modifier = Modifier.size(84.dp))
+                        Text(
+                            if (showMySongs) "Add songs to your songlist RIGHT NOW!" else "You haven't added any music",
+                            color = Color(0xFF9299A8),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Button(
+                            onClick = {
+                                if (showMySongs) showMySongs = false
+                                else picker.launch(arrayOf("audio/*", "video/mp4", "application/mp4"))
+                            },
+                            enabled = canUpload && client.isConfigured && !loading,
+                            modifier = Modifier.padding(top = 18.dp),
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFFF3F75))
+                        ) { Text(if (showMySongs) "SEARCH NOW!" else "ADD", color = Color.White) }
+                    }
+                } else {
+                    androidx.compose.foundation.lazy.LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        items(visibleTracks.size) { index ->
+                            val track = visibleTracks[index]
+                            Row(
+                                modifier = Modifier.fillMaxWidth().clickable(enabled = canControl) {
+                                    RoomMusicPlayback.allowPlaybackAfterUserAction()
+                                    onEnqueueTrackToQueue(track.id)
+                                }.padding(horizontal = 18.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier.size(54.dp).background(Color(0xFFFFE6EF), RoundedCornerShape(10.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) { Icon(Icons.Filled.MusicNote, contentDescription = "Song artwork", tint = Color(0xFFFF3F75), modifier = Modifier.size(28.dp)) }
+                                Column(Modifier.weight(1f)) {
+                                    Text(track.title, color = Color(0xFF333333), maxLines = 1)
+                                    Text(track.artist, color = Color(0xFF8C929F), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                                }
+                                TextButton(
+                                    enabled = canControl,
+                                    onClick = {
+                                        RoomMusicPlayback.allowPlaybackAfterUserAction()
+                                        onAddTrackToQueue(track.id)
                                     }
-                                    if (track.uploadedBy == FirebaseAuth.getInstance().currentUser?.uid) {
-                                        TextButton(onClick = {
-                                            scope.launch {
-                                                loading = true
-                                                error = null
-                                                try {
-                                                    client.delete(track.id)
-                                                    refreshLibrary()
-                                                } catch (e: Exception) {
-                                                    error = e.localizedMessage ?: "Could not delete your upload."
-                                                } finally {
-                                                    loading = false
-                                                }
+                                ) { Text("ADD", color = Color(0xFFFF3F75)) }
+                                if (track.uploadedBy == FirebaseAuth.getInstance().currentUser?.uid) {
+                                    IconButton(onClick = {
+                                        scope.launch {
+                                            loading = true
+                                            error = null
+                                            try {
+                                                client.delete(track.id)
+                                                refreshLibrary()
+                                            } catch (e: Exception) {
+                                                error = e.localizedMessage ?: "Could not delete your upload."
+                                            } finally {
+                                                loading = false
                                             }
-                                        }, enabled = !loading) { Text("Delete my upload") }
+                                        }
+                                    }, enabled = !loading) {
+                                        Icon(Icons.Filled.Delete, contentDescription = "Delete my upload", tint = Color(0xFF969BA5))
                                     }
                                 }
                             }
                         }
                     }
                 }
+
+                if (loading) LinearProgressIndicator(color = Color(0xFFFF3F75), modifier = Modifier.fillMaxWidth())
                 error?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(it, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), color = Color(0xFFB3261E), style = MaterialTheme.typography.bodySmall)
                 }
-                Text(
-                    "Upload limit: 15 MB per track. This music library is shared across all VibePlay rooms.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color(0xFFFAFAFA),
+                    shadowElevation = 5.dp
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        IconButton(onClick = { }) {
+                            Icon(Icons.Filled.VolumeUp, contentDescription = "Volume", tint = Color(0xFF666666))
+                        }
+                        Slider(
+                            value = volume,
+                            onValueChange = {
+                                volume = it
+                                player.volume = it
+                            },
+                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+                        )
+                        IconButton(
+                            enabled = canControl && currentTrack != null,
+                            onClick = {
+                                val id = roomMusic?.trackId.orEmpty()
+                                if (id.isNotBlank()) {
+                                    if (roomMusic?.status == "PLAYING") {
+                                        onUpdateRoomMusic(id, "PAUSED", player.currentPosition.coerceAtLeast(0L), roomMusic?.queueTrackIds.orEmpty())
+                                        player.pause()
+                                    } else {
+                                        RoomMusicPlayback.allowPlaybackAfterUserAction()
+                                        onUpdateRoomMusic(id, "PLAYING", player.currentPosition.coerceAtLeast(0L), roomMusic?.queueTrackIds.orEmpty())
+                                        player.play()
+                                    }
+                                }
+                            }
+                        ) {
+                            Icon(
+                                if (roomMusic?.status == "PLAYING") Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription = "Play or pause",
+                                tint = Color(0xFF666666)
+                            )
+                        }
+                        IconButton(
+                            enabled = canControl && !roomMusic?.queueTrackIds.isNullOrEmpty(),
+                            onClick = {
+                                val next = roomMusic?.queueTrackIds.orEmpty().firstOrNull() ?: return@IconButton
+                                RoomMusicPlayback.allowPlaybackAfterUserAction()
+                                onUpdateRoomMusic(next, "PLAYING", 0L, roomMusic?.queueTrackIds.orEmpty().drop(1))
+                            }
+                        ) { Icon(Icons.Filled.SkipNext, contentDescription = "Next song", tint = Color(0xFF666666)) }
+                    }
+                }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
-    )
+        }
+    }
 }
 
 
