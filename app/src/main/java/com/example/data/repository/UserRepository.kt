@@ -489,7 +489,7 @@ class UserRepository(
                         "updatedAt" to FieldValue.serverTimestamp()
                     ))
                 }.await()
-                return@try Result.success(Unit)
+                return Result.success(Unit)
             }
             require(category == "FRAME") { "Unsupported shop category." }
             val item = com.example.data.model.VibeShopCatalog.frames.firstOrNull { it.id == itemId }
@@ -585,7 +585,7 @@ class UserRepository(
                         "updatedAt" to FieldValue.serverTimestamp()
                     ))
                 }.await()
-                return@try Result.success(Unit)
+                return Result.success(Unit)
             }
             require(category == "FRAME") { "Unsupported shop category." }
             db.runTransaction { transaction ->
