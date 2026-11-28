@@ -824,9 +824,7 @@ private fun HomeMomentComments(momentRef: com.google.firebase.firestore.Document
     }
     Column {
         Text("Comments", fontWeight = FontWeight.Bold)
-        comments.forEach { comment ->
-            Text(comment.getString("text").orEmpty(), style = MaterialTheme.typography.bodySmall)
-        }
+        comments.forEach { comment -> HomeMomentCommentReplies(momentRef, comment, currentUserId) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(value = draft, onValueChange = { draft = it.take(500) }, modifier = Modifier.weight(1f), placeholder = { Text("Write a comment...") }, singleLine = true)
             IconButton(onClick = { val value = draft.trim(); if (value.isNotEmpty()) momentRef.collection("comments").add(mapOf("authorId" to currentUserId, "text" to value, "createdAt" to FieldValue.serverTimestamp())).addOnSuccessListener { draft = "" } }, enabled = draft.isNotBlank()) { Icon(Icons.Filled.Add, contentDescription = "Post comment") }
@@ -834,6 +832,27 @@ private fun HomeMomentComments(momentRef: com.google.firebase.firestore.Document
     }
 }
 
+
+@Composable
+private fun HomeMomentCommentReplies(momentRef: com.google.firebase.firestore.DocumentReference, comment: com.google.firebase.firestore.DocumentSnapshot, currentUserId: String) {
+    val commentRef = remember(momentRef.path, comment.id) { momentRef.collection("comments").document(comment.id) }
+    var replies by remember(comment.id) { mutableStateOf<List<com.google.firebase.firestore.DocumentSnapshot>>(emptyList()) }
+    var draft by remember(comment.id) { mutableStateOf("") }
+    var showReply by remember(comment.id) { mutableStateOf(false) }
+    DisposableEffect(commentRef.path) {
+        val listener = commentRef.collection("replies").orderBy("createdAt", Query.Direction.ASCENDING).addSnapshotListener { snap, _ -> replies = snap?.documents.orEmpty() }
+        onDispose { listener.remove() }
+    }
+    Column {
+        Text(comment.getString("text").orEmpty(), style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = { showReply = !showReply }) { Text(if (showReply) "Cancel" else "Reply") }
+        replies.forEach { reply -> Text("Reply: " + reply.getString("text").orEmpty(), modifier = Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodySmall) }
+        if (showReply) Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(value = draft, onValueChange = { draft = it.take(500) }, modifier = Modifier.weight(1f), placeholder = { Text("Write a reply...") }, singleLine = true)
+            IconButton(onClick = { val value = draft.trim(); if (value.isNotEmpty()) commentRef.collection("replies").add(mapOf("authorId" to currentUserId, "text" to value, "createdAt" to FieldValue.serverTimestamp())).addOnSuccessListener { draft = ""; showReply = false } }, enabled = draft.isNotBlank()) { Icon(Icons.Filled.Add, contentDescription = "Post reply") }
+        }
+    }
+}
 
 @Composable
 private fun SectionTitle(title: String, badge: String) {
