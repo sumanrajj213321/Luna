@@ -1551,7 +1551,7 @@ fun VoiceRoomCard(
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
-                                text = "${room.listenerCount + room.activeSpeakersCount} people inside",
+                                text = "${room.listenerCount + room.activeSpeakersCount}",
                                 color = Color.White,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold
