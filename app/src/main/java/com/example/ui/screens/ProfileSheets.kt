@@ -1679,7 +1679,7 @@ fun ProfileBadgeStrip(badgeIds: List<String>, modifier: Modifier = Modifier) {
                     val accent = Color(badge.colorArgb)
                     Surface(shape = RoundedCornerShape(12.dp), color = accent.copy(alpha = 0.12f), border = BorderStroke(1.dp, accent.copy(alpha = 0.7f))) {
                         Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("✦", color = accent, fontWeight = FontWeight.Black)
+                            BadgeArtwork(badgeId = badge.id, badgeSize = 52.dp, animated = true)
                             Text(badge.title, color = accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         }
                     }
