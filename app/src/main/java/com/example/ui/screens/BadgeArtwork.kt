@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.graphics.BitmapFactory
+
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -9,12 +11,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -44,7 +47,14 @@ private val badgeSpriteIndex = mapOf(
  */
 @Composable
 fun BadgeArtwork(badgeId: String, badgeSize: Dp, animated: Boolean = true) {
-    val sprite = ImageBitmap.imageResource(id = R.drawable.vibeplay_badges_sheet)
+    val context = LocalContext.current
+    // Decode the bundled WebP directly. imageResource() assumes BitmapDrawable
+    // and can crash when Android resolves this resource as another drawable type.
+    val sprite = remember(context) {
+        runCatching {
+            BitmapFactory.decodeResource(context.resources, R.drawable.vibeplay_badges_sheet)?.asImageBitmap()
+        }.getOrNull()
+    }
     val index = (badgeSpriteIndex[badgeId] ?: 11).coerceIn(0, 11)
     val transition = rememberInfiniteTransition(label = "premium_badge")
     val pulse by transition.animateFloat(
@@ -76,18 +86,19 @@ fun BadgeArtwork(badgeId: String, badgeSize: Dp, animated: Boolean = true) {
             cameraDistance = 24f * density
         }
     ) {
+        val artwork = sprite ?: return@Canvas
         val columns = 5
         val rows = 3
-        if (sprite.width < columns || sprite.height < rows) return@Canvas
+        if (artwork.width < columns || artwork.height < rows) return@Canvas
 
-        val cellWidth = sprite.width / columns
-        val cellHeight = sprite.height / rows
+        val cellWidth = artwork.width / columns
+        val cellHeight = artwork.height / rows
         if (cellWidth <= 0 || cellHeight <= 0) return@Canvas
 
         val column = index % columns
         val row = index / columns
         drawImage(
-            image = sprite,
+            image = artwork,
             srcOffset = IntOffset(column * cellWidth, row * cellHeight),
             srcSize = IntSize(cellWidth, cellHeight),
             dstOffset = IntOffset.Zero,
