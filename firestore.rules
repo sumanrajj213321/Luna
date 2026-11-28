@@ -665,6 +665,29 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow update: if isSignedIn() && (
+        incoming().diff(existing()).affectedKeys().hasAny(['lastDailyClaimDay', 'lastDailyClaimAt'])
+          ? (isValidId(userId) &&
+             request.auth.uid == userId &&
+             incoming().role == existing().role &&
+             incoming().accountStatus == existing().accountStatus &&
+             incoming().vipLevel == existing().vipLevel &&
+             incoming().coinBalance == existing().coinBalance + 100000 &&
+             incoming().lastDailyClaimDay is string &&
+             (!('lastDailyClaimDay' in existing()) || incoming().lastDailyClaimDay != existing().lastDailyClaimDay) &&
+             incoming().lastDailyClaimAt is timestamp &&
+             incoming().lastDailyClaimAt > request.time - duration.value(1, 'm') &&
+             incoming().lastDailyClaimAt <= request.time &&
+             (!('lastDailyClaimAt' in existing()) ||
+               (existing().lastDailyClaimAt + duration.value(330, 'm')).date() !=
+               (request.time + duration.value(330, 'm')).date()) &&
+             incoming().xp is int &&
+             incoming().xp == (('xp' in existing()) ? existing().xp : 0) + 100 &&
+             incoming().level is int && incoming().level >= 1 && incoming().level <= 999 &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'coinBalance', 'lastDailyClaimDay', 'lastDailyClaimAt', 'xp', 'level', 'updatedAt'
+             ]))
+          : (
+
         incoming().diff(existing()).affectedKeys().hasAny([
           'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt'
         ])
@@ -734,25 +757,6 @@ service cloud.firestore {
                             false
                           )
                         )) ||
-                (isSignedIn() && request.auth.uid == userId &&
-                        incoming().role == existing().role &&
-                        incoming().accountStatus == existing().accountStatus &&
-                        incoming().vipLevel == existing().vipLevel &&
-                        incoming().coinBalance == existing().coinBalance + 100000 &&
-                        incoming().lastDailyClaimDay is string &&
-                        (!('lastDailyClaimDay' in existing()) || incoming().lastDailyClaimDay != existing().lastDailyClaimDay) &&
-                        incoming().lastDailyClaimAt is timestamp &&
-                        incoming().lastDailyClaimAt > request.time - duration.value(1, 'm') &&
-                        incoming().lastDailyClaimAt <= request.time &&
-                        (!('lastDailyClaimAt' in existing()) ||
-                          (existing().lastDailyClaimAt + duration.value(330, 'm')).date() !=
-                          (request.time + duration.value(330, 'm')).date()) &&
-                        incoming().xp is int &&
-                        incoming().xp == (('xp' in existing()) ? existing().xp : 0) + 100 &&
-                        incoming().level is int && incoming().level >= 1 && incoming().level <= 999 &&
-                        incoming().diff(existing()).affectedKeys().hasOnly([
-                          'coinBalance', 'lastDailyClaimDay', 'lastDailyClaimAt', 'xp', 'level', 'updatedAt'
-                        ])) ||
                 (isSignedIn() && request.auth.uid == userId &&
                         incoming().role == existing().role &&
                         incoming().accountStatus == existing().accountStatus &&
@@ -859,7 +863,8 @@ service cloud.firestore {
                         incoming().followingCount is int && incoming().followingCount >= 0 &&
                         (incoming().followingCount == (('followingCount' in existing()) ? existing().followingCount : 0) + 1 ||
                          incoming().followingCount == (('followingCount' in existing()) ? existing().followingCount : 0) - 1))
-              ));
+          )
+      );
       allow get: if isSignedIn() && isValidId(userId) && (
         request.auth.uid == userId || existing().accountStatus == 'ACTIVE'
       );
