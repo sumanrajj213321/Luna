@@ -472,7 +472,26 @@ class UserRepository(
         val uid = requireUserId()
         val docPath = "users/$uid"
         return try {
-            require(category == "FRAME") { "Title purchases are temporarily unavailable." }
+            if (category == "BADGE") {
+                val badge = com.example.data.model.VibeShopCatalog.badges.firstOrNull { it.id == itemId }
+                    ?: throw IllegalArgumentException("Invalid badge item.")
+                val profileRef = db.collection("users").document(uid)
+                db.runTransaction { transaction ->
+                    val snapshot = transaction.get(profileRef)
+                    require(snapshot.exists()) { "Profile not found." }
+                    val owned = (snapshot.get("ownedBadgeIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                    require(itemId !in owned) { "You already own this badge." }
+                    val coins = snapshot.getLong("coinBalance") ?: 0L
+                    require(coins >= badge.coinPrice) { "Insufficient coins. Need ${badge.coinPrice} coins." }
+                    transaction.update(profileRef, mapOf(
+                        "coinBalance" to (coins - badge.coinPrice),
+                        "ownedBadgeIds" to (owned + itemId).distinct(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                }.await()
+                return@try Result.success(Unit)
+            }
+            require(category == "FRAME") { "Unsupported shop category." }
             val item = com.example.data.model.VibeShopCatalog.frames.firstOrNull { it.id == itemId }
                 ?: throw IllegalArgumentException("Invalid frame item.")
             val profileRef = db.collection("users").document(uid)
@@ -543,8 +562,32 @@ class UserRepository(
         val uid = requireUserId()
         val docPath = "users/$uid"
         return try {
-            require(category == "FRAME") { "Title equipping is temporarily unavailable." }
             val profileRef = db.collection("users").document(uid)
+            if (category == "BADGE") {
+                db.runTransaction { transaction ->
+                    val snapshot = transaction.get(profileRef)
+                    require(snapshot.exists()) { "Profile not found." }
+                    val owned = (snapshot.get("ownedBadgeIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                    val active = (snapshot.get("activeBadgeIds") as? List<*>)?.filterIsInstance<String>()?.distinct()?.toMutableList() ?: mutableListOf()
+                    val badgeId = itemId?.takeIf { it.isNotBlank() }
+                    if (badgeId == null) {
+                        active.clear()
+                    } else {
+                        require(com.example.data.model.VibeShopCatalog.badges.any { it.id == badgeId }) { "Invalid badge." }
+                        require(badgeId in owned) { "Purchase this badge before equipping it." }
+                        if (badgeId in active) active.remove(badgeId) else {
+                            require(active.size < 5) { "You can equip up to 5 badges." }
+                            active.add(badgeId)
+                        }
+                    }
+                    transaction.update(profileRef, mapOf(
+                        "activeBadgeIds" to active.take(5),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                }.await()
+                return@try Result.success(Unit)
+            }
+            require(category == "FRAME") { "Unsupported shop category." }
             db.runTransaction { transaction ->
                 val snapshot = transaction.get(profileRef)
                 require(snapshot.exists()) { "Profile not found." }
