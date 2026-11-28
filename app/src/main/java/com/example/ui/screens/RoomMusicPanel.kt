@@ -35,6 +35,7 @@ import androidx.compose.material3.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -103,21 +104,16 @@ internal fun RoomMusicPanel(
 
     // Advance the shared queue when the current track finishes. Only a room music
     // controller writes the next shared state, so listeners do not race one another.
-    DisposableEffect(player, roomMusic?.trackId, roomMusic?.queueTrackIds, canControl) {
+    DisposableEffect(player, roomMusic?.trackId, roomMusic?.queueTrackIds, roomMusic?.loopOne, canControl) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (
-                    playbackState == Player.STATE_ENDED &&
-                    canControl
-                ) {
+                if (playbackState == Player.STATE_ENDED) {
                     val finishedTrackId = roomMusic?.trackId.orEmpty()
-                    if (finishedTrackId.isNotBlank()) {
-                        if (loopOne) {
-                            player.seekTo(0L)
-                            player.play()
-                        } else {
-                            onAdvanceQueue(finishedTrackId)
-                        }
+                    if (finishedTrackId.isNotBlank() && roomMusic?.loopOne == true) {
+                        player.seekTo(0L)
+                        player.play()
+                    } else if (finishedTrackId.isNotBlank() && canControl) {
+                        onAdvanceQueue(finishedTrackId)
                     }
                 }
             }
@@ -309,14 +305,14 @@ internal fun RoomMusicPanel(
                     }
                 }
 
-                if (queueTracks.isNotEmpty()) {
+                {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(Icons.Filled.MusicNote, contentDescription = null, tint = Color(0xFF777777))
                         Text(
-                            "  Loop (1)",
+                            "Loop (1)",
                             modifier = Modifier.weight(1f),
                             color = Color(0xFF333333),
                             style = MaterialTheme.typography.titleMedium
