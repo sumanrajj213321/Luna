@@ -536,8 +536,14 @@ private fun HomeMomentsFeed(currentUserId: String) {
     var posts by remember { mutableStateOf<List<HomeMomentPost>>(emptyList()) }
     val likeCounts = remember { mutableStateMapOf<String, Int>() }
     var selectedFeed by remember { mutableStateOf("Recent") }
+    var followingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var loading by remember { mutableStateOf(true) }
     val db = remember { FirebaseFirestore.getInstance() }
+
+    DisposableEffect(currentUserId) {
+        val registration = db.collection("users").document(currentUserId).collection("following").addSnapshotListener { snapshot, _ -> followingIds = snapshot?.documents?.map { it.id }?.toSet().orEmpty() }
+        onDispose { registration.remove() }
+    }
 
     DisposableEffect(currentUserId) {
         val registration = db.collectionGroup("moments")
@@ -593,12 +599,12 @@ private fun HomeMomentsFeed(currentUserId: String) {
             Icon(Icons.Filled.PhotoLibrary, contentDescription = null, tint = VibeCyan)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Most Liked", "Recent").forEach { tab ->
+            listOf("My Following", "Recent").forEach { tab ->
                 FilterChip(
                     selected = selectedFeed == tab,
                     onClick = { selectedFeed = tab },
                     label = { Text(tab) },
-                    modifier = Modifier.testTag(if (tab == "Most Liked") "home_most_liked_tab" else "home_recent_tab")
+                    modifier = Modifier.testTag(if (tab == "My Following") "home_my_following_tab" else "home_recent_tab")
                 )
             }
         }
@@ -606,7 +612,7 @@ private fun HomeMomentsFeed(currentUserId: String) {
             Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(modifier = Modifier.size(26.dp), color = VibeCyan)
             }
-        } else if (posts.isEmpty()) {
+        } else if (posts.isEmpty() || (selectedFeed == "My Following" && posts.none { it.ownerId in followingIds })) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
@@ -619,11 +625,9 @@ private fun HomeMomentsFeed(currentUserId: String) {
                 }
             }
         } else {
-            val orderedPosts = if (selectedFeed == "Recent") posts.sortedByDescending { it.createdAtMillis }
-                else posts.sortedWith(compareByDescending<HomeMomentPost> { likeCounts[it.id] ?: 0 }
-                    .thenByDescending { it.createdAtMillis })
-            orderedPosts.forEach { post ->
-                HomeMomentCard(post = post, currentUserId = currentUserId, mostLiked = selectedFeed == "Most Liked")
+            val visiblePosts = if (selectedFeed == "My Following") posts.filter { it.ownerId in followingIds } else posts
+            visiblePosts.sortedByDescending { it.createdAtMillis }.forEach { post ->
+                HomeMomentCard(post = post, currentUserId = currentUserId, mostLiked = false)
             }
         }
     }
