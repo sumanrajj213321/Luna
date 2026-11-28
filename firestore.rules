@@ -205,6 +205,74 @@ service cloud.firestore {
              isValidLegacyFramePurchase(data, oldData)));
     }
     
+    function badgeShopPrice(badgeId) {
+      return badgeId == 'lucky_star' ? 0 :
+             badgeId == 'top_fan' ? 5000 :
+             badgeId == 'social_star' ? 8000 :
+             badgeId == 'explorer' ? 12000 :
+             badgeId == 'dreamer' ? 15000 :
+             badgeId == 'super_star' ? 18000 :
+             badgeId == 'friendship' ? 20000 :
+             badgeId == 'party_king' ? 22000 :
+             badgeId == 'fashion_icon' ? 25000 :
+             badgeId == 'royal' ? 28000 :
+             badgeId == 'legend_badge' ? 30000 :
+             badgeId == 'vibeplay_star' ? 35000 : -1;
+    }
+
+    function isValidBadgePurchase(data, oldData) {
+      let oldOwned = ('ownedBadgeIds' in oldData && oldData.ownedBadgeIds is list)
+        ? oldData.ownedBadgeIds : [];
+      let newOwned = ('ownedBadgeIds' in data && data.ownedBadgeIds is list)
+        ? data.ownedBadgeIds : [];
+      let added = newOwned.toSet().difference(oldOwned.toSet());
+      let price = added.hasAny(['lucky_star']) ? 0 :
+                  added.hasAny(['top_fan']) ? 5000 :
+                  added.hasAny(['social_star']) ? 8000 :
+                  added.hasAny(['explorer']) ? 12000 :
+                  added.hasAny(['dreamer']) ? 15000 :
+                  added.hasAny(['super_star']) ? 18000 :
+                  added.hasAny(['friendship']) ? 20000 :
+                  added.hasAny(['party_king']) ? 22000 :
+                  added.hasAny(['fashion_icon']) ? 25000 :
+                  added.hasAny(['royal']) ? 28000 :
+                  added.hasAny(['legend_badge']) ? 30000 :
+                  added.hasAny(['vibeplay_star']) ? 35000 : -1;
+      return added.size() == 1 &&
+        price >= 0 &&
+        oldData.coinBalance is int && data.coinBalance is int &&
+        data.coinBalance == oldData.coinBalance - price &&
+        data.coinBalance >= 0 &&
+        newOwned.size() == oldOwned.size() + 1 &&
+        newOwned.hasAll(oldOwned) &&
+        data.role == oldData.role &&
+        data.accountStatus == oldData.accountStatus &&
+        data.vipLevel == oldData.vipLevel &&
+        data.updatedAt == request.time &&
+        data.diff(oldData).affectedKeys().hasOnly(['coinBalance', 'ownedBadgeIds', 'updatedAt']);
+    }
+
+    function isValidBadgeEquip(data, oldData) {
+      let owned = ('ownedBadgeIds' in oldData && oldData.ownedBadgeIds is list)
+        ? oldData.ownedBadgeIds : [];
+      let active = ('activeBadgeIds' in data && data.activeBadgeIds is list)
+        ? data.activeBadgeIds : [];
+      return data.coinBalance == oldData.coinBalance &&
+        data.vipLevel == oldData.vipLevel &&
+        data.role == oldData.role &&
+        data.accountStatus == oldData.accountStatus &&
+        active.size() <= 5 &&
+        active.toSet().size() == active.size() &&
+        owned.hasAll(active) &&
+        active.toSet().difference([
+          'lucky_star', 'top_fan', 'social_star', 'explorer', 'dreamer',
+          'super_star', 'friendship', 'party_king', 'fashion_icon',
+          'royal', 'legend_badge', 'vibeplay_star'
+        ].toSet()).size() == 0 &&
+        data.updatedAt == request.time &&
+        data.diff(oldData).affectedKeys().hasOnly(['activeBadgeIds', 'updatedAt']);
+    }
+
     function isValidFrameEquip(data, oldData) {
       return data.activeFrameId is string &&
         data.activeFrameId.size() <= 40 &&
@@ -278,6 +346,8 @@ service cloud.firestore {
              (!('activeTitleId' in data) || (data.activeTitleId is string && data.activeTitleId.size() <= 40)) &&
              (!('ownedFrameIds' in data) || (data.ownedFrameIds is list && data.ownedFrameIds.size() <= 20)) &&
              (!('activeFrameId' in data) || (data.activeFrameId is string && data.activeFrameId.size() <= 40)) &&
+             (!('ownedBadgeIds' in data) || (data.ownedBadgeIds is list && data.ownedBadgeIds.size() <= 100)) &&
+             (!('activeBadgeIds' in data) || (data.activeBadgeIds is list && data.activeBadgeIds.size() <= 5)) &&
              (!('vipExpiresAt' in data) || data.vipExpiresAt is timestamp) &&
              (!('titleExpiresAt' in data) || data.titleExpiresAt is map) &&
              (!('frameExpiresAt' in data) || data.frameExpiresAt is map) &&
@@ -695,7 +765,8 @@ service cloud.firestore {
           : (
 
         incoming().diff(existing()).affectedKeys().hasAny([
-          'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt'
+          'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt',
+          'ownedBadgeIds', 'activeBadgeIds'
         ])
         ? (
             (isValidId(userId) &&
@@ -711,7 +782,13 @@ service cloud.firestore {
              incoming().role == existing().role &&
              incoming().accountStatus == existing().accountStatus &&
              incoming().updatedAt == request.time &&
-             isValidFrameEquip(incoming(), existing()))
+             isValidFrameEquip(incoming(), existing())) ||
+            (isValidId(userId) &&
+             request.auth.uid == userId &&
+             isValidBadgePurchase(incoming(), existing())) ||
+            (isValidId(userId) &&
+             request.auth.uid == userId &&
+             isValidBadgeEquip(incoming(), existing()))
           )
         : (
                 (isSignedIn() && isValidId(userId) &&
