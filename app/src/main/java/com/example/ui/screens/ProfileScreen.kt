@@ -920,7 +920,7 @@ fun ProfileScreen(
                         contentPadding = PaddingValues(horizontal = 2.dp)
                     ) {
                         items(moments, key = { it["id"] as? String ?: it.hashCode().toString() }) { moment ->
-                            val momentId = moment["id"] as? String ?: return@forEach
+                            val momentId = moment["id"] as? String ?: return@items
                             val legacyUrl = moment["mediaUrl"] as? String ?: ""
                             val photoBase64 = moment["photoBase64"] as? String
                             val photoBitmap = remember(photoBase64) {
