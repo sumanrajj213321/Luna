@@ -915,8 +915,11 @@ fun ProfileScreen(
                         )
                     }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        moments.take(1).forEach { moment ->
+                    androidx.compose.foundation.lazy.LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(horizontal = 2.dp)
+                    ) {
+                        items(moments, key = { it["id"] as? String ?: it.hashCode().toString() }) { moment ->
                             val momentId = moment["id"] as? String ?: return@forEach
                             val legacyUrl = moment["mediaUrl"] as? String ?: ""
                             val photoBase64 = moment["photoBase64"] as? String
@@ -929,7 +932,7 @@ fun ProfileScreen(
                                 }.getOrNull()
                             }
                             Surface(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.width(132.dp).height(168.dp),
                                 shape = RoundedCornerShape(18.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
@@ -943,7 +946,7 @@ fun ProfileScreen(
                                         Text("“$quote”", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                                     }
                                     Box(
-                                        modifier = Modifier.fillMaxWidth().height(220.dp)
+                                        modifier = Modifier.fillMaxSize()
                                             .clip(RoundedCornerShape(12.dp))
                                             .background(MaterialTheme.colorScheme.surface)
                                             .clickable { showAllMoments = true },
@@ -967,7 +970,8 @@ fun ProfileScreen(
                                             Text("Photo unavailable", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     }
-                            MomentEngagement(ownerId = profile.userId, momentId = momentId)
+                                    if (quote.isNotBlank()) Text(quote, maxLines = 2, style = MaterialTheme.typography.labelSmall)
+                            
                                 }
                             }
                         }
