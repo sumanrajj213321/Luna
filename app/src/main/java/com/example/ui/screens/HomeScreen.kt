@@ -651,7 +651,14 @@ private fun HomeMomentCard(post: HomeMomentPost, currentUserId: String, mostLike
         val profileListener = db.collection("users").document(post.ownerId)
             .addSnapshotListener { snapshot, _ ->
                 username = snapshot?.getString("username")?.takeIf { it.isNotBlank() } ?: "VibePlay User"
-                avatarUrl = snapshot?.getString("avatarUrl").orEmpty()
+                avatarUrl = snapshot?.getString("avatarUrl")
+                    ?.takeIf { it.isNotBlank() }
+                    ?: snapshot?.getString("profilePhotoUrl")
+                    ?.takeIf { it.isNotBlank() }
+                    ?: snapshot?.getString("photoUrl")
+                    ?.takeIf { it.isNotBlank() }
+                    ?: snapshot?.getString("avatar")
+                    .orEmpty()
             }
         onDispose { profileListener.remove() }
     }
