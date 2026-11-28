@@ -974,6 +974,18 @@ service cloud.firestore {
             allow update: if false;
             allow delete: if isSignedIn() && request.auth.uid == likerId;
           }
+
+          match /replies/{replyId} {
+            allow read: if isSignedIn();
+            allow create: if isSignedIn() &&
+              incoming().keys().hasOnly(['authorId', 'text', 'createdAt']) &&
+              incoming().authorId == request.auth.uid &&
+              incoming().text is string &&
+              incoming().text.size() >= 1 && incoming().text.size() <= 500 &&
+              incoming().createdAt == request.time;
+            allow update: if false;
+            allow delete: if isSignedIn() && request.auth.uid == existing().authorId;
+          }
         }
       }
 
