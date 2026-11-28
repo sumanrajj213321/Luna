@@ -778,8 +778,8 @@ private fun HomeMomentCard(post: HomeMomentPost, currentUserId: String, mostLike
                 Image(
                     bitmap = photoBitmap,
                     contentDescription = "Photo shared by $username",
-                    modifier = Modifier.fillMaxWidth().height(280.dp).clip(RoundedCornerShape(14.dp)),
-                    contentScale = ContentScale.Crop
+                    modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(14.dp)),
+                    contentScale = ContentScale.Fit
                 )
             } else {
                 Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
