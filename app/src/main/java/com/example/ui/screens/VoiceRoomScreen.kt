@@ -387,6 +387,7 @@ internal fun VoiceRoomStageContent(
     var preselectedGiftRecipientId by remember { mutableStateOf<String?>(null) }
     var showHostSettings by remember { mutableStateOf(false) }
     var showPkSetup by remember { mutableStateOf(false) }
+    var showCharmDetails by remember { mutableStateOf(false) }
     var pkRemainingMs by remember(currentRoom.pkEndsAt) { mutableStateOf((currentRoom.pkEndsAt?.toDate()?.time ?: 0L) - System.currentTimeMillis()) }
     var showRoomMusic by remember { mutableStateOf(false) }
     var showOnlineMembers by remember { mutableStateOf(false) }
@@ -836,20 +837,27 @@ internal fun VoiceRoomStageContent(
                             else onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, false, currentRoom.charmCalculatorEnabled, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt())
                         }, label = { Text("PK · Blue vs Red", maxLines = 1) })
                         FilterChip(selected = currentRoom.charmCalculatorEnabled, onClick = {
-                            onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, !currentRoom.charmCalculatorEnabled, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt())
-                        }, label = { Text("Charm", maxLines = 1) })
+                            if (!currentRoom.charmCalculatorEnabled) {
+                                onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, true, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt())
+                            }
+                            showCharmDetails = true
+                        }, label = { Text("Charm Calculator", maxLines = 1) })
                     }
                 }
 
                 if (currentRoom.pkModeEnabled) {
                     val pkStart = currentRoom.pkStartedAt?.toDate()?.time ?: 0L
-                    val pkCoins = giftTransactions.filter { (it.createdAt?.toDate()?.time ?: 0L) >= pkStart }
+                    val pkCharms = giftTransactions
+                        .filter { it.roomId == currentRoom.id && (it.createdAt?.toDate()?.time ?: 0L) >= pkStart }
                         .groupBy { it.recipientId }
-                        .mapValues { (_, gifts) -> gifts.sumOf { it.coinCost.coerceAtLeast(0L) } }
-                    val blueScore = currentStage.speakerSeats.filter { it.seatIndex in 5L..8L }
-                        .sumOf { pkCoins[it.occupantId] ?: 0L }
-                    val redScore = currentStage.speakerSeats.filter { it.seatIndex in 1L..4L }
-                        .sumOf { pkCoins[it.occupantId] ?: 0L }
+                        .mapValues { (_, gifts) ->
+                            CharmProgression.fromReceivedGiftCoins(gifts.sumOf { it.coinCost.coerceAtLeast(0L) })
+                        }
+                    // Seats 1-4 are Blue; seats 5-8 are Pink/Red. One charm = one PK score.
+                    val blueScore = currentStage.speakerSeats.filter { it.seatIndex in 1L..4L }
+                        .sumOf { pkCharms[it.occupantId] ?: 0L }
+                    val redScore = currentStage.speakerSeats.filter { it.seatIndex in 5L..8L }
+                        .sumOf { pkCharms[it.occupantId] ?: 0L }
                     LaunchedEffect(currentRoom.pkEndsAt) {
                         while (currentRoom.pkEndsAt != null) {
                             pkRemainingMs = currentRoom.pkEndsAt.toDate().time - System.currentTimeMillis()
@@ -871,12 +879,12 @@ internal fun VoiceRoomStageContent(
                             Box(Modifier.weight(redScore.coerceAtLeast(1L).toFloat()).fillMaxSize().background(VibeCoral))
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("PINK  %,d".format(redScore), color = VibeCoral, fontWeight = FontWeight.Bold)
                             Text("BLUE  %,d".format(blueScore), color = VibeCyan, fontWeight = FontWeight.Bold)
+                            Text("PINK  %,d".format(redScore), color = VibeCoral, fontWeight = FontWeight.Bold)
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("PINK TEAM", color = VibeCoral, style = MaterialTheme.typography.labelSmall)
-                            Text("BLUE TEAM", color = VibeCyan, style = MaterialTheme.typography.labelSmall)
+                            Text("BLUE TEAM · SEATS 1–4", color = VibeCyan, style = MaterialTheme.typography.labelSmall)
+                            Text("PINK TEAM · SEATS 5–8", color = VibeCoral, style = MaterialTheme.typography.labelSmall)
                         }
                         Text(if (currentRoom.pkRule == "GIFTS") "Scoring: Charm from gifts · 1 Charm = 1 Score" else "Scoring: votes (vote tracking not connected yet)", color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
                         if (isManager) TextButton(onClick = { onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, false, currentRoom.charmCalculatorEnabled, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt()) }) { Text("End PK") }
@@ -1257,6 +1265,68 @@ internal fun VoiceRoomStageContent(
                 }
             }
         }
+    }
+
+    if (showCharmDetails) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showCharmDetails = false },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibeGold)
+                    Text("Charm Calculator", fontWeight = FontWeight.ExtraBold)
+                }
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Gift value converts at 10 coins = 1 Charm.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val occupied = allTenSeats.filter { it.isOccupied }
+                    if (occupied.isEmpty()) {
+                        Text("No occupied seats yet.")
+                    } else {
+                        occupied.forEach { seat ->
+                            val charms = charmCountsByUser[seat.occupantId] ?: 0L
+                            val level = CharmProgression.levelFor(charms)
+                            val next = CharmProgression.nextMilestone(charms)
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                            ) {
+                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(seat.occupantName.ifBlank { "Room member" }, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(CharmProgression.nameForLevel(level), color = VibeGold, fontWeight = FontWeight.Bold)
+                                    }
+                                    Text("%,d Charms".format(charms), color = MaterialTheme.colorScheme.onSurface)
+                                    if (next != null) {
+                                        val previous = CharmProgression.previousMilestone(charms)
+                                        val progress = ((charms - previous).coerceAtLeast(0L).toFloat() / (next - previous).coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
+                                        androidx.compose.material3.LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = VibeGold)
+                                        Text("%,d / %,d to next rank".format(charms, next), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    } else {
+                                        Text("Maximum Charm rank reached", style = MaterialTheme.typography.labelSmall, color = VibeGold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showCharmDetails = false }) { Text("Close") }
+            },
+            dismissButton = {
+                if (isManager && currentRoom.charmCalculatorEnabled) {
+                    TextButton(onClick = {
+                        showCharmDetails = false
+                        onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, false, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt())
+                    }) { Text("Turn off") }
+                }
+            }
+        )
     }
 
     if (showRoomExpDetails) {
