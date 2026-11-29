@@ -331,7 +331,7 @@ internal fun VoiceRoomStageContent(
     onEnqueueTrackToQueue: (trackId: String) -> Unit = {},
     onAdvanceRoomMusicQueue: (expectedTrackId: String) -> Unit = {},
     onClearError: () -> Unit,
-    onUpdateRoomFeatureSettings: (partnerSeatEnabled: Boolean, pkModeEnabled: Boolean, matchType: String, rule: String, durationMinutes: Int) -> Unit = { _, _, _, _, _, _ -> },
+    onUpdateRoomFeatureSettings: (partnerSeatEnabled: Boolean, pkModeEnabled: Boolean, matchType: String, rule: String, durationMinutes: Int) -> Unit = { _, _, _, _, _ -> },
     activeGifts: List<GiftCatalogItem>,
     blockedUserIds: List<String>,
     followingProfiles: List<UserProfile> = emptyList(),
@@ -1282,13 +1282,13 @@ internal fun VoiceRoomStageContent(
                         Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
                         Text("Room controls", fontWeight = FontWeight.Bold)
                         FilterChip(selected = currentRoom.partnerSeatEnabled, onClick = {
-                            onUpdateRoomFeatureSettings(!currentRoom.partnerSeatEnabled, currentRoom.pkModeEnabled, false, currentRoom.pkMatchType, "GIFTS", currentRoom.pkDurationMinutes.toInt())
+                            onUpdateRoomFeatureSettings(!currentRoom.partnerSeatEnabled, currentRoom.pkModeEnabled, currentRoom.pkMatchType, "GIFTS", currentRoom.pkDurationMinutes.toInt())
                         }, label = { Text(if (currentRoom.partnerSeatEnabled) "Partner Seat: Enabled" else "Partner Seat: Disabled") })
                         val partner = currentStage.speakerSeats.first { it.isPartnerSeat }
                         FilterChip(selected = partner.seatLocked, onClick = { onToggleSeatLock(partner, !partner.seatLocked) },
                             label = { Text(if (partner.seatLocked) "Partner Seat: Unlock" else "Partner Seat: Lock") })
                         FilterChip(selected = currentRoom.pkModeEnabled, onClick = {
-                            if (currentRoom.pkModeEnabled) onUpdateRoomFeatureSettings(currentRoom.partnerSeatEnabled, false, false, currentRoom.pkMatchType, "GIFTS", currentRoom.pkDurationMinutes.toInt())
+                            if (currentRoom.pkModeEnabled) onUpdateRoomFeatureSettings(currentRoom.partnerSeatEnabled, false, currentRoom.pkMatchType, "GIFTS", currentRoom.pkDurationMinutes.toInt())
                             else { showPkSetup = true; showRoomInfo = false }
                         }, label = { Text(if (currentRoom.pkModeEnabled) "End PK" else "Start PK") })
                     }
