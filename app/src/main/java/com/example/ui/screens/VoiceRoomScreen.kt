@@ -941,12 +941,12 @@ internal fun VoiceRoomStageContent(
                             }
                         }
 
+                val pkStartedAtMillis = currentRoom.pkStartedAt?.toDate()?.time
+                val pkGiftTransactions = remember(giftTransactions, pkStartedAtMillis) {
+                    if (pkStartedAtMillis == null) giftTransactions
+                    else giftTransactions.filter { it.createdAt?.toDate()?.time?.let { created -> created >= pkStartedAtMillis } == true }
+                }
                 if (currentRoom.pkEnabled) {
-                    val pkStartedAtMillis = currentRoom.pkStartedAt?.toDate()?.time
-                    val pkGiftTransactions = remember(giftTransactions, pkStartedAtMillis) {
-                        if (pkStartedAtMillis == null) giftTransactions
-                        else giftTransactions.filter { it.createdAt?.toDate()?.time?.let { created -> created >= pkStartedAtMillis } == true }
-                    }
                     val blueMemberIds = currentStage.speakerSeats
                         .filter { it.seatIndex in 1L..4L && it.isOccupied }
                         .map { it.occupantId }
