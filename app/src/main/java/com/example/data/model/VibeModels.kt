@@ -650,6 +650,36 @@ data class GiftBurstEvent(
     val quantity: Long = 1L
 )
 
+/**
+ * PK score follows the app's existing charm economy:
+ * 10 gift coins = 1 charm, and 1 charm = 1 PK point.
+ * Only gifts received by members of a team count for that team.
+ */
+object PkScoring {
+    const val COINS_PER_CHARM = 10L
+    const val POINTS_PER_CHARM = 1L
+
+    fun scoreForRecipients(
+        transactions: List<GiftTransaction>,
+        teamMemberIds: Set<String>
+    ): Long {
+        if (teamMemberIds.isEmpty()) return 0L
+        val totalCoins = transactions.asSequence()
+            .filter { it.recipientId in teamMemberIds }
+            .fold(0L) { total, gift ->
+                val cost = gift.coinCost.coerceAtLeast(0L)
+                val quantity = gift.quantity.coerceAtLeast(0L)
+                val giftCoins = if (quantity != 0L && cost > Long.MAX_VALUE / quantity) {
+                    Long.MAX_VALUE
+                } else {
+                    cost * quantity
+                }
+                if (Long.MAX_VALUE - total < giftCoins) Long.MAX_VALUE else total + giftCoins
+            }
+        return (totalCoins / COINS_PER_CHARM) * POINTS_PER_CHARM
+    }
+}
+
 object LevelProgression {
     // XP needed for each next level: 500, 1200, 1900, 2600, ...
     fun xpForNextLevel(level: Long): Long = 500L + ((level - 1L).coerceAtLeast(0L) * 700L)
