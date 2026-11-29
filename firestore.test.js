@@ -669,7 +669,7 @@ test("User profile creation, private subcollection isolation, daily reward, and 
   );
 });
 
-test("Strict 9-seat Voice Room batch creation, seat 9 rejection, seat 0 protection, and listener isolation", async () => {
+test("10-seat Voice Room batch creation, partner seat 9, seat 10 rejection, host protection, and listener isolation", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
   const ts = pastDate(5000);
@@ -719,7 +719,7 @@ test("Strict 9-seat Voice Room batch creation, seat 9 rejection, seat 0 protecti
     updatedAt: ts,
   });
 
-  // Seats 1..8 = 8 Regular Speaker Seats
+  // Seats 1..8 = regular speakers; seat 9 = unnamed partner position.
   for (let i = 1; i <= 8; i++) {
     batch.set(roomRef.collection("seats").doc(String(i)), {
       seatIndex: i,
@@ -734,13 +734,25 @@ test("Strict 9-seat Voice Room batch creation, seat 9 rejection, seat 0 protecti
       updatedAt: ts,
     });
   }
+  batch.set(roomRef.collection("seats").doc("9"), {
+    seatIndex: 9,
+    role: "PARTNER",
+    occupantId: "",
+    occupantName: "",
+    occupantAvatarUrl: "",
+    occupantVipLevel: 0,
+    muted: true,
+    seatLocked: false,
+    speaking: false,
+    updatedAt: ts,
+  });
 
   await assertSucceeds(batch.commit());
 
-  // Creating a 10th seat (index "9") MUST be rejected by rules
+  // Index 10 is outside the 10-seat stage and MUST be rejected.
   await assertFails(
-    aliceDb.collection("rooms").doc("room_alpha").collection("seats").doc("9").set({
-      seatIndex: 9,
+    aliceDb.collection("rooms").doc("room_alpha").collection("seats").doc("10").set({
+      seatIndex: 10,
       role: "SPEAKER",
       occupantId: "",
       occupantName: "",
@@ -753,14 +765,14 @@ test("Strict 9-seat Voice Room batch creation, seat 9 rejection, seat 0 protecti
     })
   );
 
-  // Filtered 9-seat query matches RoomRepository.observeNineSeats
+  // Filtered 10-seat query matches the 0..9 room stage.
   await assertSucceeds(
     bobDb
       .collection("rooms")
       .doc("room_alpha")
       .collection("seats")
       .where("seatIndex", ">=", 0)
-      .where("seatIndex", "<=", 8)
+      .where("seatIndex", "<=", 9)
       .get()
   );
 
