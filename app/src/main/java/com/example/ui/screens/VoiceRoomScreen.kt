@@ -384,6 +384,8 @@ internal fun VoiceRoomStageContent(
     onKickMember: (String) -> Unit = {},
     onUnblockRoomMember: (String) -> Unit = {}
 ) {
+    var pkVictoryResult by remember { mutableStateOf<PkVictoryResult?>(null) }
+    var pkVictoryDismissedAt by remember { mutableStateOf<Long?>(null) }
     var pkClockNow by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(currentRoom.pkEnabled, currentRoom.pkStartedAt, currentRoom.pkDurationMinutes) {
         while (currentRoom.pkEnabled) {
@@ -970,6 +972,30 @@ internal fun VoiceRoomStageContent(
                     val pkEndAt = currentRoom.pkStartedAt?.toDate()?.time?.plus(currentRoom.pkDurationMinutes.coerceIn(5L, 15L) * 60_000L)
                     val pkSecondsLeft = if (pkEndAt == null) currentRoom.pkDurationMinutes.coerceIn(5L, 15L) * 60L else ((pkEndAt - pkClockNow).coerceAtLeast(0L) / 1000L)
                     val pkTimerText = "%02d:%02d".format(pkSecondsLeft / 60L, pkSecondsLeft % 60L)
+                    LaunchedEffect(currentRoom.pkStartedAt, currentRoom.pkDurationMinutes, currentRoom.pkEnabled) {
+                        if (currentRoom.pkEnabled && pkEndAt != null) {
+                            val waitMs = (pkEndAt - System.currentTimeMillis()).coerceAtLeast(0L)
+                            if (waitMs > 0L) delay(waitMs)
+                            val teamA = currentStage.speakerSeats.filter { it.seatIndex in 1L..4L && it.isOccupied }
+                            val teamB = currentStage.speakerSeats.filter { it.seatIndex in 5L..8L && it.isOccupied }
+                            fun rankTeam(seats: List<VoiceSeat>): List<PkVictoryPlayer> =
+                                seats.map { seat ->
+                                    PkVictoryPlayer(seat.occupantId, seat.occupantName, seat.occupantAvatarUrl,
+                                        PkScoring.scoreForRecipients(pkGiftTransactions, setOf(seat.occupantId)))
+                                }.sortedByDescending { it.charms }
+                            val scoreA = PkScoring.scoreForRecipients(pkGiftTransactions, teamA.map { it.occupantId }.toSet())
+                            val scoreB = PkScoring.scoreForRecipients(pkGiftTransactions, teamB.map { it.occupantId }.toSet())
+                            val startedAt = currentRoom.pkStartedAt.toDate().time
+                            if (pkVictoryDismissedAt != startedAt) {
+                                pkVictoryResult = PkVictoryResult(
+                                    teamName = when { scoreA > scoreB -> "TEAM A"; scoreB > scoreA -> "TEAM B"; else -> "TIE" },
+                                    teamAScore = scoreA, teamBScore = scoreB,
+                                    players = when { scoreA > scoreB -> rankTeam(teamA); scoreB > scoreA -> rankTeam(teamB); else -> emptyList() },
+                                    startedAtMillis = startedAt
+                                )
+                            }
+                        }
+                    }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 12.dp, bottomEnd = 12.dp),
@@ -1210,6 +1236,14 @@ internal fun VoiceRoomStageContent(
             // Gift animations are independent of the optional VIP effects toggle.
             GiftBurstOverlay(event = giftBurst, onFinished = onClearGiftBurst, modifier = Modifier.fillMaxSize())
         }
+    }
+
+    pkVictoryResult?.let { result ->
+        PkVictoryResultDialog(
+            result = result,
+            onDismiss = { pkVictoryDismissedAt = result.startedAtMillis; pkVictoryResult = null },
+            onOpenUserProfile = { userId -> onOpenUserProfile?.invoke(userId) }
+        )
     }
 
     if (showGiftSheet) {
@@ -2375,6 +2409,78 @@ private fun RoomGiftRankingStrip(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+
+private data class PkVictoryPlayer(val userId: String, val username: String, val avatarUrl: String, val charms: Long)
+private data class PkVictoryResult(
+    val teamName: String, val teamAScore: Long, val teamBScore: Long,
+    val players: List<PkVictoryPlayer>, val startedAtMillis: Long
+)
+
+@Composable
+private fun PkVictoryResultDialog(result: PkVictoryResult, onDismiss: () -> Unit, onOpenUserProfile: (String) -> Unit) {
+    LaunchedEffect(result.startedAtMillis) { delay(8_000L); onDismiss() }
+    val winner = result.players.firstOrNull()
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 72.dp, bottomEnd = 72.dp),
+            color = Color(0xFF21143F),
+            border = BorderStroke(2.dp, Brush.linearGradient(listOf(Color(0xFFFF65C8), Color(0xFF56E8FF), Color(0xFFFF65C8)))),
+            shadowElevation = 22.dp
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Text("Close 8s", color = Color.White, modifier = Modifier.clip(RoundedCornerShape(20.dp))
+                        .background(Color.White.copy(alpha = 0.12f)).clickable(onClick = onDismiss)
+                        .padding(horizontal = 13.dp, vertical = 6.dp), fontWeight = FontWeight.Bold)
+                }
+                Text("⚡  PK  ⚡", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Black)
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF2785), Color(0xFF6334C8), Color(0xFF00BFFF))))
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("%,d".format(result.teamAScore), color = Color.White, fontWeight = FontWeight.Black)
+                    Text("%,d".format(result.teamBScore), color = Color.White, fontWeight = FontWeight.Black)
+                }
+                Text(if (result.teamName == "TIE") "PK Draw!" else "Congrats ${result.teamName}",
+                    color = Color(0xFFFF80B9), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                if (winner != null) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Box(contentAlignment = Alignment.TopCenter) {
+                            Surface(shape = CircleShape, color = Color(0xFFFFC857), border = BorderStroke(3.dp, Color(0xFFFFE7A0))) {
+                                VibeAvatar(avatarUrl = winner.avatarUrl, username = winner.username, size = 88.dp)
+                            }
+                            Text("🏆", fontSize = 22.sp)
+                        }
+                        Text("%,d charms".format(winner.charms), color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                        Text(winner.username, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
+                        Text("MVP", color = Color(0xFFFFD166), fontWeight = FontWeight.Black)
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    HorizontalDivider(Modifier.weight(1f), color = Color.White.copy(alpha = 0.5f))
+                    Text("  ${result.teamName} RANKING  ", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    HorizontalDivider(Modifier.weight(1f), color = Color.White.copy(alpha = 0.5f))
+                }
+                result.players.take(4).forEachIndexed { index, player ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = 0.07f)).clickable { onOpenUserProfile(player.userId) }
+                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("#${index + 1}", color = Color(0xFFFFD166), fontWeight = FontWeight.Black)
+                        VibeAvatar(avatarUrl = player.avatarUrl, username = player.username, size = 32.dp)
+                        Text(player.username, Modifier.weight(1f), color = Color.White, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                        Text("%,d".format(player.charms), color = Color(0xFFFFD166), fontWeight = FontWeight.Black, fontSize = 12.sp)
+                    }
+                }
+                Text("Tap a player to view profile", color = Color.White.copy(alpha = 0.65f), fontSize = 11.sp)
             }
         }
     }
