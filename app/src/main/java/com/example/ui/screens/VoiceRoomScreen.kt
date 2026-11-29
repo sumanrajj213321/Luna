@@ -2354,6 +2354,44 @@ private fun aggregateRoomGiftRanks(
     .take(10)
 
 @Composable
+private fun RoomGiftRankingIcon(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val gold = Color(0xFFFFD36A)
+        val brightGold = Color(0xFFFFF0B0)
+        val purple = Color(0xFFB56CFF)
+        val stroke = 1.8.dp.toPx()
+        val cup = Path().apply {
+            moveTo(size.width * 0.24f, size.height * 0.18f)
+            lineTo(size.width * 0.76f, size.height * 0.18f)
+            lineTo(size.width * 0.69f, size.height * 0.57f)
+            quadraticTo(size.width * 0.5f, size.height * 0.78f, size.width * 0.31f, size.height * 0.57f)
+            close()
+        }
+        drawPath(cup, gold)
+        drawPath(cup, brightGold.copy(alpha = 0.95f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
+        drawLine(gold, Offset(size.width * 0.24f, size.height * 0.27f), Offset(size.width * 0.11f, size.height * 0.27f), stroke)
+        drawLine(gold, Offset(size.width * 0.11f, size.height * 0.27f), Offset(size.width * 0.14f, size.height * 0.48f), stroke)
+        drawLine(gold, Offset(size.width * 0.14f, size.height * 0.48f), Offset(size.width * 0.34f, size.height * 0.57f), stroke)
+        drawLine(gold, Offset(size.width * 0.76f, size.height * 0.27f), Offset(size.width * 0.89f, size.height * 0.27f), stroke)
+        drawLine(gold, Offset(size.width * 0.89f, size.height * 0.27f), Offset(size.width * 0.86f, size.height * 0.48f), stroke)
+        drawLine(gold, Offset(size.width * 0.86f, size.height * 0.48f), Offset(size.width * 0.66f, size.height * 0.57f), stroke)
+        drawLine(brightGold, Offset(size.width * 0.5f, size.height * 0.76f), Offset(size.width * 0.5f, size.height * 0.88f), stroke)
+        drawLine(gold, Offset(size.width * 0.36f, size.height * 0.9f), Offset(size.width * 0.64f, size.height * 0.9f), stroke * 1.5f)
+        drawLine(gold, Offset(size.width * 0.4f, size.height * 0.84f), Offset(size.width * 0.6f, size.height * 0.84f), stroke)
+        val gem = Path().apply {
+            moveTo(size.width * 0.5f, size.height * 0.31f)
+            lineTo(size.width * 0.61f, size.height * 0.42f)
+            lineTo(size.width * 0.5f, size.height * 0.53f)
+            lineTo(size.width * 0.39f, size.height * 0.42f)
+            close()
+        }
+        drawPath(gem, purple)
+        drawPath(gem, brightGold, style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke * 0.7f))
+        drawCircle(brightGold, radius = stroke * 0.65f, center = Offset(size.width * 0.5f, size.height * 0.08f))
+    }
+}
+
+@Composable
 private fun RoomGiftRankingStrip(
     transactions: List<GiftTransaction>,
     onOpenUserProfile: ((String) -> Unit)?
@@ -2384,7 +2422,7 @@ private fun RoomGiftRankingStrip(
         color = Color(0xFF25143F),
         border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.9f))
     ) {
-        Box(contentAlignment = Alignment.Center) { Text("🏆", fontSize = 18.sp) }
+        RoomGiftRankingIcon(Modifier.size(24.dp))
     }
 
     if (showRanking) Dialog(onDismissRequest = { showRanking = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
