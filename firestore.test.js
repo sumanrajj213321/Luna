@@ -737,6 +737,37 @@ test("Strict 9-seat Voice Room batch creation, seat 9 rejection, seat 0 protecti
 
   await assertSucceeds(batch.commit());
 
+  // Exact owner-entry transaction used by RoomRepository.joinAsListener:
+  // session + host seat + owner-online room projection must commit together.
+  const ownerJoinBatch = aliceDb.batch();
+  ownerJoinBatch.set(roomRef.collection("room_sessions").doc(ALICE_UID), {
+    userId: ALICE_UID,
+    joinedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    lastSeenAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  ownerJoinBatch.update(roomRef.collection("seats").doc("0"), {
+    occupantId: ALICE_UID,
+    occupantName: "Alice",
+    occupantAvatarUrl: "",
+    occupantVipLevel: 0,
+    occupantGender: "UNSPECIFIED",
+    muted: false,
+    speaking: false,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  ownerJoinBatch.update(roomRef, {
+    ownerOnline: true,
+    ownerName: "Alice",
+    hostName: "Alice",
+    hostAvatarUrl: "",
+    listenerCount: 0,
+    activeSpeakersCount: 1,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  await assertSucceeds(ownerJoinBatch.commit());
+  await assertSucceeds(roomRef.collection("room_sessions").get());
+  await assertSucceeds(roomRef.collection("room_sessions").doc(ALICE_UID).get());
+
   // Creating a 10th seat (index "9") MUST be rejected by rules
   await assertFails(
     aliceDb.collection("rooms").doc("room_alpha").collection("seats").doc("9").set({
