@@ -1282,14 +1282,47 @@ service cloud.firestore {
                      isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data);
       }
 
-      // Separate relationship Partner Seat state. Room members may observe it;
-      // writes remain disabled until the complete trusted join/leave flow is deployed.
+      // Dedicated Partner Seat: any active room member may join except this room's host.
+      // The room session is required; regular seats remain a separate 9-seat stage.
       match /partner_seat/{partnerSeatDoc} {
         allow get: if isSignedIn() &&
           partnerSeatDoc == 'current' &&
           exists(/databases/$(database)/documents/rooms/$(roomId)/room_sessions/$(request.auth.uid));
         allow list: if false;
-        allow create, update, delete: if false;
+        allow create: if isSignedIn() &&
+          partnerSeatDoc == 'current' &&
+          exists(/databases/$(database)/documents/rooms/$(roomId)/room_sessions/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'LIVE' &&
+          get(/databases/$(database)/documents/rooms/$(roomId)).data.partnerSeatEnabled == true &&
+          get(/databases/$(database)/documents/rooms/$(roomId)).data.partnerSeatLocked != true &&
+          request.auth.uid != get(/databases/$(database)/documents/rooms/$(roomId)).data.hostId &&
+          request.resource.data.occupantId == request.auth.uid &&
+          request.resource.data.occupantName is string &&
+          request.resource.data.occupantAvatarUrl is string &&
+          request.resource.data.occupantVipLevel is number &&
+          request.resource.data.muted == false &&
+          request.resource.data.seatLocked == false &&
+          request.resource.data.updatedAt == request.time &&
+          request.resource.data.keys().hasOnly(['occupantId', 'occupantName', 'occupantAvatarUrl', 'occupantVipLevel', 'muted', 'seatLocked', 'updatedAt']) &&
+          !exists(/databases/$(database)/documents/rooms/$(roomId)/seats/1) ||
+          false;
+        allow update: if isSignedIn() &&
+          partnerSeatDoc == 'current' &&
+          exists(/databases/$(database)/documents/rooms/$(roomId)/room_sessions/$(request.auth.uid)) &&
+          (
+            (resource.data.occupantId == request.auth.uid &&
+             request.resource.data.occupantId == '' &&
+             request.resource.data.muted == true &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['occupantId', 'occupantName', 'occupantAvatarUrl', 'occupantVipLevel', 'muted', 'updatedAt']) &&
+             request.resource.data.updatedAt == request.time) ||
+            (isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
+             request.resource.data.occupantId == resource.data.occupantId &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['muted', 'seatLocked', 'updatedAt']) &&
+             request.resource.data.updatedAt == request.time)
+          );
+        allow delete: if isSignedIn() &&
+          partnerSeatDoc == 'current' &&
+          isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data);
       }
 
       // Strict 9-Seat Stage: 0 = Host, 1..8 = 8 Regular Speaker Seats
