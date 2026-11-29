@@ -1235,11 +1235,15 @@ class RoomRepository(
                 val seatSnaps = (0..VoiceStage.SPEAKER_SEAT_COUNT).map { idx ->
                     tx.get(roomRef.collection("seats").document(idx.toString()))
                 }
+                val partnerSeatSnap = tx.get(roomRef.collection("partner_seat").document("current"))
                 val listenerSnap = tx.get(listenerRef)
 
                 check(roomSnap.exists()) { "Room no longer exists." }
                 val loadedRoom = roomSnap.toObject(VoiceRoom::class.java) ?: room
                 check(loadedRoom.status == "LIVE") { "This room is no longer live." }
+                check(partnerSeatSnap.getString("occupantId") != uid) {
+                    "Leave Partner Seat before joining a regular speaker seat."
+                }
                 val seats = seatSnaps.mapNotNull { snap ->
                     snap.toObject(VoiceSeat::class.java)?.let { seat ->
                         if (!seat.isHostSeat && seat.occupantId.isNotBlank() &&
