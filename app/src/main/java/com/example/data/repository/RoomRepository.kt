@@ -368,28 +368,30 @@ class RoomRepository(
                     .firstOrNull { it.status == "INVITED" }
             }
 
-    fun observeRoomMessages(roomId: String): Flow<List<RoomMessage>> =
-        db.collection("rooms").document(roomId).collection("messages")
-            // Every device in the same room receives the same recent chat window.
-            // Avoid a joinedAt + whereIn compound query: stale cached session timestamps
-            // and composite-index availability could make devices show different messages.
-            .orderBy("createdAt")
-            .limitToLast(50)
-            .snapshots()
-            .map { snapshot ->
-                snapshot.toObjects(
-                    RoomMessage::class.java,
-                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-                )
-                    .filter { message ->
-                        message.type in listOf("TEXT", "GIFT", "SYSTEM") &&
-                            message.createdAt != null
-                    }
-                    .sortedWith(
-                        compareBy<RoomMessage> { it.createdAt?.seconds ?: Long.MAX_VALUE }
-                            .thenBy { it.createdAt?.nanoseconds ?: 0 }
-                    )
-            }
+    suspend fun getRoomSessionJoinedAt(roomId: String, userId: String): com.google.firebase.Timestamp? =
+        db.collection("rooms").document(roomId).collection("room_sessions")
+            .document(userId).get().await().getTimestamp("joinedAt")
+
+    fun observeRoomMessages(
+        roomId: String,
+        joinedAt: com.google.firebase.Timestamp? = null
+    ): Flow<List<RoomMessage>> {
+        var query: com.google.firebase.firestore.Query =
+            db.collection("rooms").document(roomId).collection("messages")
+                .orderBy("createdAt")
+        if (joinedAt != null) query = query.whereGreaterThanOrEqualTo("createdAt", joinedAt)
+        return query.limitToLast(50).snapshots().map { snapshot ->
+            snapshot.toObjects(
+                RoomMessage::class.java,
+                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+            ).filter { message ->
+                message.type in listOf("TEXT", "GIFT", "SYSTEM") && message.createdAt != null
+            }.sortedWith(
+                compareBy<RoomMessage> { it.createdAt?.seconds ?: Long.MAX_VALUE }
+                    .thenBy { it.createdAt?.nanoseconds ?: 0 }
+            )
+        }
+    }
 
     fun observeListeners(roomId: String): Flow<List<RoomListener>> {
         val roomRef = db.collection("rooms").document(roomId)
@@ -926,13 +928,30 @@ class RoomRepository(
                 val seatSnaps = (1..VoiceStage.SPEAKER_SEAT_COUNT).map { idx ->
                     tx.get(roomRef.collection("seats").document(idx.toString()))
                 }
+                val sessionSnapshot = tx.get(roomRef.collection("room_sessions"))
+                val otherActiveSessionsRemain = sessionSnapshot.documents.any { it.id != uid }
 
                 if (loadedRoom.status != "LIVE") return@runTransaction
 
                 tx.delete(sessionRef)
 
-                // Room music belongs to the room, not the owner session. A departing
-                // owner stops only their local player; remaining members keep listening.
+                // Stop and clear room music only when the final active room session leaves.
+                // If the owner leaves while listeners/speakers remain, their shared playback continues.
+                if (!otherActiveSessionsRemain && musicStateSnap.exists()) {
+                    tx.set(
+                        musicStateRef,
+                        mapOf(
+                            "trackId" to "",
+                            "status" to "STOPPED",
+                            "positionMs" to 0L,
+                            "queueTrackIds" to emptyList<String>(),
+                            "loopOne" to false,
+                            "updatedBy" to uid,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        ),
+                        com.google.firebase.firestore.SetOptions.merge()
+                    )
+                }
 
                 var updatedListenerCount = loadedRoom.listenerCount
                 var occupiedSpeakers = seatSnaps.count { !(it.getString("occupantId").orEmpty()).isBlank() }
