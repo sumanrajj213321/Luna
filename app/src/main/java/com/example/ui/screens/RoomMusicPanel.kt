@@ -86,7 +86,7 @@ internal fun RoomMusicPanel(
     canControl: Boolean,
     canUpload: Boolean,
     onUpdateRoomMusic: (trackId: String, status: String, positionMs: Long, queueTrackIds: List<String>) -> Unit,
-    onUpdateRoomMusicLoop: (Boolean) -> Unit = {},
+    onUpdateRoomMusicLoop: (Boolean, Long) -> Unit = { _, _ -> },
     onAddTrackToQueue: suspend (trackId: String) -> Result<Unit>,
     onEnqueueTrackToQueue: (trackId: String) -> Unit,
     onAdvanceQueue: (expectedTrackId: String) -> Unit,
@@ -389,7 +389,7 @@ internal fun RoomMusicPanel(
                             onCheckedChange = { enabled ->
                                 loopOne = enabled
                                 player.repeatMode = if (enabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
-                                onUpdateRoomMusicLoop(enabled)
+                                onUpdateRoomMusicLoop(enabled, player.currentPosition.coerceAtLeast(0L))
                             },
                             enabled = canControl
                         )
