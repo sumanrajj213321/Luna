@@ -1314,6 +1314,7 @@ internal fun VoiceRoomStageContent(
                 listeners = listeners,
                 followingProfiles = followingProfiles,
                 followingIds = followingIds,
+                partnerSeat = partnerSeat,
                 onToggleSeatLock = targetSeat?.let { s ->
                     { locked -> onToggleSeatLock(s, locked) }
                 },
