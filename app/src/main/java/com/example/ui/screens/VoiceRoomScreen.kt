@@ -915,9 +915,6 @@ internal fun VoiceRoomStageContent(
                         .testTag("nine_seat_stage")
                 ) {
                     Box(modifier = Modifier.fillMaxWidth()) {
-                        if (currentRoom.partnerSeatEnabled && partnerSeat?.isOccupied == true) {
-                            DedicatedPartnerSeatVein(modifier = Modifier.fillMaxSize())
-                        }
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1312,7 +1309,13 @@ internal fun VoiceRoomStageContent(
                                 checked = currentRoom.partnerSeatEnabled,
                                 onCheckedChange = { enabled ->
                                     FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id)
-                                        .update(mapOf("partnerSeatEnabled" to enabled, "updatedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
+                                        .update(
+                                            buildMap<String, Any> {
+                                                put("partnerSeatEnabled", enabled)
+                                                if (enabled) put("partnerSeatLocked", false)
+                                                put("updatedAt", com.google.firebase.firestore.FieldValue.serverTimestamp())
+                                            }
+                                        )
                                         .addOnFailureListener { error -> scope.launch { snackbarHostState.showSnackbar(error.localizedMessage ?: "Partner Seat setting failed") } }
                                 }
                             )
