@@ -661,14 +661,41 @@ internal fun VoiceRoomStageContent(
         ) {
             // The in-room animated backdrop is independent from the room cover
             // shown on room cards and discovery surfaces.
-            AnimatedRoomBackground(
-                backgroundKey = currentRoom.roomBackgroundKey,
-                modifier = Modifier.fillMaxSize()
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
+            if (!currentRoom.pkEnabled) {
+                AnimatedRoomBackground(
+                    backgroundKey = currentRoom.roomBackgroundKey,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFF101044), Color(0xFF30105B), Color(0xFF100A35), Color(0xFF090821))
+                        )
+                    )
+                ) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val points = listOf(
+                            Offset(size.width * 0.08f, size.height * 0.08f),
+                            Offset(size.width * 0.84f, size.height * 0.12f),
+                            Offset(size.width * 0.22f, size.height * 0.38f),
+                            Offset(size.width * 0.92f, size.height * 0.57f),
+                            Offset(size.width * 0.12f, size.height * 0.78f),
+                            Offset(size.width * 0.72f, size.height * 0.91f)
+                        )
+                        points.forEachIndexed { index, point ->
+                            drawCircle(
+                                color = if (index % 2 == 0) Color(0xFF62DFFF).copy(alpha = 0.20f) else Color(0xFFFF69C7).copy(alpha = 0.22f),
+                                radius = (2 + index % 3).dp.toPx(),
+                                center = point
+                            )
+                        }
+                    }
+                }
+            }
+            if (!currentRoom.pkEnabled) {
+                Box(
+                    modifier = Modifier.fillMaxSize().background(
                         Brush.verticalGradient(
                             listOf(
                                 Color(0xFF0B0A20).copy(alpha = 0.05f),
@@ -677,7 +704,8 @@ internal fun VoiceRoomStageContent(
                             )
                         )
                     )
-            )
+                )
+            }
 
             Column(
                 modifier = Modifier
