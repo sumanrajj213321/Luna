@@ -934,6 +934,10 @@ internal fun VoiceRoomStageContent(
                                 DedicatedPartnerSeatVein(modifier = Modifier.width(54.dp).height(84.dp))
                                 PartnerSeatTile(
                                     partnerSeat = displayedPartnerSeat,
+                                    isSpeaking = partnerSeat?.let {
+                                        it.isOccupied && !it.muted &&
+                                            agoraUidForUser(it.occupantId) in activeSpeakerUids
+                                    } == true,
                                     isLocked = currentRoom.partnerSeatLocked,
                                     isOwner = isOwner,
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
@@ -2253,6 +2257,7 @@ private fun RelationshipHeartVein(partnerSeatIndex: Int, modifier: Modifier = Mo
 private fun PartnerSeatTile(
     partnerSeat: PartnerSeatState?,
     modifier: Modifier = Modifier,
+    isSpeaking: Boolean = false,
     isLocked: Boolean,
     isOwner: Boolean,
     isMySeat: Boolean = false,
@@ -2289,12 +2294,16 @@ private fun PartnerSeatTile(
                 modifier = Modifier.size(84.dp),
                 contentAlignment = Alignment.Center
             ) {
+                if (partnerSeat?.isOccupied == true && isSpeaking) {
+                    VoiceActivityRings(modifier = Modifier.size(84.dp))
+                }
                 if (partnerSeat?.isOccupied == true) {
                     VibeAvatar(
                         avatarUrl = partnerSeat.occupantAvatarUrl,
                         username = partnerSeat.occupantName,
                         size = 68.dp,
-                        vipLevel = partnerSeat.occupantVipLevel
+                        vipLevel = partnerSeat.occupantVipLevel,
+                        speaking = isSpeaking
                     )
                 } else {
                     Surface(
