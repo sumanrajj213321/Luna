@@ -1142,7 +1142,7 @@ fun InviteSpeakerSheet(
                                 ) {
                                     Icon(Icons.Filled.Lock, contentDescription = null, tint = if (locked) VibePink else VibeCyan, modifier = Modifier.size(18.dp))
                                     Text(
-                                        text = if (locked) "Seat $targetSeatIndex Locked" else "Lock Seat $targetSeatIndex",
+                                        text = if (targetSeatIndex == VoiceStage.PARTNER_SEAT_INDEX) { if (locked) "Partner Seat Locked" else "Lock Partner Seat" } else { if (locked) "Seat $targetSeatIndex Locked" else "Lock Seat $targetSeatIndex" },
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -1289,7 +1289,7 @@ fun InviteSpeakerSheet(
                                     Text(contact.username, fontWeight = FontWeight.Medium)
                                     Text(
                                         text = when {
-                                            isInRoom -> "In room · Ready for Seat $targetSeatIndex"
+                                            isInRoom -> if (targetSeatIndex == VoiceStage.PARTNER_SEAT_INDEX) "In room · Ready for Partner Seat" else "In room · Ready for Seat $targetSeatIndex"
                                             contact.online && contact.showOnlineStatus -> "Following · Online"
                                             else -> "Following · Send room invite"
                                         },
@@ -1336,7 +1336,7 @@ fun SeatInvitationDialog(
     onRejectInvitation: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
-    val seatLabel = if (request.preferredSeatIndex in 1L..8L) "Seat ${request.preferredSeatIndex}" else "an open speaker seat"
+    val seatLabel = when (request.preferredSeatIndex) { 9L -> "the Partner Seat"; in 1L..8L -> "Seat ${request.preferredSeatIndex}"; else -> "an open speaker seat" }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
