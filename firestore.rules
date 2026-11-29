@@ -130,7 +130,7 @@ service cloud.firestore {
              (seatIndex == '6' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/6).data.occupantId != request.auth.uid) &&
              (seatIndex == '7' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/7).data.occupantId != request.auth.uid) &&
              (seatIndex == '8' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/8).data.occupantId != request.auth.uid) &&
-             (seatIndex == '9' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/9).data.occupantId != request.auth.uid);
+             (seatIndex == '9' || !exists(/databases/$(database)/documents/rooms/$(roomId)/seats/9) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/9).data.occupantId != request.auth.uid);
     }
 
     function isDirectSpeakerSeatJoin(roomId, roomData) {
