@@ -284,7 +284,7 @@ internal fun RoomMusicPanel(
                         label = { Text("Artist") },
                         singleLine = true
                     )
-                    Text("This upload will appear in the shared VibePlay song list for every user and room.")
+                    Text("This song is saved only in your private library. It will be shared only while playing in this room.")
                 }
             },
             confirmButton = {
@@ -468,30 +468,7 @@ internal fun RoomMusicPanel(
                     }
                 }
 
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { search = it },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
-                    singleLine = true,
-                    placeholder = { Text("Search by Artists or Songs") },
-                    shape = RoundedCornerShape(28.dp)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-                    horizontalArrangement = Arrangement.spacedBy(28.dp)
-                ) {
-                    TextButton(onClick = { showMySongs = false }) {
-                        Text("SONG LIST", color = if (!showMySongs) Color(0xFF333333) else Color(0xFF969BA5))
-                    }
-                    TextButton(onClick = { showMySongs = true }) {
-                        Text("MY SONGS", color = if (showMySongs) Color(0xFF333333) else Color(0xFF969BA5))
-                    }
-                }
-
-                val visibleTracks = tracks.filter {
-                    (!showMySongs || it.uploadedBy == FirebaseAuth.getInstance().currentUser?.uid) &&
-                        (it.title.contains(search, true) || it.artist.contains(search, true))
-                }
+                val visibleTracks = tracks
                 if (visibleTracks.isEmpty() && !loading) {
                     Column(
                         modifier = Modifier.weight(1f).fillMaxWidth().padding(24.dp),
@@ -500,19 +477,18 @@ internal fun RoomMusicPanel(
                     ) {
                         Icon(Icons.Filled.MusicNote, contentDescription = null, tint = Color(0xFFFFD9E6), modifier = Modifier.size(84.dp))
                         Text(
-                            if (showMySongs) "Add songs to your songlist RIGHT NOW!" else "You haven't added any music",
+                            "You haven't uploaded any music yet",
                             color = Color(0xFF9299A8),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Button(
                             onClick = {
-                                if (showMySongs) showMySongs = false
-                                else picker.launch(arrayOf("audio/*", "video/mp4", "application/mp4"))
+                                picker.launch(arrayOf("audio/*", "video/mp4", "application/mp4"))
                             },
                             enabled = canUpload && client.isConfigured && !loading,
                             modifier = Modifier.padding(top = 18.dp),
                             colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFFF3F75))
-                        ) { Text(if (showMySongs) "SEARCH NOW!" else "ADD", color = Color.White) }
+                        ) { Text("ADD", color = Color.White) }
                     }
                 } else {
                     androidx.compose.foundation.lazy.LazyColumn(
