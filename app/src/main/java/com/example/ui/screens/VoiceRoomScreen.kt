@@ -1007,7 +1007,7 @@ internal fun VoiceRoomStageContent(
                                     isSpeaking = { it.isOccupied && !it.muted && agoraUidForUser(it.occupantId) in activeSpeakerUids },
                                     roomMusic = roomMusic,
                                     giftTransactions = pkGiftTransactions,
-                                    onOpenUserProfile = onOpenUserProfile,
+                                    onOpenUserProfile = onOpenUserProfile ?: {},
                                     onSeatClick = { seat ->
                                         when {
                                             seat.isOccupied -> activeSeatDialog = seat
@@ -1031,7 +1031,7 @@ internal fun VoiceRoomStageContent(
                                     isSpeaking = { it.isOccupied && !it.muted && agoraUidForUser(it.occupantId) in activeSpeakerUids },
                                     roomMusic = roomMusic,
                                     giftTransactions = pkGiftTransactions,
-                                    onOpenUserProfile = onOpenUserProfile,
+                                    onOpenUserProfile = onOpenUserProfile ?: {},
                                     onSeatClick = { seat ->
                                         when {
                                             seat.isOccupied -> activeSeatDialog = seat
