@@ -424,11 +424,7 @@ internal fun VoiceRoomStageContent(
         }
         onDispose { registration?.remove() }
     }
-    val activePartnerSeat = remember(currentStage.speakerSeats, activeRelationshipPartnerIds, currentRoom.partnerSeatEnabled) {
-        if (currentRoom.partnerSeatEnabled) {
-            currentStage.speakerSeats.firstOrNull { it.isOccupied && it.occupantId in activeRelationshipPartnerIds }
-        } else null
-    }
+    // Partner Seat is its own room document; never infer it from a regular speaker seat.
 
     var chatInput by remember { mutableStateOf("") }
     var isChatInputFocused by remember { mutableStateOf(false) }
@@ -932,11 +928,8 @@ internal fun VoiceRoomStageContent(
                         .testTag("nine_seat_stage")
                 ) {
                     Box(modifier = Modifier.fillMaxWidth()) {
-                        if (activePartnerSeat != null) {
-                            RelationshipHeartVein(
-                                partnerSeatIndex = activePartnerSeat.seatIndex.toInt(),
-                                modifier = Modifier.fillMaxSize()
-                            )
+                        if (currentRoom.partnerSeatEnabled && partnerSeat?.isOccupied == true) {
+                            DedicatedPartnerSeatVein(modifier = Modifier.fillMaxSize())
                         }
                         Column(
                             modifier = Modifier
@@ -962,7 +955,7 @@ internal fun VoiceRoomStageContent(
                             isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
                                 agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
                             roomMusic = roomMusic,
-                            relationshipActive = activePartnerSeat != null,
+                            relationshipActive = partnerSeat?.isOccupied == true,
                             onClick = { activeSeatDialog = currentStage.hostSeat }
                         )
 
@@ -983,7 +976,7 @@ internal fun VoiceRoomStageContent(
                                             isSpeaking = seat.isOccupied && !seat.muted &&
                                                 agoraUidForUser(seat.occupantId) in activeSpeakerUids,
                                             roomMusic = roomMusic,
-                                            relationshipActive = activePartnerSeat?.occupantId == seat.occupantId,
+                                            relationshipActive = false,
                                             modifier = Modifier.weight(1f),
                                             onClick = {
                                                 when {
@@ -1587,6 +1580,57 @@ private fun RelationshipHeartCharm(modifier: Modifier = Modifier) {
             .background(Color(0xFF3B1027).copy(alpha = 0.92f), CircleShape),
         contentAlignment = Alignment.Center
     ) { Text("♥", color = Color(0xFFFF5A9E), fontSize = 12.sp, fontWeight = FontWeight.Black) }
+}
+
+@Composable
+private fun DedicatedPartnerSeatVein(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "dedicated-partner-vein")
+    val pulse by transition.animateFloat(
+        initialValue = 0.18f,
+        targetValue = 0.58f,
+        animationSpec = infiniteRepeatable(
+            tween(1700, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
+        ),
+        label = "dedicated-partner-vein-pulse"
+    )
+    val flow by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(2300, easing = FastOutSlowInEasing),
+            RepeatMode.Restart
+        ),
+        label = "dedicated-partner-vein-flow"
+    )
+    Canvas(modifier = modifier) {
+        val density = this.density
+        val partner = Offset(size.width * 0.5f, 48f * density)
+        val host = Offset(size.width * 0.5f, 168f * density)
+        val path = Path().apply {
+            moveTo(partner.x, partner.y)
+            cubicTo(
+                partner.x - 18f * density, partner.y + 35f * density,
+                host.x + 18f * density, host.y - 35f * density,
+                host.x, host.y
+            )
+        }
+        drawPath(
+            path,
+            Color(0xFFFF5A9E).copy(alpha = pulse * 0.22f),
+            style = Stroke(width = 8f * density, cap = StrokeCap.Round)
+        )
+        drawPath(
+            path,
+            Color(0xFFFF8DBB).copy(alpha = pulse * 0.72f),
+            style = Stroke(width = 2f * density, cap = StrokeCap.Round)
+        )
+        val marker = Offset(
+            partner.x + (host.x - partner.x) * flow,
+            partner.y + (host.y - partner.y) * flow
+        )
+        drawCircle(Color(0xFFFFB4D5).copy(alpha = pulse), 3f * density, marker)
+    }
 }
 
 @Composable
