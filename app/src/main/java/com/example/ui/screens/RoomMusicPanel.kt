@@ -81,6 +81,7 @@ import kotlinx.coroutines.tasks.await
 @OptIn(UnstableApi::class)
 @Composable
 internal fun RoomMusicPanel(
+    roomId: String,
     visible: Boolean,
     roomMusic: RoomMusicState?,
     canControl: Boolean,
@@ -163,13 +164,28 @@ internal fun RoomMusicPanel(
     // Every participant in this room plays the same room-scoped track locally.
     // Firestore room state synchronizes track position/status; this effect runs
     // even while Share Songs is hidden so listeners hear the room's current song.
-    LaunchedEffect(roomMusic?.trackId, tracks) {
+    LaunchedEffect(roomId, roomMusic?.trackId, roomMusic?.status, tracks) {
         val state = roomMusic ?: return@LaunchedEffect
         if (!client.isConfigured) return@LaunchedEffect
-        val track = tracks.firstOrNull { it.id == state.trackId }
-        if (track == null) {
-            if (state.trackId.isNotBlank()) refreshLibrary()
+        if (state.trackId.isBlank() || state.status == "STOPPED") {
+            player.pause()
+            player.clearMediaItems()
             return@LaunchedEffect
+        }
+        val track = tracks.firstOrNull { it.id == state.trackId } ?: run {
+            // The listener's library is intentionally private. Build a room-only
+            // playback descriptor instead of requiring the uploader's library entry.
+            val extension = state.trackId.substringAfterLast('.', "").lowercase()
+            val mime = when (extension) {
+                "mp3" -> "audio/mpeg"
+                "m4a", "mp4" -> "audio/mp4"
+                "aac" -> "audio/aac"
+                "ogg", "oga", "opus" -> "audio/ogg"
+                "flac" -> "audio/flac"
+                else -> "audio/wav"
+            }
+            MusicTrack(state.trackId, "Room music", "Playing in this room", 0L, mime,
+                state.trackId.removePrefix("music_").substringBefore("_"))
         }
         try {
             val token = FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
@@ -177,7 +193,7 @@ internal fun RoomMusicPanel(
             val sourceFactory = DefaultHttpDataSource.Factory()
                 .setDefaultRequestProperties(mapOf("Authorization" to "Bearer $token"))
             val mediaItem = MediaItem.Builder()
-                .setUri(client.streamUrl(track.id))
+                .setUri(client.streamUrl(track.id, roomId))
                 .setMimeType(track.contentType)
                 .build()
             val mediaSource = DefaultMediaSourceFactory(sourceFactory)
@@ -296,6 +312,9 @@ internal fun RoomMusicPanel(
     if (!visible) return
 
     val currentTrack = tracks.firstOrNull { it.id == roomMusic?.trackId }
+        ?: roomMusic?.trackId?.takeIf { it.isNotBlank() }?.let { id ->
+            MusicTrack(id, "Room music", "Playing in this room", 0L, "audio/mpeg", id.removePrefix("music_").substringBefore("_"))
+        }
     val queueTracks = roomMusic?.queueTrackIds.orEmpty().mapNotNull { id ->
         tracks.firstOrNull { it.id == id }
     }
