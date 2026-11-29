@@ -439,8 +439,8 @@ internal fun VoiceRoomStageContent(
     val isOwner = currentRoom.isOwner(currentUser.userId)
     val isRoomAdmin = currentRoom.isRoomAdmin(currentUser.userId)
     val isManager = currentRoom.isManager(currentUser.userId)
-    val allNineSeats = listOf(currentStage.hostSeat) + currentStage.speakerSeats
-    val mySeat = allNineSeats.firstOrNull { it.occupantId == currentUser.userId }
+    val allTenSeats = listOf(currentStage.hostSeat) + currentStage.speakerSeats
+    val mySeat = allTenSeats.firstOrNull { it.occupantId == currentUser.userId }
     val visibleMessages = messages.filter { it.senderId !in blockedUserIds }
     val computedOnlineUsers = remember(onlineUsers, currentRoom, currentStage, listeners) {
         if (onlineUsers.isNotEmpty()) {
@@ -812,14 +812,14 @@ internal fun VoiceRoomStageContent(
                     }
                 }
 
-                // 3. THE STRICT 9-SEAT STAGE (1 Host Seat + 8 Regular Speaker Seats)
+                // 3. Ten positions: host + eight regular speakers + one unnamed partner position
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("nine_seat_stage")
+                        .testTag("ten_seat_stage")
                 ) {
                     Column(
                         modifier = Modifier
@@ -828,22 +828,49 @@ internal fun VoiceRoomStageContent(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // Dedicated Host/Owner Seat (Seat 0)
-                        HostSeatTile(
-                            seat = currentStage.hostSeat,
-                            ownerOnline = currentRoom.effectiveOwnerOnline,
-                            isSpeaking = currentRoom.effectiveOwnerOnline && !currentStage.hostSeat.muted &&
-                                agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
-                            roomMusic = roomMusic,
-                            onClick = { activeSeatDialog = currentStage.hostSeat }
-                        )
+                        val partnerSeat = currentStage.speakerSeats.first { it.isPartnerSeat }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            HostSeatTile(
+                                seat = currentStage.hostSeat,
+                                ownerOnline = currentRoom.effectiveOwnerOnline,
+                                isSpeaking = currentRoom.effectiveOwnerOnline && !currentStage.hostSeat.muted &&
+                                    agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
+                                roomMusic = roomMusic,
+                                onClick = { activeSeatDialog = currentStage.hostSeat }
+                            )
+                            SpeakerSeatTile(
+                                seat = partnerSeat,
+                                isRoomAdmin = partnerSeat.isOccupied && currentRoom.isRoomAdmin(partnerSeat.occupantId),
+                                isSpeaking = partnerSeat.isOccupied && !partnerSeat.muted &&
+                                    agoraUidForUser(partnerSeat.occupantId) in activeSpeakerUids,
+                                roomMusic = roomMusic,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    when {
+                                        partnerSeat.isOccupied -> activeSeatDialog = partnerSeat
+                                        isManager -> inviteTargetSeatIndex = VoiceStage.PARTNER_SEAT_INDEX
+                                        mySeat != null -> scope.launch { snackbarHostState.showSnackbar("You are already speaking.") }
+                                        partnerSeat.seatLocked -> scope.launch { snackbarHostState.showSnackbar("This position is locked.") }
+                                        !hasAudioPermission -> {
+                                            pendingSeatAfterPermission = VoiceStage.PARTNER_SEAT_INDEX
+                                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        }
+                                        else -> onJoinSpeakerSeat(VoiceStage.PARTNER_SEAT_INDEX)
+                                    }
+                                }
+                            )
+                        }
 
-                        // Exactly 8 Regular Speaker Seats (Seats 1..8) in 2 rows of 4
+                        // Eight regular speaker seats remain in their original 2x4 layout.
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            currentStage.speakerSeats.chunked(4).forEach { rowSeats ->
+                            currentStage.speakerSeats.filterNot { it.isPartnerSeat }.chunked(4).forEach { rowSeats |
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceEvenly

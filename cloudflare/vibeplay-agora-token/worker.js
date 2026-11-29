@@ -85,7 +85,7 @@ export default {
         return json({ error: "Active membership in a LIVE room is required" }, 403);
       }
 
-      const seats = await Promise.all(Array.from({ length: 9 }, (_, index) =>
+      const seats = await Promise.all(Array.from({ length: 10 }, (_, index) =>
         firestoreGet(roomPath + "/seats/" + index, idToken)
       ));
       let seatIndex = -1;

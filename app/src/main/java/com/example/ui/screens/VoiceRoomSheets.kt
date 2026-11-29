@@ -775,6 +775,7 @@ fun RoomOnlineMembersSheet(
                     val roleLabel = when (member.stageRole) {
                         "HOST" -> "Host · Seat 0"
                         "SPEAKER" -> "Speaker · Seat ${member.seatIndex ?: "-"}"
+                        "PARTNER" -> "Speaker"
                         else -> "Listener (Audience)"
                     }
                     Row(
@@ -957,7 +958,8 @@ fun SpeakerSeatActionDialog(
                         text = when {
                             hostOfflineSeat -> "Dedicated Host Seat (0) · OFFLINE"
                             seat.isHostSeat -> "Dedicated Host Seat (0)"
-                            isOccupantRoomAdmin -> "Speaker Seat ${seat.seatIndex} · Room Admin"
+                            isOccupantRoomAdmin && !seat.isPartnerSeat -> "Speaker Seat ${seat.seatIndex} · Room Admin"
+                            seat.isPartnerSeat -> "Speaker"
                             else -> "Speaker Seat ${seat.seatIndex}"
                         },
                         style = MaterialTheme.typography.labelSmall,

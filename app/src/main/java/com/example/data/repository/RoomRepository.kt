@@ -321,7 +321,7 @@ class RoomRepository(
         val roomRef = db.collection("rooms").document(roomId)
         val seatsFlow = roomRef.collection("seats")
             .whereGreaterThanOrEqualTo("seatIndex", 0L)
-            .whereLessThanOrEqualTo("seatIndex", 8L)
+            .whereLessThanOrEqualTo("seatIndex", 9L)
             .snapshots()
             .map { snapshot ->
                 snapshot.toObjects(VoiceSeat::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -696,13 +696,13 @@ class RoomRepository(
                     )
                 )
 
-                // 5. Seats 1..8: Strictly 8 regular speaker seats
+                // 5. Seats 1..9: eight regular speaker seats and one unnamed partner position
                 for (index in 1..VoiceStage.SPEAKER_SEAT_COUNT) {
                     tx.set(
                         roomRef.collection("seats").document(index.toString()),
                         mapOf(
                             "seatIndex" to index.toLong(),
-                            "role" to "SPEAKER",
+                            "role" to if (index == VoiceStage.PARTNER_SEAT_INDEX) "PARTNER" else "SPEAKER",
                             "occupantId" to "",
                             "occupantName" to "",
                             "occupantAvatarUrl" to "",
@@ -1177,7 +1177,7 @@ class RoomRepository(
             val uid = requireUserId()
             check(uid == user.userId)
             require(seatIndex in 1..VoiceStage.SPEAKER_SEAT_COUNT) {
-                "Speakers can only join speaker seats 1..8."
+                "Speakers can only join speaker positions 1..9."
             }
             require(!room.isOwner(uid)) { "Host already occupies dedicated Host Seat 0." }
 
@@ -1521,7 +1521,7 @@ class RoomRepository(
         return try {
             val uid = requireUserId()
             require(seatIndex in 1..VoiceStage.SPEAKER_SEAT_COUNT) {
-                "Only regular speaker seats 1..8 can be locked."
+                "Only speaker positions 1..9 can be locked."
             }
             val roomRef = db.collection("rooms").document(roomId)
             val seatRef = roomRef.collection("seats").document(seatIndex.toString())

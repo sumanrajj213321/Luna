@@ -129,13 +129,14 @@ service cloud.firestore {
              (seatIndex == '5' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/5).data.occupantId != request.auth.uid) &&
              (seatIndex == '6' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/6).data.occupantId != request.auth.uid) &&
              (seatIndex == '7' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/7).data.occupantId != request.auth.uid) &&
-             (seatIndex == '8' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/8).data.occupantId != request.auth.uid);
+             (seatIndex == '8' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/8).data.occupantId != request.auth.uid) &&
+             (seatIndex == '9' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/9).data.occupantId != request.auth.uid);
     }
     function isDirectSpeakerSeatJoin(roomId, roomData) {
       let seatIndex = ('lastSpeakerSeatJoinSeatIndex' in roomData) ? roomData.lastSpeakerSeatJoinSeatIndex : -1;
       return ('lastSpeakerSeatJoinUserId' in roomData) &&
              roomData.lastSpeakerSeatJoinUserId == request.auth.uid &&
-             seatIndex is int && seatIndex >= 1 && seatIndex <= 8 &&
+             seatIndex is int && seatIndex >= 1 && seatIndex <= 9 &&
              getAfter(/databases/$(database)/documents/rooms/$(roomId)/seats/$(seatIndex)).data.occupantId == request.auth.uid &&
              get(/databases/$(database)/documents/rooms/$(roomId)/seats/$(seatIndex)).data.occupantId == '';
     }
@@ -448,7 +449,8 @@ service cloud.firestore {
              data.speaking is bool &&
              (
                (seatIndex == '0' && data.seatIndex == 0 && data.role == 'HOST' && data.occupantId.size() > 0) ||
-               (seatIndex in ['1', '2', '3', '4', '5', '6', '7', '8'] && data.seatIndex >= 1 && data.seatIndex <= 8 && data.role == 'SPEAKER')
+               (seatIndex in ['1', '2', '3', '4', '5', '6', '7', '8'] && data.seatIndex >= 1 && data.seatIndex <= 8 && data.role == 'SPEAKER') ||
+                (seatIndex == '9' && data.seatIndex == 9 && data.role == 'PARTNER')
              );
     }
 
@@ -1279,20 +1281,20 @@ service cloud.firestore {
                      isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data);
       }
 
-      // Strict 9-Seat Stage: 0 = Host, 1..8 = 8 Regular Speaker Seats
+      // 10-Seat Stage: 0 = Host, 1..8 = regular speakers, 9 = unnamed partner position
       match /seats/{seatIndex} {
-        allow get: if isSignedIn() && seatIndex in ['0', '1', '2', '3', '4', '5', '6', '7', '8'];
-        allow list: if isSignedIn() && existing().seatIndex >= 0 && existing().seatIndex <= 8;
+        allow get: if isSignedIn() && seatIndex in ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+        allow list: if isSignedIn() && existing().seatIndex >= 0 && existing().seatIndex <= 9;
 
         allow create: if isSignedIn() &&
-                         seatIndex in ['0', '1', '2', '3', '4', '5', '6', '7', '8'] &&
+                         seatIndex in ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] &&
                          isValidSeat(incoming(), seatIndex) &&
                          isValidTs(incoming().updatedAt) &&
                          getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.hostId == request.auth.uid &&
                          (seatIndex != '0' || incoming().occupantId == request.auth.uid);
 
         allow update: if isSignedIn() &&
-                         seatIndex in ['0', '1', '2', '3', '4', '5', '6', '7', '8'] &&
+                         seatIndex in ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] &&
                          isValidSeat(incoming(), seatIndex) &&
                          isValidTs(incoming().updatedAt) &&
                          (seatIndex != '0' ||
