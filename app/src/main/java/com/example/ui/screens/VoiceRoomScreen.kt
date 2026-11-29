@@ -1252,7 +1252,8 @@ internal fun VoiceRoomStageContent(
         PkTeamRankingDialog(
             teamA = currentStage.speakerSeats.filter { it.seatIndex in 1L..4L },
             teamB = currentStage.speakerSeats.filter { it.seatIndex in 5L..8L },
-            transactions = pkGiftTransactions,
+            transactions = giftTransactions,
+            pkStartedAtMillis = currentRoom.pkStartedAt?.toDate()?.time,
             onDismiss = { showPkRanking = false },
             onOpenUserProfile = { userId -> showPkRanking = false; onOpenUserProfile?.invoke(userId) }
         )
@@ -2441,14 +2442,18 @@ private fun PkTeamRankingDialog(
     teamA: List<VoiceSeat>,
     teamB: List<VoiceSeat>,
     transactions: List<GiftTransaction>,
+    pkStartedAtMillis: Long?,
     onDismiss: () -> Unit,
     onOpenUserProfile: (String) -> Unit
 ) {
+    val activePkTransactions = remember(transactions, pkStartedAtMillis) {
+        if (pkStartedAtMillis == null) transactions else transactions.filter { it.createdAt?.toDate()?.time?.let { created -> created >= pkStartedAtMillis } == true }
+    }
     var selectedTeam by remember { mutableStateOf(0) }
     val seats = if (selectedTeam == 0) teamA else teamB
-    val ranks = remember(seats, transactions) {
+    val ranks = remember(seats, activePkTransactions) {
         seats.filter { it.isOccupied }.map { seat ->
-            val charms = PkScoring.scoreForRecipients(transactions, setOf(seat.occupantId))
+            val charms = PkScoring.scoreForRecipients(activePkTransactions, setOf(seat.occupantId))
             PkVictoryPlayer(seat.occupantId, seat.occupantName, seat.occupantAvatarUrl, charms)
         }.sortedByDescending { it.charms }
     }
