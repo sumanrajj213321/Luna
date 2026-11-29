@@ -133,11 +133,16 @@ service cloud.firestore {
     }
     function isDirectSpeakerSeatJoin(roomId, roomData) {
       let seatIndex = ('lastSpeakerSeatJoinSeatIndex' in roomData) ? roomData.lastSpeakerSeatJoinSeatIndex : -1;
+      let regularSeatPath = /databases/$(database)/documents/rooms/$(roomId)/seats/$(seatIndex);
+      let partnerSeatPath = /databases/$(database)/documents/rooms/$(roomId)/partner_seat/current;
       return ('lastSpeakerSeatJoinUserId' in roomData) &&
              roomData.lastSpeakerSeatJoinUserId == request.auth.uid &&
-             seatIndex is int && seatIndex >= 1 && seatIndex <= 8 &&
-             getAfter(/databases/$(database)/documents/rooms/$(roomId)/seats/$(seatIndex)).data.occupantId == request.auth.uid &&
-             get(/databases/$(database)/documents/rooms/$(roomId)/seats/$(seatIndex)).data.occupantId == '';
+             seatIndex is int && seatIndex >= 1 && seatIndex <= 9 &&
+             (seatIndex == 9
+               ? getAfter(partnerSeatPath).data.occupantId == request.auth.uid &&
+                 get(partnerSeatPath).data.occupantId == ''
+               : getAfter(regularSeatPath).data.occupantId == request.auth.uid &&
+                 get(regularSeatPath).data.occupantId == '');
     }
 
     // --- Validation Helpers ---
@@ -430,7 +435,7 @@ service cloud.firestore {
              (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 1000)) &&
              (!('tags' in data) || (data.tags is list && data.tags.size() <= 5 && (data.tags.size() == 0 || data.tags[0] is string))) &&
              (!('listenerCount' in data) || (data.listenerCount is int && data.listenerCount >= 0)) &&
-             (!('activeSpeakersCount' in data) || (data.activeSpeakersCount is int && data.activeSpeakersCount >= 0 && data.activeSpeakersCount <= 9)) &&
+             (!('activeSpeakersCount' in data) || (data.activeSpeakersCount is int && data.activeSpeakersCount >= 0 && data.activeSpeakersCount <= 10)) &&
              data.locked is bool &&
              data.hasPassword is bool &&
              (!('partnerSeatEnabled' in data) || data.partnerSeatEnabled is bool) &&
