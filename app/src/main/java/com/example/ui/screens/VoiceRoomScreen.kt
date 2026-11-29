@@ -852,6 +852,91 @@ internal fun VoiceRoomStageContent(
                     }
                 }
 
+                // 3. THE STRICT 9-SEAT STAGE (1 Host Seat + 8 Regular Speaker Seats)
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("nine_seat_stage")
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                        if (currentRoom.pkEnabled) {
+                            val blueCaptain = currentStage.speakerSeats.firstOrNull { it.seatIndex in 5L..8L && it.isOccupied }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                PkCaptainTile(
+                                    avatarUrl = currentStage.hostSeat.occupantAvatarUrl,
+                                    username = currentStage.hostSeat.occupantName.ifBlank { currentRoom.effectiveOwnerName },
+                                    vipLevel = currentStage.hostSeat.occupantVipLevel,
+                                    frameColorArgb = currentStage.hostSeat.occupantFrameColorArgb,
+                                    teamColor = Color(0xFFE91E63)
+                                )
+                                SeatPairHeartbeatVeins(Modifier.width(72.dp).height(74.dp), pairsPerRow = 1)
+                                PkCaptainTile(
+                                    avatarUrl = blueCaptain?.occupantAvatarUrl.orEmpty(),
+                                    username = blueCaptain?.occupantName ?: "BLUE TEAM",
+                                    vipLevel = blueCaptain?.occupantVipLevel ?: 0L,
+                                    frameColorArgb = blueCaptain?.occupantFrameColorArgb,
+                                    teamColor = Color(0xFF03A9F4)
+                                )
+                            }
+                        } else {
+                            // Relationship Partner Seat is only shown in the regular room stage.
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                HostSeatTile(
+                                    seat = currentStage.hostSeat,
+                                    ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
+                                    isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
+                                        agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
+                                    roomMusic = roomMusic,
+                                    relationshipActive = partnerSeat?.isOccupied == true,
+                                    onClick = { activeSeatDialog = currentStage.hostSeat }
+                                )
+                                if (currentRoom.partnerSeatEnabled) {
+                                    DedicatedPartnerSeatVein(modifier = Modifier.width(76.dp).height(84.dp))
+                                    PartnerSeatTile(
+                                        partnerSeat = partnerSeat,
+                                        isLocked = currentRoom.partnerSeatLocked,
+                                        isOwner = isOwner,
+                                        isMySeat = partnerSeat?.occupantId == currentUser.userId,
+                                        isManager = isManager,
+                                        modifier = Modifier.width(112.dp),
+                                        onModerate = onModeratePartnerSeat,
+                                        onClick = {
+                                            when {
+                                                isOwner -> scope.launch { snackbarHostState.showSnackbar("Room host cannot occupy Partner Seat.") }
+                                                partnerSeat?.isOccupied == true && partnerSeat.occupantId == currentUser.userId -> onLeavePartnerSeat()
+                                                currentRoom.partnerSeatLocked -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is locked.") }
+                                                partnerSeat?.isOccupied == true -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is already occupied.") }
+                                                mySeat != null -> scope.launch { snackbarHostState.showSnackbar("Leave your regular speaker seat first.") }
+                                                !hasAudioPermission -> {
+                                                    pendingPartnerSeatAfterPermission = true
+                                                    micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                                }
+                                                else -> onJoinPartnerSeat()
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
                 if (currentRoom.pkEnabled) {
                     val blueMemberIds = currentStage.speakerSeats
                         .filter { it.seatIndex in 1L..4L && it.isOccupied }
@@ -908,77 +993,6 @@ internal fun VoiceRoomStageContent(
                     }
                 }
 
-                // 3. THE STRICT 9-SEAT STAGE (1 Host Seat + 8 Regular Speaker Seats)
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("nine_seat_stage")
-                ) {
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                        // Host and the optional dedicated Partner Seat share one horizontal top row.
-                        // Partner Seat is separate from the eight numbered speaker seats.
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            HostSeatTile(
-                                seat = currentStage.hostSeat,
-                                ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
-                                isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
-                                    agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
-                                roomMusic = roomMusic,
-                                relationshipActive = partnerSeat?.isOccupied == true,
-                                onClick = { activeSeatDialog = currentStage.hostSeat }
-                            )
-                            if (currentRoom.partnerSeatEnabled) {
-                                DedicatedPartnerSeatVein(
-                                    modifier = Modifier.width(76.dp).height(84.dp)
-                                )
-                                PartnerSeatTile(
-                                    partnerSeat = partnerSeat,
-                                    isLocked = currentRoom.partnerSeatLocked,
-                                    isOwner = isOwner,
-                                    isMySeat = partnerSeat?.occupantId == currentUser.userId,
-                                    isManager = isManager,
-                                    modifier = Modifier.width(112.dp),
-                                    onModerate = onModeratePartnerSeat,
-                                    onClick = {
-                                        when {
-                                            isOwner -> scope.launch {
-                                                snackbarHostState.showSnackbar("Room host cannot occupy Partner Seat.")
-                                            }
-                                            partnerSeat?.isOccupied == true && partnerSeat.occupantId == currentUser.userId ->
-                                                onLeavePartnerSeat()
-                                            currentRoom.partnerSeatLocked -> scope.launch {
-                                                snackbarHostState.showSnackbar("Partner Seat is locked.")
-                                            }
-                                            partnerSeat?.isOccupied == true -> scope.launch {
-                                                snackbarHostState.showSnackbar("Partner Seat is already occupied.")
-                                            }
-                                            mySeat != null -> scope.launch {
-                                                snackbarHostState.showSnackbar("Leave your regular speaker seat first.")
-                                            }
-                                            !hasAudioPermission -> {
-                                                pendingPartnerSeatAfterPermission = true
-                                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                            }
-                                            else -> onJoinPartnerSeat()
-                                        }
-                                    }
-                                )
-                            }
-                        }
 
                         if (currentRoom.pkEnabled) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.Top) {
@@ -1693,6 +1707,41 @@ private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: I
                 center = Offset(start.x + (end.x - start.x) * flow, y)
             )
         }
+    }
+}
+
+@Composable
+private fun PkCaptainTile(
+    avatarUrl: String,
+    username: String,
+    vipLevel: Long,
+    frameColorArgb: Long?,
+    teamColor: Color
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                shape = CircleShape,
+                color = teamColor.copy(alpha = 0.16f),
+                border = BorderStroke(3.dp, teamColor)
+            ) {}
+            VibeAvatar(
+                avatarUrl = avatarUrl,
+                username = username,
+                size = 86.dp,
+                vipLevel = vipLevel,
+                frameColorArgb = frameColorArgb
+            )
+        }
+        Text(
+            username.ifBlank { "Team Captain" },
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
