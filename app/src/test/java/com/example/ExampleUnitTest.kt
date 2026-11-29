@@ -41,6 +41,27 @@ class ExampleUnitTest {
     }
 
     @Test
+    fun pkScoring_convertsReceivedGiftCoinsToCharmPointsForTeamOnly() {
+        val gifts = listOf(
+            GiftTransaction(id = "g1", recipientId = "blue1", coinCost = 100L, quantity = 2L),
+            GiftTransaction(id = "g2", recipientId = "red1", coinCost = 500L, quantity = 1L),
+            GiftTransaction(id = "g3", recipientId = "blue2", coinCost = 50L, quantity = 1L)
+        )
+        assertEquals(25L, PkScoring.scoreForRecipients(gifts, setOf("blue1", "blue2")))
+        assertEquals(50L, PkScoring.scoreForRecipients(gifts, setOf("red1")))
+        assertEquals(0L, PkScoring.scoreForRecipients(gifts, emptySet()))
+    }
+
+    @Test
+    fun pkScoring_handlesInvalidAndVeryLargeGiftValuesSafely() {
+        val gifts = listOf(
+            GiftTransaction(id = "negative", recipientId = "blue", coinCost = -50L, quantity = 1L),
+            GiftTransaction(id = "huge", recipientId = "blue", coinCost = Long.MAX_VALUE, quantity = 2L)
+        )
+        assertEquals(Long.MAX_VALUE / 10L, PkScoring.scoreForRecipients(gifts, setOf("blue")))
+    }
+
+    @Test
     fun liveKitVoiceEngine_remainsUnconfiguredAndNonBlockingWithoutCredentials() = runTest {
         val engine = LiveKitVoiceEngine()
         assertFalse(engine.isConfigured)
