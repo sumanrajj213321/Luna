@@ -338,13 +338,12 @@ class RoomRepository(
             // flag can lag behind room presence and must not erase a valid seat or mic controls.
             val activeSessionIds = sessionIds
             seats.map { seat ->
-                val isOfflineOwnerSeat = room != null &&
-                    !room.effectiveOwnerOnline &&
-                    seat.occupantId == room.effectiveOwnerId
+                // Only the dedicated host seat (index 0) is permanent.
+                // Every regular speaker seat must be backed by a live room session,
+                // including when the previous occupant happens to be the room owner.
                 val hasStaleOccupant = !seat.isHostSeat &&
                     seat.occupantId.isNotBlank() &&
-                    seat.occupantId !in activeSessionIds &&
-                    !isOfflineOwnerSeat
+                    seat.occupantId !in activeSessionIds
 
                 if (hasStaleOccupant) {
                     // Clear stale occupant details without dropping the seat document.
