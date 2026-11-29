@@ -1470,8 +1470,8 @@ class RoomRepository(
                 val roomSnap = tx.get(roomRef)
                 val partnerSnap = tx.get(partnerRef)
                 val occupantId = partnerSnap.getString("occupantId").orEmpty()
-                val listenerRef = roomRef.collection("listeners").document(occupantId)
-                val listenerSnap = tx.get(listenerRef)
+                val listenerRef = if (occupantId.isNotBlank()) roomRef.collection("listeners").document(occupantId) else null
+                val listenerSnap = listenerRef?.let { tx.get(it) }
                 val loadedRoom = roomSnap.toObject(VoiceRoom::class.java)
                     ?: throw IllegalStateException("Room not found.")
                 check(loadedRoom.isManager(uid)) { "Only the Room Owner or Room Admin can moderate Partner Seat." }
@@ -1490,7 +1490,7 @@ class RoomRepository(
                     mapOf("muted" to (muted ?: true), "updatedAt" to FieldValue.serverTimestamp())
                 }
                 tx.update(partnerRef, changes)
-                if (remove && !listenerSnap.exists()) {
+                if (remove && listenerRef != null && listenerSnap?.exists() != true) {
                     tx.set(listenerRef, mapOf(
                         "userId" to occupantId,
                         "username" to partnerSnap.getString("occupantName").orEmpty(),
