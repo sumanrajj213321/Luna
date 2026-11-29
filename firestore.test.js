@@ -768,6 +768,19 @@ test("Strict 9-seat Voice Room batch creation, seat 9 rejection, seat 0 protecti
   await assertSucceeds(roomRef.collection("room_sessions").get());
   await assertSucceeds(roomRef.collection("room_sessions").doc(ALICE_UID).get());
 
+  // Owner can enable/lock the partner seat and enable PK from Room Info.
+  await assertSucceeds(roomRef.update({
+    partnerSeatEnabled: true,
+    partnerSeatLocked: true,
+    pkEnabled: true,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+  // A regular room member cannot change manager-only room controls.
+  await assertFails(bobDb.collection("rooms").doc("room_alpha").update({
+    pkEnabled: false,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+
   // Creating a 10th seat (index "9") MUST be rejected by rules
   await assertFails(
     aliceDb.collection("rooms").doc("room_alpha").collection("seats").doc("9").set({
