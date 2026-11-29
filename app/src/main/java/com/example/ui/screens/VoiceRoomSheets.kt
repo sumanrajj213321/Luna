@@ -77,6 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.GiftCatalogItem
+import com.example.data.model.PartnerSeatState
 import com.example.data.model.RoomCategory
 import com.example.data.model.RoomCoverPreset
 import com.example.data.model.RoomListener
