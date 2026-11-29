@@ -145,7 +145,12 @@ class RoomRepository(
     fun observeRoomMusic(roomId: String): Flow<com.example.data.model.RoomMusicState?> =
         db.collection("rooms").document(roomId).collection("music").document("state")
             .snapshots()
-            .map { it.toObject(com.example.data.model.RoomMusicState::class.java) }
+            .map {
+                it.toObject(
+                    com.example.data.model.RoomMusicState::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                )
+            }
 
     suspend fun updateRoomMusic(
         roomId: String,
