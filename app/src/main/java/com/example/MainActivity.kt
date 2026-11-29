@@ -154,7 +154,7 @@ class MainActivity : ComponentActivity() {
             setPictureInPictureParams(
                 PictureInPictureParams.Builder()
                     .setAspectRatio(Rational(16, 9))
-                    .setAutoEnterEnabled(active)
+                    .setAutoEnterEnabled(false)
                     .build()
             )
         }
@@ -169,13 +169,6 @@ class MainActivity : ComponentActivity() {
             enterPictureInPictureMode(params)
         } catch (_: IllegalStateException) {
             false
-        }
-    }
-
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        if (voiceRoomActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            minimizeVoiceRoomToPictureInPicture()
         }
     }
 
@@ -832,9 +825,8 @@ private fun AuthenticatedVibePlayApp(
                                         VoiceRoomScreen(
                                             roomViewModel = roomVm,
                                             onMinimizeToPip = {
-                                                // Back/minimize inside VibePlay should reveal
-                                                // the app tabs and keep this room on the back stack.
-                                                switchTab(MainTab.Home)
+                                                // Android system PiP: no draw-over-other-apps permission/service.
+                                                (context as? MainActivity)?.minimizeVoiceRoomToPictureInPicture()
                                             },
                                             currentUser = currentUser,
                                             activeGifts = activeGifts,
@@ -858,37 +850,6 @@ private fun AuthenticatedVibePlayApp(
                                             },
                                             onBlockUser = { targetId -> viewModel.toggleBlockUser(targetId, block = true) },
                                             onUnblockUser = { targetId -> viewModel.toggleBlockUser(targetId, block = false) }
-                                        )
-                                    }
-                                }
-                            }
-                            activeRoomId?.takeIf { roomId ->
-                                currentRoute?.startsWith("room/") != true && currentRoute != "room/$roomId"
-                            }?.let { roomId ->
-                                Surface(
-                                    onClick = {
-                                        // The room route may have been removed when switching tabs.
-                                        // Navigate directly instead of relying on popBackStack(route).
-                                        activeRoomId = roomId
-                                        navController.navigate("room/$roomId") {
-                                            launchSingleTop = true
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(top = 16.dp, end = 16.dp)
-                                        .size(46.dp)
-                                        .testTag("floating_return_to_room"),
-                                    shape = androidx.compose.foundation.shape.CircleShape,
-                                    color = VibeViolet,
-                                    contentColor = androidx.compose.ui.graphics.Color.White,
-                                    shadowElevation = 8.dp
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Filled.GraphicEq,
-                                            contentDescription = "Return to room",
-                                            modifier = Modifier.size(23.dp)
                                         )
                                     }
                                 }
