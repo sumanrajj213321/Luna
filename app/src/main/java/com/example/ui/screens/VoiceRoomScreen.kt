@@ -389,6 +389,7 @@ internal fun VoiceRoomStageContent(
     var pkVictoryResult by remember { mutableStateOf<PkVictoryResult?>(null) }
     var pkVictoryDismissedAt by remember { mutableStateOf<Long?>(null) }
     var pkClockNow by remember { mutableStateOf(System.currentTimeMillis()) }
+    val roomEnteredAtMillis = remember(currentRoom.id) { System.currentTimeMillis() }
     LaunchedEffect(currentRoom.pkEnabled, currentRoom.pkStartedAt, currentRoom.pkDurationMinutes) {
         while (currentRoom.pkEnabled) {
             pkClockNow = System.currentTimeMillis()
@@ -988,7 +989,7 @@ internal fun VoiceRoomStageContent(
                             val scoreA = PkScoring.scoreForRecipients(pkGiftTransactions, teamA.map { it.occupantId }.toSet())
                             val scoreB = PkScoring.scoreForRecipients(pkGiftTransactions, teamB.map { it.occupantId }.toSet())
                             val startedAt = currentRoom.pkStartedAt.toDate().time
-                            if (pkVictoryDismissedAt != startedAt) {
+                            if (roomEnteredAtMillis <= startedAt && pkVictoryDismissedAt != startedAt) {
                                 pkVictoryResult = PkVictoryResult(
                                     teamName = when { scoreA > scoreB -> "TEAM A"; scoreB > scoreA -> "TEAM B"; else -> "TIE" },
                                     teamAScore = scoreA, teamBScore = scoreB,
@@ -1083,6 +1084,30 @@ internal fun VoiceRoomStageContent(
                                         else scope.launch { snackbarHostState.showSnackbar("This seat is empty.") }
                                     }
                                 )
+
+                            if (pkSecondsLeft == 0L && isManager) {
+                                Button(
+                                    onClick = {
+                                        FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id)
+                                            .update(
+                                                mapOf(
+                                                    "pkEnabled" to true,
+                                                    "pkStartedAt" to FieldValue.serverTimestamp(),
+                                                    "updatedAt" to FieldValue.serverTimestamp()
+                                                )
+                                            )
+                                            .addOnFailureListener { error ->
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar(error.localizedMessage ?: "Unable to restart PK.")
+                                                }
+                                            }
+                                    },
+                                    modifier = Modifier.fillMaxWidth().padding(top = 5.dp).testTag("pk_restart_button"),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7B2CBF))
+                                ) {
+                                    Text("↻  START PK AGAIN", fontWeight = FontWeight.Bold)
+                                }
+                            }
                             }
                         } else {
                             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
