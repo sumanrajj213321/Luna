@@ -931,27 +931,8 @@ class RoomRepository(
 
                 tx.delete(sessionRef)
 
-                // Leaving the room also relinquishes music control. Continue the
-                // pre-existing queue, or stop playback if there is no queued track.
-                if (musicStateSnap.exists() &&
-                    musicStateSnap.getString("updatedBy") == uid &&
-                    musicStateSnap.getString("status") == "PLAYING"
-                ) {
-                    val queuedTracks = (musicStateSnap.get("queueTrackIds") as? List<*>)
-                        .orEmpty().filterIsInstance<String>()
-                    val nextTrackId = queuedTracks.firstOrNull()
-                    tx.set(
-                        musicStateRef,
-                        mapOf(
-                            "trackId" to (nextTrackId ?: musicStateSnap.getString("trackId").orEmpty()),
-                            "status" to if (nextTrackId != null) "PLAYING" else "STOPPED",
-                            "positionMs" to 0L,
-                            "updatedBy" to uid,
-                            "updatedAt" to FieldValue.serverTimestamp(),
-                            "queueTrackIds" to if (nextTrackId != null) queuedTracks.drop(1) else emptyList<String>()
-                        )
-                    )
-                }
+                // Room music belongs to the room, not the owner session. A departing
+                // owner stops only their local player; remaining members keep listening.
 
                 var updatedListenerCount = loadedRoom.listenerCount
                 var occupiedSpeakers = seatSnaps.count { !(it.getString("occupantId").orEmpty()).isBlank() }
@@ -984,33 +965,15 @@ class RoomRepository(
                             )
                         )
                     }
-                    if (!hasActiveAdmin) {
-                        // Keep the permanent owner room LIVE and joinable without an online admin.
-                        seatSnaps.forEach { snap ->
-                            if (!snap.getString("occupantId").isNullOrBlank()) {
-                                tx.update(
-                                    snap.reference,
-                                    mapOf(
-                                        "occupantId" to "",
-                                        "occupantName" to "",
-                                        "occupantAvatarUrl" to "",
-                                        "occupantVipLevel" to 0L,
-                                        "occupantGender" to "UNSPECIFIED",
-                                        "muted" to true,
-                                        "speaking" to false,
-                                        "updatedAt" to FieldValue.serverTimestamp()
-                                    )
-                                )
-                            }
-                        }
-                    }
+                    // Do not evict speakers when the owner leaves. Their seats and
+                    // Agora connections remain active while the room stays LIVE.
                     tx.update(
                         roomRef,
                         mapOf(
                             "ownerOnline" to false,
                             "status" to "LIVE",
                             "listenerCount" to updatedListenerCount,
-                            "activeSpeakersCount" to if (hasActiveAdmin) occupiedSpeakers.toLong().coerceIn(0L, 9L) else 0L,
+                            "activeSpeakersCount" to occupiedSpeakers.toLong().coerceIn(0L, 9L),
                             "activeAdminIds" to remainingActiveAdmins,
                             "updatedAt" to FieldValue.serverTimestamp()
                         )
