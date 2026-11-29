@@ -108,7 +108,10 @@ export default {
 
       if (url.pathname === "/v1/music" && request.method === "GET") {
         const files = await listFiles(env);
-        const tracks = files.filter(f => typeof f.name === "string" && f.name.startsWith("music_"))
+        // The library endpoint is private: only return tracks owned by this signed-in user.
+        // Room playback can still request a known track ID through the authenticated stream endpoint.
+        const ownerPrefix = "music_" + uid.slice(0, 32) + "_";
+        const tracks = files.filter(f => typeof f.name === "string" && f.name.startsWith(ownerPrefix))
           .map(f => {
             const parts = f.name.replace(/\.[^.]+$/, "").split("_");
             const extension = f.name.split(".").pop()?.toLowerCase();
