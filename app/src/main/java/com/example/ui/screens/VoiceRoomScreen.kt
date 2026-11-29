@@ -915,9 +915,9 @@ internal fun VoiceRoomStageContent(
                                 onClick = {
                                     when {
                                         partnerSeat.isOccupied -> activeSeatDialog = partnerSeat
+                                        partnerSeat.seatLocked -> scope.launch { snackbarHostState.showSnackbar("This position is locked.") }
                                         isManager -> inviteTargetSeatIndex = VoiceStage.PARTNER_SEAT_INDEX
                                         mySeat != null -> scope.launch { snackbarHostState.showSnackbar("You are already speaking.") }
-                                        partnerSeat.seatLocked -> scope.launch { snackbarHostState.showSnackbar("This position is locked.") }
                                         !hasAudioPermission -> {
                                             pendingSeatAfterPermission = VoiceStage.PARTNER_SEAT_INDEX
                                             micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
