@@ -179,14 +179,23 @@ class RoomRepository(
 
     suspend fun updateRoomMusicLoop(roomId: String, loopOne: Boolean): Result<Unit> = runCatching {
         val uid = requireUserId()
-        db.collection("rooms").document(roomId).collection("music").document("state").set(
-            mapOf(
-                "loopOne" to loopOne,
-                "updatedBy" to uid,
-                "updatedAt" to FieldValue.serverTimestamp()
-            ),
-            com.google.firebase.firestore.SetOptions.merge()
-        ).await()
+        val stateRef = db.collection("rooms").document(roomId).collection("music").document("state")
+        db.runTransaction { tx ->
+            val snapshot = tx.get(stateRef)
+            tx.set(
+                stateRef,
+                mapOf(
+                    "trackId" to snapshot.getString("trackId").orEmpty(),
+                    "status" to (snapshot.getString("status") ?: "STOPPED"),
+                    "positionMs" to (snapshot.getLong("positionMs") ?: 0L),
+                    "updatedBy" to uid,
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                    "queueTrackIds" to (snapshot.get("queueTrackIds") as? List<*>)
+                        .orEmpty().filterIsInstance<String>().take(100),
+                    "loopOne" to loopOne
+                )
+            )
+        }.await()
     }
 
     suspend fun addTrackToRoomMusicQueue(roomId: String, trackId: String): Result<Unit> = runCatching {
@@ -219,7 +228,8 @@ class RoomRepository(
                     "positionMs" to 0L,
                     "updatedBy" to uid,
                     "updatedAt" to FieldValue.serverTimestamp(),
-                    "queueTrackIds" to nextQueue
+                    "queueTrackIds" to nextQueue,
+                    "loopOne" to (snapshot.getBoolean("loopOne") ?: false)
                 )
             )
         }.await()
@@ -281,7 +291,8 @@ class RoomRepository(
                     "positionMs" to 0L,
                     "updatedBy" to uid,
                     "updatedAt" to FieldValue.serverTimestamp(),
-                    "queueTrackIds" to if (nextId != null) queue.drop(1) else emptyList<String>()
+                    "queueTrackIds" to if (nextId != null) queue.drop(1) else emptyList<String>(),
+                    "loopOne" to (state.getBoolean("loopOne") ?: false)
                 )
             )
         }.await()
