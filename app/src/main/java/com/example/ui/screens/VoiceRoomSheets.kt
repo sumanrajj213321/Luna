@@ -919,7 +919,9 @@ fun SpeakerSeatActionDialog(
     onQuickGift: (() -> Unit)? = null,
     onViewProfile: (() -> Unit)? = null,
     onReportUser: () -> Unit,
-    onBlockUser: () -> Unit
+    onBlockUser: () -> Unit,
+    onKickUser: (() -> Unit)? = null,
+    canKickOccupant: Boolean = false
 ) {
     val hostOfflineSeat = seat.isHostSeat && !ownerOnline
     AlertDialog(
@@ -991,6 +993,17 @@ fun SpeakerSeatActionDialog(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(if (seat.muted) "Unmute Microphone" else "Mute Microphone")
+                    }
+                }
+                if (!seat.isHostSeat && !isMySeat && !isOccupantRoomAdmin && canKickOccupant && onKickUser != null) {
+                    OutlinedButton(
+                        onClick = { onKickUser(); onDismiss() },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = VibeCoral),
+                        modifier = Modifier.fillMaxWidth().testTag("seat_dialog_kick_user")
+                    ) {
+                        Icon(Icons.Filled.PersonRemove, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Kick from Room")
                     }
                 }
                 if (!seat.isHostSeat && (isMySeat || isCurrentUserHost)) {
