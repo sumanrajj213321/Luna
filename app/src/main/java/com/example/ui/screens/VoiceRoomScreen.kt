@@ -473,9 +473,9 @@ internal fun VoiceRoomStageContent(
         }
     }
 
-    LaunchedEffect(messages.lastOrNull()?.id, messages.size, isImeVisible) {
-        if (messages.isNotEmpty()) {
-            chatListState.animateScrollToItem(messages.lastIndex)
+    LaunchedEffect(messages.lastOrNull()?.id, messages.size, isImeVisible, currentRoom.announcement) {
+        if (messages.isNotEmpty() || currentRoom.announcement.isNotBlank()) {
+            chatListState.animateScrollToItem(visibleMessages.size)
         }
     }
 
@@ -867,23 +867,6 @@ internal fun VoiceRoomStageContent(
                     }
                 }
 
-                if (currentRoom.announcement.isNotBlank() && !isImeVisible) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "\uD83D\uDCE2 ${currentRoom.announcement}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                        )
-                    }
-                }
-
                 // 3. THE STRICT 9-SEAT STAGE (1 Host Seat + 8 Regular Speaker Seats)
                 Surface(
                     shape = RoundedCornerShape(24.dp),
@@ -1153,6 +1136,23 @@ internal fun VoiceRoomStageContent(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     contentPadding = PaddingValues(vertical = 4.dp)
                 ) {
+                    if (currentRoom.announcement.isNotBlank()) {
+                        item(key = "room_announcement_${currentRoom.id}") {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = VibeGold.copy(alpha = 0.13f),
+                                border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.45f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "📢 ${currentRoom.announcement}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
+                    }
                     itemsIndexed(
                         items = visibleMessages,
                         key = { index, msg ->
@@ -2390,6 +2390,31 @@ private fun RoomGiftRankingIcon(modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun RoomRankPositionBadge(index: Int) {
+    val medal = when (index) {
+        0 -> Color(0xFFFFD54F)
+        1 -> Color(0xFFC7D0DA)
+        2 -> Color(0xFFCD8B55)
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(
+        modifier = Modifier.size(if (index < 3) 30.dp else 28.dp),
+        shape = CircleShape,
+        color = if (index < 3) medal.copy(alpha = 0.18f) else Color.Transparent,
+        border = if (index < 3) BorderStroke(1.5.dp, medal) else BorderStroke(0.dp, Color.Transparent)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = (index + 1).toString(),
+                color = medal,
+                fontWeight = FontWeight.ExtraBold,
+                style = MaterialTheme.typography.labelMedium
+            )
+        }
+    }
+}
+
+@Composable
 private fun RoomGiftRankingStrip(
     transactions: List<GiftTransaction>,
     onOpenUserProfile: ((String) -> Unit)?
@@ -2464,7 +2489,7 @@ private fun RoomGiftRankingStrip(
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                             ) {
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text("#${index + 1}", color = if (index == 0) VibeGold else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                                    RoomRankPositionBadge(index = index)
                                     Text(row.username, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                                     Column(horizontalAlignment = Alignment.End) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
