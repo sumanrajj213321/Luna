@@ -968,9 +968,9 @@ class RoomRepository(
 
                 tx.delete(sessionRef)
 
-                // Stop and clear room music only when the final active room session leaves.
-                // If the owner leaves while listeners/speakers remain, their shared playback continues.
-                if (!otherActiveSessionsRemain && musicStateSnap.exists()) {
+                // If this member last controlled the room music, clear it even when
+                // other listeners remain. Re-entering must never resurrect their old song.
+                if (musicStateSnap.exists() && musicStateSnap.getString("updatedBy") == uid) {
                     tx.set(
                         musicStateRef,
                         mapOf(
@@ -1447,25 +1447,22 @@ class RoomRepository(
                     )
                 )
 
-                // If the user who started the current song leaves the stage, hand
-                // playback to the next already-queued track. Otherwise stop cleanly.
+                // A song started/controlled by this user must not continue after they leave
+                // the speaker stage. Never auto-advance to another queued track here.
                 if (musicStateSnap.exists() &&
-                    musicStateSnap.getString("updatedBy") == uid &&
-                    musicStateSnap.getString("status") == "PLAYING"
+                    musicStateSnap.getString("updatedBy") == uid
                 ) {
-                    val queuedTracks = (musicStateSnap.get("queueTrackIds") as? List<*>)
-                        .orEmpty().filterIsInstance<String>()
-                    val nextTrackId = queuedTracks.firstOrNull()
                     tx.set(
                         musicStateRef,
                         mapOf(
-                            "trackId" to (nextTrackId ?: musicStateSnap.getString("trackId").orEmpty()),
-                            "status" to if (nextTrackId != null) "PLAYING" else "STOPPED",
+                            "trackId" to "",
+                            "status" to "STOPPED",
                             "positionMs" to 0L,
                             "updatedBy" to uid,
                             "updatedAt" to FieldValue.serverTimestamp(),
-                            "queueTrackIds" to queuedTracks.drop(if (nextTrackId != null) 1 else 0)
-                        )
+                            "queueTrackIds" to emptyList<String>()
+                        ),
+                        com.google.firebase.firestore.SetOptions.merge()
                     )
                 }
 
