@@ -937,9 +937,11 @@ class RoomRepository(
                 val sessionExists = roomRef.collection("room_sessions").document(uid).get().await().exists()
                 val seats = roomRef.collection("seats").get().await()
                 val occupiesSeat = seats.documents.any { it.getString("occupantId") == uid }
+                val partnerSeat = roomRef.collection("partner_seat").document("current").get().await()
+                val occupiesPartnerSeat = partnerSeat.getString("occupantId") == uid
                 val isOnlineOwner = room.isOwner(uid) && room.effectiveOwnerOnline
 
-                if (listenerExists || sessionExists || occupiesSeat || isOnlineOwner) {
+                if (listenerExists || sessionExists || occupiesSeat || occupiesPartnerSeat || isOnlineOwner) {
                     leaveRoom(room, uid, emptyList()).getOrThrow()
                 }
             }
