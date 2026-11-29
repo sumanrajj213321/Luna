@@ -67,6 +67,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -386,6 +387,7 @@ internal fun VoiceRoomStageContent(
     onUnblockRoomMember: (String) -> Unit = {}
 ) {
     var showPkRanking by remember { mutableStateOf(false) }
+    var showRoomExitSheet by remember { mutableStateOf(false) }
     var pkVictoryResult by remember { mutableStateOf<PkVictoryResult?>(null) }
     var pkVictoryDismissedAt by remember { mutableStateOf<Long?>(null) }
     var pkClockNow by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -858,7 +860,7 @@ internal fun VoiceRoomStageContent(
                                 modifier = Modifier.testTag("minimize_room_button")
                             ) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Keep room floating") }
                             IconButton(
-                                onClick = onLeaveRoom,
+                                onClick = { showRoomExitSheet = true },
                                 modifier = Modifier.testTag("leave_room_button")
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Leave room", tint = VibeCoral)
@@ -1296,6 +1298,59 @@ internal fun VoiceRoomStageContent(
             onDismiss = { pkVictoryDismissedAt = result.startedAtMillis; pkVictoryResult = null },
             onOpenUserProfile = { userId -> onOpenUserProfile?.invoke(userId) }
         )
+    }
+
+    if (showRoomExitSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showRoomExitSheet = false },
+            containerColor = Color(0xFF24102F),
+            contentColor = Color(0xFFF5EAF8),
+            dragHandle = null
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(22.dp)
+            ) {
+                Text(
+                    currentRoom.title,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .clickable {
+                            showRoomExitSheet = false
+                            onLeaveRoom()
+                        }.padding(vertical = 12.dp, horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = VibeCoral, modifier = Modifier.size(30.dp))
+                    Column {
+                        Text("Leave room", style = MaterialTheme.typography.titleLarge)
+                        Text("Voice will disconnect", color = Color(0xFFCDBBD2))
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .clickable {
+                            showRoomExitSheet = false
+                            onMinimizeToPip()
+                        }.padding(vertical = 12.dp, horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Color(0xFF00D5E8), modifier = Modifier.size(30.dp))
+                    Column {
+                        Text("Minimize", style = MaterialTheme.typography.titleLarge)
+                        Text("Room will stay in a small popup", color = Color(0xFFCDBBD2))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
     }
 
     if (showGiftSheet) {
