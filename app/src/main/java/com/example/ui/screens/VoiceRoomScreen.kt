@@ -942,6 +942,11 @@ internal fun VoiceRoomStageContent(
                         }
 
                 if (currentRoom.pkEnabled) {
+                    val pkStartedAtMillis = currentRoom.pkStartedAt?.toDate()?.time
+                    val pkGiftTransactions = remember(giftTransactions, pkStartedAtMillis) {
+                        if (pkStartedAtMillis == null) giftTransactions
+                        else giftTransactions.filter { it.createdAt?.toDate()?.time?.let { created -> created >= pkStartedAtMillis } == true }
+                    }
                     val blueMemberIds = currentStage.speakerSeats
                         .filter { it.seatIndex in 1L..4L && it.isOccupied }
                         .map { it.occupantId }
@@ -950,8 +955,8 @@ internal fun VoiceRoomStageContent(
                         .filter { it.seatIndex in 5L..8L && it.isOccupied }
                         .map { it.occupantId }
                         .toSet()
-                    val blueScore = PkScoring.scoreForRecipients(giftTransactions, blueMemberIds)
-                    val redScore = PkScoring.scoreForRecipients(giftTransactions, redMemberIds)
+                    val blueScore = PkScoring.scoreForRecipients(pkGiftTransactions, blueMemberIds)
+                    val redScore = PkScoring.scoreForRecipients(pkGiftTransactions, redMemberIds)
                     val animatedBlueScore by animateFloatAsState(
                         targetValue = blueScore.toFloat(),
                         animationSpec = tween(450, easing = FastOutSlowInEasing),
@@ -1001,7 +1006,7 @@ internal fun VoiceRoomStageContent(
                                     isRoomAdmin = { currentRoom.isRoomAdmin(it.occupantId) },
                                     isSpeaking = { it.isOccupied && !it.muted && agoraUidForUser(it.occupantId) in activeSpeakerUids },
                                     roomMusic = roomMusic,
-                                    giftTransactions = giftTransactions,
+                                    giftTransactions = pkGiftTransactions,
                                     onOpenUserProfile = onOpenUserProfile,
                                     onSeatClick = { seat ->
                                         when {
@@ -1025,7 +1030,7 @@ internal fun VoiceRoomStageContent(
                                     isRoomAdmin = { currentRoom.isRoomAdmin(it.occupantId) },
                                     isSpeaking = { it.isOccupied && !it.muted && agoraUidForUser(it.occupantId) in activeSpeakerUids },
                                     roomMusic = roomMusic,
-                                    giftTransactions = giftTransactions,
+                                    giftTransactions = pkGiftTransactions,
                                     onOpenUserProfile = onOpenUserProfile,
                                     onSeatClick = { seat ->
                                         when {
