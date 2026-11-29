@@ -196,9 +196,10 @@ class MusicLibraryClient(
         }
     }
 
-    suspend fun streamUrl(trackId: String): String {
+    suspend fun streamUrl(trackId: String, roomId: String): String {
         val encoded = URLEncoder.encode(trackId, "UTF-8").replace("+", "%20")
-        return baseUrl + "/v1/music/$encoded"
+        val encodedRoom = URLEncoder.encode(roomId, "UTF-8").replace("+", "%20")
+        return baseUrl + "/v1/music/$encoded?roomId=$encodedRoom"
     }
 
     private fun errorMessage(body: String, fallback: String): String =
