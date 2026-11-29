@@ -273,6 +273,7 @@ fun VoiceRoomScreen(
         onJoinSpeakerSeat = { seatIndex -> roomViewModel.joinSpeakerSeat(currentRoom, seatIndex, currentUser) },
         onJoinPartnerSeat = { roomViewModel.joinPartnerSeat(currentRoom, currentUser) },
         onLeavePartnerSeat = { roomViewModel.leavePartnerSeat(currentUser) },
+        onModeratePartnerSeat = { muted, remove -> roomViewModel.moderatePartnerSeat(muted, remove) },
         mySeatInvitation = mySeatInvitation,
         onAcceptSeatInvitation = { req -> roomViewModel.respondToSeatInvitation(req, true) },
         onRejectSeatInvitation = { req -> roomViewModel.respondToSeatInvitation(req, false) },
@@ -362,6 +363,7 @@ internal fun VoiceRoomStageContent(
     onJoinSpeakerSeat: (seatIndex: Int) -> Unit,
     onJoinPartnerSeat: () -> Unit = {},
     onLeavePartnerSeat: () -> Unit = {},
+    onModeratePartnerSeat: (muted: Boolean?, remove: Boolean) -> Unit = { _, _ -> },
     mySeatInvitation: SpeakerRequest? = null,
     onAcceptSeatInvitation: (SpeakerRequest) -> Unit = {},
     onRejectSeatInvitation: (SpeakerRequest) -> Unit = {},
@@ -931,6 +933,8 @@ internal fun VoiceRoomStageContent(
                                 isLocked = currentRoom.partnerSeatLocked,
                                 isOwner = isOwner,
                                 isMySeat = partnerSeat?.occupantId == currentUser.userId,
+                                isManager = isManager,
+                                onModerate = onModeratePartnerSeat,
                                 onClick = {
                                     when {
                                         isOwner -> scope.launch {
@@ -1696,6 +1700,8 @@ private fun PartnerSeatTile(
     isLocked: Boolean,
     isOwner: Boolean,
     isMySeat: Boolean = false,
+    isManager: Boolean = false,
+    onModerate: (muted: Boolean?, remove: Boolean) -> Unit = { _, _ -> },
     onClick: () -> Unit = {}
 ) {
     Column(
@@ -1759,6 +1765,16 @@ private fun PartnerSeatTile(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (isManager && partnerSeat?.isOccupied == true) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { onModerate(!partnerSeat.muted, false) }) {
+                    Text(if (partnerSeat.muted) "Unmute" else "Mute")
+                }
+                TextButton(onClick = { onModerate(null, true) }) {
+                    Text("Remove")
+                }
+            }
+        }
     }
 }
 
