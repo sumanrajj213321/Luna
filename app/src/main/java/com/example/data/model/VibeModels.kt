@@ -243,6 +243,24 @@ data class VoiceRoom(
     fun isManager(uid: String): Boolean = isOwner(uid) || isRoomAdmin(uid)
 }
 
+/**
+ * Dedicated owner/partner voice seat stored separately from regular speaker seats.
+ * Its Firestore document is rooms/{roomId}/partner_seat/current.
+ */
+@Keep
+@IgnoreExtraProperties
+data class PartnerSeatState(
+    val occupantId: String = "",
+    val occupantName: String = "",
+    val occupantAvatarUrl: String = "",
+    val occupantVipLevel: Long = 0L,
+    val muted: Boolean = true,
+    val seatLocked: Boolean = false,
+    val updatedAt: Timestamp? = null
+) {
+    val isOccupied: Boolean get() = occupantId.isNotBlank()
+}
+
 @Keep
 @IgnoreExtraProperties
 data class VoiceSeat(
