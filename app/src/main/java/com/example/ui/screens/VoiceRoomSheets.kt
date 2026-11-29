@@ -1014,7 +1014,7 @@ fun SpeakerSeatActionDialog(
                     ) {
                         Icon(Icons.Filled.PersonRemove, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (isMySeat) "Step Down to Listener" else "Remove Speaker from Seat")
+                        Text(if (isMySeat) "Step Down to Listener" else "Lift Up · Remove from Seat")
                     }
                 }
                 if (isCurrentUserOwner && !seat.isHostSeat && !isMySeat && onToggleRoomAdmin != null) {
