@@ -829,14 +829,14 @@ internal fun VoiceRoomStageContent(
                 if (isManager) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         FilterChip(selected = currentRoom.relationshipModeEnabled, onClick = {
-                            onUpdateRoomFeatureSettings(!currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, currentRoom.charmCalculatorEnabled)
+                            onUpdateRoomFeatureSettings(!currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, currentRoom.charmCalculatorEnabled, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt())
                         }, label = { Text("Relationship", maxLines = 1) })
                         FilterChip(selected = currentRoom.pkModeEnabled, onClick = {
                             if (!currentRoom.pkModeEnabled) showPkSetup = true
                             else onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, false, currentRoom.charmCalculatorEnabled, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt())
                         }, label = { Text("PK · Blue vs Red", maxLines = 1) })
                         FilterChip(selected = currentRoom.charmCalculatorEnabled, onClick = {
-                            onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, !currentRoom.charmCalculatorEnabled)
+                            onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, !currentRoom.charmCalculatorEnabled, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt())
                         }, label = { Text("Charm", maxLines = 1) })
                     }
                 }
