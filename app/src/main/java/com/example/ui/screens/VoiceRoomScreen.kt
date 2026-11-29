@@ -925,52 +925,60 @@ internal fun VoiceRoomStageContent(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                        // Separate relationship Partner Seat. It never consumes one of
-                        // the eight regular speaker seats.
-                        if (currentRoom.partnerSeatEnabled) {
-                            PartnerSeatTile(
-                                partnerSeat = partnerSeat,
-                                isLocked = currentRoom.partnerSeatLocked,
-                                isOwner = isOwner,
-                                isMySeat = partnerSeat?.occupantId == currentUser.userId,
-                                isManager = isManager,
-                                onModerate = onModeratePartnerSeat,
-                                onClick = {
-                                    when {
-                                        isOwner -> scope.launch {
-                                            snackbarHostState.showSnackbar("Room host cannot occupy Partner Seat.")
-                                        }
-                                        partnerSeat?.isOccupied == true && partnerSeat.occupantId == currentUser.userId ->
-                                            onLeavePartnerSeat()
-                                        currentRoom.partnerSeatLocked -> scope.launch {
-                                            snackbarHostState.showSnackbar("Partner Seat is locked.")
-                                        }
-                                        partnerSeat?.isOccupied == true -> scope.launch {
-                                            snackbarHostState.showSnackbar("Partner Seat is already occupied.")
-                                        }
-                                        mySeat != null -> scope.launch {
-                                            snackbarHostState.showSnackbar("Leave your regular speaker seat first.")
-                                        }
-                                        !hasAudioPermission -> {
-                                            pendingPartnerSeatAfterPermission = true
-                                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                        }
-                                        else -> onJoinPartnerSeat()
-                                    }
-                                }
+                        // Host and the optional dedicated Partner Seat share one horizontal top row.
+                        // Partner Seat is separate from the eight numbered speaker seats.
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            HostSeatTile(
+                                seat = currentStage.hostSeat,
+                                ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
+                                isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
+                                    agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
+                                roomMusic = roomMusic,
+                                relationshipActive = partnerSeat?.isOccupied == true,
+                                onClick = { activeSeatDialog = currentStage.hostSeat }
                             )
+                            if (currentRoom.partnerSeatEnabled) {
+                                DedicatedPartnerSeatVein(
+                                    modifier = Modifier.width(76.dp).height(84.dp)
+                                )
+                                PartnerSeatTile(
+                                    partnerSeat = partnerSeat,
+                                    isLocked = currentRoom.partnerSeatLocked,
+                                    isOwner = isOwner,
+                                    isMySeat = partnerSeat?.occupantId == currentUser.userId,
+                                    isManager = isManager,
+                                    modifier = Modifier.width(112.dp),
+                                    onModerate = onModeratePartnerSeat,
+                                    onClick = {
+                                        when {
+                                            isOwner -> scope.launch {
+                                                snackbarHostState.showSnackbar("Room host cannot occupy Partner Seat.")
+                                            }
+                                            partnerSeat?.isOccupied == true && partnerSeat.occupantId == currentUser.userId ->
+                                                onLeavePartnerSeat()
+                                            currentRoom.partnerSeatLocked -> scope.launch {
+                                                snackbarHostState.showSnackbar("Partner Seat is locked.")
+                                            }
+                                            partnerSeat?.isOccupied == true -> scope.launch {
+                                                snackbarHostState.showSnackbar("Partner Seat is already occupied.")
+                                            }
+                                            mySeat != null -> scope.launch {
+                                                snackbarHostState.showSnackbar("Leave your regular speaker seat first.")
+                                            }
+                                            !hasAudioPermission -> {
+                                                pendingPartnerSeatAfterPermission = true
+                                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                            }
+                                            else -> onJoinPartnerSeat()
+                                        }
+                                    }
+                                )
+                            }
                         }
-
-                        // Dedicated Host/Owner Seat (Seat 0)
-                        HostSeatTile(
-                            seat = currentStage.hostSeat,
-                            ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
-                            isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
-                                agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
-                            roomMusic = roomMusic,
-                            relationshipActive = partnerSeat?.isOccupied == true,
-                            onClick = { activeSeatDialog = currentStage.hostSeat }
-                        )
 
                         // Exactly 8 Regular Speaker Seats (Seats 1..8) in 2 rows of 4
                         Column(
@@ -1675,32 +1683,30 @@ private fun DedicatedPartnerSeatVein(modifier: Modifier = Modifier) {
         label = "dedicated-partner-vein-flow"
     )
     Canvas(modifier = modifier) {
-        val density = this.density
-        val partner = Offset(size.width * 0.5f, 48f * density)
-        val host = Offset(size.width * 0.5f, 168f * density)
+        val d = density
+        val y = size.height * 0.43f
+        val start = Offset(0f, y)
+        val end = Offset(size.width, y)
+        val mid = size.width * 0.5f
         val path = Path().apply {
-            moveTo(partner.x, partner.y)
-            cubicTo(
-                partner.x - 18f * density, partner.y + 35f * density,
-                host.x + 18f * density, host.y - 35f * density,
-                host.x, host.y
-            )
+            moveTo(start.x, start.y)
+            lineTo(mid - 18f * d, y)
+            lineTo(mid - 12f * d, y - 7f * d)
+            lineTo(mid - 5f * d, y + 9f * d)
+            lineTo(mid + 2f * d, y - 12f * d)
+            lineTo(mid + 9f * d, y + 6f * d)
+            lineTo(mid + 16f * d, y)
+            lineTo(end.x, end.y)
         }
-        drawPath(
-            path,
-            Color(0xFFFF5A9E).copy(alpha = pulse * 0.22f),
-            style = Stroke(width = 8f * density, cap = StrokeCap.Round)
-        )
-        drawPath(
-            path,
-            Color(0xFFFF8DBB).copy(alpha = pulse * 0.72f),
-            style = Stroke(width = 2f * density, cap = StrokeCap.Round)
-        )
-        val marker = Offset(
-            partner.x + (host.x - partner.x) * flow,
-            partner.y + (host.y - partner.y) * flow
-        )
-        drawCircle(Color(0xFFFFB4D5).copy(alpha = pulse), 3f * density, marker)
+        drawPath(path, Color(0xFFFF5A9E).copy(alpha = pulse * 0.24f),
+            style = Stroke(width = 8f * d, cap = StrokeCap.Round))
+        drawPath(path, Color(0xFFFFD9E9).copy(alpha = pulse),
+            style = Stroke(width = 2f * d, cap = StrokeCap.Round))
+        val marker = Offset(size.width * flow, y)
+        drawCircle(Color(0xFFFFB4D5).copy(alpha = pulse), 3f * d, marker)
+        val heartScale = 1f + pulse * 0.16f
+        drawCircle(Color(0xFFFF5A9E).copy(alpha = pulse), 4.2f * d * heartScale,
+            Offset(mid, y - 1f * d))
     }
 }
 
@@ -1755,6 +1761,7 @@ private fun RelationshipHeartVein(partnerSeatIndex: Int, modifier: Modifier = Mo
 @Composable
 private fun PartnerSeatTile(
     partnerSeat: PartnerSeatState?,
+    modifier: Modifier = Modifier,
     isLocked: Boolean,
     isOwner: Boolean,
     isMySeat: Boolean = false,
@@ -1763,8 +1770,7 @@ private fun PartnerSeatTile(
     onClick: () -> Unit = {}
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .clickable(enabled = !isOwner && (!isLocked || isMySeat), onClick = onClick)
             .testTag("dedicated_partner_seat"),
         horizontalAlignment = Alignment.CenterHorizontally,
