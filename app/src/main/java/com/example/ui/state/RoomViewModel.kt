@@ -182,9 +182,14 @@ class RoomViewModel(
 
     init {
         viewModelScope.launch {
-            rawSeats.collect { seats ->
-                val mySeat = seats.firstOrNull { it.occupantId == currentUserId }
-                val maySpeak = mySeat != null && !mySeat.muted && !mySeat.seatLocked
+            combine(rawSeats, partnerSeat) { seats, partner ->
+                val regularSeat = seats.firstOrNull { it.occupantId == currentUserId }
+                when {
+                    regularSeat != null -> !regularSeat.muted && !regularSeat.seatLocked
+                    partner?.occupantId == currentUserId -> !partner.muted && !partner.seatLocked
+                    else -> false
+                }
+            }.collect { maySpeak ->
                 voiceEngine.setMicPublished(maySpeak)
             }
         }
@@ -353,6 +358,21 @@ class RoomViewModel(
             roomRepository.joinSpeakerSeat(room, seatIndex, user)
                 .onSuccess { voiceEngine.setMicPublished(true) }
                 .onFailure { _roomError.value = it.localizedMessage ?: "Unable to take seat" }
+        }
+    }
+
+    fun joinPartnerSeat(room: VoiceRoom, user: UserProfile) {
+        viewModelScope.launch {
+            roomRepository.joinPartnerSeat(room, user)
+                .onFailure { _roomError.value = it.localizedMessage ?: "Unable to join Partner Seat" }
+        }
+    }
+
+    fun leavePartnerSeat(user: UserProfile) {
+        viewModelScope.launch {
+            roomRepository.leavePartnerSeat(roomId, user)
+                .onSuccess { voiceEngine.setMicPublished(false) }
+                .onFailure { _roomError.value = it.localizedMessage ?: "Unable to leave Partner Seat" }
         }
     }
 
