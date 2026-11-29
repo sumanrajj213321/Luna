@@ -971,9 +971,15 @@ class RoomRepository(
 
                 tx.delete(sessionRef)
 
-                // If this member last controlled the room music, clear it even when
-                // other listeners remain. Re-entering must never resurrect their old song.
-                if (musicStateSnap.exists() && musicStateSnap.getString("updatedBy") == uid) {
+                // Clear room playback when the leaving member was seated, even if
+                // another member most recently controlled playback. This prevents a
+                // departing speaker's queue from surviving their room exit.
+                val leavingMemberWasSeated = (listOf(seat0Snap) + seatSnaps).any {
+                    it.getString("occupantId") == uid
+                }
+                if (musicStateSnap.exists() &&
+                    (musicStateSnap.getString("updatedBy") == uid || leavingMemberWasSeated)
+                ) {
                     tx.set(
                         musicStateRef,
                         mapOf(
