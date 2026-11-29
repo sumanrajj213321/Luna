@@ -1450,11 +1450,10 @@ class RoomRepository(
                     )
                 )
 
-                // A song started/controlled by this user must not continue after they leave
-                // the speaker stage. Never auto-advance to another queued track here.
-                if (musicStateSnap.exists() &&
-                    musicStateSnap.getString("updatedBy") == uid
-                ) {
+                // Leaving any speaker seat clears the room's current song and the
+                // complete queue for everyone, regardless of who originally added it.
+                // Do not auto-advance: the next speaker must explicitly add a new track.
+                if (musicStateSnap.exists()) {
                     tx.set(
                         musicStateRef,
                         mapOf(
@@ -1463,7 +1462,8 @@ class RoomRepository(
                             "positionMs" to 0L,
                             "updatedBy" to uid,
                             "updatedAt" to FieldValue.serverTimestamp(),
-                            "queueTrackIds" to emptyList<String>()
+                            "queueTrackIds" to emptyList<String>(),
+                            "loopOne" to false
                         ),
                         com.google.firebase.firestore.SetOptions.merge()
                     )
