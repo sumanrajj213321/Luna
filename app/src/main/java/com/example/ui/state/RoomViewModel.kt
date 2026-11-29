@@ -368,6 +368,22 @@ class RoomViewModel(
         }
     }
 
+    fun moderatePartnerSeat(muted: Boolean? = null, remove: Boolean = false) {
+        viewModelScope.launch {
+            roomRepository.moderatePartnerSeat(roomId, muted, remove)
+                .onSuccess {
+                    if (remove || muted == true) voiceEngine.setMicPublished(false)
+                    _roomError.value = when {
+                        remove -> "Partner removed from seat"
+                        muted == true -> "Partner microphone muted"
+                        muted == false -> "Partner microphone unmuted"
+                        else -> "Partner Seat updated"
+                    }
+                }
+                .onFailure { _roomError.value = it.localizedMessage ?: "Unable to moderate Partner Seat" }
+        }
+    }
+
     fun leavePartnerSeat(user: UserProfile) {
         viewModelScope.launch {
             roomRepository.leavePartnerSeat(roomId, user)
