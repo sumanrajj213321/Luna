@@ -1037,6 +1037,13 @@ test("Room chat, speaker requests, virtual gift batch, and filtered repository q
       .get()
   );
 
+  // Re-enter before sending a room gift; all room-scoped writes must commit atomically.
+  await assertSucceeds(sessionRef.set({
+    userId: BOB_UID,
+    joinedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    lastSeenAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+
   // Bob sends a virtual gift to Alice (matching RoomRepository.sendVirtualGift)
   const giftBatch = bobDb.batch();
   giftBatch.update(bobDb.collection("users").doc(BOB_UID), {
@@ -1068,6 +1075,22 @@ test("Room chat, speaker requests, virtual gift batch, and filtered repository q
     quantity: 1,
     participantIds: [BOB_UID, ALICE_UID],
     createdAt: pastDate(),
+  });
+  giftBatch.set(bobDb.collection("public_gift_wall").doc("tx_1"), {
+    giftTransactionId: "tx_1", wallVersion: 2, senderId: BOB_UID,
+    recipientId: ALICE_UID, giftId: "gift_fire", giftName: "Vibe Fire",
+    coinCost: 50, quantity: 1, createdAt: pastDate(),
+  });
+  giftBatch.set(bobDb.collection("notifications").doc("gift_notice_1"), {
+    recipientId: ALICE_UID, senderId: BOB_UID, senderName: "Bob",
+    type: "GIFT", title: "Gift Received", body: "Bob sent you Vibe Fire (50 coins).",
+    targetId: "room_1", read: false, createdAt: pastDate(),
+  });
+  giftBatch.set(roomRef.collection("messages").doc("gift_msg_1"), {
+    senderId: BOB_UID, senderName: "Bob", senderVipLevel: 0, senderGender: "UNSPECIFIED",
+    text: "sent Vibe Fire to Alice!", type: "GIFT", giftId: "gift_fire",
+    giftName: "Vibe Fire", giftCoins: 50, giftQuantity: 1,
+    recipientName: "Alice", createdAt: pastDate(),
   });
   await assertSucceeds(giftBatch.commit());
 
