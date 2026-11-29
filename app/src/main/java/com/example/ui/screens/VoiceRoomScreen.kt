@@ -480,12 +480,14 @@ internal fun VoiceRoomStageContent(
     val allNineSeats = listOf(currentStage.hostSeat) + currentStage.speakerSeats
     val mySeat = allNineSeats.firstOrNull { it.occupantId == currentUser.userId }
     val visibleMessages = messages.filter { it.senderId !in blockedUserIds }
-    val computedOnlineUsers = remember(onlineUsers, currentRoom, currentStage, listeners) {
-        if (onlineUsers.isNotEmpty()) {
-            onlineUsers
-        } else {
-            VoiceStage.buildOnlineMembersList(currentRoom, currentStage, listeners)
-        }
+    val computedOnlineUsers = remember(onlineUsers, currentRoom, currentStage, listeners, isOwner) {
+        // Keep the signed-in owner visible on their own room even while the room-session
+        // presence snapshot is still catching up after entry.
+        val displayRoom = if (isOwner && !currentRoom.effectiveOwnerOnline) {
+            currentRoom.copy(ownerOnline = true)
+        } else currentRoom
+        val derived = VoiceStage.buildOnlineMembersList(displayRoom, currentStage, listeners)
+        (onlineUsers + derived).distinctBy { it.userId }
     }
 
     Scaffold(
