@@ -372,7 +372,8 @@ class RoomViewModel(
         viewModelScope.launch {
             roomRepository.moderatePartnerSeat(roomId, muted, remove)
                 .onSuccess {
-                    if (remove || muted == true) voiceEngine.setMicPublished(false)
+                    // The room's Partner Seat listener drives local mic publication.
+                    // A manager moderating another member must not mute their own mic.
                     _roomError.value = when {
                         remove -> "Partner removed from seat"
                         muted == true -> "Partner microphone muted"
