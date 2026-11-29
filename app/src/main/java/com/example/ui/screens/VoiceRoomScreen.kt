@@ -852,6 +852,43 @@ internal fun VoiceRoomStageContent(
                     }
                 }
 
+                if (currentRoom.pkEnabled) {
+                    val blueMemberIds = currentStage.speakerSeats
+                        .filter { it.seatIndex in 1L..4L && it.isOccupied }
+                        .map { it.occupantId }
+                        .toSet()
+                    val redMemberIds = currentStage.speakerSeats
+                        .filter { it.seatIndex in 5L..8L && it.isOccupied }
+                        .map { it.occupantId }
+                        .toSet()
+                    val blueScore = PkScoring.scoreForRecipients(giftTransactions, blueMemberIds)
+                    val redScore = PkScoring.scoreForRecipients(giftTransactions, redMemberIds)
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(horizontalAlignment = Alignment.Start) {
+                                Text("BLUE", color = Color(0xFF42A5F5), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                                Text(blueScore.toString(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                                Text("Seats 1–4", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text("PK", fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text("RED", color = Color(0xFFEF5350), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                                Text(redScore.toString(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                                Text("Seats 5–8", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+
                 // 3. THE STRICT 9-SEAT STAGE (1 Host Seat + 8 Regular Speaker Seats)
                 Surface(
                     shape = RoundedCornerShape(24.dp),
