@@ -1416,6 +1416,19 @@ private fun HostSeatTile(
                             modifier = Modifier.padding(4.dp).size(14.dp)
                         )
                     }
+                } else {
+                    Surface(
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp),
+                        shape = RoundedCornerShape(5.dp),
+                        color = Color.Black.copy(alpha = 0.84f)
+                    ) {
+                        Text(
+                            text = "OFFLINE",
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                        )
+                    }
                 }
             }
         }
