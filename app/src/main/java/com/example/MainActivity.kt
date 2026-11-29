@@ -867,7 +867,12 @@ private fun AuthenticatedVibePlayApp(
                             }?.let { roomId ->
                                 Surface(
                                     onClick = {
-                                        navController.popBackStack(route = "room/$roomId", inclusive = false)
+                                        // The room route may have been removed when switching tabs.
+                                        // Navigate directly instead of relying on popBackStack(route).
+                                        activeRoomId = roomId
+                                        navController.navigate("room/$roomId") {
+                                            launchSingleTop = true
+                                        }
                                     },
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
