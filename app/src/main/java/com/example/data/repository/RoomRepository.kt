@@ -1853,6 +1853,9 @@ class RoomRepository(
                 val remainingSpeakers = seatSnaps.count {
                     it.getString("occupantId").orEmpty().isNotBlank() && it.getString("occupantId") != targetUserId
                 }
+                val remainingPartnerSpeaker = if (
+                    !isPartnerOccupant && partnerSnap.getString("occupantId").orEmpty().isNotBlank()
+                ) 1 else 0
                 val blockedProfile = when {
                     targetSeat >= 0 -> mapOf(
                         "username" to seatSnaps[targetSeat].getString("occupantName").orEmpty(),
@@ -1874,7 +1877,7 @@ class RoomRepository(
                     "adminIds" to FieldValue.arrayRemove(targetUserId),
                     "activeAdminIds" to FieldValue.arrayRemove(targetUserId),
                     "listenerCount" to (loadedRoom.listenerCount - if (listenerSnap.exists()) 1L else 0L).coerceAtLeast(0L),
-                    "activeSpeakersCount" to ((if (loadedRoom.effectiveOwnerOnline) 1 else 0) + remainingSpeakers + (if (isPartnerOccupant) 0 else 0)).coerceIn(0, 10).toLong(),
+                    "activeSpeakersCount" to ((if (loadedRoom.effectiveOwnerOnline) 1 else 0) + remainingSpeakers + remainingPartnerSpeaker).coerceIn(0, 10).toLong(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 ))
             }.await()
