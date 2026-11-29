@@ -1688,6 +1688,7 @@ class RoomRepository(
             require(seatIndex in 1..VoiceStage.SPEAKER_SEAT_COUNT)
             val roomRef = db.collection("rooms").document(roomId)
             val targetSeatRef = roomRef.collection("seats").document(seatIndex.toString())
+            val musicStateRef = roomRef.collection("music").document("state")
 
             db.runTransaction { tx ->
                 val roomSnap = tx.get(roomRef)
@@ -1696,8 +1697,24 @@ class RoomRepository(
                 val seatSnaps = (1..VoiceStage.SPEAKER_SEAT_COUNT).map { idx ->
                     tx.get(roomRef.collection("seats").document(idx.toString()))
                 }
+                val musicStateSnap = tx.get(musicStateRef)
                 val targetSnap = seatSnaps.firstOrNull { it.id == seatIndex.toString() }
                 if (targetSnap != null && !targetSnap.getString("occupantId").isNullOrBlank()) {
+                    if (musicStateSnap.exists()) {
+                        tx.set(
+                            musicStateRef,
+                            mapOf(
+                                "trackId" to "",
+                                "status" to "STOPPED",
+                                "positionMs" to 0L,
+                                "updatedBy" to uid,
+                                "updatedAt" to FieldValue.serverTimestamp(),
+                                "queueTrackIds" to emptyList<String>(),
+                                "loopOne" to false
+                            ),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        )
+                    }
                     tx.update(
                         targetSeatRef,
                         mapOf(
