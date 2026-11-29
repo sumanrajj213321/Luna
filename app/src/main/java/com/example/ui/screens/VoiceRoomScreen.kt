@@ -938,6 +938,7 @@ internal fun VoiceRoomStageContent(
                                         it.isOccupied && !it.muted &&
                                             agoraUidForUser(it.occupantId) in activeSpeakerUids
                                     } == true,
+                                    roomMusic = roomMusic,
                                     isLocked = currentRoom.partnerSeatLocked,
                                     isOwner = isOwner,
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
@@ -2258,6 +2259,7 @@ private fun PartnerSeatTile(
     partnerSeat: PartnerSeatState?,
     modifier: Modifier = Modifier,
     isSpeaking: Boolean = false,
+    roomMusic: RoomMusicState? = null,
     isLocked: Boolean,
     isOwner: Boolean,
     isMySeat: Boolean = false,
@@ -2294,8 +2296,14 @@ private fun PartnerSeatTile(
                 modifier = Modifier.size(84.dp),
                 contentAlignment = Alignment.Center
             ) {
-                if (partnerSeat?.isOccupied == true && isSpeaking) {
+                val isMusicPlayingHere = partnerSeat?.isOccupied == true &&
+                    roomMusic?.status == "PLAYING" &&
+                    roomMusic.updatedBy == partnerSeat.occupantId
+                if (partnerSeat?.isOccupied == true && (isSpeaking || isMusicPlayingHere)) {
                     VoiceActivityRings(modifier = Modifier.size(84.dp))
+                }
+                if (isMusicPlayingHere) {
+                    MusicNotePulse(modifier = Modifier.size(84.dp))
                 }
                 if (partnerSeat?.isOccupied == true) {
                     VibeAvatar(
