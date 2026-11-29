@@ -1629,21 +1629,32 @@ internal fun VoiceRoomStageContent(
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     if (currentRoom.bannedUserIds.isEmpty()) {
                         Text("No blocked users.")
                     } else {
                         currentRoom.bannedUserIds.forEach { blockedId ->
+                            val blockedProfile = currentRoom.bannedUserProfiles[blockedId].orEmpty()
+                            val blockedName = blockedProfile["username"].orEmpty().ifBlank { blockedId }
+                            val blockedAvatar = blockedProfile["avatarUrl"].orEmpty()
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "User ID: $blockedId",
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodySmall
+                                AsyncImage(
+                                    model = blockedAvatar.takeIf { it.isNotBlank() },
+                                    contentDescription = "$blockedName profile photo",
+                                    modifier = Modifier.size(42.dp).clip(CircleShape),
+                                    contentScale = ContentScale.Crop
                                 )
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(blockedName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("ID: $blockedId", style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
                                 TextButton(onClick = { onUnblockRoomMember(blockedId) }) {
                                     Text("Unblock")
                                 }
