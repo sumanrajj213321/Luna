@@ -809,7 +809,7 @@ internal fun VoiceRoomStageContent(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Icon(Icons.Filled.Headphones, contentDescription = "Online users", tint = VibeCyan, modifier = Modifier.size(15.dp))
+                                    Icon(Icons.Filled.People, contentDescription = "Online users", tint = VibeCyan, modifier = Modifier.size(17.dp))
                                     Text(
                                         text = "${computedOnlineUsers.size}",
                                         style = MaterialTheme.typography.labelMedium,
