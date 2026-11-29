@@ -102,6 +102,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -1873,6 +1874,23 @@ private fun PkBattleTeamPanel(
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
+            if (ranking.isNotEmpty()) {
+                HorizontalDivider(color = teamColor.copy(alpha = 0.45f))
+                ranking.take(3).forEachIndexed { index, rank ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                            .clickable { onOpenUserProfile(rank.userId) }
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text("${index + 1}", color = teamColor, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall)
+                        VibeAvatar(avatarUrl = rank.avatarUrl, username = rank.username, size = 24.dp)
+                        Text(rank.username, modifier = Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${rank.charms} charms", color = teamColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
             }
         }
     }
@@ -2356,14 +2374,14 @@ private fun RoomGiftRankingStrip(
         }
     }
 
-    if (showRanking) Dialog(onDismissRequest = { showRanking = false }) {
+    if (showRanking) Dialog(onDismissRequest = { showRanking = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
-            Modifier.fillMaxWidth(0.96f),
+            Modifier.fillMaxSize().padding(8.dp),
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.5f))
         ) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Room Gift Rankings", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     TextButton(onClick = { showRanking = false }) { Text("Close") }
@@ -2389,7 +2407,7 @@ private fun RoomGiftRankingStrip(
                 if (ranking.isEmpty()) {
                     Text("No room gifts for this period yet.", Modifier.fillMaxWidth().padding(vertical = 22.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         itemsIndexed(ranking, key = { _, row -> row.userId }) { index, row ->
                             Surface(
                                 Modifier.fillMaxWidth().clickable { onOpenUserProfile?.invoke(row.userId); showRanking = false },
