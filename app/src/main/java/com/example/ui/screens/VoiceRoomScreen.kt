@@ -428,6 +428,7 @@ internal fun VoiceRoomStageContent(
     var showRoomMusic by remember { mutableStateOf(false) }
     var showOnlineMembers by remember { mutableStateOf(false) }
     var showRoomInfo by remember { mutableStateOf(false) }
+    var showRoomBlocklist by remember { mutableStateOf(false) }
     var showRoomExpDetails by remember { mutableStateOf(false) }
     var showInvitationDialog by remember { mutableStateOf(false) }
     LaunchedEffect(mySeatInvitation?.id, mySeatInvitation?.status) {
@@ -1523,6 +1524,16 @@ internal fun VoiceRoomStageContent(
                     Text("Room ID: ${currentRoom.publicRoomId.ifBlank { currentRoom.id }}")
                     if (currentRoom.announcement.isNotBlank()) Text("Announcement: ${currentRoom.announcement}")
                     Text("Online users: ${computedOnlineUsers.size}")
+                    if (isOwner) {
+                        OutlinedButton(
+                            onClick = { showRoomBlocklist = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Filled.Block, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Blocklist (${currentRoom.bannedUserIds.size})")
+                        }
+                    }
                     if (isManager) {
                         HorizontalDivider()
                         Text("Room controls", fontWeight = FontWeight.Bold)
@@ -1604,6 +1615,42 @@ internal fun VoiceRoomStageContent(
             },
             confirmButton = {
                 TextButton(onClick = { showRoomInfo = false }) { Text("Close") }
+            }
+        )
+    }
+
+    if (showRoomBlocklist) {
+        AlertDialog(
+            onDismissRequest = { showRoomBlocklist = false },
+            title = { Text("Room Blocklist") },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (currentRoom.bannedUserIds.isEmpty()) {
+                        Text("No blocked users.")
+                    } else {
+                        currentRoom.bannedUserIds.forEach { blockedId ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "User ID: $blockedId",
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                TextButton(onClick = { onUnblockRoomMember(blockedId) }) {
+                                    Text("Unblock")
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showRoomBlocklist = false }) { Text("Close") }
             }
         )
     }
