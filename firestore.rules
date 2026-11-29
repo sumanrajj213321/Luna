@@ -1507,10 +1507,16 @@ service cloud.firestore {
         allow get: if isSignedIn() && isValidId(listenerId);
         allow list: if isSignedIn() && existing().role == 'LISTENER';
         allow create, update: if isSignedIn() && isValidId(listenerId) &&
-                                 listenerId == request.auth.uid &&
-                                 incoming().userId == request.auth.uid &&
+                                 (
+                                   (listenerId == request.auth.uid &&
+                                    incoming().userId == request.auth.uid &&
+                                    !isRoomMemberBanned(roomId)) ||
+                                   (isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
+                                    exists(/databases/$(database)/documents/rooms/$(roomId)/partner_seat/current) &&
+                                    get(/databases/$(database)/documents/rooms/$(roomId)/partner_seat/current).data.occupantId == listenerId)
+                                 ) &&
+                                 incoming().userId == listenerId &&
                                  isValidRoomListener(incoming()) &&
-                                 !isRoomMemberBanned(roomId) &&
                                  isValidTs(incoming().joinedAt);
         allow delete: if isSignedIn() && (listenerId == request.auth.uid || isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data));
       }
