@@ -11,6 +11,7 @@ import com.example.data.model.GiftBurstEvent
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.GiftTransaction
 import com.example.data.model.RoomMusicState
+import com.example.data.model.PartnerSeatState
 import com.example.data.model.RoomListener
 import com.example.data.model.RoomMessage
 import com.example.data.model.RoomOnlineMember
@@ -127,6 +128,14 @@ class RoomViewModel(
             emit(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
+
+    val partnerSeat: StateFlow<PartnerSeatState?> =
+        roomRepository.observePartnerSeat(roomId)
+            .catch { error ->
+                unwrapFirestoreError(error)
+                emit(null)
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), null)
 
     val voiceStage: StateFlow<VoiceStage?> = combine(room, rawSeats) { currentRoom, seats ->
         currentRoom?.let { VoiceStage.buildStrictNineSeatStage(it, seats) }
