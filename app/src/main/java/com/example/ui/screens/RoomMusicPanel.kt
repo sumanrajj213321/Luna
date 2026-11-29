@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.provider.OpenableColumns
 import android.content.Context
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.VolumeDown
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
@@ -64,6 +66,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.core.content.ContextCompat
+import com.example.service.RoomMusicPlaybackService
 import com.example.data.model.RoomMusicState
 import com.example.data.music.MusicLibraryClient
 import com.example.data.music.MusicTrack
@@ -94,7 +98,7 @@ internal fun RoomMusicPanel(
     var search by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var volume by remember { mutableFloatStateOf(1f) }
+    var volume by remember { mutableFloatStateOf(player.volume) }
     var showMySongs by remember { mutableStateOf(false) }
     val loopOne = roomMusic?.loopOne ?: false
     var pendingUploadUri by remember { mutableStateOf<android.net.Uri?>(null) }
@@ -188,11 +192,18 @@ internal fun RoomMusicPanel(
         val state = roomMusic ?: return@LaunchedEffect
         if (state.trackId.isBlank()) return@LaunchedEffect
         when (state.status) {
-            "PLAYING" -> player.play()
-            "PAUSED" -> player.pause()
+            "PLAYING" -> {
+                player.play()
+                RoomMusicPlayback.startBackground(context)
+            }
+            "PAUSED" -> {
+                player.pause()
+                RoomMusicPlayback.stopBackground(context)
+            }
             "STOPPED" -> {
                 player.pause()
                 player.seekTo(0L)
+                RoomMusicPlayback.stopBackground(context)
             }
         }
     }
@@ -573,19 +584,36 @@ internal fun RoomMusicPanel(
                             modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Filled.VolumeUp, contentDescription = "Volume", tint = Color(0xFF898491), modifier = Modifier.size(18.dp))
+                            IconButton(
+                                onClick = {
+                                    volume = (volume - 0.1f).coerceAtLeast(0f)
+                                    player.volume = volume
+                                },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(Icons.Filled.VolumeDown, contentDescription = "Volume down", tint = Color(0xFF898491))
+                            }
                             Slider(
                                 value = volume,
                                 onValueChange = {
                                     volume = it
                                     player.volume = it
                                 },
-                                modifier = Modifier.weight(1f).padding(start = 8.dp),
+                                modifier = Modifier.weight(1f),
                                 colors = androidx.compose.material3.SliderDefaults.colors(
                                     thumbColor = Color(0xFFFF3F75),
                                     activeTrackColor = Color(0xFFFF3F75)
                                 )
                             )
+                            IconButton(
+                                onClick = {
+                                    volume = (volume + 0.1f).coerceAtMost(1f)
+                                    player.volume = volume
+                                },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(Icons.Filled.VolumeUp, contentDescription = "Volume up", tint = Color(0xFF898491))
+                            }
                         }
                     }
                 }
@@ -620,11 +648,24 @@ private fun MusicArtworkTile(size: Int) {
 /** Keeps room-scoped playback alive while the room screen is temporarily covered. */
 internal object RoomMusicPlayback {
     @Volatile private var sharedPlayer: ExoPlayer? = null
+    @Volatile private var appContext: Context? = null
 
     fun allowPlaybackAfterUserAction() = Unit
 
+    fun startBackground(context: Context) {
+        val intent = Intent(context.applicationContext, RoomMusicPlaybackService::class.java)
+        ContextCompat.startForegroundService(context.applicationContext, intent)
+    }
+
+    fun stopBackground(context: Context) {
+        context.applicationContext.stopService(
+            Intent(context.applicationContext, RoomMusicPlaybackService::class.java)
+        )
+    }
+
     @Synchronized
     fun get(context: Context): ExoPlayer {
+        appContext = context.applicationContext
         return sharedPlayer ?: ExoPlayer.Builder(context.applicationContext).build().apply {
             setAudioAttributes(
                 androidx.media3.common.AudioAttributes.Builder()
@@ -644,5 +685,6 @@ internal object RoomMusicPlayback {
             player.release()
         }
         sharedPlayer = null
+        appContext?.let { stopBackground(it) }
     }
 }
