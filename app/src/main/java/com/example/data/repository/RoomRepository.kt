@@ -1752,9 +1752,8 @@ class RoomRepository(
 
     suspend fun updateRoomFeatureSettings(
         roomId: String,
-        relationshipModeEnabled: Boolean,
+        partnerSeatEnabled: Boolean,
         pkModeEnabled: Boolean,
-        charmCalculatorEnabled: Boolean,
         pkMatchType: String = "MULTIPLAYER",
         pkRule: String = "GIFTS",
         pkDurationMinutes: Int = 3
@@ -1771,9 +1770,8 @@ class RoomRepository(
             require(pkRule == "GIFTS") { "Only gift-based PK scoring is currently supported." }
             require(pkDurationMinutes in setOf(3, 5, 10, 15, 30, 60))
             val updates = mutableMapOf<String, Any>(
-                "relationshipModeEnabled" to relationshipModeEnabled,
+                "partnerSeatEnabled" to partnerSeatEnabled,
                 "pkModeEnabled" to pkModeEnabled,
-                "charmCalculatorEnabled" to charmCalculatorEnabled,
                 "updatedAt" to FieldValue.serverTimestamp()
             )
             if (pkModeEnabled && !loadedRoom.pkModeEnabled) {
