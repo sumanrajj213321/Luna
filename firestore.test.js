@@ -937,6 +937,9 @@ test("Strict 9-seat Voice Room batch creation, seat 9 rejection, seat 0 protecti
   });
   kickBatch.update(roomRef, {
     bannedUserIds: firebase.firestore.FieldValue.arrayUnion(BOB_UID),
+    bannedUserProfiles: {
+      [BOB_UID]: { username: "Bob", avatarUrl: "https://example.test/bob.jpg" },
+    },
     listenerCount: 0,
     activeSpeakersCount: 1,
     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -949,6 +952,7 @@ test("Strict 9-seat Voice Room batch creation, seat 9 rejection, seat 0 protecti
   }));
   await assertSucceeds(roomRef.update({
     bannedUserIds: firebase.firestore.FieldValue.arrayRemove(BOB_UID),
+    bannedUserProfiles: firebase.firestore.FieldValue.delete(),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
   }));
 
