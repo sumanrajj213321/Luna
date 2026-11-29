@@ -1387,7 +1387,7 @@ private fun HostSeatTile(
             .testTag("host_seat_0")
     ) {
         Box(modifier = Modifier.size(92.dp), contentAlignment = Alignment.Center) {
-            val isMusicPlayingHere = roomMusic?.status == "PLAYING"
+            val isMusicPlayingHere = roomMusic?.status == "PLAYING" && roomMusic.updatedBy == seat.occupantId
             if ((ownerOnline && isSpeaking) || isMusicPlayingHere) {
                 VoiceActivityRings(modifier = Modifier.size(92.dp))
             }
