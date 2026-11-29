@@ -1239,8 +1239,10 @@ internal fun VoiceRoomStageContent(
         roomId = currentRoom.id,
         visible = showRoomMusic,
         roomMusic = roomMusic,
-        canControl = isManager || mySeat != null,
-        canUpload = isManager || mySeat != null,
+        // Any authenticated room participant may play their own private-library
+        // track in this room; room-scoped playback remains isolated by roomId.
+        canControl = true,
+        canUpload = true,
         onUpdateRoomMusic = onUpdateRoomMusic,
         onUpdateRoomMusicLoop = onUpdateRoomMusicLoop,
         onAddTrackToQueue = onAddTrackToQueue,
