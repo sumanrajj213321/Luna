@@ -1364,7 +1364,7 @@ internal fun VoiceRoomStageContent(
                     }
                     Text("Online users: ${computedOnlineUsers.size}")
                     if (isManager) {
-                        Divider()
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
                         Text("Room controls", fontWeight = FontWeight.Bold)
                         FilterChip(selected = currentRoom.relationshipModeEnabled, onClick = {
                             onUpdateRoomFeatureSettings(!currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, false, currentRoom.pkMatchType, "GIFTS", currentRoom.pkDurationMinutes.toInt())
