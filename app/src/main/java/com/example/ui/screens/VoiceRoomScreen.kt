@@ -72,6 +72,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -873,8 +874,8 @@ internal fun VoiceRoomStageContent(
                         // Dedicated Host/Owner Seat (Seat 0)
                         HostSeatTile(
                             seat = currentStage.hostSeat,
-                            ownerOnline = currentRoom.effectiveOwnerOnline,
-                            isSpeaking = currentRoom.effectiveOwnerOnline && !currentStage.hostSeat.muted &&
+                            ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
+                            isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
                                 agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
                             roomMusic = roomMusic,
                             relationshipActive = activePartnerSeat != null,
@@ -1194,10 +1195,55 @@ internal fun VoiceRoomStageContent(
                     Text("Name: ${currentRoom.title}")
                     Text("Category: ${currentRoom.category}")
                     Text("Room ID: ${currentRoom.publicRoomId.ifBlank { currentRoom.id }}")
-                    if (currentRoom.announcement.isNotBlank()) {
-                        Text("Announcement: ${currentRoom.announcement}")
-                    }
+                    if (currentRoom.announcement.isNotBlank()) Text("Announcement: ${currentRoom.announcement}")
                     Text("Online users: ${computedOnlineUsers.size}")
+                    if (isManager) {
+                        HorizontalDivider()
+                        Text("Room controls", fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Partner Seat Enable/Disable", style = MaterialTheme.typography.bodyMedium)
+                                Text("Show the owner's partner seat", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(
+                                checked = currentRoom.partnerSeatEnabled,
+                                onCheckedChange = { enabled ->
+                                    FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id)
+                                        .update(mapOf("partnerSeatEnabled" to enabled, "updatedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
+                                        .addOnFailureListener { error -> scope.launch { snackbarHostState.showSnackbar(error.localizedMessage ?: "Partner Seat setting failed") } }
+                                }
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Partner Seat Lock/Unlock", style = MaterialTheme.typography.bodyMedium)
+                                Text("Lock the partner seat against joining", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(
+                                checked = currentRoom.partnerSeatLocked,
+                                enabled = currentRoom.partnerSeatEnabled,
+                                onCheckedChange = { locked ->
+                                    FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id)
+                                        .update(mapOf("partnerSeatLocked" to locked, "updatedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
+                                        .addOnFailureListener { error -> scope.launch { snackbarHostState.showSnackbar(error.localizedMessage ?: "Partner Seat lock failed") } }
+                                }
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("PK Mode", style = MaterialTheme.typography.bodyMedium)
+                                Text("Enable or disable PK battles in this room", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(
+                                checked = currentRoom.pkEnabled,
+                                onCheckedChange = { enabled ->
+                                    FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id)
+                                        .update(mapOf("pkEnabled" to enabled, "updatedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
+                                        .addOnFailureListener { error -> scope.launch { snackbarHostState.showSnackbar(error.localizedMessage ?: "PK setting failed") } }
+                                }
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {
