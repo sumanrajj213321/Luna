@@ -210,37 +210,33 @@ class RoomRepository(
         require(trackId.isNotBlank() && trackId.length <= 512) { "Invalid track ID." }
         val uid = requireUserId()
         val stateRef = db.collection("rooms").document(roomId).collection("music").document("state")
-        db.runTransaction { tx ->
-            val snapshot = tx.get(stateRef)
-            val currentTrackId = snapshot.getString("trackId").orEmpty()
-            val currentStatus = snapshot.getString("status") ?: "STOPPED"
-            val currentQueue = (snapshot.get("queueTrackIds") as? List<*>)
-                .orEmpty().filterIsInstance<String>()
-            // Tapping Add to Queue is an immediate-play request. Promote the selected
-            // track even if it is already queued, and keep the previous track available.
-            val remainingQueue = currentQueue.filterNot { it == trackId }
-            val nextQueue = if (
-                currentTrackId.isNotBlank() &&
-                currentTrackId != trackId &&
-                currentStatus == "PLAYING"
-            ) {
-                (remainingQueue + currentTrackId).distinct().take(100)
-            } else {
-                remainingQueue.distinct().take(100)
-            }
-            tx.set(
-                stateRef,
-                mapOf(
-                    "trackId" to trackId,
-                    "status" to "PLAYING",
-                    "positionMs" to 0L,
-                    "updatedBy" to uid,
-                    "updatedAt" to FieldValue.serverTimestamp(),
-                    "queueTrackIds" to nextQueue,
-                    "loopOne" to (snapshot.getBoolean("loopOne") ?: false)
-                )
-            )
-        }.await()
+        val current = stateRef.get(com.google.firebase.firestore.Source.SERVER).await()
+        val currentTrackId = current.getString("trackId").orEmpty()
+        val currentStatus = current.getString("status") ?: "STOPPED"
+        val currentQueue = (current.get("queueTrackIds") as? List<*>)
+            .orEmpty().filterIsInstance<String>()
+        val remainingQueue = currentQueue.filterNot { it == trackId }
+        val nextQueue = if (
+            currentTrackId.isNotBlank() &&
+            currentTrackId != trackId &&
+            currentStatus == "PLAYING"
+        ) {
+            (remainingQueue + currentTrackId).distinct().take(100)
+        } else {
+            remainingQueue.distinct().take(100)
+        }
+        stateRef.set(
+            mapOf(
+                "trackId" to trackId,
+                "status" to "PLAYING",
+                "positionMs" to 0L,
+                "updatedBy" to uid,
+                "updatedAt" to FieldValue.serverTimestamp(),
+                "queueTrackIds" to nextQueue,
+                "loopOne" to (current.getBoolean("loopOne") ?: false)
+            ),
+            com.google.firebase.firestore.SetOptions.merge()
+        ).await()
     }
 
     suspend fun enqueueTrackToRoomMusicQueue(roomId: String, trackId: String): Result<Unit> = runCatching {
