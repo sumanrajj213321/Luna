@@ -930,7 +930,7 @@ internal fun VoiceRoomStageContent(
                                     onInviteClick = { inviteTargetSeatIndex = 9 },
                                     onClick = {
                                         when {
-                                            isOwner -> scope.launch { snackbarHostState.showSnackbar("Use Invite to invite someone to Partner Seat.") }
+                                            isManager && partnerSeat?.isOccupied != true -> inviteTargetSeatIndex = 9
                                             partnerSeat?.isOccupied == true && partnerSeat.occupantId == currentUser.userId -> onLeavePartnerSeat()
                                             currentRoom.partnerSeatLocked -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is locked.") }
                                             partnerSeat?.isOccupied == true -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is already occupied.") }
@@ -2037,7 +2037,10 @@ private fun PartnerSeatTile(
 ) {
     Column(
         modifier = modifier
-            .clickable(enabled = !isOwner && (!isLocked || isMySeat), onClick = onClick)
+            .clickable(
+                enabled = (isManager && partnerSeat?.isOccupied != true) || (!isOwner && (!isLocked || isMySeat)),
+                onClick = onClick
+            )
             .testTag("dedicated_partner_seat"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -2103,10 +2106,6 @@ private fun PartnerSeatTile(
                 TextButton(onClick = { onModerate(null, true) }) {
                     Text("Remove")
                 }
-            }
-        } else if (isManager && partnerSeat?.isOccupied != true) {
-            TextButton(onClick = onInviteClick, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)) {
-                Text("Invite", style = MaterialTheme.typography.labelSmall)
             }
         }
     }
@@ -2254,15 +2253,14 @@ private fun SpeakerSeatTile(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                VipShiningNameText(
+                Text(
                     text = seat.occupantName,
-                    vipLevel = seat.occupantVipLevel,
                     style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
-                if (seat.occupantVipLevel > 0L) VipMiniBadge(seat.occupantVipLevel)
             }
             if (seat.seatLocked) {
                 Surface(
