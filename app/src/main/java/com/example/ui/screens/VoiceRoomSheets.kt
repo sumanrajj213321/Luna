@@ -995,7 +995,7 @@ fun SpeakerSeatActionDialog(
                         Text(if (seat.muted) "Unmute Microphone" else "Mute Microphone")
                     }
                 }
-                if (!seat.isHostSeat && !isMySeat && !isOccupantRoomAdmin && canKickOccupant && onKickUser != null) {
+                if (!seat.isHostSeat && !isMySeat && canKickOccupant && onKickUser != null) {
                     OutlinedButton(
                         onClick = { onKickUser(); onDismiss() },
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = VibeCoral),
