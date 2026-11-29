@@ -272,16 +272,11 @@ class RoomViewModel(
                     }
                     roomMessagesJob?.cancel()
                     roomMessagesJob = launch {
-                        val joinedAt = runCatching {
-                            roomRepository.getRoomSessionJoinedAt(roomId, currentUserId)
-                        }.getOrNull() ?: run {
-                            // Fail closed: if the room-session timestamp cannot be read,
-                            // never fall back to the full room history on re-entry.
-                            Log.w(TAG, "Room session joinedAt unavailable; limiting chat to messages from now.")
-                            com.google.firebase.Timestamp.now()
-                        }
+                        // Every active member sees the same latest room chat. Do not apply
+                        // a client-clock joinedAt cutoff: it can hide entry/system messages and
+                        // valid messages when device and server clocks differ.
                         var firstSnapshot = true
-                        roomRepository.observeRoomMessages(roomId, joinedAt)
+                        roomRepository.observeRoomMessages(roomId)
                             .catch { error ->
                                 val root = unwrapFirestoreError(error)
                                 Log.w(TAG, "Room chat stream failed", root)

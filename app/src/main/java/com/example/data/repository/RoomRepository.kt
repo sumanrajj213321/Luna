@@ -86,7 +86,10 @@ class RoomRepository(
         }
         return combine(sessions, clock) { snapshot, _ ->
             snapshot.documents.filter { doc ->
-                val seenAt = doc.getTimestamp("lastSeenAt")?.toDate()?.time ?: 0L
+                // Older or partially-written room sessions may not have lastSeenAt yet.
+                // joinedAt is the safe fallback so a just-entered owner is not shown offline.
+                val seenAt = (doc.getTimestamp("lastSeenAt") ?: doc.getTimestamp("joinedAt"))
+                    ?.toDate()?.time ?: 0L
                 val age = System.currentTimeMillis() - seenAt
                 seenAt > 0L && age <= ROOM_SESSION_STALE_AFTER_MS && age >= -30_000L
             }.map { it.id }.toSet()
