@@ -829,23 +829,6 @@ internal fun VoiceRoomStageContent(
                     }
                 }
 
-                if (isManager) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FilterChip(selected = currentRoom.relationshipModeEnabled, onClick = {
-                            onUpdateRoomFeatureSettings(!currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, currentRoom.charmCalculatorEnabled, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt())
-                        }, label = { Text("Relationship", maxLines = 1) })
-                        FilterChip(selected = currentRoom.pkModeEnabled, onClick = {
-                            if (!currentRoom.pkModeEnabled) showPkSetup = true
-                            else onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, false, currentRoom.charmCalculatorEnabled, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt())
-                        }, label = { Text("PK · Blue vs Red", maxLines = 1) })
-                        FilterChip(selected = currentRoom.charmCalculatorEnabled, onClick = {
-                            if (!currentRoom.charmCalculatorEnabled) {
-                                onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, true, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt())
-                            }
-                            showCharmDetails = true
-                        }, label = { Text("Charm Calculator", maxLines = 1) })
-                    }
-                }
 
                 if (currentRoom.pkModeEnabled) {
                     val pkStart = currentRoom.pkStartedAt?.toDate()?.time ?: 0L
@@ -933,13 +916,9 @@ internal fun VoiceRoomStageContent(
                                 onClick = { activeSeatDialog = currentStage.hostSeat }
                             )
                             if (currentRoom.relationshipModeEnabled) {
-                                HeartConnectionWire(
-                                    modifier = Modifier.width(48.dp).height(22.dp)
-                                )
-                            } else {
-                                Spacer(modifier = Modifier.width(12.dp))
+                                HeartConnectionWire(modifier = Modifier.width(56.dp).height(24.dp))
                             }
-                            SpeakerSeatTile(
+                            if (currentRoom.relationshipModeEnabled) SpeakerSeatTile(
                                 seat = partnerSeat,
                                 isRoomAdmin = partnerSeat.isOccupied && currentRoom.isRoomAdmin(partnerSeat.occupantId),
                                 isSpeaking = partnerSeat.isOccupied && !partnerSeat.muted &&
@@ -1384,6 +1363,20 @@ internal fun VoiceRoomStageContent(
                         Text("Announcement: ${currentRoom.announcement}")
                     }
                     Text("Online users: ${computedOnlineUsers.size}")
+                    if (isManager) {
+                        Divider()
+                        Text("Room controls", fontWeight = FontWeight.Bold)
+                        FilterChip(selected = currentRoom.relationshipModeEnabled, onClick = {
+                            onUpdateRoomFeatureSettings(!currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, false, currentRoom.pkMatchType, "GIFTS", currentRoom.pkDurationMinutes.toInt())
+                        }, label = { Text(if (currentRoom.relationshipModeEnabled) "Partner Seat: Enabled" else "Partner Seat: Disabled") })
+                        val partner = currentStage.speakerSeats.first { it.isPartnerSeat }
+                        FilterChip(selected = partner.seatLocked, onClick = { onToggleSeatLock(partner, !partner.seatLocked) },
+                            label = { Text(if (partner.seatLocked) "Partner Seat: Unlock" else "Partner Seat: Lock") })
+                        FilterChip(selected = currentRoom.pkModeEnabled, onClick = {
+                            if (currentRoom.pkModeEnabled) onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, false, false, currentRoom.pkMatchType, "GIFTS", currentRoom.pkDurationMinutes.toInt())
+                            else { showPkSetup = true; showRoomInfo = false }
+                        }, label = { Text(if (currentRoom.pkModeEnabled) "End PK" else "Start PK") })
+                    }
                 }
             },
             confirmButton = {
