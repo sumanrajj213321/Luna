@@ -436,6 +436,23 @@ internal fun VoiceRoomStageContent(
     var reportTarget by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var pendingSeatAfterPermission by remember { mutableStateOf<Int?>(null) }
     var pendingPartnerSeatAfterPermission by remember { mutableStateOf(false) }
+    var pendingPartnerSeatJoin by remember(currentRoom.id) { mutableStateOf(false) }
+    LaunchedEffect(partnerSeat?.occupantId, roomError) {
+        if (partnerSeat?.occupantId == currentUser.userId || !roomError.isNullOrBlank()) {
+            pendingPartnerSeatJoin = false
+        }
+    }
+    val displayedPartnerSeat = if (
+        pendingPartnerSeatJoin && partnerSeat?.occupantId != currentUser.userId
+    ) {
+        PartnerSeatState(
+            occupantId = currentUser.userId,
+            occupantName = currentUser.username,
+            occupantAvatarUrl = currentUser.avatarUrl,
+            occupantVipLevel = currentUser.vipLevel,
+            muted = false
+        )
+    } else partnerSeat
     var pendingMicEnable by remember { mutableStateOf(false) }
 
     var hasAudioPermission by remember {
@@ -905,7 +922,7 @@ internal fun VoiceRoomStageContent(
                             if (currentRoom.partnerSeatEnabled) {
                                 DedicatedPartnerSeatVein(modifier = Modifier.width(54.dp).height(84.dp))
                                 PartnerSeatTile(
-                                    partnerSeat = partnerSeat,
+                                    partnerSeat = displayedPartnerSeat,
                                     isLocked = currentRoom.partnerSeatLocked,
                                     isOwner = isOwner,
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
