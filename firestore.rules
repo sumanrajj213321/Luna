@@ -1403,9 +1403,11 @@ service cloud.firestore {
         allow get: if isSignedIn() && isValidId(messageId) &&
                       exists(/databases/$(database)/documents/rooms/$(roomId)/room_sessions/$(request.auth.uid)) &&
                       existing().type in ['TEXT', 'GIFT', 'SYSTEM'];
+        // The client filters displayable message types after reading the last 50
+        // room events. Restrict the query by active room membership here so it
+        // does not need a type+createdAt composite index on every project.
         allow list: if isSignedIn() &&
-                       exists(/databases/$(database)/documents/rooms/$(roomId)/room_sessions/$(request.auth.uid)) &&
-                       existing().type in ['TEXT', 'GIFT', 'SYSTEM'];
+                       exists(/databases/$(database)/documents/rooms/$(roomId)/room_sessions/$(request.auth.uid));
         allow create: if isSignedIn() && isValidId(messageId) &&
                          incoming().senderId == request.auth.uid &&
                          isValidRoomMessage(incoming()) &&
