@@ -180,6 +180,24 @@ export default {
       if (url.pathname.startsWith("/v1/music/") && request.method === "GET") {
         const name = decodeURIComponent(url.pathname.slice("/v1/music/".length));
         if (!/^music_[A-Za-z0-9_-]{1,32}_[A-Fa-f0-9-]{36}_[A-Za-z0-9._-]+_[A-Za-z0-9._-]+\.(mp3|m4a|mp4|aac|ogg|oga|opus|flac|wav)$/i.test(name) || name.includes("..")) return reply({ error: "Invalid track." }, 400, h);
+        // A private library track is streamable only while it is the active track
+        // in a room where this exact Firebase user has an active room session.
+        const roomId = url.searchParams.get("roomId") || "";
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(roomId)) return reply({ error: "Join the room to listen to its music." }, 403, h);
+        const firestoreBase = "https://firestore.googleapis.com/v1/projects/" +
+          encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/(default)/documents/rooms/" +
+          encodeURIComponent(roomId);
+        const authHeader = { Authorization: request.headers.get("Authorization") || "" };
+        const [sessionResponse, stateResponse] = await Promise.all([
+          fetch(firestoreBase + "/room_sessions/" + encodeURIComponent(uid), { headers: authHeader }),
+          fetch(firestoreBase + "/music/state", { headers: authHeader })
+        ]);
+        if (!sessionResponse.ok || !stateResponse.ok) return reply({ error: "You must be an active member of this room to hear its music." }, 403, h);
+        const roomState = await stateResponse.json() as { fields?: { trackId?: { stringValue?: string }; status?: { stringValue?: string } } };
+        if (roomState.fields?.trackId?.stringValue !== name ||
+            !["PLAYING", "PAUSED"].includes(roomState.fields?.status?.stringValue || "")) {
+          return reply({ error: "This track is not currently playing in this room." }, 403, h);
+        }
         const response = await dbbyte(env, "/download/" + encodeURIComponent(name), {
           method: "GET",
           headers: request.headers.has("Range") ? { Range: request.headers.get("Range")! } : {}
