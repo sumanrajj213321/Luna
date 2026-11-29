@@ -271,6 +271,8 @@ fun VoiceRoomScreen(
         onToggleSeatLock = { seat, locked -> roomViewModel.toggleSeatLock(seat, locked) },
         onMuteAllSpeakers = { roomViewModel.muteAllSpeakers() },
         onJoinSpeakerSeat = { seatIndex -> roomViewModel.joinSpeakerSeat(currentRoom, seatIndex, currentUser) },
+        onJoinPartnerSeat = { roomViewModel.joinPartnerSeat(currentRoom, currentUser) },
+        onLeavePartnerSeat = { roomViewModel.leavePartnerSeat(currentUser) },
         mySeatInvitation = mySeatInvitation,
         onAcceptSeatInvitation = { req -> roomViewModel.respondToSeatInvitation(req, true) },
         onRejectSeatInvitation = { req -> roomViewModel.respondToSeatInvitation(req, false) },
@@ -358,6 +360,8 @@ internal fun VoiceRoomStageContent(
     onToggleSeatLock: (VoiceSeat, Boolean) -> Unit = { _, _ -> },
     onMuteAllSpeakers: () -> Unit = {},
     onJoinSpeakerSeat: (seatIndex: Int) -> Unit,
+    onJoinPartnerSeat: () -> Unit = {},
+    onLeavePartnerSeat: () -> Unit = {},
     mySeatInvitation: SpeakerRequest? = null,
     onAcceptSeatInvitation: (SpeakerRequest) -> Unit = {},
     onRejectSeatInvitation: (SpeakerRequest) -> Unit = {},
@@ -419,6 +423,7 @@ internal fun VoiceRoomStageContent(
     var activeSeatDialog by remember { mutableStateOf<VoiceSeat?>(null) }
     var reportTarget by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var pendingSeatAfterPermission by remember { mutableStateOf<Int?>(null) }
+    var pendingPartnerSeatAfterPermission by remember { mutableStateOf(false) }
     var pendingMicEnable by remember { mutableStateOf(false) }
 
     var hasAudioPermission by remember {
@@ -437,12 +442,16 @@ internal fun VoiceRoomStageContent(
             pendingSeatAfterPermission = null
             if (pendingSeat != null) {
                 onJoinSpeakerSeat(pendingSeat)
+            } else if (pendingPartnerSeatAfterPermission) {
+                pendingPartnerSeatAfterPermission = false
+                onJoinPartnerSeat()
             } else if (pendingMicEnable) {
                 pendingMicEnable = false
                 onEnableMicrophone()
             }
         } else {
             pendingSeatAfterPermission = null
+            pendingPartnerSeatAfterPermission = false
             pendingMicEnable = false
             scope.launch {
                 snackbarHostState.showSnackbar("Microphone permission is required to speak on stage.")
@@ -920,7 +929,31 @@ internal fun VoiceRoomStageContent(
                             PartnerSeatTile(
                                 partnerSeat = partnerSeat,
                                 isLocked = currentRoom.partnerSeatLocked,
-                                isOwner = isOwner
+                                isOwner = isOwner,
+                                isMySeat = partnerSeat?.occupantId == currentUser.userId,
+                                onClick = {
+                                    when {
+                                        isOwner -> scope.launch {
+                                            snackbarHostState.showSnackbar("Room host cannot occupy Partner Seat.")
+                                        }
+                                        currentRoom.partnerSeatLocked -> scope.launch {
+                                            snackbarHostState.showSnackbar("Partner Seat is locked.")
+                                        }
+                                        partnerSeat?.isOccupied == true && partnerSeat.occupantId == currentUser.userId ->
+                                            onLeavePartnerSeat()
+                                        partnerSeat?.isOccupied == true -> scope.launch {
+                                            snackbarHostState.showSnackbar("Partner Seat is already occupied.")
+                                        }
+                                        mySeat != null -> scope.launch {
+                                            snackbarHostState.showSnackbar("Leave your regular speaker seat first.")
+                                        }
+                                        !hasAudioPermission -> {
+                                            pendingPartnerSeatAfterPermission = true
+                                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        }
+                                        else -> onJoinPartnerSeat()
+                                    }
+                                }
                             )
                         }
 
@@ -1661,11 +1694,14 @@ private fun RelationshipHeartVein(partnerSeatIndex: Int, modifier: Modifier = Mo
 private fun PartnerSeatTile(
     partnerSeat: PartnerSeatState?,
     isLocked: Boolean,
-    isOwner: Boolean
+    isOwner: Boolean,
+    isMySeat: Boolean = false,
+    onClick: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(enabled = !isOwner && (!isLocked || isMySeat), onClick = onClick)
             .testTag("dedicated_partner_seat"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -1717,7 +1753,8 @@ private fun PartnerSeatTile(
                 isLocked -> "Locked"
                 partnerSeat?.isOccupied == true && partnerSeat.muted -> "Mic off"
                 partnerSeat?.isOccupied == true -> "Connected"
-                else -> "Partner Seat"
+                isMySeat -> "Tap to leave"
+                else -> "Tap to join"
             },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
