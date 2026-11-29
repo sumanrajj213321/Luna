@@ -1070,6 +1070,7 @@ fun InviteSpeakerSheet(
     listeners: List<RoomListener>,
     followingProfiles: List<UserProfile>,
     followingIds: Set<String> = emptySet(),
+    partnerSeat: PartnerSeatState? = null,
     onToggleSeatLock: ((Boolean) -> Unit)? = null,
     onOpenUserProfile: ((String) -> Unit)? = null,
     onAssignToSeat: (userId: String, username: String, avatarUrl: String, vipLevel: Long, gender: String) -> Unit,
@@ -1077,9 +1078,9 @@ fun InviteSpeakerSheet(
     onDismiss: () -> Unit
 ) {
     val targetSeat = stage.speakerSeats.firstOrNull { it.seatIndex.toInt() == targetSeatIndex }
-    val seatedUserIds = remember(stage) {
-        (listOf(stage.hostSeat) + stage.speakerSeats)
-            .map { it.occupantId }
+    val seatedUserIds = remember(stage, partnerSeat) {
+        ((listOf(stage.hostSeat) + stage.speakerSeats).map { it.occupantId } +
+            listOfNotNull(partnerSeat?.occupantId?.takeIf { it.isNotBlank() }))
             .filter { it.isNotBlank() }
             .toSet()
     }
@@ -1349,7 +1350,7 @@ fun SeatInvitationDialog(
         },
         text = {
             Text(
-                "The Host invited you to join $seatLabel. Your seat will be assigned only after you accept."
+                "The Room Owner or Admin invited you to join $seatLabel. Your seat will be assigned only after you accept."
             )
         },
         confirmButton = {
