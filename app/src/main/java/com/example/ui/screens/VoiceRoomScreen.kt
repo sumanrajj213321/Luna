@@ -1761,10 +1761,7 @@ private fun PkBattleTeamPanel(
         Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, color = teamColor, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
             seats.chunked(2).forEach { pair ->
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Box(Modifier.fillMaxWidth().height(36.dp)) {
-                        SeatPairHeartbeatVeins(Modifier.fillMaxSize(), pairsPerRow = 1)
-                    }
+                Box(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         pair.forEach { seat ->
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1780,6 +1777,10 @@ private fun PkBattleTeamPanel(
                         }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
+                    SeatPairHeartbeatVeins(
+                        Modifier.fillMaxWidth().height(70.dp),
+                        pairsPerRow = 1
+                    )
                 }
             }
         }
