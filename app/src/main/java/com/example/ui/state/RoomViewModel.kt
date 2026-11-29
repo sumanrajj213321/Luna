@@ -79,12 +79,8 @@ class RoomViewModel(
         }
     }
 
-    fun addTrackToRoomMusicQueue(trackId: String) {
-        viewModelScope.launch {
-            roomRepository.addTrackToRoomMusicQueue(roomId, trackId)
-                .onFailure { error -> _roomError.value = error.localizedMessage ?: "Could not add song to queue." }
-        }
-    }
+    suspend fun addTrackToRoomMusicQueue(trackId: String): Result<Unit> =
+        roomRepository.addTrackToRoomMusicQueue(roomId, trackId)
 
     fun enqueueTrackToRoomMusicQueue(trackId: String) {
         viewModelScope.launch {
