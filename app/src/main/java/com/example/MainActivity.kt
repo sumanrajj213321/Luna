@@ -290,6 +290,8 @@ private fun AuthenticatedVibePlayApp(
     }
 
     val signOutAction = {
+        // Never let this device keep room audio after the account signs out.
+        RoomMusicPlayback.release()
         AuthHelper.signOut(
             credentialManager = credentialManager,
             scope = scope,
