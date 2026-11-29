@@ -1770,7 +1770,7 @@ class RoomRepository(
             require(pkRule == "GIFTS") { "Only gift-based PK scoring is currently supported." }
             require(pkDurationMinutes in setOf(3, 5, 10, 15, 30, 60))
             val updates = mutableMapOf<String, Any>(
-                "partnerSeatEnabled" to partnerSeatEnabled,
+                "relationshipModeEnabled" to partnerSeatEnabled,
                 "pkModeEnabled" to pkModeEnabled,
                 "updatedAt" to FieldValue.serverTimestamp()
             )
