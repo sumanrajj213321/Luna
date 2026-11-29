@@ -4,6 +4,7 @@ import androidx.annotation.Keep
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.IgnoreExtraProperties
+import com.google.firebase.firestore.PropertyName
 
 /**
  * Charms are earned from received room gifts:
@@ -227,10 +228,11 @@ data class VoiceRoom(
     val passcodeHash: String = "",
     val status: String = "LIVE",
     val featured: Boolean = false,
-    val relationshipModeEnabled: Boolean = false,
+    @get:PropertyName("relationshipModeEnabled")
+    @set:PropertyName("relationshipModeEnabled")
+    var partnerSeatEnabled: Boolean = false,
     val pkModeEnabled: Boolean = false,
     val pkStartedAt: Timestamp? = null,
-    val charmCalculatorEnabled: Boolean = false,
     val pkMatchType: String = "MULTIPLAYER",
     val pkRule: String = "GIFTS",
     val pkDurationMinutes: Long = 3L,
