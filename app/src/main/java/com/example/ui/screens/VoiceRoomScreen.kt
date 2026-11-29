@@ -1678,6 +1678,31 @@ internal fun VoiceRoomStageContent(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("View Profile") }
+                    OutlinedButton(
+                        onClick = {
+                            onModeratePartnerSeat(null, true)
+                            showPartnerSeatActions = false
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.PersonRemove, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Lift Up · Remove from Seat")
+                    }
+                    if (isOwner) {
+                        OutlinedButton(
+                            onClick = {
+                                onKickMember(partnerSeat.occupantId)
+                                showPartnerSeatActions = false
+                            },
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = VibeCoral),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Filled.Block, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Kick from Room")
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -1718,7 +1743,9 @@ internal fun VoiceRoomStageContent(
             },
             onBlockUser = {
                 onBlockUser(seat.occupantId)
-            }
+            },
+            onKickUser = { onKickMember(seat.occupantId) },
+            canKickOccupant = isOwner || !currentRoom.isRoomAdmin(seat.occupantId)
         )
     }
 
