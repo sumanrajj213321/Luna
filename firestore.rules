@@ -1295,7 +1295,7 @@ service cloud.firestore {
           get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'LIVE' &&
           get(/databases/$(database)/documents/rooms/$(roomId)).data.partnerSeatEnabled == true &&
           get(/databases/$(database)/documents/rooms/$(roomId)).data.partnerSeatLocked != true &&
-          request.auth.uid != get(/databases/$(database)/documents/rooms/$(roomId)).data.hostId &&
+          !isRoomOwner(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
           request.resource.data.occupantId == request.auth.uid &&
           request.resource.data.occupantName is string &&
           request.resource.data.occupantAvatarUrl is string &&
@@ -1304,8 +1304,14 @@ service cloud.firestore {
           request.resource.data.seatLocked == false &&
           request.resource.data.updatedAt == request.time &&
           request.resource.data.keys().hasOnly(['occupantId', 'occupantName', 'occupantAvatarUrl', 'occupantVipLevel', 'muted', 'seatLocked', 'updatedAt']) &&
-          !exists(/databases/$(database)/documents/rooms/$(roomId)/seats/1) ||
-          false;
+          (!exists(/databases/$(database)/documents/rooms/$(roomId)/seats/1) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/1).data.occupantId != request.auth.uid) &&
+          (!exists(/databases/$(database)/documents/rooms/$(roomId)/seats/2) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/2).data.occupantId != request.auth.uid) &&
+          (!exists(/databases/$(database)/documents/rooms/$(roomId)/seats/3) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/3).data.occupantId != request.auth.uid) &&
+          (!exists(/databases/$(database)/documents/rooms/$(roomId)/seats/4) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/4).data.occupantId != request.auth.uid) &&
+          (!exists(/databases/$(database)/documents/rooms/$(roomId)/seats/5) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/5).data.occupantId != request.auth.uid) &&
+          (!exists(/databases/$(database)/documents/rooms/$(roomId)/seats/6) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/6).data.occupantId != request.auth.uid) &&
+          (!exists(/databases/$(database)/documents/rooms/$(roomId)/seats/7) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/7).data.occupantId != request.auth.uid) &&
+          (!exists(/databases/$(database)/documents/rooms/$(roomId)/seats/8) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/8).data.occupantId != request.auth.uid);
         allow update: if isSignedIn() &&
           partnerSeatDoc == 'current' &&
           exists(/databases/$(database)/documents/rooms/$(roomId)/room_sessions/$(request.auth.uid)) &&
