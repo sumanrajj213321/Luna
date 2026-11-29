@@ -402,6 +402,7 @@ internal fun VoiceRoomStageContent(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val chatListState = rememberLazyListState()
+    val visibleMessages = messages.filter { it.senderId !in blockedUserIds }
     val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val roomGiftCoins = remember(currentRoom.id, giftTransactions) {
         giftTransactions.filter { it.roomId == currentRoom.id }.sumOf { it.coinCost.coerceAtLeast(0L) }
@@ -484,7 +485,6 @@ internal fun VoiceRoomStageContent(
     val isManager = currentRoom.isManager(currentUser.userId)
     val allNineSeats = listOf(currentStage.hostSeat) + currentStage.speakerSeats
     val mySeat = allNineSeats.firstOrNull { it.occupantId == currentUser.userId }
-    val visibleMessages = messages.filter { it.senderId !in blockedUserIds }
     val computedOnlineUsers = remember(onlineUsers, currentRoom, currentStage, listeners, isOwner) {
         // Keep the signed-in owner visible on their own room even while the room-session
         // presence snapshot is still catching up after entry.
