@@ -227,6 +227,8 @@ data class VoiceRoom(
     val partnerSeatEnabled: Boolean = false,
     val partnerSeatLocked: Boolean = false,
     val pkEnabled: Boolean = false,
+    val pkDurationMinutes: Long = 5L,
+    val pkStartedAt: Timestamp? = null,
     val passcodeHash: String = "",
     val status: String = "LIVE",
     val featured: Boolean = false,
