@@ -62,6 +62,8 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -433,6 +435,7 @@ internal fun VoiceRoomStageContent(
     }
     var inviteTargetSeatIndex by remember { mutableStateOf<Int?>(null) }
     var activeSeatDialog by remember { mutableStateOf<VoiceSeat?>(null) }
+    var showPartnerSeatActions by remember { mutableStateOf(false) }
     var reportTarget by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var pendingSeatAfterPermission by remember { mutableStateOf<Int?>(null) }
     var pendingPartnerSeatAfterPermission by remember { mutableStateOf(false) }
@@ -1637,6 +1640,46 @@ internal fun VoiceRoomStageContent(
         )
     }
 
+    if (showPartnerSeatActions && partnerSeat?.isOccupied == true && isManager) {
+        AlertDialog(
+            onDismissRequest = { showPartnerSeatActions = false },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    VibeAvatar(partnerSeat.occupantAvatarUrl, partnerSeat.occupantName, size = 42.dp, vipLevel = partnerSeat.occupantVipLevel)
+                    Column {
+                        Text(partnerSeat.occupantName, style = MaterialTheme.typography.titleMedium)
+                        Text("Partner Seat", style = MaterialTheme.typography.labelSmall, color = VibeCyan)
+                    }
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            showPartnerSeatActions = false
+                            onModeratePartnerSeat(!partnerSeat.muted, false)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(if (partnerSeat.muted) Icons.Filled.Mic else Icons.Filled.MicOff, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (partnerSeat.muted) "Unmute Microphone" else "Mute Microphone")
+                    }
+                    TextButton(
+                        onClick = {
+                            showPartnerSeatActions = false
+                            onOpenUserProfile?.invoke(partnerSeat.occupantId)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("View Profile") }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPartnerSeatActions = false }) { Text("Close") }
+            }
+        )
+    }
+
     activeSeatDialog?.let { seat ->
         SpeakerSeatActionDialog(
             seat = seat,
@@ -2216,16 +2259,7 @@ private fun PartnerSeatTile(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        if (isManager && partnerSeat?.isOccupied == true) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { onModerate(!partnerSeat.muted, false) }) {
-                    Text(if (partnerSeat.muted) "Unmute" else "Mute")
-                }
-                TextButton(onClick = { onModerate(null, true) }) {
-                    Text("Remove")
-                }
-            }
-        }
+
     }
 }
 
