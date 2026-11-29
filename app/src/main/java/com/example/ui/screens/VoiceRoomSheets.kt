@@ -1073,6 +1073,8 @@ fun InviteSpeakerSheet(
     followingIds: Set<String> = emptySet(),
     partnerSeat: PartnerSeatState? = null,
     onToggleSeatLock: ((Boolean) -> Unit)? = null,
+    onToggleSeatMute: ((Boolean) -> Unit)? = null,
+    onModeratePartnerSeat: ((Boolean) -> Unit)? = null,
     onOpenUserProfile: ((String) -> Unit)? = null,
     onAssignToSeat: (userId: String, username: String, avatarUrl: String, vipLevel: Long, gender: String) -> Unit,
     onInviteUserToRoom: (userId: String) -> Unit,
@@ -1153,6 +1155,41 @@ fun InviteSpeakerSheet(
                                         onToggleSeatLock(nextLocked)
                                     },
                                     modifier = Modifier.testTag("invite_sheet_lock_seat_toggle")
+                                )
+                            }
+                        }
+                    }
+                    val seatMicMuted = targetSeat?.muted ?: partnerSeat?.muted
+                    val hasOccupiedTarget = targetSeat?.isOccupied == true || (targetSeat == null && partnerSeat?.isOccupied == true)
+                    val onChangeMute = when {
+                        targetSeat?.isOccupied == true && onToggleSeatMute != null -> onToggleSeatMute
+                        targetSeat == null && partnerSeat?.isOccupied == true && onModeratePartnerSeat != null -> onModeratePartnerSeat
+                        else -> null
+                    }
+                    if (hasOccupiedTarget && seatMicMuted != null && onChangeMute != null) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            modifier = Modifier.padding(top = 6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Icon(
+                                        if (seatMicMuted) Icons.Filled.MicOff else Icons.Filled.Mic,
+                                        contentDescription = null,
+                                        tint = if (seatMicMuted) VibePink else VibeCyan,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(if (seatMicMuted) "Unmute Microphone" else "Mute Microphone", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                }
+                                Switch(
+                                    checked = seatMicMuted,
+                                    onCheckedChange = onChangeMute,
+                                    modifier = Modifier.testTag("invite_sheet_mute_seat_toggle")
                                 )
                             }
                         }
