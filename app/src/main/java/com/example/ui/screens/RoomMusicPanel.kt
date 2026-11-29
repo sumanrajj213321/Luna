@@ -103,7 +103,10 @@ internal fun RoomMusicPanel(
     var error by remember { mutableStateOf<String?>(null) }
     var volume by remember { mutableFloatStateOf(player.volume) }
     var showMySongs by remember { mutableStateOf(false) }
-    val loopOne = roomMusic?.loopOne ?: false
+    // Optimistically reflect the loop switch on this device while Firestore syncs.
+    var loopOne by remember(roomMusic?.loopOne) {
+        mutableStateOf(roomMusic?.loopOne ?: false)
+    }
     // Keep the shared loop preference applied while the room panel is hidden.
     // Do not reset repeat mode when the dialog is dismissed.
     LaunchedEffect(loopOne) {
@@ -382,7 +385,11 @@ internal fun RoomMusicPanel(
                         )
                         androidx.compose.material3.Switch(
                             checked = loopOne,
-                            onCheckedChange = onUpdateRoomMusicLoop,
+                            onCheckedChange = { enabled ->
+                                loopOne = enabled
+                                player.repeatMode = if (enabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+                                onUpdateRoomMusicLoop(enabled)
+                            },
                             enabled = canControl
                         )
                         IconButton(
@@ -609,7 +616,12 @@ internal fun RoomMusicPanel(
                                 color = Color(0xFF898491),
                                 style = MaterialTheme.typography.labelSmall
                             )
-                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "${(volume * 100).toInt()}%",
+                                color = Color(0xFF898491),
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                            Spacer(Modifier.width(4.dp))
                             IconButton(
                                 onClick = {
                                     volume = (volume - 0.1f).coerceAtLeast(0f)
