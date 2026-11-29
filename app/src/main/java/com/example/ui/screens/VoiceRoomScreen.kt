@@ -853,11 +853,18 @@ internal fun VoiceRoomStageContent(
                         .mapValues { (_, gifts) ->
                             CharmProgression.fromReceivedGiftCoins(gifts.sumOf { it.coinCost.coerceAtLeast(0L) })
                         }
-                    // Seats 1-4 are Blue; seats 5-8 are Pink/Red. One charm = one PK score.
-                    val blueScore = currentStage.speakerSeats.filter { it.seatIndex in 1L..4L }
-                        .sumOf { pkCharms[it.occupantId] ?: 0L }
-                    val redScore = currentStage.speakerSeats.filter { it.seatIndex in 5L..8L }
-                        .sumOf { pkCharms[it.occupantId] ?: 0L }
+                    // 1V1 uses the first seat on each side; Multiplayer uses all four seats per side.
+                    val blueTeamSeats = currentStage.speakerSeats.filter {
+                        if (currentRoom.pkMatchType == "ONE_V_ONE") it.seatIndex == 1L else it.seatIndex in 1L..4L
+                    }
+                    val pinkTeamSeats = currentStage.speakerSeats.filter {
+                        if (currentRoom.pkMatchType == "ONE_V_ONE") it.seatIndex == 5L else it.seatIndex in 5L..8L
+                    }
+                    val blueScore = blueTeamSeats.sumOf { pkCharms[it.occupantId] ?: 0L }
+                    val redScore = pinkTeamSeats.sumOf { pkCharms[it.occupantId] ?: 0L }
+                    val scoreTotal = (blueScore + redScore).coerceAtLeast(1L)
+                    val blueBarWeight = (blueScore.toDouble() / scoreTotal.toDouble()).toFloat().coerceAtLeast(0.01f)
+                    val pinkBarWeight = (redScore.toDouble() / scoreTotal.toDouble()).toFloat().coerceAtLeast(0.01f)
                     LaunchedEffect(currentRoom.pkEndsAt) {
                         while (currentRoom.pkEndsAt != null) {
                             pkRemainingMs = currentRoom.pkEndsAt.toDate().time - System.currentTimeMillis()
@@ -875,16 +882,16 @@ internal fun VoiceRoomStageContent(
                             Text("%02d:%02d".format(remainingSeconds / 60L, remainingSeconds % 60L), color = Color.White, fontWeight = FontWeight.ExtraBold)
                         }
                         Row(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)) {
-                            Box(Modifier.weight(blueScore.coerceAtLeast(1L).toFloat()).fillMaxSize().background(VibeCyan))
-                            Box(Modifier.weight(redScore.coerceAtLeast(1L).toFloat()).fillMaxSize().background(VibeCoral))
+                            Box(Modifier.weight(blueBarWeight).fillMaxSize().background(VibeCyan))
+                            Box(Modifier.weight(pinkBarWeight).fillMaxSize().background(VibeCoral))
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("BLUE  %,d".format(blueScore), color = VibeCyan, fontWeight = FontWeight.Bold)
                             Text("PINK  %,d".format(redScore), color = VibeCoral, fontWeight = FontWeight.Bold)
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("BLUE TEAM · SEATS 1–4", color = VibeCyan, style = MaterialTheme.typography.labelSmall)
-                            Text("PINK TEAM · SEATS 5–8", color = VibeCoral, style = MaterialTheme.typography.labelSmall)
+                            Text(if (currentRoom.pkMatchType == "ONE_V_ONE") "BLUE · SEAT 1" else "BLUE · SEATS 1–4", color = VibeCyan, style = MaterialTheme.typography.labelSmall)
+                            Text(if (currentRoom.pkMatchType == "ONE_V_ONE") "PINK · SEAT 5" else "PINK · SEATS 5–8", color = VibeCoral, style = MaterialTheme.typography.labelSmall)
                         }
                         Text(if (currentRoom.pkRule == "GIFTS") "Scoring: Charm from gifts · 1 Charm = 1 Score" else "Scoring: votes (vote tracking not connected yet)", color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
                         if (isManager) TextButton(onClick = { onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, false, currentRoom.charmCalculatorEnabled, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt()) }) { Text("End PK") }
