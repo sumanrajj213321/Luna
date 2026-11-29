@@ -164,7 +164,10 @@ internal fun RoomMusicPanel(
     // Every participant in this room plays the same room-scoped track locally.
     // Firestore room state synchronizes track position/status; this effect runs
     // even while Share Songs is hidden so listeners hear the room's current song.
-    LaunchedEffect(roomId, roomMusic?.trackId, roomMusic?.status, tracks) {
+    // Library refreshes happen whenever the panel is reopened. They must not rebuild the
+    // ExoPlayer media source: doing so restarted the same room song after every screen load.
+    // Room state changes, not private-library list refreshes, control playback.
+    LaunchedEffect(roomId, roomMusic?.trackId, roomMusic?.status) {
         val state = roomMusic ?: return@LaunchedEffect
         if (!client.isConfigured) return@LaunchedEffect
         if (state.trackId.isBlank() || state.status == "STOPPED") {
