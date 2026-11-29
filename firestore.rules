@@ -1282,6 +1282,16 @@ service cloud.firestore {
                      isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data);
       }
 
+      // Separate relationship Partner Seat state. Room members may observe it;
+      // writes remain disabled until the complete trusted join/leave flow is deployed.
+      match /partner_seat/{partnerSeatDoc} {
+        allow get: if isSignedIn() &&
+          partnerSeatDoc == 'current' &&
+          exists(/databases/$(database)/documents/rooms/$(roomId)/room_sessions/$(request.auth.uid));
+        allow list: if false;
+        allow create, update, delete: if false;
+      }
+
       // Strict 9-Seat Stage: 0 = Host, 1..8 = 8 Regular Speaker Seats
       match /seats/{seatIndex} {
         allow get: if isSignedIn() && seatIndex in ['0', '1', '2', '3', '4', '5', '6', '7', '8'];
