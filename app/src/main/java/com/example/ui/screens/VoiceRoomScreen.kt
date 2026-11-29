@@ -1433,6 +1433,12 @@ internal fun VoiceRoomStageContent(
                 onToggleSeatLock = targetSeat?.let { s ->
                     { locked -> onToggleSeatLock(s, locked) }
                 },
+                onToggleSeatMute = targetSeat?.let { s ->
+                    { muted -> if (s.muted != muted) onToggleSeatMute(s) }
+                },
+                onModeratePartnerSeat = if (seatIndex == 9) { muted ->
+                    onModeratePartnerSeat(muted, false)
+                } else null,
                 onOpenUserProfile = onOpenUserProfile,
                 onAssignToSeat = { targetUserId, username, avatarUrl, vipLevel, gender ->
                     onHostAssignUserToSeat(
