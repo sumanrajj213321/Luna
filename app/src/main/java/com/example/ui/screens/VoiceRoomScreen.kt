@@ -2672,21 +2672,6 @@ private fun RoomGiftRankingStrip(
 ) {
     var showRanking by remember { mutableStateOf(false) }
     var rankingAvatarUrls by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    LaunchedEffect(showRanking, ranking) {
-        if (showRanking) {
-            ranking.forEach { entry ->
-                if (entry.userId !in rankingAvatarUrls) {
-                    FirebaseFirestore.getInstance().collection("users").document(entry.userId).get()
-                        .addOnSuccessListener { document ->
-                            val avatar = document.getString("avatarUrl").orEmpty()
-                            if (avatar.isNotBlank()) {
-                                rankingAvatarUrls = rankingAvatarUrls + (entry.userId to avatar)
-                            }
-                        }
-                }
-            }
-        }
-    }
     var selectedType by remember { mutableStateOf(0) }
     var selectedPeriod by remember { mutableStateOf(2) }
     val timezone = remember { TimeZone.getTimeZone("Asia/Kolkata") }
@@ -2705,6 +2690,21 @@ private fun RoomGiftRankingStrip(
     }
     val ranking = remember(transactions, selectedType, cutoffMillis) {
         aggregateRoomGiftRanks(transactions, selectedType == 1, cutoffMillis)
+    }
+    LaunchedEffect(showRanking, ranking) {
+        if (showRanking) {
+            ranking.forEach { entry ->
+                if (entry.userId !in rankingAvatarUrls) {
+                    FirebaseFirestore.getInstance().collection("users").document(entry.userId).get()
+                        .addOnSuccessListener { document ->
+                            val avatar = document.getString("avatarUrl").orEmpty()
+                            if (avatar.isNotBlank()) {
+                                rankingAvatarUrls = rankingAvatarUrls + (entry.userId to avatar)
+                            }
+                        }
+                }
+            }
+        }
     }
     Surface(
         modifier = Modifier.size(34.dp).clickable { showRanking = true }.testTag("room_gift_rankings_entry"),
