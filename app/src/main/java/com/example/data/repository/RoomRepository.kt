@@ -1460,6 +1460,43 @@ class RoomRepository(
         }
     }
 
+    suspend fun moderatePartnerSeat(roomId: String, muted: Boolean? = null, remove: Boolean = false): Result<Unit> {
+        val path = "rooms/$roomId/partner_seat/current"
+        return try {
+            val uid = requireUserId()
+            val roomRef = db.collection("rooms").document(roomId)
+            val partnerRef = roomRef.collection("partner_seat").document("current")
+            db.runTransaction { tx ->
+                val roomSnap = tx.get(roomRef)
+                val partnerSnap = tx.get(partnerRef)
+                val loadedRoom = roomSnap.toObject(VoiceRoom::class.java)
+                    ?: throw IllegalStateException("Room not found.")
+                check(loadedRoom.isManager(uid)) { "Only the Room Owner or Room Admin can moderate Partner Seat." }
+                check(partnerSnap.exists()) { "Partner Seat is empty." }
+                check(!partnerSnap.getString("occupantId").isNullOrBlank()) { "Partner Seat is empty." }
+                val changes = if (remove) {
+                    mapOf(
+                        "occupantId" to "",
+                        "occupantName" to "",
+                        "occupantAvatarUrl" to "",
+                        "occupantVipLevel" to 0L,
+                        "muted" to true,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                } else {
+                    mapOf("muted" to (muted ?: true), "updatedAt" to FieldValue.serverTimestamp())
+                }
+                tx.update(partnerRef, changes)
+            }.await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun leavePartnerSeat(roomId: String, user: UserProfile): Result<Unit> {
         val path = "rooms/$roomId/partner_seat/current"
         return try {
