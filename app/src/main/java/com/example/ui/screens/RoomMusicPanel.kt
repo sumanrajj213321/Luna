@@ -102,6 +102,9 @@ internal fun RoomMusicPanel(
     var volume by remember { mutableFloatStateOf(player.volume) }
     var showMySongs by remember { mutableStateOf(false) }
     val loopOne = roomMusic?.loopOne ?: false
+    DisposableEffect(player) {
+        onDispose { player.repeatMode = Player.REPEAT_MODE_OFF }
+    }
     LaunchedEffect(loopOne) {
         player.repeatMode = if (loopOne) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     }
