@@ -463,7 +463,7 @@ service cloud.firestore {
              data.username is string && data.username.size() >= 1 && data.username.size() <= 60 &&
              (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
              (!('vipLevel' in data) || (data.vipLevel is int && data.vipLevel >= 0 && data.vipLevel <= 30)) &&
-             (!('preferredSeatIndex' in data) || (data.preferredSeatIndex is int && data.preferredSeatIndex >= 0 && data.preferredSeatIndex <= 8)) &&
+             (!('preferredSeatIndex' in data) || (data.preferredSeatIndex is int && data.preferredSeatIndex >= 0 && data.preferredSeatIndex <= 9)) &&
              data.status in ['INVITED', 'ACCEPTED', 'APPROVED', 'REJECTED'];
     }
 
@@ -1429,7 +1429,7 @@ service cloud.firestore {
                          incoming().status == 'INVITED' &&
                          isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
                          incoming().preferredSeatIndex >= 1 &&
-                         incoming().preferredSeatIndex <= 8;
+                         incoming().preferredSeatIndex <= 9;
         allow update: if isSignedIn() && isValidId(requestId) &&
                          isValidSpeakerRequest(incoming()) &&
                          incoming().userId == existing().userId &&
@@ -1440,7 +1440,7 @@ service cloud.firestore {
            isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
            incoming().status == 'INVITED' &&
            incoming().preferredSeatIndex >= 1 &&
-           incoming().preferredSeatIndex <= 8 &&
+           incoming().preferredSeatIndex <= 9 &&
            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'preferredSeatIndex', 'username', 'avatarUrl', 'vipLevel', 'updatedAt'])) ||
           (existing().status == 'INVITED' &&
            existing().userId == request.auth.uid &&
@@ -1450,7 +1450,7 @@ service cloud.firestore {
            isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
            incoming().status == 'INVITED' &&
            incoming().preferredSeatIndex >= 1 &&
-           incoming().preferredSeatIndex <= 8 &&
+           incoming().preferredSeatIndex <= 9 &&
            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'preferredSeatIndex', 'username', 'avatarUrl', 'vipLevel', 'updatedAt']))
         );
         allow delete: if isSignedIn() && (existing().userId == request.auth.uid || existing().hostId == request.auth.uid || isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data));
