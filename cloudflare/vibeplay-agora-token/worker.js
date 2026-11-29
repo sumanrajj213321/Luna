@@ -109,7 +109,7 @@ export default {
       if (seatIndex < 0 &&
           stringField(partnerSeat, "occupantId") === uid &&
           boolField(room, "partnerSeatEnabled", false) &&
-          !boolField(room, "partnerSeatLocked", false) &&
+          // Lock prevents new joins; it must not revoke audio from the current occupant.
           uid !== roomOwnerId &&
           uid !== stringField(room, "hostId")) {
         partnerSeatActive = true;
