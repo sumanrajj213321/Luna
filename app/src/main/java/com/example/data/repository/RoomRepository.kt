@@ -1932,31 +1932,41 @@ class RoomRepository(
                     tx.get(roomRef.collection("seats").document(idx.toString()))
                 }
                 val targetSnap = seatSnaps.firstOrNull { it.id == seatIndex.toString() }
-                if (targetSnap != null && !targetSnap.getString("occupantId").isNullOrBlank()) {
-                    tx.update(
-                        targetSeatRef,
-                        mapOf(
-                            "occupantId" to "",
-                            "occupantName" to "",
-                            "occupantAvatarUrl" to "",
-                            "occupantVipLevel" to 0L,
-                            "occupantGender" to "UNSPECIFIED",
-                            "muted" to true,
-                            "speaking" to false,
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        )
-                    )
+                val targetId = targetSnap?.getString("occupantId").orEmpty()
+                if (targetSnap != null && targetId.isNotBlank()) {
+                    val listenerRef = roomRef.collection("listeners").document(targetId)
+                    val listenerSnap = tx.get(listenerRef)
+                    tx.update(targetSeatRef, mapOf(
+                        "occupantId" to "",
+                        "occupantName" to "",
+                        "occupantAvatarUrl" to "",
+                        "occupantVipLevel" to 0L,
+                        "occupantGender" to "UNSPECIFIED",
+                        "muted" to true,
+                        "speaking" to false,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                    if (!listenerSnap.exists()) {
+                        tx.set(listenerRef, mapOf(
+                            "userId" to targetId,
+                            "username" to targetSnap.getString("occupantName").orEmpty(),
+                            "avatarUrl" to targetSnap.getString("occupantAvatarUrl").orEmpty(),
+                            "vipLevel" to (targetSnap.getLong("occupantVipLevel") ?: 0L),
+                            "gender" to targetSnap.getString("occupantGender").orEmpty().ifBlank { "UNSPECIFIED" },
+                            "role" to "LISTENER",
+                            "joinedAt" to FieldValue.serverTimestamp(),
+                            "lastSeenAt" to FieldValue.serverTimestamp()
+                        ))
+                    }
                     val remainingSpeakers = seatSnaps.count {
                         it.id != seatIndex.toString() && !it.getString("occupantId").isNullOrBlank()
                     }
-                    val hostCount = if (loadedRoom?.effectiveOwnerOnline != false) 1L else 0L
-                    tx.update(
-                        roomRef,
-                        mapOf(
-                            "activeSpeakersCount" to (hostCount + remainingSpeakers).coerceIn(0L, 9L),
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        )
-                    )
+                    val hostCount = if (loadedRoom.effectiveOwnerOnline) 1L else 0L
+                    tx.update(roomRef, mapOf(
+                        "listenerCount" to (loadedRoom.listenerCount + if (listenerSnap.exists()) 0L else 1L),
+                        "activeSpeakersCount" to (hostCount + remainingSpeakers).coerceIn(0L, 9L),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
                 }
             }.await()
             Result.success(Unit)
