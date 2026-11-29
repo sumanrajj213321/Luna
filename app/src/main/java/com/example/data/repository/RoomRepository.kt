@@ -1392,6 +1392,7 @@ class RoomRepository(
                         "occupantAvatarUrl" to requestSnap.getString("avatarUrl").orEmpty(),
                         "occupantVipLevel" to (requestSnap.getLong("vipLevel") ?: 0L),
                         "muted" to false,
+                        "seatLocked" to false,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                     if (seatIndex == 9) {
