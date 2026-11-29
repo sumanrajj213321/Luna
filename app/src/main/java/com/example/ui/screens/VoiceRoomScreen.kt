@@ -1084,30 +1084,28 @@ internal fun VoiceRoomStageContent(
                                         else scope.launch { snackbarHostState.showSnackbar("This seat is empty.") }
                                     }
                                 )
-
-                            if (pkSecondsLeft == 0L && isManager) {
-                                Button(
-                                    onClick = {
-                                        FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id)
-                                            .update(
-                                                mapOf(
+                            if (isManager && currentRoom.pkStartedAt != null) {
+                                val pkEndMillis = currentRoom.pkStartedAt.toDate().time + currentRoom.pkDurationMinutes.coerceIn(5L, 15L) * 60_000L
+                                if (pkClockNow >= pkEndMillis) {
+                                    TextButton(
+                                        onClick = {
+                                            FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id)
+                                                .update(mapOf(
                                                     "pkEnabled" to true,
                                                     "pkStartedAt" to FieldValue.serverTimestamp(),
                                                     "updatedAt" to FieldValue.serverTimestamp()
-                                                )
-                                            )
-                                            .addOnFailureListener { error ->
-                                                scope.launch {
-                                                    snackbarHostState.showSnackbar(error.localizedMessage ?: "Unable to restart PK.")
+                                                ))
+                                                .addOnFailureListener { error ->
+                                                    scope.launch { snackbarHostState.showSnackbar(error.localizedMessage ?: "Unable to restart PK.") }
                                                 }
-                                            }
-                                    },
-                                    modifier = Modifier.fillMaxWidth().padding(top = 5.dp).testTag("pk_restart_button"),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7B2CBF))
-                                ) {
-                                    Text("↻  START PK AGAIN", fontWeight = FontWeight.Bold)
+                                        },
+                                        modifier = Modifier.fillMaxWidth().testTag("pk_restart_button")
+                                    ) {
+                                        Text("↻  START PK AGAIN", color = Color(0xFFB56CFF), fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
+
                             }
                         } else {
                             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1928,6 +1926,7 @@ private data class PkRecipientRank(
     val charms: Long
 )
 
+@Composable
 private fun DedicatedPartnerSeatVein(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "dedicated-partner-vein")
     val pulse by transition.animateFloat(
@@ -2355,7 +2354,6 @@ private fun aggregateRoomGiftRanks(
     .take(10)
 
 @Composable
-@Composable
 private fun RoomGiftRankingStrip(
     transactions: List<GiftTransaction>,
     onOpenUserProfile: ((String) -> Unit)?
@@ -2447,8 +2445,6 @@ private fun RoomGiftRankingStrip(
             }
         }
     }
-}
-
 }
 
 
