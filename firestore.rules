@@ -1244,7 +1244,7 @@ service cloud.firestore {
          (!('adminIds' in existing()) || incoming().adminIds == existing().adminIds) &&
          incoming().featured == existing().featured &&
          (incoming().status == existing().status || (incoming().status == 'ENDED' && (!('ownerOnline' in existing()) || existing().ownerOnline == false))) &&
-         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'passcodeHash', 'listenerCount', 'activeSpeakersCount', 'activeAdminIds', 'status', 'updatedAt'])) ||
+         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt', 'passcodeHash', 'listenerCount', 'activeSpeakersCount', 'activeAdminIds', 'status', 'updatedAt'])) ||
         (existing().status == 'LIVE' &&
          isDirectSpeakerSeatJoin(roomId, incoming()) &&
          incoming().status == existing().status &&
