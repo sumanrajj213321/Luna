@@ -402,11 +402,14 @@ class RoomRepository(
 
     fun observeSeatInvitation(roomId: String, userId: String): Flow<SpeakerRequest?> =
         db.collection("rooms").document(roomId).collection("speaker_requests")
-            .whereEqualTo("userId", userId)
+            .document(userId)
             .snapshots()
             .map { snapshot ->
-                snapshot.toObjects(SpeakerRequest::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                    .firstOrNull { it.status == "INVITED" }
+                if (!snapshot.exists()) null
+                else snapshot.toObject(
+                    SpeakerRequest::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                )?.takeIf { it.status == "INVITED" }
             }
 
     suspend fun getRoomSessionJoinedAt(roomId: String, userId: String): com.google.firebase.Timestamp? =
