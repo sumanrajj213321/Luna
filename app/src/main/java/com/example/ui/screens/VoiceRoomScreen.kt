@@ -744,7 +744,13 @@ internal fun VoiceRoomStageContent(
                             IconButton(
                                 onClick = { showRoomMusic = true },
                                 modifier = Modifier.testTag("room_music_button")
-                            ) { Icon(Icons.Filled.MusicNote, contentDescription = "Room music", tint = VibeCyan) }
+                            ) {
+                                Icon(
+                                    if (roomMusic?.status == "PLAYING") Icons.Filled.GraphicEq else Icons.Filled.MusicNote,
+                                    contentDescription = if (roomMusic?.status == "PLAYING") "Room music playing" else "Room music",
+                                    tint = if (roomMusic?.status == "PLAYING") VibePink else VibeCyan
+                                )
+                            }
                             IconButton(
                                 onClick = {
                                     val sendIntent = Intent(Intent.ACTION_SEND).apply {
@@ -1381,8 +1387,7 @@ private fun HostSeatTile(
             .testTag("host_seat_0")
     ) {
         Box(modifier = Modifier.size(92.dp), contentAlignment = Alignment.Center) {
-            val isMusicPlayingHere = roomMusic?.status == "PLAYING" &&
-                roomMusic?.updatedBy == seat.occupantId
+            val isMusicPlayingHere = roomMusic?.status == "PLAYING"
             if ((ownerOnline && isSpeaking) || isMusicPlayingHere) {
                 VoiceActivityRings(modifier = Modifier.size(92.dp))
             }
@@ -1390,43 +1395,14 @@ private fun HostSeatTile(
                 MusicNotePulse(modifier = Modifier.size(92.dp))
             }
             Box(contentAlignment = Alignment.BottomEnd) {
-                if (ownerOnline) {
-                    VibeAvatar(
-                        avatarUrl = seat.occupantAvatarUrl,
-                        username = seat.occupantName,
-                        size = 76.dp,
-                        vipLevel = seat.occupantVipLevel,
-                        speaking = isSpeaking,
-                        frameColorArgb = seat.occupantFrameColorArgb
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier.size(76.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        VibeAvatar(
-                            avatarUrl = seat.occupantAvatarUrl,
-                            username = seat.occupantName,
-                            size = 76.dp,
-                            vipLevel = seat.occupantVipLevel,
-                            modifier = Modifier.alpha(0.38f),
-                            frameColorArgb = seat.occupantFrameColorArgb
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = Color.Black.copy(alpha = 0.62f),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))
-                        ) {
-                            Text(
-                                text = "OFFLINE",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                            )
-                        }
-                    }
-                }
+                VibeAvatar(
+                    avatarUrl = seat.occupantAvatarUrl,
+                    username = seat.occupantName,
+                    size = 76.dp,
+                    vipLevel = seat.occupantVipLevel,
+                    speaking = ownerOnline && isSpeaking,
+                    frameColorArgb = seat.occupantFrameColorArgb
+                )
                 if (ownerOnline) {
                     Surface(
                         shape = CircleShape,
