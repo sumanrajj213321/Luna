@@ -384,6 +384,7 @@ internal fun VoiceRoomStageContent(
     onKickMember: (String) -> Unit = {},
     onUnblockRoomMember: (String) -> Unit = {}
 ) {
+    var showPkRanking by remember { mutableStateOf(false) }
     var pkVictoryResult by remember { mutableStateOf<PkVictoryResult?>(null) }
     var pkVictoryDismissedAt by remember { mutableStateOf<Long?>(null) }
     var pkClockNow by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -996,28 +997,36 @@ internal fun VoiceRoomStageContent(
                             }
                         }
                     }
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 12.dp, bottomEnd = 12.dp),
-                        color = Color.Transparent,
-                        border = BorderStroke(1.dp, Color(0xFFFF6AA7).copy(alpha = 0.65f))
-                    ) {
-                        Column {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color.Transparent,
+                            border = BorderStroke(1.dp, Color(0xFFFF6AA7).copy(alpha = 0.65f))
+                        ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth()
                                     .background(Brush.horizontalGradient(listOf(Color(0xFFE91E63), Color(0xFF8E245F), Color(0xFF174AAB), Color(0xFF03A9F4))))
-                                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                                    .padding(horizontal = 9.dp, vertical = 2.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(animatedBlueScore.roundToLong().toString(), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("PK", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
+                                Text(animatedBlueScore.roundToLong().toString(), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("PK", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall)
                                     Text(pkTimerText, color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                                 }
-                                Text(animatedRedScore.roundToLong().toString(), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+                                Text(animatedRedScore.roundToLong().toString(), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge)
                             }
-                            Box(Modifier.fillMaxWidth().height(3.dp).background(Brush.horizontalGradient(listOf(Color(0xFFFF3D83), Color(0xFF35C9FF)))))
+                        }
+                        Surface(
+                            modifier = Modifier.size(34.dp).clickable { showPkRanking = true }.testTag("pk_ranking_open"),
+                            shape = CircleShape, color = Color(0xFF25143F),
+                            border = BorderStroke(1.dp, Color(0xFFFFD166))
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("🏆", fontSize = 17.sp)
+                            }
                         }
                     }
                 }
@@ -1236,6 +1245,16 @@ internal fun VoiceRoomStageContent(
             // Gift animations are independent of the optional VIP effects toggle.
             GiftBurstOverlay(event = giftBurst, onFinished = onClearGiftBurst, modifier = Modifier.fillMaxSize())
         }
+    }
+
+    if (showPkRanking && currentRoom.pkEnabled) {
+        PkTeamRankingDialog(
+            teamA = currentStage.speakerSeats.filter { it.seatIndex in 1L..4L },
+            teamB = currentStage.speakerSeats.filter { it.seatIndex in 5L..8L },
+            transactions = pkGiftTransactions,
+            onDismiss = { showPkRanking = false },
+            onOpenUserProfile = { userId -> showPkRanking = false; onOpenUserProfile?.invoke(userId) }
+        )
     }
 
     pkVictoryResult?.let { result ->
@@ -1800,6 +1819,7 @@ private fun PkBattleTeamPanel(
     onSeatClick: (VoiceSeat) -> Unit,
     onGiftClick: (VoiceSeat) -> Unit
 ) {
+    /* Team rankings are shown on the dedicated PK ranking page. */
     val ranking = remember(seats, giftTransactions) {
         val seatByUser = seats.filter { it.isOccupied }.associateBy { it.occupantId }
         giftTransactions.asSequence()
@@ -1823,6 +1843,7 @@ private fun PkBattleTeamPanel(
             )
             seats.chunked(2).forEach { pair ->
                 Box(Modifier.fillMaxWidth()) {
+                    SeatPairHeartbeatVeins(Modifier.fillMaxWidth().height(70.dp), pairsPerRow = 1)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         pair.forEach { seat ->
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1851,30 +1872,11 @@ private fun PkBattleTeamPanel(
                         }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
-                    SeatPairHeartbeatVeins(Modifier.fillMaxWidth().height(70.dp), pairsPerRow = 1)
-                }
-            }
-            if (ranking.isNotEmpty()) {
-                HorizontalDivider(color = teamColor.copy(alpha = 0.35f))
-                ranking.take(3).forEachIndexed { index, rank ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                            .clickable { onOpenUserProfile(rank.userId) }
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Text("${index + 1}", color = teamColor, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall)
-                        VibeAvatar(avatarUrl = rank.avatarUrl, username = rank.username, size = 24.dp)
-                        Text(rank.username, modifier = Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${rank.charms} charms", color = teamColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
-                    }
                 }
             }
         }
     }
 }
-
 private data class PkRecipientRank(
     val userId: String,
     val username: String,
@@ -2414,6 +2416,71 @@ private fun RoomGiftRankingStrip(
     }
 }
 
+
+
+@Composable
+private fun PkTeamRankingDialog(
+    teamA: List<VoiceSeat>,
+    teamB: List<VoiceSeat>,
+    transactions: List<GiftTransaction>,
+    onDismiss: () -> Unit,
+    onOpenUserProfile: (String) -> Unit
+) {
+    var selectedTeam by remember { mutableStateOf(0) }
+    val seats = if (selectedTeam == 0) teamA else teamB
+    val ranks = remember(seats, transactions) {
+        seats.filter { it.isOccupied }.map { seat ->
+            val charms = PkScoring.scoreForRecipients(transactions, setOf(seat.occupantId))
+            PkVictoryPlayer(seat.occupantId, seat.occupantName, seat.occupantAvatarUrl, charms)
+        }.sortedByDescending { it.charms }
+    }
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            color = Color(0xFF21143F),
+            border = BorderStroke(1.5.dp, Color(0xFFFF65C8))
+        ) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("PK RANKING", color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                    Text("✕", color = Color.White, modifier = Modifier.clickable(onClick = onDismiss).padding(5.dp))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("TEAM A", "TEAM B").forEachIndexed { index, label ->
+                        Surface(
+                            modifier = Modifier.weight(1f).clickable { selectedTeam = index },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selectedTeam == index) (if (index == 0) Color(0xFFE91E63) else Color(0xFF03A9F4)) else Color.White.copy(alpha = 0.08f)
+                        ) {
+                            Text(label, Modifier.padding(vertical = 9.dp), color = Color.White, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                Text("Rank · Player · Total charms", color = Color(0xFFCFC6E8), style = MaterialTheme.typography.labelSmall)
+                if (ranks.isEmpty()) {
+                    Text("No gifts received by this team yet.", color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(vertical = 20.dp))
+                } else {
+                    ranks.forEachIndexed { index, player ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .background(Color.White.copy(alpha = 0.07f))
+                                .clickable { onOpenUserProfile(player.userId) }
+                                .padding(horizontal = 9.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Text("#${index + 1}", color = Color(0xFFFFD166), fontWeight = FontWeight.Black)
+                            VibeAvatar(avatarUrl = player.avatarUrl, username = player.username, size = 38.dp)
+                            Text(player.username, Modifier.weight(1f), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("%,d".format(player.charms), color = Color(0xFFFFD166), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 private data class PkVictoryPlayer(val userId: String, val username: String, val avatarUrl: String, val charms: Long)
 private data class PkVictoryResult(
