@@ -901,7 +901,7 @@ internal fun VoiceRoomStageContent(
                                 onClick = { activeSeatDialog = currentStage.hostSeat }
                             )
                             if (currentRoom.partnerSeatEnabled) {
-                                DedicatedPartnerSeatVein(modifier = Modifier.width(76.dp).height(84.dp))
+                                DedicatedPartnerSeatVein(modifier = Modifier.width(104.dp).height(84.dp))
                                 PartnerSeatTile(
                                     partnerSeat = partnerSeat,
                                     isLocked = currentRoom.partnerSeatLocked,
@@ -2043,6 +2043,19 @@ private fun PartnerSeatTile(
     onInviteClick: () -> Unit = {},
     onClick: () -> Unit = {}
 ) {
+    val heartTransition = rememberInfiniteTransition(label = "partner-seat-heart")
+    val heartScale by heartTransition.animateFloat(
+        initialValue = 0.88f,
+        targetValue = 1.16f,
+        animationSpec = infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "partner-seat-heart-scale"
+    )
+    val heartLift by heartTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = -3.5f,
+        animationSpec = infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "partner-seat-heart-lift"
+    )
     Column(
         modifier = modifier
             .clickable(
@@ -2071,20 +2084,36 @@ private fun PartnerSeatTile(
                             vipLevel = partnerSeat.occupantVipLevel
                         )
                     } else {
-                        Icon(
-                            imageVector = if (isLocked) Icons.Filled.Lock else Icons.Filled.People,
-                            contentDescription = if (isLocked) "Partner seat locked" else "Partner seat empty",
-                            tint = Color(0xFFFF9CC8),
-                            modifier = Modifier.size(25.dp)
-                        )
+                        if (isLocked) {
+                            Icon(
+                                imageVector = Icons.Filled.Lock,
+                                contentDescription = "Partner seat locked",
+                                tint = Color(0xFFFF9CC8),
+                                modifier = Modifier.size(25.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = "Join partner seat",
+                                tint = Color(0xFF00D5E8),
+                                modifier = Modifier.size(34.dp)
+                            )
+                        }
                     }
                 }
             }
             Text(
                 "♥",
                 color = Color(0xFFFF5A9E),
-                fontSize = 14.sp,
-                modifier = Modifier.align(Alignment.TopEnd).padding(1.dp)
+                fontSize = 16.sp,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(1.dp)
+                    .graphicsLayer {
+                        scaleX = heartScale
+                        scaleY = heartScale
+                        translationY = heartLift
+                    }
             )
         }
         Text(
