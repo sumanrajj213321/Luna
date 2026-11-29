@@ -1185,7 +1185,7 @@ internal fun VoiceRoomStageContent(
 
     if (showPkSetup) {
         var matchType by remember { mutableStateOf(currentRoom.pkMatchType) }
-        var rule by remember { mutableStateOf(currentRoom.pkRule) }
+        var rule by remember { mutableStateOf("GIFTS") }
         var duration by remember { mutableStateOf(3) }
         Dialog(onDismissRequest = { showPkSetup = false }) {
             Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Color.White) {
