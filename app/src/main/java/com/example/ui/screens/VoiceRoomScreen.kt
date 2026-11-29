@@ -1394,7 +1394,7 @@ private fun HostSeatTile(
             if (isMusicPlayingHere) {
                 MusicNotePulse(modifier = Modifier.size(92.dp))
             }
-            Box(contentAlignment = Alignment.BottomEnd) {
+            Box(contentAlignment = Alignment.BottomEnd, modifier = Modifier.alpha(if (ownerOnline) 1f else 0.42f)) {
                 VibeAvatar(
                     avatarUrl = seat.occupantAvatarUrl,
                     username = seat.occupantName,
