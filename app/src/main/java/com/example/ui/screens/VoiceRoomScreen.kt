@@ -11,6 +11,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -110,6 +111,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import java.nio.ByteBuffer
+import kotlin.math.roundToLong
 import java.security.MessageDigest
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -864,6 +866,16 @@ internal fun VoiceRoomStageContent(
                         .toSet()
                     val blueScore = PkScoring.scoreForRecipients(giftTransactions, blueMemberIds)
                     val redScore = PkScoring.scoreForRecipients(giftTransactions, redMemberIds)
+                    val animatedBlueScore by animateFloatAsState(
+                        targetValue = blueScore.toFloat(),
+                        animationSpec = tween(450, easing = FastOutSlowInEasing),
+                        label = "pk-blue-score"
+                    )
+                    val animatedRedScore by animateFloatAsState(
+                        targetValue = redScore.toFloat(),
+                        animationSpec = tween(450, easing = FastOutSlowInEasing),
+                        label = "pk-white-score"
+                    )
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
@@ -877,13 +889,13 @@ internal fun VoiceRoomStageContent(
                         ) {
                             Column(horizontalAlignment = Alignment.Start) {
                                 Text("BLUE", color = Color(0xFF42A5F5), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                                Text(blueScore.toString(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                                Text(animatedBlueScore.roundToLong().toString(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
                                 Text("Seats 1–4", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text("PK", fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Column(horizontalAlignment = Alignment.End) {
                                 Text("WHITE", color = Color(0xFFECEFF1), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                                Text(redScore.toString(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                                Text(animatedRedScore.roundToLong().toString(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
                                 Text("Seats 5–8", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
