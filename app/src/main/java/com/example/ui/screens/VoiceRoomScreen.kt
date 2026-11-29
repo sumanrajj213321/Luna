@@ -122,6 +122,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.example.data.agora.VoiceConnectionState
 import com.example.data.model.CharmProgression
 import com.example.data.model.PkScoring
+import com.example.data.model.PartnerSeatState
 import com.example.data.model.GiftBurstEvent
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.GiftTransaction
@@ -188,6 +189,7 @@ fun VoiceRoomScreen(
     val vipEntrance by roomViewModel.vipEntrance.collectAsStateWithLifecycle()
     val roomError by roomViewModel.roomError.collectAsStateWithLifecycle()
     val roomMusic by roomViewModel.roomMusic.collectAsStateWithLifecycle()
+    val partnerSeat by roomViewModel.partnerSeat.collectAsStateWithLifecycle()
     val roomSessionRemoved by roomViewModel.roomSessionRemoved.collectAsStateWithLifecycle()
 
     LaunchedEffect(roomSessionRemoved) {
@@ -228,6 +230,7 @@ fun VoiceRoomScreen(
     VoiceRoomStageContent(
         currentRoom = currentRoom,
         currentStage = currentStage,
+        partnerSeat = partnerSeat,
         currentUser = currentUser,
         messages = messages,
         giftTransactions = roomGiftTransactions,
@@ -321,6 +324,7 @@ fun VoiceRoomScreen(
 internal fun VoiceRoomStageContent(
     currentRoom: VoiceRoom,
     currentStage: VoiceStage,
+    partnerSeat: PartnerSeatState? = null,
     currentUser: UserProfile,
     messages: List<RoomMessage>,
     giftTransactions: List<GiftTransaction> = emptyList(),
@@ -941,6 +945,16 @@ internal fun VoiceRoomStageContent(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                        // Separate relationship Partner Seat. It never consumes one of
+                        // the eight regular speaker seats.
+                        if (currentRoom.partnerSeatEnabled) {
+                            PartnerSeatTile(
+                                partnerSeat = partnerSeat,
+                                isLocked = currentRoom.partnerSeatLocked,
+                                isOwner = isOwner
+                            )
+                        }
+
                         // Dedicated Host/Owner Seat (Seat 0)
                         HostSeatTile(
                             seat = currentStage.hostSeat,
