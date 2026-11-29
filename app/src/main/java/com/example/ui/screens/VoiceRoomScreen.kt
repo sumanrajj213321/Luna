@@ -1527,9 +1527,14 @@ private fun RelationshipHeartCharm(modifier: Modifier = Modifier) {
 private fun RelationshipHeartVein(partnerSeatIndex: Int, modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "relationship-heart-vein")
     val pulse by transition.animateFloat(
-        initialValue = 0.35f, targetValue = 0.9f,
-        animationSpec = infiniteRepeatable(tween(1250), RepeatMode.Reverse),
+        initialValue = 0.28f, targetValue = 0.82f,
+        animationSpec = infiniteRepeatable(tween(1450, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "relationship-heart-vein-pulse"
+    )
+    val flow by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Restart),
+        label = "relationship-heart-vein-flow"
     )
     Canvas(modifier = modifier) {
         val density = this.density
@@ -1539,16 +1544,30 @@ private fun RelationshipHeartVein(partnerSeatIndex: Int, modifier: Modifier = Mo
             size.width * ((column + 0.5f) / 4f),
             (if (partnerSeatIndex <= 4) 190f else 270f) * density
         )
+        val midX = (host.x + target.x) * 0.5f
+        val midY = (host.y + target.y) * 0.5f
+        val bend = (if (target.x >= host.x) 1f else -1f) * 13f * density
+        // A soft double curve gives the connecting vein a subtle heart-like pulse.
         val path = Path().apply {
             moveTo(host.x, host.y)
             cubicTo(
-                host.x + (target.x - host.x) * 0.15f, host.y + 48f * density,
-                target.x - (target.x - host.x) * 0.18f, target.y - 48f * density,
+                host.x + bend, host.y + 38f * density,
+                midX + bend, midY - 24f * density,
+                midX, midY
+            )
+            cubicTo(
+                midX - bend, midY + 24f * density,
+                target.x - bend, target.y - 38f * density,
                 target.x, target.y
             )
         }
-        drawPath(path, Color(0xFFFF4F98).copy(alpha = pulse * 0.24f), style = Stroke(width = 8f * density, cap = StrokeCap.Round))
-        drawPath(path, Color(0xFFFF77B5).copy(alpha = pulse), style = Stroke(width = 2.2f * density, cap = StrokeCap.Round))
+        drawPath(path, Color(0xFFFF4F98).copy(alpha = pulse * 0.20f), style = Stroke(width = 9f * density, cap = StrokeCap.Round))
+        drawPath(path, Color(0xFFFF77B5).copy(alpha = pulse), style = Stroke(width = 2.1f * density, cap = StrokeCap.Round))
+        val marker = Offset(
+            host.x + (target.x - host.x) * flow,
+            host.y + (target.y - host.y) * flow
+        )
+        drawCircle(Color(0xFFFFB4D5).copy(alpha = pulse), radius = 3.1f * density, center = marker)
     }
 }
 
