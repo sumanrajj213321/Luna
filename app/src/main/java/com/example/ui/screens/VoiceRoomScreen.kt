@@ -473,6 +473,8 @@ internal fun VoiceRoomStageContent(
                 onJoinSpeakerSeat(pendingSeat)
             } else if (pendingPartnerSeatAfterPermission) {
                 pendingPartnerSeatAfterPermission = false
+                pendingPartnerSeatJoin = true
+                onClearError()
                 onJoinPartnerSeat()
             } else if (pendingMicEnable) {
                 pendingMicEnable = false
@@ -481,6 +483,7 @@ internal fun VoiceRoomStageContent(
         } else {
             pendingSeatAfterPermission = null
             pendingPartnerSeatAfterPermission = false
+            pendingPartnerSeatJoin = false
             pendingMicEnable = false
             scope.launch {
                 snackbarHostState.showSnackbar("Microphone permission is required to speak on stage.")
@@ -932,8 +935,9 @@ internal fun VoiceRoomStageContent(
                                     onInviteClick = { inviteTargetSeatIndex = 9 },
                                     onClick = {
                                         when {
+                                            partnerSeat?.occupantId == currentUser.userId -> onLeavePartnerSeat()
+                                            pendingPartnerSeatJoin -> Unit
                                             isManager && partnerSeat?.isOccupied != true -> inviteTargetSeatIndex = 9
-                                            partnerSeat?.isOccupied == true && partnerSeat.occupantId == currentUser.userId -> onLeavePartnerSeat()
                                             currentRoom.partnerSeatLocked -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is locked.") }
                                             partnerSeat?.isOccupied == true -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is already occupied.") }
                                             mySeat != null -> scope.launch { snackbarHostState.showSnackbar("Leave your regular speaker seat first.") }
@@ -941,7 +945,11 @@ internal fun VoiceRoomStageContent(
                                                 pendingPartnerSeatAfterPermission = true
                                                 micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                                             }
-                                            else -> onJoinPartnerSeat()
+                                            else -> {
+                                                pendingPartnerSeatJoin = true
+                                                onClearError()
+                                                onJoinPartnerSeat()
+                                            }
                                         }
                                     }
                                 )
