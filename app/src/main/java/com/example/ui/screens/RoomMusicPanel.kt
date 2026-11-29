@@ -87,7 +87,7 @@ internal fun RoomMusicPanel(
     canUpload: Boolean,
     onUpdateRoomMusic: (trackId: String, status: String, positionMs: Long, queueTrackIds: List<String>) -> Unit,
     onUpdateRoomMusicLoop: (Boolean) -> Unit = {},
-    onAddTrackToQueue: (trackId: String) -> Unit,
+    onAddTrackToQueue: suspend (trackId: String) -> Result<Unit>,
     onEnqueueTrackToQueue: (trackId: String) -> Unit,
     onAdvanceQueue: (expectedTrackId: String) -> Unit,
     onDismiss: () -> Unit
@@ -103,6 +103,7 @@ internal fun RoomMusicPanel(
     var error by remember { mutableStateOf<String?>(null) }
     var volume by remember { mutableFloatStateOf(player.volume) }
     var showMySongs by remember { mutableStateOf(false) }
+    var addingTrackId by remember { mutableStateOf<String?>(null) }
     // Optimistically reflect the loop switch on this device while Firestore syncs.
     var loopOne by remember(roomMusic?.loopOne) {
         mutableStateOf(roomMusic?.loopOne ?: false)
@@ -515,12 +516,24 @@ internal fun RoomMusicPanel(
                                     Text(track.artist, color = Color(0xFF8C929F), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                 }
                                 TextButton(
-                                    enabled = canControl,
+                                    enabled = canControl && addingTrackId != track.id,
                                     onClick = {
                                         RoomMusicPlayback.allowPlaybackAfterUserAction()
-                                        onAddTrackToQueue(track.id)
+                                        scope.launch {
+                                            addingTrackId = track.id
+                                            error = null
+                                            try {
+                                                onAddTrackToQueue(track.id).onFailure { failure ->
+                                                    error = failure.localizedMessage ?: "Could not add song to this room."
+                                                }
+                                            } catch (failure: Exception) {
+                                                error = failure.localizedMessage ?: "Could not add song to this room."
+                                            } finally {
+                                                addingTrackId = null
+                                            }
+                                        }
                                     }
-                                ) { Text("ADD", color = Color(0xFFFF3F75)) }
+                                ) { Text(if (addingTrackId == track.id) "ADDING…" else "ADD", color = Color(0xFFFF3F75)) }
                                 if (track.uploadedBy == FirebaseAuth.getInstance().currentUser?.uid) {
                                     IconButton(onClick = {
                                         scope.launch {
