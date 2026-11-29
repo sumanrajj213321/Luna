@@ -107,10 +107,13 @@ class RoomRepository(
                         val seatsFlow = roomRef.collection("seats").snapshots()
                             .map { snap -> snap.documents.mapNotNull { it.getString("occupantId") }.filter { it.isNotBlank() }.toSet() }
                             .onStart { emit(emptySet()) }
-                        // A room session is the room-specific presence source. Do not intersect
-                        // it with users.online, which can lag or be stale on another device.
-                        combine(sessionsFlow, seatsFlow) { sessionIds, seatedIds ->
-                            val activeSeats = seatedIds.intersect(sessionIds)
+                        val partnerFlow = roomRef.collection("partner_seat").document("current").snapshots()
+                            .map { snap -> snap.getString("occupantId")?.takeIf { it.isNotBlank() }?.let(::setOf) ?: emptySet() }
+                            .onStart { emit(emptySet()) }
+                        // Count the dedicated Partner Seat as an active speaker without
+                        // changing the strict host + eight regular seat invariant.
+                        combine(sessionsFlow, seatsFlow, partnerFlow) { sessionIds, seatedIds, partnerIds ->
+                            val activeSeats = (seatedIds + partnerIds).intersect(sessionIds)
                             room.copy(
                                 listenerCount = (sessionIds - activeSeats).size.toLong(),
                                 activeSpeakersCount = activeSeats.size.toLong()
