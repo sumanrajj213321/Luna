@@ -1113,7 +1113,7 @@ fun InviteSpeakerSheet(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "Invite Speaker · Seat $targetSeatIndex",
+                        text = if (targetSeatIndex == VoiceStage.PARTNER_SEAT_INDEX) "Invite Speaker" else "Invite Speaker · Seat $targetSeatIndex",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )

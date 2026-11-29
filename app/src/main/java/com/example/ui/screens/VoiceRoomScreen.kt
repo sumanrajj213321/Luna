@@ -1499,7 +1499,7 @@ private fun SpeakerSeatTile(
         modifier = modifier
             .padding(horizontal = 3.dp)
             .clickable(onClick = onClick)
-            .testTag("speaker_seat_${seat.seatIndex}"),
+            .testTag(if (seat.isPartnerSeat) "partner_position" else "speaker_seat_${seat.seatIndex}"),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (seat.isOccupied) {
@@ -1606,7 +1606,7 @@ private fun SpeakerSeatTile(
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Seat ${seat.seatIndex}",
+                text = if (seat.isPartnerSeat) "" else "Seat ${seat.seatIndex}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1

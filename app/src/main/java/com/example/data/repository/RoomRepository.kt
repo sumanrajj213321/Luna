@@ -834,7 +834,7 @@ class RoomRepository(
                             "hostName" to safeUsername,
                             "hostAvatarUrl" to safeAvatarUrl,
                             "listenerCount" to updatedListeners,
-                            "activeSpeakersCount" to (1L + occupiedSpeakers).coerceIn(1L, 9L),
+                            "activeSpeakersCount" to (1L + occupiedSpeakers).coerceIn(1L, 10L),
                             "updatedAt" to FieldValue.serverTimestamp()
                         )
                     )
@@ -1025,7 +1025,7 @@ class RoomRepository(
                             "ownerOnline" to false,
                             "status" to "LIVE",
                             "listenerCount" to updatedListenerCount,
-                            "activeSpeakersCount" to occupiedSpeakers.toLong().coerceIn(0L, 9L),
+                            "activeSpeakersCount" to occupiedSpeakers.toLong().coerceIn(0L, 10L),
                             "activeAdminIds" to remainingActiveAdmins,
                             "updatedAt" to FieldValue.serverTimestamp()
                         )
@@ -1079,7 +1079,7 @@ class RoomRepository(
                             roomRef,
                             mapOf(
                                 "listenerCount" to updatedListenerCount,
-                                "activeSpeakersCount" to (hostSeatedCount + if (noActiveManager) 0L else occupiedSpeakers.toLong()).coerceIn(0L, 9L),
+                                "activeSpeakersCount" to (hostSeatedCount + if (noActiveManager) 0L else occupiedSpeakers.toLong()).coerceIn(0L, 10L),
                                 "activeAdminIds" to remainingActiveAdmins,
                                 "status" to "LIVE",
                                 "updatedAt" to FieldValue.serverTimestamp()
@@ -1477,7 +1477,7 @@ class RoomRepository(
                     roomRef,
                     mapOf(
                         "listenerCount" to nextListeners,
-                        "activeSpeakersCount" to (hostCount + remainingSpeakers).coerceIn(0L, 9L),
+                        "activeSpeakersCount" to (hostCount + remainingSpeakers).coerceIn(0L, 10L),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )
@@ -1715,7 +1715,7 @@ class RoomRepository(
                     tx.update(
                         roomRef,
                         mapOf(
-                            "activeSpeakersCount" to (hostCount + remainingSpeakers).coerceIn(0L, 9L),
+                            "activeSpeakersCount" to (hostCount + remainingSpeakers).coerceIn(0L, 10L),
                             "updatedAt" to FieldValue.serverTimestamp()
                         )
                     )
