@@ -1411,6 +1411,100 @@ class RoomRepository(
         gender = gender
     )
 
+    suspend fun joinPartnerSeat(room: VoiceRoom, user: UserProfile): Result<Unit> {
+        val path = "rooms/${room.id}/partner_seat/current"
+        return try {
+            val uid = requireUserId()
+            check(uid == user.userId) { "Signed-in user mismatch." }
+            check(!room.isOwner(uid)) { "The room host cannot occupy the Partner Seat." }
+            val roomRef = db.collection("rooms").document(room.id)
+            val partnerRef = roomRef.collection("partner_seat").document("current")
+            val listenerRef = roomRef.collection("listeners").document(uid)
+            val seatRefs = (1..VoiceStage.SPEAKER_SEAT_COUNT).map {
+                roomRef.collection("seats").document(it.toString())
+            }
+            db.runTransaction { tx ->
+                val roomSnap = tx.get(roomRef)
+                val partnerSnap = tx.get(partnerRef)
+                val listenerSnap = tx.get(listenerRef)
+                val regularSeatSnaps = seatRefs.map { tx.get(it) }
+                check(roomSnap.exists()) { "Room no longer exists." }
+                val loadedRoom = roomSnap.toObject(VoiceRoom::class.java) ?: room
+                check(loadedRoom.status == "LIVE") { "This room is no longer live." }
+                check(loadedRoom.partnerSeatEnabled) { "Partner Seat is disabled." }
+                check(!loadedRoom.partnerSeatLocked) { "Partner Seat is locked." }
+                check(!loadedRoom.isOwner(uid)) { "The room host cannot occupy the Partner Seat." }
+                check(regularSeatSnaps.none { it.getString("occupantId") == uid }) {
+                    "Leave your regular speaker seat before joining Partner Seat."
+                }
+                check(!partnerSnap.exists() || partnerSnap.getString("occupantId").isNullOrBlank()) {
+                    "Partner Seat is already occupied."
+                }
+                tx.set(partnerRef, mapOf(
+                    "occupantId" to uid,
+                    "occupantName" to user.username,
+                    "occupantAvatarUrl" to user.avatarUrl,
+                    "occupantVipLevel" to user.vipLevel,
+                    "muted" to false,
+                    "seatLocked" to false,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                if (listenerSnap.exists()) tx.delete(listenerRef)
+            }.await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun leavePartnerSeat(roomId: String, user: UserProfile): Result<Unit> {
+        val path = "rooms/$roomId/partner_seat/current"
+        return try {
+            val uid = requireUserId()
+            check(uid == user.userId) { "Signed-in user mismatch." }
+            val roomRef = db.collection("rooms").document(roomId)
+            val partnerRef = roomRef.collection("partner_seat").document("current")
+            val listenerRef = roomRef.collection("listeners").document(uid)
+            db.runTransaction { tx ->
+                val roomSnap = tx.get(roomRef)
+                val partnerSnap = tx.get(partnerRef)
+                val listenerSnap = tx.get(listenerRef)
+                check(roomSnap.exists()) { "Room no longer exists." }
+                check(partnerSnap.exists() && partnerSnap.getString("occupantId") == uid) {
+                    "You are no longer in Partner Seat."
+                }
+                tx.set(partnerRef, mapOf(
+                    "occupantId" to "",
+                    "occupantName" to "",
+                    "occupantAvatarUrl" to "",
+                    "occupantVipLevel" to 0L,
+                    "muted" to true,
+                    "seatLocked" to false,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                if (!listenerSnap.exists()) tx.set(listenerRef, mapOf(
+                    "userId" to uid,
+                    "username" to user.username,
+                    "avatarUrl" to user.avatarUrl,
+                    "vipLevel" to user.vipLevel,
+                    "gender" to user.gender,
+                    "role" to "LISTENER",
+                    "joinedAt" to FieldValue.serverTimestamp(),
+                    "lastSeenAt" to FieldValue.serverTimestamp()
+                ))
+            }.await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun vacateSpeakerSeat(roomId: String, seatIndex: Int, user: UserProfile): Result<Unit> {
         val path = "rooms/$roomId/seats/$seatIndex"
         return try {
