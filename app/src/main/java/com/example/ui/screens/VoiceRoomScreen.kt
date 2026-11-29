@@ -1822,6 +1822,19 @@ private fun PkBattleTeamPanel(
     onSeatClick: (VoiceSeat) -> Unit,
     onGiftClick: (VoiceSeat) -> Unit
 ) {
+    val ranking = remember(seats, giftTransactions) {
+        val seatByUser = seats.filter { it.isOccupied }.associateBy { it.occupantId }
+        giftTransactions.asSequence()
+            .filter { it.recipientId in seatByUser.keys }
+            .groupBy { it.recipientId }
+            .mapNotNull { (userId, gifts) ->
+                val seat = seatByUser[userId] ?: return@mapNotNull null
+                val totalCoins = gifts.sumOf { (it.coinCost.coerceAtLeast(0L) * it.quantity.coerceAtLeast(0L)) }
+                PkRecipientRank(userId, seat.occupantName.ifBlank { gifts.lastOrNull()?.recipientName.orEmpty() }, seat.occupantAvatarUrl, totalCoins / CharmProgression.COINS_PER_CHARM)
+            }
+            .filter { it.charms > 0L }
+            .sortedByDescending { it.charms }
+    }
     Surface(modifier, shape = RoundedCornerShape(13.dp), color = teamColor.copy(alpha = 0.13f), border = BorderStroke(1.dp, teamColor.copy(alpha = 0.85f))) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -1863,9 +1876,32 @@ private fun PkBattleTeamPanel(
                     }
                 }
             }
+            if (ranking.isNotEmpty()) {
+                HorizontalDivider(color = teamColor.copy(alpha = 0.45f))
+                ranking.take(3).forEachIndexed { index, rank ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                            .clickable { onOpenUserProfile(rank.userId) }
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text("${index + 1}", color = teamColor, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall)
+                        VibeAvatar(avatarUrl = rank.avatarUrl, username = rank.username, size = 24.dp)
+                        Text(rank.username, modifier = Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
         }
     }
 }
+
+private data class PkRecipientRank(
+    val userId: String,
+    val username: String,
+    val avatarUrl: String,
+    val charms: Long
+)
 
 private fun DedicatedPartnerSeatVein(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "dedicated-partner-vein")
