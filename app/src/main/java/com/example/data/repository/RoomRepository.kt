@@ -1768,7 +1768,7 @@ class RoomRepository(
                 ?: throw IllegalStateException("Room not found.")
             check(loadedRoom.isManager(uid)) { "Only the room owner or an admin can change room features." }
             require(pkMatchType in setOf("ONE_V_ONE", "MULTIPLAYER"))
-            require(pkRule in setOf("GIFTS", "VOTES"))
+            require(pkRule == "GIFTS") { "Only gift-based PK scoring is currently supported." }
             require(pkDurationMinutes in setOf(3, 5, 10, 15, 30, 60))
             val updates = mutableMapOf<String, Any>(
                 "relationshipModeEnabled" to relationshipModeEnabled,
