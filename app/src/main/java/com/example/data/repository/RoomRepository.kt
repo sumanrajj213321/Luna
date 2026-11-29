@@ -1469,11 +1469,14 @@ class RoomRepository(
             db.runTransaction { tx ->
                 val roomSnap = tx.get(roomRef)
                 val partnerSnap = tx.get(partnerRef)
+                val occupantId = partnerSnap.getString("occupantId").orEmpty()
+                val listenerRef = roomRef.collection("listeners").document(occupantId)
+                val listenerSnap = tx.get(listenerRef)
                 val loadedRoom = roomSnap.toObject(VoiceRoom::class.java)
                     ?: throw IllegalStateException("Room not found.")
                 check(loadedRoom.isManager(uid)) { "Only the Room Owner or Room Admin can moderate Partner Seat." }
                 check(partnerSnap.exists()) { "Partner Seat is empty." }
-                check(!partnerSnap.getString("occupantId").isNullOrBlank()) { "Partner Seat is empty." }
+                check(occupantId.isNotBlank()) { "Partner Seat is empty." }
                 val changes = if (remove) {
                     mapOf(
                         "occupantId" to "",
@@ -1487,6 +1490,18 @@ class RoomRepository(
                     mapOf("muted" to (muted ?: true), "updatedAt" to FieldValue.serverTimestamp())
                 }
                 tx.update(partnerRef, changes)
+                if (remove && !listenerSnap.exists()) {
+                    tx.set(listenerRef, mapOf(
+                        "userId" to occupantId,
+                        "username" to partnerSnap.getString("occupantName").orEmpty(),
+                        "avatarUrl" to partnerSnap.getString("occupantAvatarUrl").orEmpty(),
+                        "vipLevel" to (partnerSnap.getLong("occupantVipLevel") ?: 0L),
+                        "gender" to "UNSPECIFIED",
+                        "role" to "LISTENER",
+                        "joinedAt" to FieldValue.serverTimestamp(),
+                        "lastSeenAt" to FieldValue.serverTimestamp()
+                    ))
+                }
             }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
