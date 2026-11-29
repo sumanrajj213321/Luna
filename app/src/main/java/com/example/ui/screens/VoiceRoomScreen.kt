@@ -786,11 +786,12 @@ internal fun VoiceRoomStageContent(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "ROOM ID · ${currentRoom.publicRoomId.ifBlank { currentRoom.id }}",
-                            style = MaterialTheme.typography.labelSmall,
+                            text = "ID:${currentRoom.publicRoomId.ifBlank { currentRoom.id }}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
+                            overflow = TextOverflow.Clip,
                             modifier = Modifier.weight(1f).testTag("room_id_text")
                         )
                         Row(
