@@ -893,6 +893,7 @@ internal fun VoiceRoomStageContent(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             HostSeatTile(
+                                modifier = Modifier.width(84.dp),
                                 seat = currentStage.hostSeat,
                                 ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
                                 isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
@@ -902,14 +903,14 @@ internal fun VoiceRoomStageContent(
                                 onClick = { activeSeatDialog = currentStage.hostSeat }
                             )
                             if (currentRoom.partnerSeatEnabled) {
-                                DedicatedPartnerSeatVein(modifier = Modifier.width(104.dp).height(84.dp))
+                                DedicatedPartnerSeatVein(modifier = Modifier.width(54.dp).height(84.dp))
                                 PartnerSeatTile(
                                     partnerSeat = partnerSeat,
                                     isLocked = currentRoom.partnerSeatLocked,
                                     isOwner = isOwner,
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
                                     isManager = isManager,
-                                    modifier = Modifier.width(112.dp),
+                                    modifier = Modifier.width(84.dp),
                                     onModerate = onModeratePartnerSeat,
                                     onInviteClick = { inviteTargetSeatIndex = 9 },
                                     onClick = {
@@ -2204,6 +2205,7 @@ private fun PartnerSeatTile(
 
 @Composable
 private fun HostSeatTile(
+    modifier: Modifier = Modifier,
     seat: VoiceSeat,
     ownerOnline: Boolean,
     isSpeaking: Boolean,
@@ -2213,7 +2215,7 @@ private fun HostSeatTile(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
+        modifier = modifier
             .clickable(onClick = onClick)
             .testTag("host_seat_0")
     ) {
