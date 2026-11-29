@@ -373,7 +373,6 @@ class RoomRepository(
             // Every device in the same room receives the same recent chat window.
             // Avoid a joinedAt + whereIn compound query: stale cached session timestamps
             // and composite-index availability could make devices show different messages.
-            .whereIn("type", listOf("TEXT", "GIFT", "SYSTEM"))
             .orderBy("createdAt")
             .limitToLast(50)
             .snapshots()
