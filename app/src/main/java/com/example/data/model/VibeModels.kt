@@ -231,6 +231,10 @@ data class VoiceRoom(
     val pkModeEnabled: Boolean = false,
     val pkStartedAt: Timestamp? = null,
     val charmCalculatorEnabled: Boolean = false,
+    val pkMatchType: String = "MULTIPLAYER",
+    val pkRule: String = "GIFTS",
+    val pkDurationMinutes: Long = 3L,
+    val pkEndsAt: Timestamp? = null,
     val createdAt: Timestamp? = null,
     val updatedAt: Timestamp? = null
 ) {

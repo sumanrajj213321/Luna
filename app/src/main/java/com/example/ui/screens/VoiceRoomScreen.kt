@@ -236,8 +236,8 @@ fun VoiceRoomScreen(
         onEnqueueTrackToQueue = { trackId -> roomViewModel.enqueueTrackToRoomMusicQueue(trackId) },
         onAdvanceRoomMusicQueue = { trackId -> roomViewModel.advanceRoomMusicQueue(trackId) },
         onClearError = { roomViewModel.clearError() },
-        onUpdateRoomFeatureSettings = { relationship, pk, charm ->
-            roomViewModel.updateRoomFeatureSettings(relationship, pk, charm)
+        onUpdateRoomFeatureSettings = { relationship, pk, charm, matchType, rule, duration ->
+            roomViewModel.updateRoomFeatureSettings(relationship, pk, charm, matchType, rule, duration)
         },
         activeGifts = activeGifts,
         blockedUserIds = blockedUserIds,
@@ -330,7 +330,7 @@ internal fun VoiceRoomStageContent(
     onEnqueueTrackToQueue: (trackId: String) -> Unit = {},
     onAdvanceRoomMusicQueue: (expectedTrackId: String) -> Unit = {},
     onClearError: () -> Unit,
-    onUpdateRoomFeatureSettings: (relationshipModeEnabled: Boolean, pkModeEnabled: Boolean, charmCalculatorEnabled: Boolean) -> Unit = { _, _, _ -> },
+    onUpdateRoomFeatureSettings: (relationshipModeEnabled: Boolean, pkModeEnabled: Boolean, charmCalculatorEnabled: Boolean, matchType: String, rule: String, durationMinutes: Int) -> Unit = { _, _, _, _, _, _ -> },
     activeGifts: List<GiftCatalogItem>,
     blockedUserIds: List<String>,
     followingProfiles: List<UserProfile> = emptyList(),
@@ -386,6 +386,8 @@ internal fun VoiceRoomStageContent(
     var showGiftSheet by remember { mutableStateOf(false) }
     var preselectedGiftRecipientId by remember { mutableStateOf<String?>(null) }
     var showHostSettings by remember { mutableStateOf(false) }
+    var showPkSetup by remember { mutableStateOf(false) }
+    var pkRemainingMs by remember(currentRoom.pkEndsAt) { mutableStateOf((currentRoom.pkEndsAt?.toDate()?.time ?: 0L) - System.currentTimeMillis()) }
     var showRoomMusic by remember { mutableStateOf(false) }
     var showOnlineMembers by remember { mutableStateOf(false) }
     var showRoomInfo by remember { mutableStateOf(false) }
@@ -830,7 +832,8 @@ internal fun VoiceRoomStageContent(
                             onUpdateRoomFeatureSettings(!currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, currentRoom.charmCalculatorEnabled)
                         }, label = { Text("Relationship", maxLines = 1) })
                         FilterChip(selected = currentRoom.pkModeEnabled, onClick = {
-                            onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, !currentRoom.pkModeEnabled, currentRoom.charmCalculatorEnabled)
+                            if (!currentRoom.pkModeEnabled) showPkSetup = true
+                            else onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, false, currentRoom.charmCalculatorEnabled, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt())
                         }, label = { Text("PK · Blue vs Red", maxLines = 1) })
                         FilterChip(selected = currentRoom.charmCalculatorEnabled, onClick = {
                             onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, !currentRoom.charmCalculatorEnabled)
@@ -843,13 +846,40 @@ internal fun VoiceRoomStageContent(
                     val pkCoins = giftTransactions.filter { (it.createdAt?.toDate()?.time ?: 0L) >= pkStart }
                         .groupBy { it.recipientId }
                         .mapValues { (_, gifts) -> gifts.sumOf { it.coinCost.coerceAtLeast(0L) } }
-                    val blueScore = currentStage.speakerSeats.filter { it.seatIndex in 1L..4L }
+                    val blueScore = currentStage.speakerSeats.filter { it.seatIndex in 5L..8L }
                         .sumOf { pkCoins[it.occupantId] ?: 0L }
-                    val redScore = currentStage.speakerSeats.filter { it.seatIndex in 5L..8L }
+                    val redScore = currentStage.speakerSeats.filter { it.seatIndex in 1L..4L }
                         .sumOf { pkCoins[it.occupantId] ?: 0L }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("BLUE  %,d".format(blueScore), color = VibeCyan, fontWeight = FontWeight.Bold)
-                        Text("%,d  RED".format(redScore), color = VibeCoral, fontWeight = FontWeight.Bold)
+                    LaunchedEffect(currentRoom.pkEndsAt) {
+                        while (currentRoom.pkEndsAt != null) {
+                            pkRemainingMs = currentRoom.pkEndsAt.toDate().time - System.currentTimeMillis()
+                            if (pkRemainingMs <= 0L) break
+                            kotlinx.coroutines.delay(1000)
+                        }
+                        if (currentRoom.pkEndsAt != null && isManager && pkRemainingMs <= 0L) {
+                            onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, false, currentRoom.charmCalculatorEnabled, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt())
+                        }
+                    }
+                    val remainingSeconds = pkRemainingMs.coerceAtLeast(0L) / 1000L
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF242832)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("PK ${if (currentRoom.pkMatchType == "ONE_V_ONE") "1V1" else "MULTIPLAYER"}", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("%02d:%02d".format(remainingSeconds / 60L, remainingSeconds % 60L), color = Color.White, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Row(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)) {
+                            Box(Modifier.weight(blueScore.coerceAtLeast(1L).toFloat()).fillMaxSize().background(VibeCyan))
+                            Box(Modifier.weight(redScore.coerceAtLeast(1L).toFloat()).fillMaxSize().background(VibeCoral))
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("PINK  %,d".format(redScore), color = VibeCoral, fontWeight = FontWeight.Bold)
+                            Text("BLUE  %,d".format(blueScore), color = VibeCyan, fontWeight = FontWeight.Bold)
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("PINK TEAM", color = VibeCoral, style = MaterialTheme.typography.labelSmall)
+                            Text("BLUE TEAM", color = VibeCyan, style = MaterialTheme.typography.labelSmall)
+                        }
+                        Text(if (currentRoom.pkRule == "GIFTS") "Scoring: Charm from gifts · 1 Charm = 1 Score" else "Scoring: votes (vote tracking not connected yet)", color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
+                        if (isManager) TextButton(onClick = { onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, false, currentRoom.charmCalculatorEnabled, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt()) }) { Text("End PK") }
                     }
                 }
 
@@ -1177,6 +1207,55 @@ internal fun VoiceRoomStageContent(
                 onRejectInvitation = { onRejectSeatInvitation(invitation) },
                 onDismiss = { showInvitationDialog = false }
             )
+        }
+    }
+
+    if (showPkSetup) {
+        var matchType by remember { mutableStateOf(currentRoom.pkMatchType) }
+        var rule by remember { mutableStateOf(currentRoom.pkRule) }
+        var duration by remember { mutableStateOf(3) }
+        Dialog(onDismissRequest = { showPkSetup = false }) {
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Color.White) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Create PvP", Modifier.weight(1f), color = Color(0xFF202333), fontWeight = FontWeight.ExtraBold)
+                        TextButton(onClick = { showPkSetup = false }) { Text("✕") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("ONE_V_ONE" to "1V1", "MULTIPLAYER" to "Multiplayer PK").forEach { (value, label) ->
+                            Surface(Modifier.weight(1f).clickable { matchType = value }, shape = RoundedCornerShape(10.dp), color = if (matchType == value) Color(0xFFE5FAFF) else Color(0xFFF5F5F7), border = BorderStroke(1.dp, if (matchType == value) Color(0xFF00C7E8) else Color.Transparent)) {
+                                Text(label, Modifier.padding(12.dp), color = if (matchType == value) Color(0xFF00B8D8) else Color.DarkGray, textAlign = TextAlign.Center)
+                            }
+                        }
+                    }
+                    Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF7F7F8), modifier = Modifier.fillMaxWidth()) { Text("🎉  Fun Clash", Modifier.padding(15.dp), color = Color.DarkGray, textAlign = TextAlign.Center) }
+                    Text("Select PK Rules", color = Color(0xFF242638), fontWeight = FontWeight.Bold)
+                    Text(if (rule == "GIFTS") "Scoring based on Charm from Gifts: 1 Charm = 1 Score" else "Scoring based on room votes", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("GIFTS" to "Based on gifts", "VOTES" to "Based on votes").forEach { (value, label) ->
+                            Surface(Modifier.weight(1f).clickable { rule = value }, shape = RoundedCornerShape(10.dp), color = if (rule == value) Color(0xFFE5FAFF) else Color(0xFFF5F5F7), border = BorderStroke(1.dp, if (rule == value) Color(0xFF00C7E8) else Color.Transparent)) {
+                                Text(label, Modifier.padding(12.dp), color = if (rule == value) Color(0xFF00B8D8) else Color.DarkGray, textAlign = TextAlign.Center)
+                            }
+                        }
+                    }
+                    Text("Select PK Duration", color = Color(0xFF242638), fontWeight = FontWeight.Bold)
+                    listOf(3, 5, 10, 15, 30, 60).chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            row.forEach { mins ->
+                                Surface(Modifier.weight(1f).clickable { duration = mins }, shape = RoundedCornerShape(10.dp), color = if (duration == mins) Color(0xFFE5FAFF) else Color(0xFFF5F5F7), border = BorderStroke(1.dp, if (duration == mins) Color(0xFF00C7E8) else Color.Transparent)) {
+                                    Text("$mins minutes", Modifier.padding(vertical = 13.dp, horizontal = 4.dp), color = if (duration == mins) Color(0xFF00B8D8) else Color.Gray, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                        }
+                    }
+                    Surface(Modifier.fillMaxWidth().clickable {
+                        showPkSetup = false
+                        onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, true, currentRoom.charmCalculatorEnabled, matchType, rule, duration)
+                    }, shape = RoundedCornerShape(30.dp), color = Color(0xFF00BFE8)) {
+                        Text("Initiate PvP", Modifier.padding(15.dp), color = Color.White, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
         }
     }
 

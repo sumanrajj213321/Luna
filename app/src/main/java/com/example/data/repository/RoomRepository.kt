@@ -1737,7 +1737,10 @@ class RoomRepository(
         roomId: String,
         relationshipModeEnabled: Boolean,
         pkModeEnabled: Boolean,
-        charmCalculatorEnabled: Boolean
+        charmCalculatorEnabled: Boolean,
+        pkMatchType: String = "MULTIPLAYER",
+        pkRule: String = "GIFTS",
+        pkDurationMinutes: Int = 3
     ): Result<Unit> {
         val path = "rooms/$roomId"
         return try {
@@ -1747,6 +1750,9 @@ class RoomRepository(
             val loadedRoom = snapshot.toObject(VoiceRoom::class.java)
                 ?: throw IllegalStateException("Room not found.")
             check(loadedRoom.isManager(uid)) { "Only the room owner or an admin can change room features." }
+            require(pkMatchType in setOf("ONE_V_ONE", "MULTIPLAYER"))
+            require(pkRule in setOf("GIFTS", "VOTES"))
+            require(pkDurationMinutes in setOf(3, 5, 10, 15, 30, 60))
             val updates = mutableMapOf<String, Any>(
                 "relationshipModeEnabled" to relationshipModeEnabled,
                 "pkModeEnabled" to pkModeEnabled,
@@ -1755,8 +1761,13 @@ class RoomRepository(
             )
             if (pkModeEnabled && !loadedRoom.pkModeEnabled) {
                 updates["pkStartedAt"] = FieldValue.serverTimestamp()
+                updates["pkMatchType"] = pkMatchType
+                updates["pkRule"] = pkRule
+                updates["pkDurationMinutes"] = pkDurationMinutes.toLong()
+                updates["pkEndsAt"] = com.google.firebase.Timestamp(java.util.Date(System.currentTimeMillis() + pkDurationMinutes * 60_000L))
             } else if (!pkModeEnabled) {
                 updates["pkStartedAt"] = FieldValue.delete()
+                updates["pkEndsAt"] = FieldValue.delete()
             }
             roomRef.update(updates).await()
             Result.success(Unit)
