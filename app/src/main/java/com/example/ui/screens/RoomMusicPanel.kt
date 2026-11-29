@@ -192,7 +192,12 @@ internal fun RoomMusicPanel(
     // corrects drift when a listener joins late or receives a delayed Firestore update.
     LaunchedEffect(roomMusic?.trackId, roomMusic?.status, roomMusic?.positionMs, roomMusic?.updatedAt) {
         val state = roomMusic ?: return@LaunchedEffect
-        if (state.trackId.isBlank()) return@LaunchedEffect
+        if (state.trackId.isBlank() || state.status == "STOPPED") {
+            player.pause()
+            player.clearMediaItems()
+            RoomMusicPlayback.stopBackground(context)
+            return@LaunchedEffect
+        }
         when (state.status) {
             "PLAYING" -> {
                 val updatedAtMs = state.updatedAt?.toDate()?.time ?: System.currentTimeMillis()
