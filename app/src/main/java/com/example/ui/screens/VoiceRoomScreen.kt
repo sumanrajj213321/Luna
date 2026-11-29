@@ -400,31 +400,7 @@ internal fun VoiceRoomStageContent(
     val roomExpIntoLevel = RoomLevelProgression.expIntoLevel(roomExp)
     val roomExpToNextLevel = RoomLevelProgression.expForNextLevel(roomExp)
 
-    // Observe the public relationship projection for the room owner.
-    var activeRelationshipPartnerIds by remember(currentRoom.effectiveOwnerId) {
-        mutableStateOf<Set<String>>(emptySet())
-    }
-    DisposableEffect(currentRoom.effectiveOwnerId) {
-        val ownerId = currentRoom.effectiveOwnerId
-        var registration: ListenerRegistration? = null
-        if (ownerId.isNotBlank()) {
-            registration = FirebaseFirestore.getInstance()
-                .collection("relationship_public_tags")
-                .whereArrayContains("userIds", ownerId)
-                .addSnapshotListener { snapshot, error ->
-                    if (error == null) {
-                        activeRelationshipPartnerIds = snapshot?.documents.orEmpty()
-                            .filter { it.getString("tagType").orEmpty().isNotBlank() }
-                            .flatMap { it.get("userIds") as? List<*> ?: emptyList<Any>() }
-                            .filterIsInstance<String>()
-                            .filter { it.isNotBlank() && it != ownerId }
-                            .toSet()
-                    }
-                }
-        }
-        onDispose { registration?.remove() }
-    }
-    // Partner Seat is its own room document; never infer it from a regular speaker seat.
+    // Partner Seat is observed only from rooms/{roomId}/partner_seat/current.
 
     var chatInput by remember { mutableStateOf("") }
     var isChatInputFocused by remember { mutableStateOf(false) }
