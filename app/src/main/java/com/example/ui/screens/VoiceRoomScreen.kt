@@ -823,6 +823,7 @@ internal fun VoiceRoomStageContent(
                                     tint = if (roomMusic?.status == "PLAYING") VibePink else VibeCyan
                                 )
                             }
+                            RoomGiftRankingStrip(giftTransactions, onOpenUserProfile)
                             IconButton(
                                 onClick = {
                                     val sendIntent = Intent(Intent.ACTION_SEND).apply {
@@ -864,8 +865,6 @@ internal fun VoiceRoomStageContent(
                         }
                     }
                 }
-
-                RoomGiftRankingStrip(giftTransactions, onOpenUserProfile)
 
                 if (currentRoom.announcement.isNotBlank() && !isImeVisible) {
                     Surface(
@@ -927,9 +926,10 @@ internal fun VoiceRoomStageContent(
                                     isManager = isManager,
                                     modifier = Modifier.width(112.dp),
                                     onModerate = onModeratePartnerSeat,
+                                    onInviteClick = { inviteTargetSeatIndex = 9 },
                                     onClick = {
                                         when {
-                                            isOwner -> scope.launch { snackbarHostState.showSnackbar("Room host cannot occupy Partner Seat.") }
+                                            isOwner -> scope.launch { snackbarHostState.showSnackbar("Use Invite to invite someone to Partner Seat.") }
                                             partnerSeat?.isOccupied == true && partnerSeat.occupantId == currentUser.userId -> onLeavePartnerSeat()
                                             currentRoom.partnerSeatLocked -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is locked.") }
                                             partnerSeat?.isOccupied == true -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is already occupied.") }
@@ -1821,20 +1821,6 @@ private fun PkBattleTeamPanel(
     onSeatClick: (VoiceSeat) -> Unit,
     onGiftClick: (VoiceSeat) -> Unit
 ) {
-    /* Team rankings are shown on the dedicated PK ranking page. */
-    val ranking = remember(seats, giftTransactions) {
-        val seatByUser = seats.filter { it.isOccupied }.associateBy { it.occupantId }
-        giftTransactions.asSequence()
-            .filter { it.recipientId in seatByUser.keys }
-            .groupBy { it.recipientId }
-            .mapNotNull { (userId, gifts) ->
-                val seat = seatByUser[userId] ?: return@mapNotNull null
-                val totalCoins = gifts.sumOf { (it.coinCost.coerceAtLeast(0L) * it.quantity.coerceAtLeast(0L)) }
-                PkRecipientRank(userId, seat.occupantName.ifBlank { gifts.lastOrNull()?.recipientName.orEmpty() }, seat.occupantAvatarUrl, totalCoins / CharmProgression.COINS_PER_CHARM)
-            }
-            .filter { it.charms > 0L }
-            .sortedByDescending { it.charms }
-    }
     Surface(modifier, shape = RoundedCornerShape(13.dp), color = teamColor.copy(alpha = 0.13f), border = BorderStroke(1.dp, teamColor.copy(alpha = 0.85f))) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -1875,35 +1861,11 @@ private fun PkBattleTeamPanel(
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
-            if (ranking.isNotEmpty()) {
-                HorizontalDivider(color = teamColor.copy(alpha = 0.45f))
-                ranking.take(3).forEachIndexed { index, rank ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                            .clickable { onOpenUserProfile(rank.userId) }
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Text("${index + 1}", color = teamColor, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall)
-                        VibeAvatar(avatarUrl = rank.avatarUrl, username = rank.username, size = 24.dp)
-                        Text(rank.username, modifier = Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${rank.charms} charms", color = teamColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
             }
         }
     }
 }
-private data class PkRecipientRank(
-    val userId: String,
-    val username: String,
-    val avatarUrl: String,
-    val charms: Long
-)
 
-@Composable
 private fun DedicatedPartnerSeatVein(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "dedicated-partner-vein")
     val pulse by transition.animateFloat(
@@ -2009,6 +1971,7 @@ private fun PartnerSeatTile(
     isMySeat: Boolean = false,
     isManager: Boolean = false,
     onModerate: (muted: Boolean?, remove: Boolean) -> Unit = { _, _ -> },
+    onInviteClick: () -> Unit = {},
     onClick: () -> Unit = {}
 ) {
     Column(
@@ -2079,6 +2042,10 @@ private fun PartnerSeatTile(
                 TextButton(onClick = { onModerate(null, true) }) {
                     Text("Remove")
                 }
+            }
+        } else if (isManager && partnerSeat?.isOccupied != true) {
+            TextButton(onClick = onInviteClick, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)) {
+                Text("Invite", style = MaterialTheme.typography.labelSmall)
             }
         }
     }
@@ -2326,6 +2293,7 @@ private fun aggregateRoomGiftRanks(
     .take(10)
 
 @Composable
+@Composable
 private fun RoomGiftRankingStrip(
     transactions: List<GiftTransaction>,
     onOpenUserProfile: ((String) -> Unit)?
@@ -2347,32 +2315,16 @@ private fun RoomGiftRankingStrip(
             else -> 0L
         }
     }
-    val topGifter = remember(transactions) { aggregateRoomGiftRanks(transactions, false, 0L).firstOrNull() }
-    val topReceiver = remember(transactions) { aggregateRoomGiftRanks(transactions, true, 0L).firstOrNull() }
     val ranking = remember(transactions, selectedType, cutoffMillis) {
         aggregateRoomGiftRanks(transactions, selectedType == 1, cutoffMillis)
     }
-
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable { showRanking = true }.testTag("room_gift_rankings_entry"),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f),
-        border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.35f))
+        modifier = Modifier.size(34.dp).clickable { showRanking = true }.testTag("room_gift_rankings_entry"),
+        shape = CircleShape,
+        color = Color(0xFF25143F),
+        border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.9f))
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("🏆", style = MaterialTheme.typography.titleMedium)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Room Gift Rankings", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                Text(
-                    "Gifter: ${topGifter?.username ?: "—"}  ·  Receiver: ${topReceiver?.username ?: "—"}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Text("View ›", style = MaterialTheme.typography.labelMedium, color = VibeGold, fontWeight = FontWeight.Bold)
-        }
+        Box(contentAlignment = Alignment.Center) { Text("🏆", fontSize = 18.sp) }
     }
 
     if (showRanking) Dialog(onDismissRequest = { showRanking = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -2435,6 +2387,7 @@ private fun RoomGiftRankingStrip(
     }
 }
 
+}
 
 
 @Composable
