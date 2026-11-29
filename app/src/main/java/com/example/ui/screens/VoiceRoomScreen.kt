@@ -859,10 +859,6 @@ internal fun VoiceRoomStageContent(
                             }
 
                             IconButton(
-                                onClick = onMinimizeToPip,
-                                modifier = Modifier.testTag("minimize_room_button")
-                            ) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Keep room floating") }
-                            IconButton(
                                 onClick = { showRoomExitSheet = true },
                                 modifier = Modifier.testTag("leave_room_button")
                             ) {
