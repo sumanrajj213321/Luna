@@ -1638,6 +1638,74 @@ private fun RelationshipHeartVein(partnerSeatIndex: Int, modifier: Modifier = Mo
 }
 
 @Composable
+private fun PartnerSeatTile(
+    partnerSeat: PartnerSeatState?,
+    isLocked: Boolean,
+    isOwner: Boolean
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("dedicated_partner_seat"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Surface(
+                shape = CircleShape,
+                color = Color(0xFF35152B),
+                border = BorderStroke(1.5.dp, Color(0xFFFF6FAF))
+            ) {
+                Box(
+                    modifier = Modifier.size(62.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (partnerSeat?.isOccupied == true) {
+                        VibeAvatar(
+                            avatarUrl = partnerSeat.occupantAvatarUrl,
+                            username = partnerSeat.occupantName,
+                            size = 56.dp,
+                            vipLevel = partnerSeat.occupantVipLevel
+                        )
+                    } else {
+                        Icon(
+                            imageVector = if (isLocked) Icons.Filled.Lock else Icons.Filled.People,
+                            contentDescription = if (isLocked) "Partner seat locked" else "Partner seat empty",
+                            tint = Color(0xFFFF9CC8),
+                            modifier = Modifier.size(25.dp)
+                        )
+                    }
+                }
+            }
+            Text(
+                "♥",
+                color = Color(0xFFFF5A9E),
+                fontSize = 14.sp,
+                modifier = Modifier.align(Alignment.TopEnd).padding(1.dp)
+            )
+        }
+        Text(
+            partnerSeat?.takeIf { it.isOccupied }?.occupantName ?: "Partner",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            when {
+                isLocked -> "Locked"
+                partnerSeat?.isOccupied == true && partnerSeat.muted -> "Mic off"
+                partnerSeat?.isOccupied == true -> "Connected"
+                else -> "Partner Seat"
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
 private fun HostSeatTile(
     seat: VoiceSeat,
     ownerOnline: Boolean,
