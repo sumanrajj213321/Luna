@@ -1334,6 +1334,12 @@ service cloud.firestore {
             (isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
              request.resource.data.occupantId == resource.data.occupantId &&
              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['muted', 'seatLocked', 'updatedAt']) &&
+             request.resource.data.updatedAt == request.time) ||
+            (isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
+             resource.data.occupantId != '' &&
+             request.resource.data.occupantId == '' &&
+             request.resource.data.muted == true &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['occupantId', 'occupantName', 'occupantAvatarUrl', 'occupantVipLevel', 'muted', 'updatedAt']) &&
              request.resource.data.updatedAt == request.time)
           );
         allow delete: if isSignedIn() &&
