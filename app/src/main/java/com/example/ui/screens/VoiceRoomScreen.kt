@@ -61,6 +61,7 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -89,6 +90,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -812,6 +814,40 @@ internal fun VoiceRoomStageContent(
                     }
                 }
 
+                if (isManager) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FilterChip(selected = currentRoom.relationshipModeEnabled, onClick = {
+                            roomViewModel.updateRoomFeatureSettings(!currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, currentRoom.charmCalculatorEnabled)
+                        }, label = { Text("Relationship", maxLines = 1) })
+                        FilterChip(selected = currentRoom.pkModeEnabled, onClick = {
+                            roomViewModel.updateRoomFeatureSettings(currentRoom.relationshipModeEnabled, !currentRoom.pkModeEnabled, currentRoom.charmCalculatorEnabled)
+                        }, label = { Text("PK · Blue vs Red", maxLines = 1) })
+                        FilterChip(selected = currentRoom.charmCalculatorEnabled, onClick = {
+                            roomViewModel.updateRoomFeatureSettings(currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, !currentRoom.charmCalculatorEnabled)
+                        }, label = { Text("Charm", maxLines = 1) })
+                    }
+                }
+
+                val partnerSeatForWire = currentStage.speakerSeats.first { it.isPartnerSeat }
+                if (currentRoom.relationshipModeEnabled && partnerSeatForWire.isOccupied) {
+                    HeartConnectionWire(modifier = Modifier.fillMaxWidth().height(34.dp))
+                }
+
+                if (currentRoom.pkModeEnabled) {
+                    val pkStart = currentRoom.pkStartedAt?.toDate()?.time ?: 0L
+                    val pkCoins = giftTransactions.filter { (it.createdAt?.toDate()?.time ?: 0L) >= pkStart }
+                        .groupBy { it.recipientId }
+                        .mapValues { (_, gifts) -> gifts.sumOf { it.coinCost.coerceAtLeast(0L) } }
+                    val blueScore = currentStage.speakerSeats.filter { it.seatIndex in 1L..4L }
+                        .sumOf { pkCoins[it.occupantId] ?: 0L }
+                    val redScore = currentStage.speakerSeats.filter { it.seatIndex in 5L..8L }
+                        .sumOf { pkCoins[it.occupantId] ?: 0L }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("BLUE  %,d".format(blueScore), color = VibeCyan, fontWeight = FontWeight.Bold)
+                        Text("%,d  RED".format(redScore), color = VibeCoral, fontWeight = FontWeight.Bold)
+                    }
+                }
+
                 // 3. Ten positions: host + eight regular speakers + one unnamed partner position
                 Surface(
                     shape = RoundedCornerShape(24.dp),
@@ -1289,6 +1325,29 @@ internal fun VoiceRoomStageContent(
         )
     }
 
+}
+
+@Composable
+private fun HeartConnectionWire(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "relationship_heart_wire")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Restart),
+        label = "relationship_pulse"
+    )
+    Canvas(modifier = modifier) {
+        val path = Path().apply {
+            moveTo(size.width * 0.22f, size.height * 0.78f)
+            cubicTo(size.width * 0.30f, size.height * 0.10f, size.width * 0.43f, size.height * 0.10f, size.width * 0.50f, size.height * 0.62f)
+            cubicTo(size.width * 0.57f, size.height * 0.10f, size.width * 0.70f, size.height * 0.10f, size.width * 0.78f, size.height * 0.78f)
+        }
+        drawPath(path, color = VibePink.copy(alpha = 0.9f), style = Stroke(width = 2.4.dp.toPx()))
+        val pulseX = size.width * (0.22f + 0.56f * progress)
+        val pulseY = size.height * (0.78f - 0.42f * kotlin.math.sin(progress * Math.PI).toFloat())
+        drawCircle(color = VibePink.copy(alpha = 0.22f), radius = 9.dp.toPx(), center = androidx.compose.ui.geometry.Offset(pulseX, pulseY))
+        drawCircle(color = Color.White, radius = 3.dp.toPx(), center = androidx.compose.ui.geometry.Offset(pulseX, pulseY))
+    }
 }
 
 @Composable

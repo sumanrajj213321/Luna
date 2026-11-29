@@ -1730,6 +1730,41 @@ class RoomRepository(
         }
     }
 
+    suspend fun updateRoomFeatureSettings(
+        roomId: String,
+        relationshipModeEnabled: Boolean,
+        pkModeEnabled: Boolean,
+        charmCalculatorEnabled: Boolean
+    ): Result<Unit> {
+        val path = "rooms/$roomId"
+        return try {
+            val uid = requireUserId()
+            val roomRef = db.collection("rooms").document(roomId)
+            val snapshot = roomRef.get(com.google.firebase.firestore.Source.SERVER).await()
+            val loadedRoom = snapshot.toObject(VoiceRoom::class.java)
+                ?: throw IllegalStateException("Room not found.")
+            check(loadedRoom.isManager(uid)) { "Only the room owner or an admin can change room features." }
+            val updates = mutableMapOf<String, Any>(
+                "relationshipModeEnabled" to relationshipModeEnabled,
+                "pkModeEnabled" to pkModeEnabled,
+                "charmCalculatorEnabled" to charmCalculatorEnabled,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (pkModeEnabled && !loadedRoom.pkModeEnabled) {
+                updates["pkStartedAt"] = FieldValue.serverTimestamp()
+            } else if (!pkModeEnabled) {
+                updates["pkStartedAt"] = FieldValue.delete()
+            }
+            roomRef.update(updates).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun updateRoomSettings(
         roomId: String,
         title: String,

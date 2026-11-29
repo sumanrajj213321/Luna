@@ -483,6 +483,21 @@ class RoomViewModel(
         }
     }
 
+    fun updateRoomFeatureSettings(
+        relationshipModeEnabled: Boolean,
+        pkModeEnabled: Boolean,
+        charmCalculatorEnabled: Boolean
+    ) {
+        viewModelScope.launch {
+            roomRepository.updateRoomFeatureSettings(
+                roomId,
+                relationshipModeEnabled,
+                pkModeEnabled,
+                charmCalculatorEnabled
+            ).onFailure { _roomError.value = it.localizedMessage ?: "Could not update room features." }
+        }
+    }
+
     fun sendRoomMessage(sender: UserProfile, text: String) {
         viewModelScope.launch {
             roomRepository.sendRoomMessage(roomId, sender, text)
