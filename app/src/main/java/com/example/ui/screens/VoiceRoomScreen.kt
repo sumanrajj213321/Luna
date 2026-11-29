@@ -838,11 +838,6 @@ internal fun VoiceRoomStageContent(
                     }
                 }
 
-                val partnerSeatForWire = currentStage.speakerSeats.first { it.isPartnerSeat }
-                if (currentRoom.relationshipModeEnabled && partnerSeatForWire.isOccupied) {
-                    HeartConnectionWire(modifier = Modifier.fillMaxWidth().height(34.dp))
-                }
-
                 if (currentRoom.pkModeEnabled) {
                     val pkStart = currentRoom.pkStartedAt?.toDate()?.time ?: 0L
                     val pkCoins = giftTransactions.filter { (it.createdAt?.toDate()?.time ?: 0L) >= pkStart }
@@ -877,7 +872,7 @@ internal fun VoiceRoomStageContent(
                         val partnerSeat = currentStage.speakerSeats.first { it.isPartnerSeat }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             HostSeatTile(
@@ -890,6 +885,13 @@ internal fun VoiceRoomStageContent(
                                 showCharmCount = currentRoom.charmCalculatorEnabled,
                                 onClick = { activeSeatDialog = currentStage.hostSeat }
                             )
+                            if (currentRoom.relationshipModeEnabled) {
+                                HeartConnectionWire(
+                                    modifier = Modifier.width(48.dp).height(22.dp)
+                                )
+                            } else {
+                                Spacer(modifier = Modifier.width(12.dp))
+                            }
                             SpeakerSeatTile(
                                 seat = partnerSeat,
                                 isRoomAdmin = partnerSeat.isOccupied && currentRoom.isRoomAdmin(partnerSeat.occupantId),
@@ -898,7 +900,6 @@ internal fun VoiceRoomStageContent(
                                 roomMusic = roomMusic,
                                 charmCount = charmCountsByUser[partnerSeat.occupantId] ?: 0L,
                                 showCharmCount = currentRoom.charmCalculatorEnabled,
-                                modifier = Modifier.weight(1f),
                                 onClick = {
                                     when {
                                         partnerSeat.isOccupied -> activeSeatDialog = partnerSeat
