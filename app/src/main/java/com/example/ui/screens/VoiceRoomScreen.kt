@@ -916,7 +916,7 @@ internal fun VoiceRoomStageContent(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            currentStage.speakerSeats.filterNot { it.isPartnerSeat }.chunked(4).forEach { rowSeats |
+                            currentStage.speakerSeats.filterNot { it.isPartnerSeat }.chunked(4).forEach { rowSeats ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceEvenly
