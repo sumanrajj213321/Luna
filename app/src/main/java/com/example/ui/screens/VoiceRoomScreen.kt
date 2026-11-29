@@ -236,6 +236,9 @@ fun VoiceRoomScreen(
         onEnqueueTrackToQueue = { trackId -> roomViewModel.enqueueTrackToRoomMusicQueue(trackId) },
         onAdvanceRoomMusicQueue = { trackId -> roomViewModel.advanceRoomMusicQueue(trackId) },
         onClearError = { roomViewModel.clearError() },
+        onUpdateRoomFeatureSettings = { relationship, pk, charm ->
+            roomViewModel.updateRoomFeatureSettings(relationship, pk, charm)
+        },
         activeGifts = activeGifts,
         blockedUserIds = blockedUserIds,
         followingProfiles = followingProfiles,
@@ -327,6 +330,7 @@ internal fun VoiceRoomStageContent(
     onEnqueueTrackToQueue: (trackId: String) -> Unit = {},
     onAdvanceRoomMusicQueue: (expectedTrackId: String) -> Unit = {},
     onClearError: () -> Unit,
+    onUpdateRoomFeatureSettings: (relationshipModeEnabled: Boolean, pkModeEnabled: Boolean, charmCalculatorEnabled: Boolean) -> Unit = { _, _, _ -> },
     activeGifts: List<GiftCatalogItem>,
     blockedUserIds: List<String>,
     followingProfiles: List<UserProfile> = emptyList(),
@@ -823,13 +827,13 @@ internal fun VoiceRoomStageContent(
                 if (isManager) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         FilterChip(selected = currentRoom.relationshipModeEnabled, onClick = {
-                            roomViewModel.updateRoomFeatureSettings(!currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, currentRoom.charmCalculatorEnabled)
+                            onUpdateRoomFeatureSettings(!currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, currentRoom.charmCalculatorEnabled)
                         }, label = { Text("Relationship", maxLines = 1) })
                         FilterChip(selected = currentRoom.pkModeEnabled, onClick = {
-                            roomViewModel.updateRoomFeatureSettings(currentRoom.relationshipModeEnabled, !currentRoom.pkModeEnabled, currentRoom.charmCalculatorEnabled)
+                            onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, !currentRoom.pkModeEnabled, currentRoom.charmCalculatorEnabled)
                         }, label = { Text("PK · Blue vs Red", maxLines = 1) })
                         FilterChip(selected = currentRoom.charmCalculatorEnabled, onClick = {
-                            roomViewModel.updateRoomFeatureSettings(currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, !currentRoom.charmCalculatorEnabled)
+                            onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, !currentRoom.charmCalculatorEnabled)
                         }, label = { Text("Charm", maxLines = 1) })
                     }
                 }
