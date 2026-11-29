@@ -85,12 +85,16 @@ export default {
         return json({ error: "Active membership in a LIVE room is required" }, 403);
       }
 
-      const seats = await Promise.all(Array.from({ length: 9 }, (_, index) =>
-        firestoreGet(roomPath + "/seats/" + index, idToken)
-      ));
+      const [seats, partnerSeat] = await Promise.all([
+        Promise.all(Array.from({ length: 9 }, (_, index) =>
+          firestoreGet(roomPath + "/seats/" + index, idToken)
+        )),
+        firestoreGet(roomPath + "/partner_seat/current", idToken)
+      ]);
       let seatIndex = -1;
       let muted = true;
       let locked = true;
+      let partnerSeatActive = false;
       for (let index = 0; index < seats.length; index++) {
         if (stringField(seats[index], "occupantId") === uid) {
           seatIndex = index;
@@ -99,7 +103,19 @@ export default {
           break;
         }
       }
-      const canPublishAudio = seatIndex >= 0 && !muted && !locked;
+      // Partner Seat is a separate stage position, available to any room member
+      // except this room's owner/host. Never infer publishing rights from UI state.
+      const roomOwnerId = stringField(room, "ownerId") || stringField(room, "hostId");
+      if (seatIndex < 0 &&
+          stringField(partnerSeat, "occupantId") === uid &&
+          boolField(room, "partnerSeatEnabled", false) &&
+          !boolField(room, "partnerSeatLocked", false) &&
+          uid !== roomOwnerId) {
+        partnerSeatActive = true;
+        muted = boolField(partnerSeat, "muted", true);
+        locked = boolField(partnerSeat, "seatLocked", true);
+      }
+      const canPublishAudio = (seatIndex >= 0 || partnerSeatActive) && !muted && !locked;
       const rtcUid = await numericAgoraUid(uid);
       const channelName = "vp_" + roomId;
       // Use an explicit subscriber-role token for listeners. This omits publish
@@ -120,7 +136,8 @@ export default {
         uid: rtcUid,
         token,
         role: canPublishAudio ? "speaker" : "listener",
-        seatIndex: canPublishAudio ? seatIndex : null,
+        seatIndex: canPublishAudio && !partnerSeatActive ? seatIndex : null,
+        partnerSeat: canPublishAudio && partnerSeatActive,
         expiresIn: JOIN_TOKEN_TTL,
         publishPrivilegeExpiresIn: canPublishAudio ? AUDIO_PUBLISH_TTL : 0
       });
