@@ -1236,6 +1236,7 @@ internal fun VoiceRoomStageContent(
     }
 
     RoomMusicPanel(
+        roomId = currentRoom.id,
         visible = showRoomMusic,
         roomMusic = roomMusic,
         canControl = isManager || mySeat != null,
