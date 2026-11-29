@@ -1334,13 +1334,17 @@ fun SeatInvitationDialog(
     onRejectInvitation: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
-    val seatLabel = if (request.preferredSeatIndex in 1L..8L) "Seat ${request.preferredSeatIndex}" else "an open speaker seat"
+    val seatLabel = when (request.preferredSeatIndex) {
+        9L -> "the Partner Seat"
+        in 1L..8L -> "Seat ${request.preferredSeatIndex}"
+        else -> "an open speaker seat"
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.PersonAdd, contentDescription = null, tint = VibeGold)
-                Text("Seat Invitation", fontWeight = FontWeight.Bold)
+                Text(if (request.preferredSeatIndex == 9L) "Partner Seat Invitation" else "Seat Invitation", fontWeight = FontWeight.Bold)
             }
         },
         text = {
