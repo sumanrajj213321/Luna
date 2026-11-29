@@ -895,7 +895,7 @@ internal fun VoiceRoomStageContent(
                             Text(if (currentRoom.pkMatchType == "ONE_V_ONE") "BLUE · SEAT 1" else "BLUE · SEATS 1–4", color = VibeCyan, style = MaterialTheme.typography.labelSmall)
                             Text(if (currentRoom.pkMatchType == "ONE_V_ONE") "PINK · SEAT 5" else "PINK · SEATS 5–8", color = VibeCoral, style = MaterialTheme.typography.labelSmall)
                         }
-                        Text(if (currentRoom.pkRule == "GIFTS") "Scoring: Charm from gifts · 1 Charm = 1 Score" else "Scoring: votes (vote tracking not connected yet)", color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
+                        Text("Scoring: Charm from gifts · 1 Charm = 1 Score", color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
                         if (isManager) TextButton(onClick = { onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, false, currentRoom.charmCalculatorEnabled, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt()) }) { Text("End PK") }
                     }
                 }
@@ -1247,14 +1247,7 @@ internal fun VoiceRoomStageContent(
                     }
                     Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF7F7F8), modifier = Modifier.fillMaxWidth()) { Text("🎉  Fun Clash", Modifier.padding(15.dp), color = Color.DarkGray, textAlign = TextAlign.Center) }
                     Text("Select PK Rules", color = Color(0xFF242638), fontWeight = FontWeight.Bold)
-                    Text(if (rule == "GIFTS") "Scoring based on Charm from Gifts: 1 Charm = 1 Score" else "Scoring based on room votes", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("GIFTS" to "Based on gifts", "VOTES" to "Based on votes").forEach { (value, label) ->
-                            Surface(Modifier.weight(1f).clickable { rule = value }, shape = RoundedCornerShape(10.dp), color = if (rule == value) Color(0xFFE5FAFF) else Color(0xFFF5F5F7), border = BorderStroke(1.dp, if (rule == value) Color(0xFF00C7E8) else Color.Transparent)) {
-                                Text(label, Modifier.padding(12.dp), color = if (rule == value) Color(0xFF00B8D8) else Color.DarkGray, textAlign = TextAlign.Center)
-                            }
-                        }
-                    }
+                    Text("Scoring based on Charm from Gifts: 1 Charm = 1 Score", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
                     Text("Select PK Duration", color = Color(0xFF242638), fontWeight = FontWeight.Bold)
                     listOf(3, 5, 10, 15, 30, 60).chunked(3).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
