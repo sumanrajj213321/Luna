@@ -910,7 +910,8 @@ internal fun VoiceRoomStageContent(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
+                            // Keep Host and Partner avatars on the same top baseline.
+                            verticalAlignment = Alignment.Top
                         ) {
                             HostSeatTile(
                                 modifier = Modifier.width(84.dp),
@@ -2153,14 +2154,14 @@ private fun PartnerSeatTile(
                 border = BorderStroke(1.5.dp, Color(0xFFFF6FAF))
             ) {
                 Box(
-                    modifier = Modifier.size(62.dp),
+                    modifier = Modifier.size(84.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     if (partnerSeat?.isOccupied == true) {
                         VibeAvatar(
                             avatarUrl = partnerSeat.occupantAvatarUrl,
                             username = partnerSeat.occupantName,
-                            size = 56.dp,
+                            size = 68.dp,
                             vipLevel = partnerSeat.occupantVipLevel
                         )
                     } else {
