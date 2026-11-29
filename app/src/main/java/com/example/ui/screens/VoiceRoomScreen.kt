@@ -892,7 +892,7 @@ internal fun VoiceRoomStageContent(
                             ) {
                                 Column(horizontalAlignment = Alignment.Start) {
                                     Text("PINK TEAM", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
-                                    Text(animatedRedScore.roundToLong().toString(), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
+                                    Text(animatedBlueScore.roundToLong().toString(), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
                                 }
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text("PK", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
@@ -900,7 +900,7 @@ internal fun VoiceRoomStageContent(
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text("BLUE TEAM", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
-                                    Text(animatedBlueScore.roundToLong().toString(), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
+                                    Text(animatedRedScore.roundToLong().toString(), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
                                 }
                             }
                             Box(Modifier.fillMaxWidth().height(5.dp).background(Brush.horizontalGradient(listOf(Color(0xFFFF3D83), Color(0xFF35C9FF)))))
