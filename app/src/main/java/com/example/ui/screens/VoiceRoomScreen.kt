@@ -46,7 +46,6 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Flag
@@ -1282,7 +1281,7 @@ internal fun VoiceRoomStageContent(
             onDismissRequest = { showCharmDetails = false },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibeGold)
+                    Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = VibeGold)
                     Text("Charm Calculator", fontWeight = FontWeight.ExtraBold)
                 }
             },
