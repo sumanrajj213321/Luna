@@ -1316,6 +1316,16 @@ service cloud.firestore {
           partnerSeatDoc == 'current' &&
           exists(/databases/$(database)/documents/rooms/$(roomId)/room_sessions/$(request.auth.uid)) &&
           (
+            (resource.data.occupantId == '' &&
+             request.resource.data.occupantId == request.auth.uid &&
+             get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'LIVE' &&
+             get(/databases/$(database)/documents/rooms/$(roomId)).data.partnerSeatEnabled == true &&
+             get(/databases/$(database)/documents/rooms/$(roomId)).data.partnerSeatLocked != true &&
+             !isRoomOwner(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
+             request.resource.data.muted == false &&
+             request.resource.data.seatLocked == false &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['occupantId', 'occupantName', 'occupantAvatarUrl', 'occupantVipLevel', 'muted', 'seatLocked', 'updatedAt']) &&
+             request.resource.data.updatedAt == request.time) ||
             (resource.data.occupantId == request.auth.uid &&
              request.resource.data.occupantId == '' &&
              request.resource.data.muted == true &&
