@@ -177,25 +177,33 @@ class RoomRepository(
         ).await()
     }
 
-    suspend fun updateRoomMusicLoop(roomId: String, loopOne: Boolean): Result<Unit> = runCatching {
+    suspend fun updateRoomMusicLoop(
+        roomId: String,
+        loopOne: Boolean,
+        trackId: String = "",
+        status: String = "STOPPED",
+        positionMs: Long = 0L,
+        queueTrackIds: List<String> = emptyList()
+    ): Result<Unit> = runCatching {
+        require(status in setOf("PLAYING", "PAUSED", "STOPPED")) { "Invalid music status." }
+        require(trackId.length <= 512) { "Invalid track ID." }
+        require(positionMs in 0L..86_400_000L) { "Invalid playback position." }
+        require(queueTrackIds.size <= 100 && queueTrackIds.all { it.isNotBlank() && it.length <= 512 }) {
+            "Invalid music queue."
+        }
         val uid = requireUserId()
-        val stateRef = db.collection("rooms").document(roomId).collection("music").document("state")
-        db.runTransaction { tx ->
-            val snapshot = tx.get(stateRef)
-            tx.set(
-                stateRef,
-                mapOf(
-                    "trackId" to snapshot.getString("trackId").orEmpty(),
-                    "status" to (snapshot.getString("status") ?: "STOPPED"),
-                    "positionMs" to (snapshot.getLong("positionMs") ?: 0L),
-                    "updatedBy" to uid,
-                    "updatedAt" to FieldValue.serverTimestamp(),
-                    "queueTrackIds" to (snapshot.get("queueTrackIds") as? List<*>)
-                        .orEmpty().filterIsInstance<String>().take(100),
-                    "loopOne" to loopOne
-                )
-            )
-        }.await()
+        db.collection("rooms").document(roomId).collection("music").document("state").set(
+            mapOf(
+                "trackId" to trackId,
+                "status" to status,
+                "positionMs" to positionMs,
+                "updatedBy" to uid,
+                "updatedAt" to FieldValue.serverTimestamp(),
+                "queueTrackIds" to queueTrackIds.distinct(),
+                "loopOne" to loopOne
+            ),
+            com.google.firebase.firestore.SetOptions.merge()
+        ).await()
     }
 
     suspend fun addTrackToRoomMusicQueue(roomId: String, trackId: String): Result<Unit> = runCatching {
