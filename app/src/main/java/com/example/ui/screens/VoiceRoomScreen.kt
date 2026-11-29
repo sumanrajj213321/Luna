@@ -113,7 +113,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.data.agora.VoiceConnectionState
-import com.example.data.model.CharmProgression
 import com.example.data.model.GiftBurstEvent
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.GiftTransaction
@@ -837,7 +836,7 @@ internal fun VoiceRoomStageContent(
                         if (currentRoom.pkMatchType == "ONE_V_ONE") it.seatIndex == 5L else it.seatIndex in 5L..8L
                     }
                     val blueScore = blueTeamSeats.sumOf { pkGiftScores[it.occupantId] ?: 0L }
-                    val redScore = pinkTeamSeats.sumOf { pkCharms[it.occupantId] ?: 0L }
+                    val redScore = pinkTeamSeats.sumOf { pkGiftScores[it.occupantId] ?: 0L }
                     val scoreTotal = (blueScore + redScore).coerceAtLeast(1L)
                     val blueBarWeight = (blueScore.toDouble() / scoreTotal.toDouble()).toFloat().coerceAtLeast(0.01f)
                     val pinkBarWeight = (redScore.toDouble() / scoreTotal.toDouble()).toFloat().coerceAtLeast(0.01f)
@@ -1211,7 +1210,7 @@ internal fun VoiceRoomStageContent(
                     }
                     Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF7F7F8), modifier = Modifier.fillMaxWidth()) { Text("🎉  Fun Clash", Modifier.padding(15.dp), color = Color.DarkGray, textAlign = TextAlign.Center) }
                     Text("Select PK Rules", color = Color(0xFF242638), fontWeight = FontWeight.Bold)
-                    Text("Scoring based on Charm from Gifts: 1 Charm = 1 Score", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                    Text("Scoring based on gift coin value: 1 coin = 1 score", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
                     Text("Select PK Duration", color = Color(0xFF242638), fontWeight = FontWeight.Bold)
                     listOf(3, 5, 10, 15, 30, 60).chunked(3).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -1635,8 +1634,6 @@ private fun SpeakerSeatTile(
     isRoomAdmin: Boolean = false,
     isSpeaking: Boolean = false,
     roomMusic: RoomMusicState? = null,
-    charmCount: Long = 0L,
-    showCharmCount: Boolean = false,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
