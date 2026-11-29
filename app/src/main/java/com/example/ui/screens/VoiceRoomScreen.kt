@@ -675,7 +675,7 @@ internal fun VoiceRoomStageContent(
                         ) {
                             Text(
                                 text = currentRoom.title.ifBlank { "Voice Room" },
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 2,
@@ -986,8 +986,8 @@ internal fun VoiceRoomStageContent(
                         .heightIn(min = 116.dp)
                         .fillMaxWidth()
                         .testTag("room_chat_messages_list"),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    contentPadding = PaddingValues(vertical = 4.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    contentPadding = PaddingValues(vertical = 2.dp)
                 ) {
                     itemsIndexed(
                         items = visibleMessages,
@@ -1024,7 +1024,7 @@ internal fun VoiceRoomStageContent(
                                     VibeAvatar(
                                         avatarUrl = msg.senderAvatarUrl,
                                         username = msg.senderName,
-                                        size = 36.dp,
+                                        size = 32.dp,
                                         vipLevel = msg.senderVipLevel
                                     )
                                     Column(
@@ -1052,13 +1052,6 @@ internal fun VoiceRoomStageContent(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = if (msg.type == "GIFT") VibeGold else MaterialTheme.colorScheme.onSurface
                                         )
-                                        if (msg.type == "GIFT") {
-                                            Text(
-                                                text = "Get Charms +${CharmProgression.fromReceivedGiftCoins(msg.giftCoins)}",
-                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                                color = VibeGold
-                                            )
-                                        }
                                     }
                                 } else {
                                     Column(
