@@ -298,10 +298,20 @@ class RoomRepository(
         }.await()
     }
 
-    fun observeRoom(roomId: String): Flow<VoiceRoom?> =
-        db.collection("rooms").document(roomId)
+    fun observeRoom(roomId: String): Flow<VoiceRoom?> {
+        val roomFlow = db.collection("rooms").document(roomId)
             .snapshots()
             .map { it.toObject(VoiceRoom::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
+        // The room session is authoritative for whether the owner is actually present
+        // in this room. A stale global ownerOnline flag must not show a logged-out host
+        // as online on the permanent Host Seat.
+        return combine(roomFlow, observeActiveRoomSessionIds(roomId)) { room, activeSessionIds ->
+            room?.copy(
+                ownerOnline = room.effectiveOwnerId.isNotBlank() &&
+                    room.effectiveOwnerId in activeSessionIds
+            )
+        }
+    }
 
     fun observeNineSeats(roomId: String): Flow<List<VoiceSeat>> {
         val roomRef = db.collection("rooms").document(roomId)
