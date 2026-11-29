@@ -75,6 +75,7 @@ class AgoraVoiceEngine {
     private var activeRoomId: String? = null
     private var tokenAllowsPublish = false
     private var micShouldPublish = false
+    @Volatile private var desiredMicPublished = false
     private var joined = false
     // joinChannel() is asynchronous; keep duplicate seat updates from issuing a second join.
     @Volatile private var joinInProgress = false
@@ -97,6 +98,28 @@ class AgoraVoiceEngine {
                 micPublished = micShouldPublish && tokenAllowsPublish
             )
             Log.i(TAG, "Joined Agora voice channel")
+            // A user may take Partner Seat while the initial listener join is still
+            // pending. Retry server authorization after Agora completes that join.
+            if (desiredMicPublished && !tokenAllowsPublish) {
+                val roomId = activeRoomId
+                if (roomId != null) {
+                    renewalScope.launch {
+                        voiceOperationMutex.withLock {
+                            if (activeRoomId == roomId && joined &&
+                                desiredMicPublished && !tokenAllowsPublish) {
+                                try {
+                                    joinWithFreshServerAuthorization(roomId)
+                                } catch (error: Exception) {
+                                    Log.e(TAG, "Partner/speaker mic authorization retry failed", error)
+                                    _connectionState.value = VoiceConnectionState.Error(
+                                        error.localizedMessage ?: "Unable to enable microphone."
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         override fun onAudioVolumeIndication(speakers: Array<out AudioVolumeInfo>?, totalVolume: Int) {
@@ -295,6 +318,7 @@ class AgoraVoiceEngine {
 
     /** Called from the Firestore seat stream. False always mutes immediately; true requires a fresh server authorization. */
     suspend fun setMicPublished(published: Boolean) = voiceOperationMutex.withLock {
+        desiredMicPublished = published
         try {
         if (!published) {
             micShouldPublish = false
