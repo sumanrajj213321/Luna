@@ -479,9 +479,8 @@ class RoomViewModel(
     }
 
     fun updateRoomFeatureSettings(
-        relationshipModeEnabled: Boolean,
+        partnerSeatEnabled: Boolean,
         pkModeEnabled: Boolean,
-        charmCalculatorEnabled: Boolean,
         pkMatchType: String = "MULTIPLAYER",
         pkRule: String = "GIFTS",
         pkDurationMinutes: Int = 3
@@ -489,9 +488,8 @@ class RoomViewModel(
         viewModelScope.launch {
             roomRepository.updateRoomFeatureSettings(
                 roomId,
-                relationshipModeEnabled,
+                partnerSeatEnabled,
                 pkModeEnabled,
-                charmCalculatorEnabled,
                 pkMatchType,
                 pkRule,
                 pkDurationMinutes
