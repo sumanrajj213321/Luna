@@ -110,7 +110,8 @@ export default {
           stringField(partnerSeat, "occupantId") === uid &&
           boolField(room, "partnerSeatEnabled", false) &&
           !boolField(room, "partnerSeatLocked", false) &&
-          uid !== roomOwnerId) {
+          uid !== roomOwnerId &&
+          uid !== stringField(room, "hostId")) {
         partnerSeatActive = true;
         muted = boolField(partnerSeat, "muted", true);
         locked = boolField(partnerSeat, "seatLocked", true);
