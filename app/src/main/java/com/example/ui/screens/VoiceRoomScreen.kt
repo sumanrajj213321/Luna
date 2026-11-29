@@ -175,13 +175,6 @@ fun VoiceRoomScreen(
     onUnblockUser: (String) -> Unit = {},
     onUnblockRoomMember: (String) -> Unit = {}
 ) {
-    var pkClockNow by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(currentRoom.pkEnabled, currentRoom.pkStartedAt, currentRoom.pkDurationMinutes) {
-        while (currentRoom.pkEnabled) {
-            pkClockNow = System.currentTimeMillis()
-            delay(1000L)
-        }
-    }
     val room by roomViewModel.room.collectAsStateWithLifecycle()
     val stage by roomViewModel.voiceStage.collectAsStateWithLifecycle()
     val messages by roomViewModel.messages.collectAsStateWithLifecycle()
@@ -381,6 +374,13 @@ internal fun VoiceRoomStageContent(
     onKickMember: (String) -> Unit = {},
     onUnblockRoomMember: (String) -> Unit = {}
 ) {
+    var pkClockNow by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(currentRoom.pkEnabled, currentRoom.pkStartedAt, currentRoom.pkDurationMinutes) {
+        while (currentRoom.pkEnabled) {
+            pkClockNow = System.currentTimeMillis()
+            delay(1000L)
+        }
+    }
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
