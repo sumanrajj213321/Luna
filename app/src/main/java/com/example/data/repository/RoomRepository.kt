@@ -1170,6 +1170,14 @@ class RoomRepository(
 
             val roomRef = db.collection("rooms").document(room.id)
             val listenerRef = roomRef.collection("listeners").document(uid)
+            // Ignore orphaned seat occupants whose room heartbeat has expired. This
+            // prevents stale seats from blocking a new member on another device.
+            val cutoffMs = System.currentTimeMillis() - ROOM_SESSION_STALE_AFTER_MS
+            val activeSessionIds = roomRef.collection("room_sessions").get().await()
+                .documents.filter { doc ->
+                    val seenAt = doc.getTimestamp("lastSeenAt")?.toDate()?.time ?: 0L
+                    seenAt > 0L && seenAt >= cutoffMs
+                }.map { it.id }.toSet()
 
             db.runTransaction { tx ->
                 val roomSnap = tx.get(roomRef)
@@ -1181,7 +1189,21 @@ class RoomRepository(
                 check(roomSnap.exists()) { "Room no longer exists." }
                 val loadedRoom = roomSnap.toObject(VoiceRoom::class.java) ?: room
                 check(loadedRoom.status == "LIVE") { "This room is no longer live." }
-                val seats = seatSnaps.mapNotNull { it.toObject(VoiceSeat::class.java) }
+                val seats = seatSnaps.mapNotNull { snap ->
+                    snap.toObject(VoiceSeat::class.java)?.let { seat ->
+                        if (!seat.isHostSeat && seat.occupantId.isNotBlank() &&
+                            seat.occupantId !in activeSessionIds
+                        ) seat.copy(
+                            occupantId = "",
+                            occupantName = "",
+                            occupantAvatarUrl = "",
+                            occupantVipLevel = 0L,
+                            occupantGender = "UNSPECIFIED",
+                            muted = true,
+                            speaking = false
+                        ) else seat
+                    }
+                }
                 val stage = VoiceStage.buildStrictNineSeatStage(loadedRoom, seats)
 
                 VoiceStage.canAssignUserToSeat(
