@@ -402,11 +402,14 @@ class RoomRepository(
 
     fun observeSeatInvitation(roomId: String, userId: String): Flow<SpeakerRequest?> =
         db.collection("rooms").document(roomId).collection("speaker_requests")
-            .whereEqualTo("userId", userId)
+            .document(userId)
             .snapshots()
             .map { snapshot ->
-                snapshot.toObjects(SpeakerRequest::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                    .firstOrNull { it.status == "INVITED" }
+                if (!snapshot.exists()) null
+                else snapshot.toObject(
+                    SpeakerRequest::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                )?.takeIf { it.status == "INVITED" }
             }
 
     suspend fun getRoomSessionJoinedAt(roomId: String, userId: String): com.google.firebase.Timestamp? =
@@ -1308,7 +1311,7 @@ class RoomRepository(
         return try {
             val uid = requireUserId()
             check(room.isManager(uid)) { "Only the Room Owner or a Room Admin can invite users to seats." }
-            require(seatIndex in 1..VoiceStage.SPEAKER_SEAT_COUNT) { "Invalid speaker seat." }
+            require(seatIndex in 1..VoiceStage.SPEAKER_SEAT_COUNT || seatIndex == 9) { "Invalid speaker or Partner Seat." }
             require(userId.isNotBlank() && userId != uid) { "Choose another room member." }
 
             val roomRef = db.collection("rooms").document(room.id)
@@ -1318,14 +1321,21 @@ class RoomRepository(
                 val roomSnap = tx.get(roomRef)
                 val requestSnap = tx.get(requestRef)
                 val seatSnaps = (1..VoiceStage.SPEAKER_SEAT_COUNT).map { tx.get(roomRef.collection("seats").document(it.toString())) }
+                val partnerRef = roomRef.collection("partner_seat").document("current")
+                val partnerSnap = tx.get(partnerRef)
                 val userSnap = if (gender == "UNSPECIFIED") tx.get(userRef) else null
                 val loadedRoom = roomSnap.toObject(VoiceRoom::class.java) ?: room
                 check(loadedRoom.isManager(uid)) { "Only the Room Owner or a Room Admin can invite users to seats." }
                 check(loadedRoom.status == "LIVE" && !loadedRoom.locked) { "This room is not accepting seat invitations." }
-                check(seatSnaps.firstOrNull { it.id == seatIndex.toString() }?.let {
-                    it.getString("occupantId").isNullOrBlank() && it.getBoolean("seatLocked") != true
-                } == true) { "Seat $seatIndex is occupied or locked." }
-                check(seatSnaps.none { it.getString("occupantId") == userId }) { "This user is already on a speaker seat." }
+                if (seatIndex == 9) {
+                    check(loadedRoom.partnerSeatEnabled && !loadedRoom.partnerSeatLocked) { "Partner Seat is disabled or locked." }
+                    check(partnerSnap.getString("occupantId").isNullOrBlank()) { "Partner Seat is occupied." }
+                } else {
+                    check(seatSnaps.firstOrNull { it.id == seatIndex.toString() }?.let {
+                        it.getString("occupantId").isNullOrBlank() && it.getBoolean("seatLocked") != true
+                    } == true) { "Seat $seatIndex is occupied or locked." }
+                }
+                check(seatSnaps.none { it.getString("occupantId") == userId } && partnerSnap.getString("occupantId") != userId) { "This user is already seated." }
                 val resolvedGender = if (gender != "UNSPECIFIED") gender else userSnap?.getString("gender") ?: "UNSPECIFIED"
                 val payload = mapOf(
                     "userId" to userId,
@@ -1370,34 +1380,45 @@ class RoomRepository(
                     val loadedRoom = roomSnap.toObject(VoiceRoom::class.java) ?: throw IllegalStateException("Room not found.")
                     check(loadedRoom.status == "LIVE" && !loadedRoom.locked) { "This room is not accepting seat invitations." }
                     val seatIndex = requestSnap.getLong("preferredSeatIndex")?.toInt() ?: 0
-                    require(seatIndex in 1..VoiceStage.SPEAKER_SEAT_COUNT) { "Invalid invited seat." }
+                    require(seatIndex in 1..VoiceStage.SPEAKER_SEAT_COUNT || seatIndex == 9) { "Invalid invited seat." }
                     val seatRefs = (1..VoiceStage.SPEAKER_SEAT_COUNT).map { roomRef.collection("seats").document(it.toString()) }
                     val seatSnaps = seatRefs.map { tx.get(it) }
+                    val partnerRef = roomRef.collection("partner_seat").document("current")
+                    val partnerSnap = tx.get(partnerRef)
                     val listenerSnap = tx.get(listenerRef)
                     val userSnap = tx.get(userRef)
-                    val targetSeat = seatSnaps.firstOrNull { it.id == seatIndex.toString() }
-                        ?: throw IllegalStateException("Invited seat no longer exists.")
-                    check(targetSeat.getString("occupantId").isNullOrBlank() && targetSeat.getBoolean("seatLocked") != true) {
-                        "Seat $seatIndex is no longer available."
-                    }
-                    check(seatSnaps.none { it.getString("occupantId") == uid }) { "You are already seated." }
+                    check(seatSnaps.none { it.getString("occupantId") == uid } && partnerSnap.getString("occupantId") != uid) { "You are already seated." }
                     val resolvedGender = userSnap.getString("gender") ?: "UNSPECIFIED"
-                    tx.update(roomRef.collection("seats").document(seatIndex.toString()), mapOf(
+                    val occupantPayload = mapOf(
                         "occupantId" to uid,
                         "occupantName" to requestSnap.getString("username").orEmpty(),
                         "occupantAvatarUrl" to requestSnap.getString("avatarUrl").orEmpty(),
                         "occupantVipLevel" to (requestSnap.getLong("vipLevel") ?: 0L),
-                        "occupantGender" to resolvedGender,
                         "muted" to false,
-                        "speaking" to false,
+                        "seatLocked" to false,
                         "updatedAt" to FieldValue.serverTimestamp()
-                    ))
+                    )
+                    if (seatIndex == 9) {
+                        check(loadedRoom.partnerSeatEnabled && !loadedRoom.partnerSeatLocked) { "Partner Seat is disabled or locked." }
+                        check(partnerSnap.getString("occupantId").isNullOrBlank()) { "Partner Seat is no longer available." }
+                        tx.set(partnerRef, occupantPayload)
+                    } else {
+                        val targetSeat = seatSnaps.firstOrNull { it.id == seatIndex.toString() }
+                            ?: throw IllegalStateException("Invited seat no longer exists.")
+                        check(targetSeat.getString("occupantId").isNullOrBlank() && targetSeat.getBoolean("seatLocked") != true) {
+                            "Seat $seatIndex is no longer available."
+                        }
+                        tx.update(roomRef.collection("seats").document(seatIndex.toString()), occupantPayload + mapOf(
+                            "occupantGender" to resolvedGender,
+                            "speaking" to false
+                        ))
+                    }
                     if (listenerSnap.exists()) tx.delete(listenerRef)
                     val currentListeners = loadedRoom.listenerCount
                     val currentSpeakers = loadedRoom.activeSpeakersCount
                     tx.update(roomRef, mapOf(
                         "listenerCount" to (currentListeners - if (listenerSnap.exists()) 1L else 0L).coerceAtLeast(0L),
-                        "activeSpeakersCount" to (currentSpeakers + 1L).coerceAtMost(9L),
+                        "activeSpeakersCount" to (currentSpeakers + 1L).coerceAtMost(if (seatIndex == 9) 10L else 9L),
                         "lastSpeakerSeatJoinUserId" to uid,
                         "lastSpeakerSeatJoinSeatIndex" to seatIndex.toLong(),
                         "updatedAt" to FieldValue.serverTimestamp()
@@ -1458,7 +1479,10 @@ class RoomRepository(
                 check(regularSeatSnaps.none { it.getString("occupantId") == uid }) {
                     "Leave your regular speaker seat before joining Partner Seat."
                 }
-                check(!partnerSnap.exists() || partnerSnap.getString("occupantId").isNullOrBlank()) {
+                val currentPartnerOccupantId = partnerSnap.getString("occupantId").orEmpty()
+                // Make join idempotent: a repeated tap from the same user while the
+                // realtime seat listener is catching up must not report "already occupied".
+                check(currentPartnerOccupantId.isBlank() || currentPartnerOccupantId == uid) {
                     "Partner Seat is already occupied."
                 }
                 tx.set(partnerRef, mapOf(
@@ -1784,16 +1808,22 @@ class RoomRepository(
                 val roomSnap = tx.get(roomRef)
                 val loadedRoom = roomSnap.toObject(VoiceRoom::class.java)
                     ?: throw IllegalStateException("Room not found.")
-                check(loadedRoom.isOwner(uid)) { "Only the Room Owner can ban members from this room." }
+                check(loadedRoom.isManager(uid)) { "Only the Room Owner or a Room Admin can kick members." }
                 check(!loadedRoom.isOwner(targetUserId)) { "The Room Owner cannot be kicked." }
+                check(loadedRoom.isOwner(uid) || !loadedRoom.isRoomAdmin(targetUserId)) {
+                    "Only the Owner can kick another Room Admin."
+                }
                 val listenerSnap = tx.get(listenerRef)
                 val sessionSnap = tx.get(sessionRef)
                 val seatRefs = (1..VoiceStage.SPEAKER_SEAT_COUNT).map {
                     roomRef.collection("seats").document(it.toString())
                 }
                 val seatSnaps = seatRefs.map { tx.get(it) }
+                val partnerRef = roomRef.collection("partner_seat").document("current")
+                val partnerSnap = tx.get(partnerRef)
                 val targetSeat = seatSnaps.indexOfFirst { it.getString("occupantId") == targetUserId }
-                check(listenerSnap.exists() || sessionSnap.exists() || targetSeat >= 0) {
+                val isPartnerOccupant = partnerSnap.getString("occupantId") == targetUserId
+                check(listenerSnap.exists() || sessionSnap.exists() || targetSeat >= 0 || isPartnerOccupant) {
                     "This user is no longer in the room."
                 }
                 if (listenerSnap.exists()) tx.delete(listenerRef)
@@ -1810,15 +1840,44 @@ class RoomRepository(
                         "updatedAt" to FieldValue.serverTimestamp()
                     ))
                 }
+                if (isPartnerOccupant) {
+                    tx.update(partnerRef, mapOf(
+                        "occupantId" to "",
+                        "occupantName" to "",
+                        "occupantAvatarUrl" to "",
+                        "occupantVipLevel" to 0L,
+                        "muted" to true,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                }
                 val remainingSpeakers = seatSnaps.count {
                     it.getString("occupantId").orEmpty().isNotBlank() && it.getString("occupantId") != targetUserId
                 }
+                val remainingPartnerSpeaker = if (
+                    !isPartnerOccupant && partnerSnap.getString("occupantId").orEmpty().isNotBlank()
+                ) 1 else 0
+                val blockedProfile = when {
+                    targetSeat >= 0 -> mapOf(
+                        "username" to seatSnaps[targetSeat].getString("occupantName").orEmpty(),
+                        "avatarUrl" to seatSnaps[targetSeat].getString("occupantAvatarUrl").orEmpty()
+                    )
+                    isPartnerOccupant -> mapOf(
+                        "username" to partnerSnap.getString("occupantName").orEmpty(),
+                        "avatarUrl" to partnerSnap.getString("occupantAvatarUrl").orEmpty()
+                    )
+                    listenerSnap.exists() -> mapOf(
+                        "username" to listenerSnap.getString("username").orEmpty(),
+                        "avatarUrl" to listenerSnap.getString("avatarUrl").orEmpty()
+                    )
+                    else -> mapOf("username" to targetUserId, "avatarUrl" to "")
+                }
                 tx.update(roomRef, mapOf(
+                    "bannedUserProfiles.$targetUserId" to blockedProfile,
                     "bannedUserIds" to FieldValue.arrayUnion(targetUserId),
                     "adminIds" to FieldValue.arrayRemove(targetUserId),
                     "activeAdminIds" to FieldValue.arrayRemove(targetUserId),
                     "listenerCount" to (loadedRoom.listenerCount - if (listenerSnap.exists()) 1L else 0L).coerceAtLeast(0L),
-                    "activeSpeakersCount" to ((if (loadedRoom.effectiveOwnerOnline) 1 else 0) + remainingSpeakers).coerceIn(0, 9).toLong(),
+                    "activeSpeakersCount" to ((if (loadedRoom.effectiveOwnerOnline) 1 else 0) + remainingSpeakers + remainingPartnerSpeaker).coerceIn(0, 10).toLong(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 ))
             }.await()
@@ -1846,6 +1905,7 @@ class RoomRepository(
                     roomRef,
                     mapOf(
                         "bannedUserIds" to FieldValue.arrayRemove(targetUserId),
+                        "bannedUserProfiles.$targetUserId" to FieldValue.delete(),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )
@@ -1875,31 +1935,41 @@ class RoomRepository(
                     tx.get(roomRef.collection("seats").document(idx.toString()))
                 }
                 val targetSnap = seatSnaps.firstOrNull { it.id == seatIndex.toString() }
-                if (targetSnap != null && !targetSnap.getString("occupantId").isNullOrBlank()) {
-                    tx.update(
-                        targetSeatRef,
-                        mapOf(
-                            "occupantId" to "",
-                            "occupantName" to "",
-                            "occupantAvatarUrl" to "",
-                            "occupantVipLevel" to 0L,
-                            "occupantGender" to "UNSPECIFIED",
-                            "muted" to true,
-                            "speaking" to false,
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        )
-                    )
+                val targetId = targetSnap?.getString("occupantId").orEmpty()
+                if (targetSnap != null && targetId.isNotBlank()) {
+                    val listenerRef = roomRef.collection("listeners").document(targetId)
+                    val listenerSnap = tx.get(listenerRef)
+                    tx.update(targetSeatRef, mapOf(
+                        "occupantId" to "",
+                        "occupantName" to "",
+                        "occupantAvatarUrl" to "",
+                        "occupantVipLevel" to 0L,
+                        "occupantGender" to "UNSPECIFIED",
+                        "muted" to true,
+                        "speaking" to false,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                    if (!listenerSnap.exists()) {
+                        tx.set(listenerRef, mapOf(
+                            "userId" to targetId,
+                            "username" to targetSnap.getString("occupantName").orEmpty(),
+                            "avatarUrl" to targetSnap.getString("occupantAvatarUrl").orEmpty(),
+                            "vipLevel" to (targetSnap.getLong("occupantVipLevel") ?: 0L),
+                            "gender" to targetSnap.getString("occupantGender").orEmpty().ifBlank { "UNSPECIFIED" },
+                            "role" to "LISTENER",
+                            "joinedAt" to FieldValue.serverTimestamp(),
+                            "lastSeenAt" to FieldValue.serverTimestamp()
+                        ))
+                    }
                     val remainingSpeakers = seatSnaps.count {
                         it.id != seatIndex.toString() && !it.getString("occupantId").isNullOrBlank()
                     }
-                    val hostCount = if (loadedRoom?.effectiveOwnerOnline != false) 1L else 0L
-                    tx.update(
-                        roomRef,
-                        mapOf(
-                            "activeSpeakersCount" to (hostCount + remainingSpeakers).coerceIn(0L, 9L),
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        )
-                    )
+                    val hostCount = if (loadedRoom.effectiveOwnerOnline) 1L else 0L
+                    tx.update(roomRef, mapOf(
+                        "listenerCount" to (loadedRoom.listenerCount + if (listenerSnap.exists()) 0L else 1L),
+                        "activeSpeakersCount" to (hostCount + remainingSpeakers).coerceIn(0L, 9L),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
                 }
             }.await()
             Result.success(Unit)

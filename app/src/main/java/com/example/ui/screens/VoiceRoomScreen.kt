@@ -47,6 +47,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Info
@@ -62,11 +63,17 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -324,6 +331,7 @@ fun VoiceRoomScreen(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun VoiceRoomStageContent(
     currentRoom: VoiceRoom,
@@ -386,9 +394,11 @@ internal fun VoiceRoomStageContent(
     onUnblockRoomMember: (String) -> Unit = {}
 ) {
     var showPkRanking by remember { mutableStateOf(false) }
+    var showRoomExitSheet by remember { mutableStateOf(false) }
     var pkVictoryResult by remember { mutableStateOf<PkVictoryResult?>(null) }
     var pkVictoryDismissedAt by remember { mutableStateOf<Long?>(null) }
     var pkClockNow by remember { mutableStateOf(System.currentTimeMillis()) }
+    val roomEnteredAtMillis = remember(currentRoom.id) { System.currentTimeMillis() }
     LaunchedEffect(currentRoom.pkEnabled, currentRoom.pkStartedAt, currentRoom.pkDurationMinutes) {
         while (currentRoom.pkEnabled) {
             pkClockNow = System.currentTimeMillis()
@@ -401,6 +411,7 @@ internal fun VoiceRoomStageContent(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val chatListState = rememberLazyListState()
+    val visibleMessages = messages.filter { it.senderId !in blockedUserIds }
     val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val roomGiftCoins = remember(currentRoom.id, giftTransactions) {
         giftTransactions.filter { it.roomId == currentRoom.id }.sumOf { it.coinCost.coerceAtLeast(0L) }
@@ -420,6 +431,7 @@ internal fun VoiceRoomStageContent(
     var showRoomMusic by remember { mutableStateOf(false) }
     var showOnlineMembers by remember { mutableStateOf(false) }
     var showRoomInfo by remember { mutableStateOf(false) }
+    var showRoomBlocklist by remember { mutableStateOf(false) }
     var showRoomExpDetails by remember { mutableStateOf(false) }
     var showInvitationDialog by remember { mutableStateOf(false) }
     LaunchedEffect(mySeatInvitation?.id, mySeatInvitation?.status) {
@@ -427,9 +439,27 @@ internal fun VoiceRoomStageContent(
     }
     var inviteTargetSeatIndex by remember { mutableStateOf<Int?>(null) }
     var activeSeatDialog by remember { mutableStateOf<VoiceSeat?>(null) }
+    var showPartnerSeatActions by remember { mutableStateOf(false) }
     var reportTarget by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var pendingSeatAfterPermission by remember { mutableStateOf<Int?>(null) }
     var pendingPartnerSeatAfterPermission by remember { mutableStateOf(false) }
+    var pendingPartnerSeatJoin by remember(currentRoom.id) { mutableStateOf(false) }
+    LaunchedEffect(partnerSeat?.occupantId, roomError) {
+        if (partnerSeat?.occupantId == currentUser.userId || !roomError.isNullOrBlank()) {
+            pendingPartnerSeatJoin = false
+        }
+    }
+    val displayedPartnerSeat = if (
+        pendingPartnerSeatJoin && partnerSeat?.occupantId != currentUser.userId
+    ) {
+        PartnerSeatState(
+            occupantId = currentUser.userId,
+            occupantName = currentUser.username,
+            occupantAvatarUrl = currentUser.avatarUrl,
+            occupantVipLevel = currentUser.vipLevel,
+            muted = false
+        )
+    } else partnerSeat
     var pendingMicEnable by remember { mutableStateOf(false) }
 
     var hasAudioPermission by remember {
@@ -450,6 +480,8 @@ internal fun VoiceRoomStageContent(
                 onJoinSpeakerSeat(pendingSeat)
             } else if (pendingPartnerSeatAfterPermission) {
                 pendingPartnerSeatAfterPermission = false
+                pendingPartnerSeatJoin = true
+                onClearError()
                 onJoinPartnerSeat()
             } else if (pendingMicEnable) {
                 pendingMicEnable = false
@@ -458,6 +490,7 @@ internal fun VoiceRoomStageContent(
         } else {
             pendingSeatAfterPermission = null
             pendingPartnerSeatAfterPermission = false
+            pendingPartnerSeatJoin = false
             pendingMicEnable = false
             scope.launch {
                 snackbarHostState.showSnackbar("Microphone permission is required to speak on stage.")
@@ -472,9 +505,9 @@ internal fun VoiceRoomStageContent(
         }
     }
 
-    LaunchedEffect(messages.lastOrNull()?.id, messages.size, isImeVisible) {
-        if (messages.isNotEmpty()) {
-            chatListState.animateScrollToItem(messages.lastIndex)
+    LaunchedEffect(messages.lastOrNull()?.id, messages.size, isImeVisible, currentRoom.announcement) {
+        if (messages.isNotEmpty() || currentRoom.announcement.isNotBlank()) {
+            chatListState.animateScrollToItem(visibleMessages.size)
         }
     }
 
@@ -483,7 +516,6 @@ internal fun VoiceRoomStageContent(
     val isManager = currentRoom.isManager(currentUser.userId)
     val allNineSeats = listOf(currentStage.hostSeat) + currentStage.speakerSeats
     val mySeat = allNineSeats.firstOrNull { it.occupantId == currentUser.userId }
-    val visibleMessages = messages.filter { it.senderId !in blockedUserIds }
     val computedOnlineUsers = remember(onlineUsers, currentRoom, currentStage, listeners, isOwner) {
         // Keep the signed-in owner visible on their own room even while the room-session
         // presence snapshot is still catching up after entry.
@@ -781,11 +813,12 @@ internal fun VoiceRoomStageContent(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "ROOM ID · ${currentRoom.publicRoomId.ifBlank { currentRoom.id }}",
-                            style = MaterialTheme.typography.labelSmall,
+                            text = "ID:${currentRoom.publicRoomId.ifBlank { currentRoom.id }}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
+                            overflow = TextOverflow.Clip,
                             modifier = Modifier.weight(1f).testTag("room_id_text")
                         )
                         Row(
@@ -804,7 +837,7 @@ internal fun VoiceRoomStageContent(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Icon(Icons.Filled.Headphones, contentDescription = "Online users", tint = VibeCyan, modifier = Modifier.size(15.dp))
+                                    Icon(Icons.Filled.People, contentDescription = "Online users", tint = VibeCyan, modifier = Modifier.size(17.dp))
                                     Text(
                                         text = "${computedOnlineUsers.size}",
                                         style = MaterialTheme.typography.labelMedium,
@@ -823,6 +856,7 @@ internal fun VoiceRoomStageContent(
                                     tint = if (roomMusic?.status == "PLAYING") VibePink else VibeCyan
                                 )
                             }
+                            RoomGiftRankingStrip(giftTransactions, onOpenUserProfile)
                             IconButton(
                                 onClick = {
                                     val sendIntent = Intent(Intent.ACTION_SEND).apply {
@@ -852,35 +886,12 @@ internal fun VoiceRoomStageContent(
                             }
 
                             IconButton(
-                                onClick = onMinimizeToPip,
-                                modifier = Modifier.testTag("minimize_room_button")
-                            ) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Keep room floating") }
-                            IconButton(
-                                onClick = onLeaveRoom,
+                                onClick = { showRoomExitSheet = true },
                                 modifier = Modifier.testTag("leave_room_button")
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Leave room", tint = VibeCoral)
                             }
                         }
-                    }
-                }
-
-                RoomGiftRankingStrip(giftTransactions, onOpenUserProfile)
-
-                if (currentRoom.announcement.isNotBlank() && !isImeVisible) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "\uD83D\uDCE2 ${currentRoom.announcement}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                        )
                     }
                 }
 
@@ -906,9 +917,11 @@ internal fun VoiceRoomStageContent(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
+                            // Keep Host and Partner avatars on the same top baseline.
+                            verticalAlignment = Alignment.Top
                         ) {
                             HostSeatTile(
+                                modifier = Modifier.width(84.dp),
                                 seat = currentStage.hostSeat,
                                 ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
                                 isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
@@ -918,19 +931,21 @@ internal fun VoiceRoomStageContent(
                                 onClick = { activeSeatDialog = currentStage.hostSeat }
                             )
                             if (currentRoom.partnerSeatEnabled) {
-                                DedicatedPartnerSeatVein(modifier = Modifier.width(76.dp).height(84.dp))
+                                DedicatedPartnerSeatVein(modifier = Modifier.width(54.dp).height(84.dp))
                                 PartnerSeatTile(
-                                    partnerSeat = partnerSeat,
+                                    partnerSeat = displayedPartnerSeat,
                                     isLocked = currentRoom.partnerSeatLocked,
                                     isOwner = isOwner,
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
                                     isManager = isManager,
-                                    modifier = Modifier.width(112.dp),
+                                    modifier = Modifier.width(84.dp),
                                     onModerate = onModeratePartnerSeat,
+                                    onInviteClick = { inviteTargetSeatIndex = 9 },
                                     onClick = {
                                         when {
-                                            isOwner -> scope.launch { snackbarHostState.showSnackbar("Room host cannot occupy Partner Seat.") }
-                                            partnerSeat?.isOccupied == true && partnerSeat.occupantId == currentUser.userId -> onLeavePartnerSeat()
+                                            partnerSeat?.occupantId == currentUser.userId -> onLeavePartnerSeat()
+                                            pendingPartnerSeatJoin -> Unit
+                                            isManager && partnerSeat?.isOccupied != true -> inviteTargetSeatIndex = 9
                                             currentRoom.partnerSeatLocked -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is locked.") }
                                             partnerSeat?.isOccupied == true -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is already occupied.") }
                                             mySeat != null -> scope.launch { snackbarHostState.showSnackbar("Leave your regular speaker seat first.") }
@@ -938,7 +953,11 @@ internal fun VoiceRoomStageContent(
                                                 pendingPartnerSeatAfterPermission = true
                                                 micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                                             }
-                                            else -> onJoinPartnerSeat()
+                                            else -> {
+                                                pendingPartnerSeatJoin = true
+                                                onClearError()
+                                                onJoinPartnerSeat()
+                                            }
                                         }
                                     }
                                 )
@@ -988,7 +1007,7 @@ internal fun VoiceRoomStageContent(
                             val scoreA = PkScoring.scoreForRecipients(pkGiftTransactions, teamA.map { it.occupantId }.toSet())
                             val scoreB = PkScoring.scoreForRecipients(pkGiftTransactions, teamB.map { it.occupantId }.toSet())
                             val startedAt = currentRoom.pkStartedAt.toDate().time
-                            if (pkVictoryDismissedAt != startedAt) {
+                            if (roomEnteredAtMillis <= startedAt && pkVictoryDismissedAt != startedAt) {
                                 pkVictoryResult = PkVictoryResult(
                                     teamName = when { scoreA > scoreB -> "TEAM A"; scoreB > scoreA -> "TEAM B"; else -> "TIE" },
                                     teamAScore = scoreA, teamBScore = scoreB,
@@ -1083,6 +1102,28 @@ internal fun VoiceRoomStageContent(
                                         else scope.launch { snackbarHostState.showSnackbar("This seat is empty.") }
                                     }
                                 )
+                            if (isManager && currentRoom.pkStartedAt != null) {
+                                val pkEndMillis = currentRoom.pkStartedAt.toDate().time + currentRoom.pkDurationMinutes.coerceIn(5L, 15L) * 60_000L
+                                if (pkClockNow >= pkEndMillis) {
+                                    TextButton(
+                                        onClick = {
+                                            FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id)
+                                                .update(mapOf(
+                                                    "pkEnabled" to true,
+                                                    "pkStartedAt" to FieldValue.serverTimestamp(),
+                                                    "updatedAt" to FieldValue.serverTimestamp()
+                                                ))
+                                                .addOnFailureListener { error ->
+                                                    scope.launch { snackbarHostState.showSnackbar(error.localizedMessage ?: "Unable to restart PK.") }
+                                                }
+                                        },
+                                        modifier = Modifier.fillMaxWidth().testTag("pk_restart_button")
+                                    ) {
+                                        Text("↻  START PK AGAIN", color = Color(0xFFB56CFF), fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+
                             }
                         } else {
                             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1130,6 +1171,31 @@ internal fun VoiceRoomStageContent(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     contentPadding = PaddingValues(vertical = 4.dp)
                 ) {
+                    // The announcement is the first chat item on each room entry.
+                    // New messages are appended after it, naturally moving it upward.
+                    if (currentRoom.announcement.isNotBlank()) {
+                        item(key = "room_announcement_${currentRoom.id}_$roomEnteredAtMillis") {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = VibeGold.copy(alpha = 0.13f),
+                                border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.45f)),
+                                modifier = Modifier.fillMaxWidth().testTag("room_chat_announcement")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    Text("📢", style = MaterialTheme.typography.bodySmall)
+                                    Text(
+                                        text = currentRoom.announcement,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
                     itemsIndexed(
                         items = visibleMessages,
                         key = { index, msg ->
@@ -1267,6 +1333,59 @@ internal fun VoiceRoomStageContent(
         )
     }
 
+    if (showRoomExitSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showRoomExitSheet = false },
+            containerColor = Color(0xFF24102F),
+            contentColor = Color(0xFFF5EAF8),
+            dragHandle = null
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(22.dp)
+            ) {
+                Text(
+                    currentRoom.title,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .clickable {
+                            showRoomExitSheet = false
+                            onLeaveRoom()
+                        }.padding(vertical = 12.dp, horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = VibeCoral, modifier = Modifier.size(30.dp))
+                    Column {
+                        Text("Leave room", style = MaterialTheme.typography.titleLarge)
+                        Text("Voice will disconnect", color = Color(0xFFCDBBD2))
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .clickable {
+                            showRoomExitSheet = false
+                            onMinimizeToPip()
+                        }.padding(vertical = 12.dp, horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Color(0xFF00D5E8), modifier = Modifier.size(30.dp))
+                    Column {
+                        Text("Minimize", style = MaterialTheme.typography.titleLarge)
+                        Text("Room will stay in a small popup", color = Color(0xFFCDBBD2))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
+
     if (showGiftSheet) {
         RoomGiftStoreSheet(
             currentUser = currentUser,
@@ -1314,9 +1433,16 @@ internal fun VoiceRoomStageContent(
                 listeners = listeners,
                 followingProfiles = followingProfiles,
                 followingIds = followingIds,
+                partnerSeat = partnerSeat,
                 onToggleSeatLock = targetSeat?.let { s ->
                     { locked -> onToggleSeatLock(s, locked) }
                 },
+                onToggleSeatMute = targetSeat?.let { s ->
+                    { muted -> if (s.muted != muted) onToggleSeatMute(s) }
+                },
+                onModeratePartnerSeat = if (seatIndex == 9) { muted ->
+                    onModeratePartnerSeat(muted, false)
+                } else null,
                 onOpenUserProfile = onOpenUserProfile,
                 onAssignToSeat = { targetUserId, username, avatarUrl, vipLevel, gender ->
                     onHostAssignUserToSeat(
@@ -1401,6 +1527,16 @@ internal fun VoiceRoomStageContent(
                     Text("Room ID: ${currentRoom.publicRoomId.ifBlank { currentRoom.id }}")
                     if (currentRoom.announcement.isNotBlank()) Text("Announcement: ${currentRoom.announcement}")
                     Text("Online users: ${computedOnlineUsers.size}")
+                    if (isOwner) {
+                        OutlinedButton(
+                            onClick = { showRoomBlocklist = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Filled.Block, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Blocklist (${currentRoom.bannedUserIds.size})")
+                        }
+                    }
                     if (isManager) {
                         HorizontalDivider()
                         Text("Room controls", fontWeight = FontWeight.Bold)
@@ -1486,6 +1622,53 @@ internal fun VoiceRoomStageContent(
         )
     }
 
+    if (showRoomBlocklist) {
+        AlertDialog(
+            onDismissRequest = { showRoomBlocklist = false },
+            title = { Text("Room Blocklist") },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (currentRoom.bannedUserIds.isEmpty()) {
+                        Text("No blocked users.")
+                    } else {
+                        currentRoom.bannedUserIds.forEach { blockedId ->
+                            val blockedProfile = currentRoom.bannedUserProfiles[blockedId].orEmpty()
+                            val blockedName = blockedProfile["username"].orEmpty().ifBlank { blockedId }
+                            val blockedAvatar = blockedProfile["avatarUrl"].orEmpty()
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AsyncImage(
+                                    model = blockedAvatar.takeIf { it.isNotBlank() },
+                                    contentDescription = "$blockedName profile photo",
+                                    modifier = Modifier.size(42.dp).clip(CircleShape),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(blockedName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("ID: $blockedId", style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                TextButton(onClick = { onUnblockRoomMember(blockedId) }) {
+                                    Text("Unblock")
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showRoomBlocklist = false }) { Text("Close") }
+            }
+        )
+    }
+
     if (showOnlineMembers) {
         val firstOpenSeat = VoiceStage.findAvailableSpeakerSeat(currentStage)
         RoomOnlineMembersSheet(
@@ -1524,6 +1707,71 @@ internal fun VoiceRoomStageContent(
         )
     }
 
+    if (showPartnerSeatActions && partnerSeat?.isOccupied == true && isManager) {
+        AlertDialog(
+            onDismissRequest = { showPartnerSeatActions = false },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    VibeAvatar(partnerSeat.occupantAvatarUrl, partnerSeat.occupantName, size = 42.dp, vipLevel = partnerSeat.occupantVipLevel)
+                    Column {
+                        Text(partnerSeat.occupantName, style = MaterialTheme.typography.titleMedium)
+                        Text("Partner Seat", style = MaterialTheme.typography.labelSmall, color = VibeCyan)
+                    }
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            showPartnerSeatActions = false
+                            onModeratePartnerSeat(!partnerSeat.muted, false)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(if (partnerSeat.muted) Icons.Filled.Mic else Icons.Filled.MicOff, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (partnerSeat.muted) "Unmute Microphone" else "Mute Microphone")
+                    }
+                    TextButton(
+                        onClick = {
+                            showPartnerSeatActions = false
+                            onOpenUserProfile?.invoke(partnerSeat.occupantId)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("View Profile") }
+                    OutlinedButton(
+                        onClick = {
+                            onModeratePartnerSeat(null, true)
+                            showPartnerSeatActions = false
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.PersonOff, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Lift Up · Remove from Seat")
+                    }
+                    if (isManager && (isOwner || !currentRoom.isRoomAdmin(partnerSeat.occupantId))) {
+                        OutlinedButton(
+                            onClick = {
+                                onKickMember(partnerSeat.occupantId)
+                                showPartnerSeatActions = false
+                            },
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = VibeCoral),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Filled.Block, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Kick from Room")
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPartnerSeatActions = false }) { Text("Close") }
+            }
+        )
+    }
+
     activeSeatDialog?.let { seat ->
         SpeakerSeatActionDialog(
             seat = seat,
@@ -1556,7 +1804,9 @@ internal fun VoiceRoomStageContent(
             },
             onBlockUser = {
                 onBlockUser(seat.occupantId)
-            }
+            },
+            onKickUser = { onKickMember(seat.occupantId) },
+            canKickOccupant = isOwner || !currentRoom.isRoomAdmin(seat.occupantId)
         )
     }
 
@@ -1821,7 +2071,6 @@ private fun PkBattleTeamPanel(
     onSeatClick: (VoiceSeat) -> Unit,
     onGiftClick: (VoiceSeat) -> Unit
 ) {
-    /* Team rankings are shown on the dedicated PK ranking page. */
     val ranking = remember(seats, giftTransactions) {
         val seatByUser = seats.filter { it.isOccupied }.associateBy { it.occupantId }
         giftTransactions.asSequence()
@@ -1875,6 +2124,7 @@ private fun PkBattleTeamPanel(
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
+            }
             if (ranking.isNotEmpty()) {
                 HorizontalDivider(color = teamColor.copy(alpha = 0.45f))
                 ranking.take(3).forEachIndexed { index, rank ->
@@ -1888,14 +2138,13 @@ private fun PkBattleTeamPanel(
                         Text("${index + 1}", color = teamColor, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall)
                         VibeAvatar(avatarUrl = rank.avatarUrl, username = rank.username, size = 24.dp)
                         Text(rank.username, modifier = Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${rank.charms} charms", color = teamColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
                     }
                 }
-            }
             }
         }
     }
 }
+
 private data class PkRecipientRank(
     val userId: String,
     val username: String,
@@ -2009,11 +2258,28 @@ private fun PartnerSeatTile(
     isMySeat: Boolean = false,
     isManager: Boolean = false,
     onModerate: (muted: Boolean?, remove: Boolean) -> Unit = { _, _ -> },
+    onInviteClick: () -> Unit = {},
     onClick: () -> Unit = {}
 ) {
+    val heartTransition = rememberInfiniteTransition(label = "partner-seat-heart")
+    val heartScale by heartTransition.animateFloat(
+        initialValue = 0.88f,
+        targetValue = 1.16f,
+        animationSpec = infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "partner-seat-heart-scale"
+    )
+    val heartLift by heartTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = -3.5f,
+        animationSpec = infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "partner-seat-heart-lift"
+    )
     Column(
         modifier = modifier
-            .clickable(enabled = !isOwner && (!isLocked || isMySeat), onClick = onClick)
+            .clickable(
+                enabled = (isManager && partnerSeat?.isOccupied != true) || (!isOwner && (!isLocked || isMySeat)),
+                onClick = onClick
+            )
             .testTag("dedicated_partner_seat"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -2025,31 +2291,47 @@ private fun PartnerSeatTile(
                 border = BorderStroke(1.5.dp, Color(0xFFFF6FAF))
             ) {
                 Box(
-                    modifier = Modifier.size(62.dp),
+                    modifier = Modifier.size(84.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     if (partnerSeat?.isOccupied == true) {
                         VibeAvatar(
                             avatarUrl = partnerSeat.occupantAvatarUrl,
                             username = partnerSeat.occupantName,
-                            size = 56.dp,
+                            size = 68.dp,
                             vipLevel = partnerSeat.occupantVipLevel
                         )
                     } else {
-                        Icon(
-                            imageVector = if (isLocked) Icons.Filled.Lock else Icons.Filled.People,
-                            contentDescription = if (isLocked) "Partner seat locked" else "Partner seat empty",
-                            tint = Color(0xFFFF9CC8),
-                            modifier = Modifier.size(25.dp)
-                        )
+                        if (isLocked) {
+                            Icon(
+                                imageVector = Icons.Filled.Lock,
+                                contentDescription = "Partner seat locked",
+                                tint = Color(0xFFFF9CC8),
+                                modifier = Modifier.size(25.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = "Join partner seat",
+                                tint = Color(0xFF00D5E8),
+                                modifier = Modifier.size(34.dp)
+                            )
+                        }
                     }
                 }
             }
             Text(
                 "♥",
                 color = Color(0xFFFF5A9E),
-                fontSize = 14.sp,
-                modifier = Modifier.align(Alignment.TopEnd).padding(1.dp)
+                fontSize = 16.sp,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(1.dp)
+                    .graphicsLayer {
+                        scaleX = heartScale
+                        scaleY = heartScale
+                        translationY = heartLift
+                    }
             )
         }
         Text(
@@ -2071,21 +2353,13 @@ private fun PartnerSeatTile(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        if (isManager && partnerSeat?.isOccupied == true) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { onModerate(!partnerSeat.muted, false) }) {
-                    Text(if (partnerSeat.muted) "Unmute" else "Mute")
-                }
-                TextButton(onClick = { onModerate(null, true) }) {
-                    Text("Remove")
-                }
-            }
-        }
+
     }
 }
 
 @Composable
 private fun HostSeatTile(
+    modifier: Modifier = Modifier,
     seat: VoiceSeat,
     ownerOnline: Boolean,
     isSpeaking: Boolean,
@@ -2095,7 +2369,7 @@ private fun HostSeatTile(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
+        modifier = modifier
             .clickable(onClick = onClick)
             .testTag("host_seat_0")
     ) {
@@ -2226,15 +2500,14 @@ private fun SpeakerSeatTile(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                VipShiningNameText(
+                Text(
                     text = seat.occupantName,
-                    vipLevel = seat.occupantVipLevel,
                     style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
-                if (seat.occupantVipLevel > 0L) VipMiniBadge(seat.occupantVipLevel)
             }
             if (seat.seatLocked) {
                 Surface(
@@ -2326,6 +2599,69 @@ private fun aggregateRoomGiftRanks(
     .take(10)
 
 @Composable
+private fun RoomGiftRankingIcon(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val gold = Color(0xFFFFD36A)
+        val brightGold = Color(0xFFFFF0B0)
+        val purple = Color(0xFFB56CFF)
+        val stroke = 1.8.dp.toPx()
+        val cup = Path().apply {
+            moveTo(size.width * 0.24f, size.height * 0.18f)
+            lineTo(size.width * 0.76f, size.height * 0.18f)
+            lineTo(size.width * 0.69f, size.height * 0.57f)
+            quadraticTo(size.width * 0.5f, size.height * 0.78f, size.width * 0.31f, size.height * 0.57f)
+            close()
+        }
+        drawPath(cup, gold)
+        drawPath(cup, brightGold.copy(alpha = 0.95f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
+        drawLine(gold, Offset(size.width * 0.24f, size.height * 0.27f), Offset(size.width * 0.11f, size.height * 0.27f), stroke)
+        drawLine(gold, Offset(size.width * 0.11f, size.height * 0.27f), Offset(size.width * 0.14f, size.height * 0.48f), stroke)
+        drawLine(gold, Offset(size.width * 0.14f, size.height * 0.48f), Offset(size.width * 0.34f, size.height * 0.57f), stroke)
+        drawLine(gold, Offset(size.width * 0.76f, size.height * 0.27f), Offset(size.width * 0.89f, size.height * 0.27f), stroke)
+        drawLine(gold, Offset(size.width * 0.89f, size.height * 0.27f), Offset(size.width * 0.86f, size.height * 0.48f), stroke)
+        drawLine(gold, Offset(size.width * 0.86f, size.height * 0.48f), Offset(size.width * 0.66f, size.height * 0.57f), stroke)
+        drawLine(brightGold, Offset(size.width * 0.5f, size.height * 0.76f), Offset(size.width * 0.5f, size.height * 0.88f), stroke)
+        drawLine(gold, Offset(size.width * 0.36f, size.height * 0.9f), Offset(size.width * 0.64f, size.height * 0.9f), stroke * 1.5f)
+        drawLine(gold, Offset(size.width * 0.4f, size.height * 0.84f), Offset(size.width * 0.6f, size.height * 0.84f), stroke)
+        val gem = Path().apply {
+            moveTo(size.width * 0.5f, size.height * 0.31f)
+            lineTo(size.width * 0.61f, size.height * 0.42f)
+            lineTo(size.width * 0.5f, size.height * 0.53f)
+            lineTo(size.width * 0.39f, size.height * 0.42f)
+            close()
+        }
+        drawPath(gem, purple)
+        drawPath(gem, brightGold, style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke * 0.7f))
+        drawCircle(brightGold, radius = stroke * 0.65f, center = Offset(size.width * 0.5f, size.height * 0.08f))
+    }
+}
+
+@Composable
+private fun RoomRankPositionBadge(index: Int) {
+    val medal = when (index) {
+        0 -> Color(0xFFFFD54F)
+        1 -> Color(0xFFC7D0DA)
+        2 -> Color(0xFFCD8B55)
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(
+        modifier = Modifier.size(if (index < 3) 30.dp else 28.dp),
+        shape = CircleShape,
+        color = if (index < 3) medal.copy(alpha = 0.18f) else Color.Transparent,
+        border = if (index < 3) BorderStroke(1.5.dp, medal) else BorderStroke(0.dp, Color.Transparent)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = (index + 1).toString(),
+                color = medal,
+                fontWeight = FontWeight.ExtraBold,
+                style = MaterialTheme.typography.labelMedium
+            )
+        }
+    }
+}
+
+@Composable
 private fun RoomGiftRankingStrip(
     transactions: List<GiftTransaction>,
     onOpenUserProfile: ((String) -> Unit)?
@@ -2347,32 +2683,16 @@ private fun RoomGiftRankingStrip(
             else -> 0L
         }
     }
-    val topGifter = remember(transactions) { aggregateRoomGiftRanks(transactions, false, 0L).firstOrNull() }
-    val topReceiver = remember(transactions) { aggregateRoomGiftRanks(transactions, true, 0L).firstOrNull() }
     val ranking = remember(transactions, selectedType, cutoffMillis) {
         aggregateRoomGiftRanks(transactions, selectedType == 1, cutoffMillis)
     }
-
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable { showRanking = true }.testTag("room_gift_rankings_entry"),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f),
-        border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.35f))
+        modifier = Modifier.size(34.dp).clickable { showRanking = true }.testTag("room_gift_rankings_entry"),
+        shape = CircleShape,
+        color = Color(0xFF25143F),
+        border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.9f))
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("🏆", style = MaterialTheme.typography.titleMedium)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Room Gift Rankings", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                Text(
-                    "Gifter: ${topGifter?.username ?: "—"}  ·  Receiver: ${topReceiver?.username ?: "—"}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Text("View ›", style = MaterialTheme.typography.labelMedium, color = VibeGold, fontWeight = FontWeight.Bold)
-        }
+        RoomGiftRankingIcon(Modifier.size(24.dp))
     }
 
     if (showRanking) Dialog(onDismissRequest = { showRanking = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -2416,7 +2736,7 @@ private fun RoomGiftRankingStrip(
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                             ) {
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text("#${index + 1}", color = if (index == 0) VibeGold else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                                    RoomRankPositionBadge(index = index)
                                     Text(row.username, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                                     Column(horizontalAlignment = Alignment.End) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -2434,7 +2754,6 @@ private fun RoomGiftRankingStrip(
         }
     }
 }
-
 
 
 @Composable

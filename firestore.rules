@@ -133,11 +133,16 @@ service cloud.firestore {
     }
     function isDirectSpeakerSeatJoin(roomId, roomData) {
       let seatIndex = ('lastSpeakerSeatJoinSeatIndex' in roomData) ? roomData.lastSpeakerSeatJoinSeatIndex : -1;
+      let regularSeatPath = /databases/$(database)/documents/rooms/$(roomId)/seats/$(seatIndex);
+      let partnerSeatPath = /databases/$(database)/documents/rooms/$(roomId)/partner_seat/current;
       return ('lastSpeakerSeatJoinUserId' in roomData) &&
              roomData.lastSpeakerSeatJoinUserId == request.auth.uid &&
-             seatIndex is int && seatIndex >= 1 && seatIndex <= 8 &&
-             getAfter(/databases/$(database)/documents/rooms/$(roomId)/seats/$(seatIndex)).data.occupantId == request.auth.uid &&
-             get(/databases/$(database)/documents/rooms/$(roomId)/seats/$(seatIndex)).data.occupantId == '';
+             seatIndex is int && seatIndex >= 1 && seatIndex <= 9 &&
+             (seatIndex == 9
+               ? getAfter(partnerSeatPath).data.occupantId == request.auth.uid &&
+                 get(partnerSeatPath).data.occupantId == ''
+               : getAfter(regularSeatPath).data.occupantId == request.auth.uid &&
+                 get(regularSeatPath).data.occupantId == '');
     }
 
     // --- Validation Helpers ---
@@ -421,6 +426,8 @@ service cloud.firestore {
              (!('ownerOnline' in data) || data.ownerOnline is bool) &&
              (!('adminIds' in data) || (data.adminIds is list && data.adminIds.size() <= 20 && (data.adminIds.size() == 0 || data.adminIds[0] is string))) &&
              (!('activeAdminIds' in data) || (data.activeAdminIds is list && data.activeAdminIds.size() <= 20 && (data.activeAdminIds.size() == 0 || data.activeAdminIds[0] is string))) &&
+             (!('bannedUserIds' in data) || (data.bannedUserIds is list && data.bannedUserIds.size() <= 500 && (data.bannedUserIds.size() == 0 || data.bannedUserIds[0] is string))) &&
+             (!('bannedUserProfiles' in data) || (data.bannedUserProfiles is map && data.bannedUserProfiles.size() <= 500)) &&
              data.title is string && data.title.size() >= 2 && data.title.size() <= 60 &&
              (!('announcement' in data) || (data.announcement is string && data.announcement.size() <= 200)) &&
              data.category in ['Chill', 'Music', 'Gaming', 'Dating', 'Karaoke', 'Chat'] &&
@@ -428,7 +435,7 @@ service cloud.firestore {
              (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 1000)) &&
              (!('tags' in data) || (data.tags is list && data.tags.size() <= 5 && (data.tags.size() == 0 || data.tags[0] is string))) &&
              (!('listenerCount' in data) || (data.listenerCount is int && data.listenerCount >= 0)) &&
-             (!('activeSpeakersCount' in data) || (data.activeSpeakersCount is int && data.activeSpeakersCount >= 0 && data.activeSpeakersCount <= 9)) &&
+             (!('activeSpeakersCount' in data) || (data.activeSpeakersCount is int && data.activeSpeakersCount >= 0 && data.activeSpeakersCount <= 10)) &&
              data.locked is bool &&
              data.hasPassword is bool &&
              (!('partnerSeatEnabled' in data) || data.partnerSeatEnabled is bool) &&
@@ -463,7 +470,7 @@ service cloud.firestore {
              data.username is string && data.username.size() >= 1 && data.username.size() <= 60 &&
              (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
              (!('vipLevel' in data) || (data.vipLevel is int && data.vipLevel >= 0 && data.vipLevel <= 30)) &&
-             (!('preferredSeatIndex' in data) || (data.preferredSeatIndex is int && data.preferredSeatIndex >= 0 && data.preferredSeatIndex <= 8)) &&
+             (!('preferredSeatIndex' in data) || (data.preferredSeatIndex is int && data.preferredSeatIndex >= 0 && data.preferredSeatIndex <= 9)) &&
              data.status in ['INVITED', 'ACCEPTED', 'APPROVED', 'REJECTED'];
     }
 
@@ -1236,7 +1243,7 @@ service cloud.firestore {
                        isValidTs(incoming().updatedAt) && (
         (isRoomOwner(existing()) && existing().status == 'LIVE' &&
          incoming().featured == existing().featured &&
-         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt', 'passcodeHash', 'status', 'hostId', 'hostName', 'hostAvatarUrl', 'ownerId', 'ownerName', 'ownerOnline', 'adminIds', 'activeAdminIds', 'bannedUserIds', 'listenerCount', 'activeSpeakersCount', 'updatedAt'])) ||
+         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt', 'passcodeHash', 'status', 'hostId', 'hostName', 'hostAvatarUrl', 'ownerId', 'ownerName', 'ownerOnline', 'adminIds', 'activeAdminIds', 'bannedUserIds', 'bannedUserProfiles', 'listenerCount', 'activeSpeakersCount', 'updatedAt'])) ||
         (isRoomAdminUser(existing()) && existing().status == 'LIVE' &&
          incoming().hostId == existing().hostId &&
          (!('ownerId' in existing()) || incoming().ownerId == existing().ownerId) &&
@@ -1244,7 +1251,7 @@ service cloud.firestore {
          (!('adminIds' in existing()) || incoming().adminIds == existing().adminIds) &&
          incoming().featured == existing().featured &&
          (incoming().status == existing().status || (incoming().status == 'ENDED' && (!('ownerOnline' in existing()) || existing().ownerOnline == false))) &&
-         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt', 'passcodeHash', 'listenerCount', 'activeSpeakersCount', 'activeAdminIds', 'status', 'updatedAt'])) ||
+         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt', 'passcodeHash', 'listenerCount', 'activeSpeakersCount', 'activeAdminIds', 'bannedUserIds', 'bannedUserProfiles', 'status', 'updatedAt'])) ||
         (existing().status == 'LIVE' &&
          isDirectSpeakerSeatJoin(roomId, incoming()) &&
          incoming().status == existing().status &&
@@ -1429,7 +1436,7 @@ service cloud.firestore {
                          incoming().status == 'INVITED' &&
                          isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
                          incoming().preferredSeatIndex >= 1 &&
-                         incoming().preferredSeatIndex <= 8;
+                         incoming().preferredSeatIndex <= 9;
         allow update: if isSignedIn() && isValidId(requestId) &&
                          isValidSpeakerRequest(incoming()) &&
                          incoming().userId == existing().userId &&
@@ -1440,7 +1447,7 @@ service cloud.firestore {
            isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
            incoming().status == 'INVITED' &&
            incoming().preferredSeatIndex >= 1 &&
-           incoming().preferredSeatIndex <= 8 &&
+           incoming().preferredSeatIndex <= 9 &&
            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'preferredSeatIndex', 'username', 'avatarUrl', 'vipLevel', 'updatedAt'])) ||
           (existing().status == 'INVITED' &&
            existing().userId == request.auth.uid &&
@@ -1450,7 +1457,7 @@ service cloud.firestore {
            isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
            incoming().status == 'INVITED' &&
            incoming().preferredSeatIndex >= 1 &&
-           incoming().preferredSeatIndex <= 8 &&
+           incoming().preferredSeatIndex <= 9 &&
            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'preferredSeatIndex', 'username', 'avatarUrl', 'vipLevel', 'updatedAt']))
         );
         allow delete: if isSignedIn() && (existing().userId == request.auth.uid || existing().hostId == request.auth.uid || isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data));

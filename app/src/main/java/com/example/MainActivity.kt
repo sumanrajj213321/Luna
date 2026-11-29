@@ -1,9 +1,6 @@
 package com.example
 
 import android.os.Bundle
-import android.os.Build
-import android.app.PictureInPictureParams
-import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -146,39 +143,6 @@ private sealed class MainTab(
 private const val ROUTE_VOICE_ROOM = "room/{roomId}"
 
 class MainActivity : ComponentActivity() {
-    private var voiceRoomActive: Boolean = false
-
-    fun setVoiceRoomActive(active: Boolean) {
-        voiceRoomActive = active
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            setPictureInPictureParams(
-                PictureInPictureParams.Builder()
-                    .setAspectRatio(Rational(16, 9))
-                    .setAutoEnterEnabled(active)
-                    .build()
-            )
-        }
-    }
-
-    fun minimizeVoiceRoomToPictureInPicture(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !voiceRoomActive) return false
-        return try {
-            val params = PictureInPictureParams.Builder()
-                .setAspectRatio(Rational(16, 9))
-                .build()
-            enterPictureInPictureMode(params)
-        } catch (_: IllegalStateException) {
-            false
-        }
-    }
-
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        if (voiceRoomActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            minimizeVoiceRoomToPictureInPicture()
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -826,14 +790,12 @@ private fun AuthenticatedVibePlayApp(
                                                 }
                                         }
                                         SideEffect {
-                                            (context as? MainActivity)?.setVoiceRoomActive(true)
-                                            leaveActiveRoomForSwitch = { roomVm.leaveRoom {} }
+                                                                                        leaveActiveRoomForSwitch = { roomVm.leaveRoom {} }
                                         }
                                         VoiceRoomScreen(
                                             roomViewModel = roomVm,
                                             onMinimizeToPip = {
-                                                // Back/minimize inside VibePlay should reveal
-                                                // the app tabs and keep this room on the back stack.
+                                                // Keep the voice session alive and show its compact in-app room card.
                                                 switchTab(MainTab.Home)
                                             },
                                             currentUser = currentUser,
@@ -848,8 +810,7 @@ private fun AuthenticatedVibePlayApp(
                                             onOpenUserProfile = inspectUserById,
                                             onBack = {
                                                 RoomMusicPlayback.release()
-                                                (context as? MainActivity)?.setVoiceRoomActive(false)
-                                                activeRoomId = null
+                                                                                                activeRoomId = null
                                                 leaveActiveRoomForSwitch = null
                                                 navController.popBackStack()
                                             },
@@ -862,36 +823,49 @@ private fun AuthenticatedVibePlayApp(
                                     }
                                 }
                             }
-                            activeRoomId?.takeIf { roomId ->
-                                currentRoute?.startsWith("room/") != true && currentRoute != "room/$roomId"
-                            }?.let { roomId ->
-                                Surface(
-                                    onClick = {
-                                        // The room route may have been removed when switching tabs.
-                                        // Navigate directly instead of relying on popBackStack(route).
-                                        activeRoomId = roomId
-                                        navController.navigate("room/$roomId") {
-                                            launchSingleTop = true
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(top = 16.dp, end = 16.dp)
-                                        .size(46.dp)
-                                        .testTag("floating_return_to_room"),
-                                    shape = androidx.compose.foundation.shape.CircleShape,
-                                    color = VibeViolet,
-                                    contentColor = androidx.compose.ui.graphics.Color.White,
-                                    shadowElevation = 8.dp
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Filled.GraphicEq,
-                                            contentDescription = "Return to room",
-                                            modifier = Modifier.size(23.dp)
-                                        )
-                                    }
+                        }
+                    }
+                }
+                activeRoomId?.takeIf { roomId ->
+                    currentRoute?.startsWith("room/") != true && currentRoute != "room/$roomId"
+                }?.let { roomId ->
+                    val miniRoom = liveRoomsList.firstOrNull { it.id == roomId }
+                    Surface(
+                        onClick = {
+                            navController.navigate("room/$roomId") { launchSingleTop = true }
+                        },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 14.dp, bottom = 92.dp)
+                            .width(188.dp)
+                            .testTag("floating_return_to_room"),
+                        shape = RoundedCornerShape(24.dp),
+                        color = Color(0xFF24102F),
+                        contentColor = Color.White,
+                        border = BorderStroke(1.dp, VibeViolet),
+                        shadowElevation = 10.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = VibeViolet,
+                                modifier = Modifier.size(42.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Filled.GraphicEq, contentDescription = null, modifier = Modifier.size(22.dp))
                                 }
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    miniRoom?.title?.ifBlank { "Voice room" } ?: "Voice room",
+                                    maxLines = 1,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text("Tap to return", style = MaterialTheme.typography.bodySmall, color = Color(0xFFCDBBD2))
                             }
                         }
                     }

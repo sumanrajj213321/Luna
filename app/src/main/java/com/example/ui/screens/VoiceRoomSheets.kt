@@ -77,6 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.GiftCatalogItem
+import com.example.data.model.PartnerSeatState
 import com.example.data.model.RoomCategory
 import com.example.data.model.RoomCoverPreset
 import com.example.data.model.RoomListener
@@ -918,7 +919,9 @@ fun SpeakerSeatActionDialog(
     onQuickGift: (() -> Unit)? = null,
     onViewProfile: (() -> Unit)? = null,
     onReportUser: () -> Unit,
-    onBlockUser: () -> Unit
+    onBlockUser: () -> Unit,
+    onKickUser: (() -> Unit)? = null,
+    canKickOccupant: Boolean = false
 ) {
     val hostOfflineSeat = seat.isHostSeat && !ownerOnline
     AlertDialog(
@@ -992,6 +995,17 @@ fun SpeakerSeatActionDialog(
                         Text(if (seat.muted) "Unmute Microphone" else "Mute Microphone")
                     }
                 }
+                if (!seat.isHostSeat && !isMySeat && canKickOccupant && onKickUser != null) {
+                    OutlinedButton(
+                        onClick = { onKickUser(); onDismiss() },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = VibeCoral),
+                        modifier = Modifier.fillMaxWidth().testTag("seat_dialog_kick_user")
+                    ) {
+                        Icon(Icons.Filled.PersonRemove, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Kick from Room")
+                    }
+                }
                 if (!seat.isHostSeat && (isMySeat || isCurrentUserHost)) {
                     OutlinedButton(
                         onClick = { onRemoveFromSeat(); onDismiss() },
@@ -1000,7 +1014,7 @@ fun SpeakerSeatActionDialog(
                     ) {
                         Icon(Icons.Filled.PersonRemove, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (isMySeat) "Step Down to Listener" else "Remove Speaker from Seat")
+                        Text(if (isMySeat) "Step Down to Listener" else "Lift Up · Remove from Seat")
                     }
                 }
                 if (isCurrentUserOwner && !seat.isHostSeat && !isMySeat && onToggleRoomAdmin != null) {
@@ -1070,16 +1084,19 @@ fun InviteSpeakerSheet(
     listeners: List<RoomListener>,
     followingProfiles: List<UserProfile>,
     followingIds: Set<String> = emptySet(),
+    partnerSeat: PartnerSeatState? = null,
     onToggleSeatLock: ((Boolean) -> Unit)? = null,
+    onToggleSeatMute: ((Boolean) -> Unit)? = null,
+    onModeratePartnerSeat: ((Boolean) -> Unit)? = null,
     onOpenUserProfile: ((String) -> Unit)? = null,
     onAssignToSeat: (userId: String, username: String, avatarUrl: String, vipLevel: Long, gender: String) -> Unit,
     onInviteUserToRoom: (userId: String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val targetSeat = stage.speakerSeats.firstOrNull { it.seatIndex.toInt() == targetSeatIndex }
-    val seatedUserIds = remember(stage) {
-        (listOf(stage.hostSeat) + stage.speakerSeats)
-            .map { it.occupantId }
+    val seatedUserIds = remember(stage, partnerSeat) {
+        ((listOf(stage.hostSeat) + stage.speakerSeats).map { it.occupantId } +
+            listOfNotNull(partnerSeat?.occupantId?.takeIf { it.isNotBlank() }))
             .filter { it.isNotBlank() }
             .toSet()
     }
@@ -1151,6 +1168,41 @@ fun InviteSpeakerSheet(
                                         onToggleSeatLock(nextLocked)
                                     },
                                     modifier = Modifier.testTag("invite_sheet_lock_seat_toggle")
+                                )
+                            }
+                        }
+                    }
+                    val seatMicMuted = targetSeat?.muted ?: partnerSeat?.muted
+                    val hasOccupiedTarget = targetSeat?.isOccupied == true || (targetSeat == null && partnerSeat?.isOccupied == true)
+                    val onChangeMute = when {
+                        targetSeat?.isOccupied == true && onToggleSeatMute != null -> onToggleSeatMute
+                        targetSeat == null && partnerSeat?.isOccupied == true && onModeratePartnerSeat != null -> onModeratePartnerSeat
+                        else -> null
+                    }
+                    if (hasOccupiedTarget && seatMicMuted != null && onChangeMute != null) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            modifier = Modifier.padding(top = 6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Icon(
+                                        if (seatMicMuted) Icons.Filled.MicOff else Icons.Filled.Mic,
+                                        contentDescription = null,
+                                        tint = if (seatMicMuted) VibePink else VibeCyan,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(if (seatMicMuted) "Unmute Microphone" else "Mute Microphone", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                }
+                                Switch(
+                                    checked = seatMicMuted,
+                                    onCheckedChange = onChangeMute,
+                                    modifier = Modifier.testTag("invite_sheet_mute_seat_toggle")
                                 )
                             }
                         }
@@ -1334,18 +1386,22 @@ fun SeatInvitationDialog(
     onRejectInvitation: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
-    val seatLabel = if (request.preferredSeatIndex in 1L..8L) "Seat ${request.preferredSeatIndex}" else "an open speaker seat"
+    val seatLabel = when (request.preferredSeatIndex) {
+        9L -> "the Partner Seat"
+        in 1L..8L -> "Seat ${request.preferredSeatIndex}"
+        else -> "an open speaker seat"
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.PersonAdd, contentDescription = null, tint = VibeGold)
-                Text("Seat Invitation", fontWeight = FontWeight.Bold)
+                Text(if (request.preferredSeatIndex == 9L) "Partner Seat Invitation" else "Seat Invitation", fontWeight = FontWeight.Bold)
             }
         },
         text = {
             Text(
-                "The Host invited you to join $seatLabel. Your seat will be assigned only after you accept."
+                "The Room Owner or Admin invited you to join $seatLabel. Your seat will be assigned only after you accept."
             )
         },
         confirmButton = {

@@ -213,6 +213,7 @@ data class VoiceRoom(
     val adminIds: List<String> = emptyList(),
     val activeAdminIds: List<String> = emptyList(),
     val bannedUserIds: List<String> = emptyList(),
+    val bannedUserProfiles: Map<String, Map<String, String>> = emptyMap(),
     val title: String = "",
     val announcement: String = "",
     val category: String = "Chill",
