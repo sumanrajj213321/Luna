@@ -763,35 +763,9 @@ class RoomRepository(
                 check(loadedRoom.status == "LIVE") { "This room is no longer live." }
                 check(uid !in loadedRoom.bannedUserIds) { "You are banned from this room. Ask the Room Owner to unblock you." }
                 val listenerSnap = tx.get(listenerRef)
-                val existingSessions = tx.get(roomRef.collection("room_sessions"))
-                val nowMs = System.currentTimeMillis()
-                val otherSessionsActive = existingSessions.documents.any { doc ->
-                    doc.id != uid && run {
-                        val lastSeen = doc.getTimestamp("lastSeenAt")?.toDate()?.time ?: 0L
-                        lastSeen > 0L && nowMs - lastSeen <= ROOM_SESSION_STALE_AFTER_MS
-                    }
-                }
                 val musicStateRef = roomRef.collection("music").document("state")
-                val previousMusicState = tx.get(musicStateRef)
                 val seatSnaps = (1..VoiceStage.SPEAKER_SEAT_COUNT).map { idx ->
                     tx.get(roomRef.collection("seats").document(idx.toString()))
-                }
-
-                // A fresh room session starts silent if everyone from the previous session left.
-                if (!otherSessionsActive && previousMusicState.exists()) {
-                    tx.set(
-                        musicStateRef,
-                        mapOf(
-                            "trackId" to "",
-                            "status" to "STOPPED",
-                            "positionMs" to 0L,
-                            "queueTrackIds" to emptyList<String>(),
-                            "loopOne" to false,
-                            "updatedBy" to uid,
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        ),
-                        com.google.firebase.firestore.SetOptions.merge()
-                    )
                 }
 
                 tx.set(
@@ -955,14 +929,14 @@ class RoomRepository(
                 val seatSnaps = (1..VoiceStage.SPEAKER_SEAT_COUNT).map { idx ->
                     tx.get(roomRef.collection("seats").document(idx.toString()))
                 }
-                val sessionSnapshot = tx.get(roomRef.collection("room_sessions"))
-                val nowMs = System.currentTimeMillis()
-                val otherActiveSessionsRemain = sessionSnapshot.documents.any { doc ->
-                    doc.id != uid && run {
-                        val lastSeen = doc.getTimestamp("lastSeenAt")?.toDate()?.time ?: 0L
-                        lastSeen > 0L && nowMs - lastSeen <= ROOM_SESSION_STALE_AFTER_MS
+                val listenerCountAfterLeave =
+                    (loadedRoom.listenerCount - if (listenerSnap.exists()) 1L else 0L).coerceAtLeast(0L)
+                val otherSeatMembersRemain =
+                    (listOf(seat0Snap) + seatSnaps).any { seat ->
+                        seat.getString("occupantId").orEmpty().isNotBlank() &&
+                            seat.getString("occupantId") != uid
                     }
-                }
+                val otherActiveSessionsRemain = listenerCountAfterLeave > 0L || otherSeatMembersRemain
 
                 if (loadedRoom.status != "LIVE") return@runTransaction
 
