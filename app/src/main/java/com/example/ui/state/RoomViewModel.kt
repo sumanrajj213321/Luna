@@ -175,27 +175,6 @@ class RoomViewModel(
             }
         }
         viewModelScope.launch {
-            messages.collect { msgs ->
-                val unseen = msgs.filter { it.type == "GIFT" && it.id.isNotBlank() && seenGiftMessageIds.add(it.id) }
-                unseen.forEach { giftMessage ->
-                    // The sender already starts the animation optimistically in sendGift().
-                    // Do not replay the same gift when its Firestore message arrives.
-                    if (giftMessage.senderId == currentUserId) return@forEach
-                    val event = GiftBurstEvent(
-                        id = giftMessage.id,
-                        senderName = giftMessage.senderName,
-                        recipientName = giftMessage.recipientName,
-                        giftName = giftMessage.giftName,
-                        coinCost = giftMessage.giftCoins,
-                        giftId = giftMessage.giftId,
-                        quantity = giftMessage.giftQuantity.coerceIn(1L, 999L)
-                    )
-                    // Other room members start from the live Firestore event.
-                    _giftBurst.value = event
-                }
-            }
-        }
-        viewModelScope.launch {
             combine(voiceStage, listeners) { currentStage, currentListeners ->
                 val vipSeated = currentStage?.let { s ->
                     (listOf(s.hostSeat) + s.speakerSeats)
@@ -288,15 +267,43 @@ class RoomViewModel(
                     }
                     roomMessagesJob?.cancel()
                     roomMessagesJob = launch {
-                        roomRepository.observeRoomMessages(roomId)
+                        val joinedAt = runCatching {
+                            roomRepository.getRoomSessionJoinedAt(roomId, currentUserId)
+                        }.getOrNull()
+                        var firstSnapshot = true
+                        roomRepository.observeRoomMessages(roomId, joinedAt)
                             .catch { error ->
                                 val root = unwrapFirestoreError(error)
                                 Log.w(TAG, "Room chat stream failed", root)
                                 _roomError.value = root.localizedMessage
-                                    ?: "Room messages could not be loaded. Please check room access and Firestore index."
+                                    ?: "Room messages could not be loaded."
                                 emit(emptyList())
                             }
-                            .collect { _messages.value = it }
+                            .collect { incoming ->
+                                if (firstSnapshot) {
+                                    // Seed the seen set from the initial server/cache snapshot.
+                                    // Historical gifts must never replay their animations on re-entry.
+                                    incoming.filter { it.type == "GIFT" && it.id.isNotBlank() }
+                                        .forEach { seenGiftMessageIds.add(it.id) }
+                                    firstSnapshot = false
+                                } else {
+                                    incoming.filter {
+                                        it.type == "GIFT" && it.id.isNotBlank() &&
+                                            seenGiftMessageIds.add(it.id) && it.senderId != currentUserId
+                                    }.forEach { giftMessage ->
+                                        _giftBurst.value = GiftBurstEvent(
+                                            id = giftMessage.id,
+                                            senderName = giftMessage.senderName,
+                                            recipientName = giftMessage.recipientName,
+                                            giftName = giftMessage.giftName,
+                                            coinCost = giftMessage.giftCoins,
+                                            giftId = giftMessage.giftId,
+                                            quantity = giftMessage.giftQuantity.coerceIn(1L, 999L)
+                                        )
+                                    }
+                                }
+                                _messages.value = incoming
+                            }
                     }
                     voiceEngine.connectToRoom(
                         roomId = loadedRoom.id,
