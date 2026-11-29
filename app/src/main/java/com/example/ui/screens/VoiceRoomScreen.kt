@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -76,6 +77,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,6 +90,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -108,6 +114,8 @@ import java.security.MessageDigest
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.example.data.agora.VoiceConnectionState
 import com.example.data.model.CharmProgression
 import com.example.data.model.GiftBurstEvent
@@ -374,6 +382,34 @@ internal fun VoiceRoomStageContent(
     val roomLevel = RoomLevelProgression.levelForExp(roomExp)
     val roomExpIntoLevel = RoomLevelProgression.expIntoLevel(roomExp)
     val roomExpToNextLevel = RoomLevelProgression.expForNextLevel(roomExp)
+
+    // Observe the public relationship projection for the room owner.
+    var activeRelationshipPartnerIds by remember(currentRoom.effectiveOwnerId) {
+        mutableStateOf<Set<String>>(emptySet())
+    }
+    DisposableEffect(currentRoom.effectiveOwnerId) {
+        val ownerId = currentRoom.effectiveOwnerId
+        var registration: ListenerRegistration? = null
+        if (ownerId.isNotBlank()) {
+            registration = FirebaseFirestore.getInstance()
+                .collection("relationship_public_tags")
+                .whereArrayContains("userIds", ownerId)
+                .addSnapshotListener { snapshot, error ->
+                    if (error == null) {
+                        activeRelationshipPartnerIds = snapshot?.documents.orEmpty()
+                            .filter { it.getString("tagType").orEmpty().isNotBlank() }
+                            .flatMap { it.get("userIds") as? List<*> ?: emptyList<Any>() }
+                            .filterIsInstance<String>()
+                            .filter { it.isNotBlank() && it != ownerId }
+                            .toSet()
+                    }
+                }
+        }
+        onDispose { registration?.remove() }
+    }
+    val activePartnerSeat = remember(currentStage.speakerSeats, activeRelationshipPartnerIds) {
+        currentStage.speakerSeats.firstOrNull { it.isOccupied && it.occupantId in activeRelationshipPartnerIds }
+    }
 
     var chatInput by remember { mutableStateOf("") }
     var isChatInputFocused by remember { mutableStateOf(false) }
@@ -821,13 +857,20 @@ internal fun VoiceRoomStageContent(
                         .fillMaxWidth()
                         .testTag("nine_seat_stage")
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        if (activePartnerSeat != null) {
+                            RelationshipHeartVein(
+                                partnerSeatIndex = activePartnerSeat.seatIndex.toInt(),
+                                modifier = Modifier.matchParentSize()
+                            )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                         // Dedicated Host/Owner Seat (Seat 0)
                         HostSeatTile(
                             seat = currentStage.hostSeat,
@@ -835,6 +878,7 @@ internal fun VoiceRoomStageContent(
                             isSpeaking = currentRoom.effectiveOwnerOnline && !currentStage.hostSeat.muted &&
                                 agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
                             roomMusic = roomMusic,
+                            relationshipActive = activePartnerSeat != null,
                             onClick = { activeSeatDialog = currentStage.hostSeat }
                         )
 
@@ -855,6 +899,7 @@ internal fun VoiceRoomStageContent(
                                             isSpeaking = seat.isOccupied && !seat.muted &&
                                                 agoraUidForUser(seat.occupantId) in activeSpeakerUids,
                                             roomMusic = roomMusic,
+                                            relationshipActive = activePartnerSeat?.occupantId == seat.occupantId,
                                             modifier = Modifier.weight(1f),
                                             onClick = {
                                                 when {
@@ -884,6 +929,7 @@ internal fun VoiceRoomStageContent(
                                     }
                                 }
                             }
+                        }
                         }
                     }
                 }
@@ -1376,11 +1422,56 @@ private fun agoraUidForUser(userId: String): Int {
 }
 
 @Composable
+private fun RelationshipHeartCharm(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "relationship-heart-charm")
+    val scale by transition.animateFloat(
+        initialValue = 0.9f, targetValue = 1.1f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "relationship-heart-scale"
+    )
+    Box(
+        modifier = modifier.size(20.dp).graphicsLayer { scaleX = scale; scaleY = scale }
+            .background(Color(0xFF3B1027).copy(alpha = 0.92f), CircleShape),
+        contentAlignment = Alignment.Center
+    ) { Text("♥", color = Color(0xFFFF5A9E), fontSize = 12.sp, fontWeight = FontWeight.Black) }
+}
+
+@Composable
+private fun RelationshipHeartVein(partnerSeatIndex: Int, modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "relationship-heart-vein")
+    val pulse by transition.animateFloat(
+        initialValue = 0.35f, targetValue = 0.9f,
+        animationSpec = infiniteRepeatable(tween(1250), RepeatMode.Reverse),
+        label = "relationship-heart-vein-pulse"
+    )
+    Canvas(modifier = modifier) {
+        val density = this.density
+        val host = Offset(size.width * 0.5f, 62f * density)
+        val column = ((partnerSeatIndex - 1).coerceIn(0, 7) % 4)
+        val target = Offset(
+            size.width * ((column + 0.5f) / 4f),
+            (if (partnerSeatIndex <= 4) 190f else 270f) * density
+        )
+        val path = Path().apply {
+            moveTo(host.x, host.y)
+            cubicTo(
+                host.x + (target.x - host.x) * 0.15f, host.y + 48f * density,
+                target.x - (target.x - host.x) * 0.18f, target.y - 48f * density,
+                target.x, target.y
+            )
+        }
+        drawPath(path, Color(0xFFFF4F98).copy(alpha = pulse * 0.24f), style = Stroke(width = 8f * density, cap = StrokeCap.Round))
+        drawPath(path, Color(0xFFFF77B5).copy(alpha = pulse), style = Stroke(width = 2.2f * density, cap = StrokeCap.Round))
+    }
+}
+
+@Composable
 private fun HostSeatTile(
     seat: VoiceSeat,
     ownerOnline: Boolean,
     isSpeaking: Boolean,
     roomMusic: RoomMusicState? = null,
+    relationshipActive: Boolean = false,
     onClick: () -> Unit
 ) {
     Column(
@@ -1406,6 +1497,7 @@ private fun HostSeatTile(
                     speaking = ownerOnline && isSpeaking,
                     frameColorArgb = seat.occupantFrameColorArgb
                 )
+                if (relationshipActive) RelationshipHeartCharm(Modifier.align(Alignment.TopEnd))
                 if (ownerOnline) {
                     Surface(
                         shape = CircleShape,
@@ -1465,6 +1557,7 @@ private fun SpeakerSeatTile(
     isRoomAdmin: Boolean = false,
     isSpeaking: Boolean = false,
     roomMusic: RoomMusicState? = null,
+    relationshipActive: Boolean = false,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -1494,6 +1587,7 @@ private fun SpeakerSeatTile(
                         speaking = isSpeaking,
                         frameColorArgb = seat.occupantFrameColorArgb
                     )
+                    if (relationshipActive) RelationshipHeartCharm(Modifier.align(Alignment.TopEnd))
                     Surface(
                         shape = CircleShape,
                         color = if (seat.muted) VibeCoral else VibeEmerald,
