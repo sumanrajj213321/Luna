@@ -893,75 +893,51 @@ internal fun VoiceRoomStageContent(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                                .padding(horizontal = 8.dp, vertical = 7.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                        if (currentRoom.pkEnabled) {
-                            val blueCaptain = currentStage.speakerSeats.firstOrNull { it.seatIndex in 5L..8L && it.isOccupied }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                PkCaptainTile(
-                                    avatarUrl = currentStage.hostSeat.occupantAvatarUrl,
-                                    username = currentStage.hostSeat.occupantName.ifBlank { currentRoom.effectiveOwnerName },
-                                    vipLevel = currentStage.hostSeat.occupantVipLevel,
-                                    frameColorArgb = currentStage.hostSeat.occupantFrameColorArgb,
-                                    teamColor = Color(0xFFE91E63)
-                                )
-                                SeatPairHeartbeatVeins(Modifier.width(72.dp).height(74.dp), pairsPerRow = 1)
-                                PkCaptainTile(
-                                    avatarUrl = blueCaptain?.occupantAvatarUrl.orEmpty(),
-                                    username = blueCaptain?.occupantName ?: "BLUE TEAM",
-                                    vipLevel = blueCaptain?.occupantVipLevel ?: 0L,
-                                    frameColorArgb = blueCaptain?.occupantFrameColorArgb,
-                                    teamColor = Color(0xFF03A9F4)
-                                )
-                            }
-                        } else {
-                            // Relationship Partner Seat is only shown in the regular room stage.
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                HostSeatTile(
-                                    seat = currentStage.hostSeat,
-                                    ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
-                                    isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
-                                        agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
-                                    roomMusic = roomMusic,
-                                    relationshipActive = partnerSeat?.isOccupied == true,
-                                    onClick = { activeSeatDialog = currentStage.hostSeat }
-                                )
-                                if (currentRoom.partnerSeatEnabled) {
-                                    DedicatedPartnerSeatVein(modifier = Modifier.width(76.dp).height(84.dp))
-                                    PartnerSeatTile(
-                                        partnerSeat = partnerSeat,
-                                        isLocked = currentRoom.partnerSeatLocked,
-                                        isOwner = isOwner,
-                                        isMySeat = partnerSeat?.occupantId == currentUser.userId,
-                                        isManager = isManager,
-                                        modifier = Modifier.width(112.dp),
-                                        onModerate = onModeratePartnerSeat,
-                                        onClick = {
-                                            when {
-                                                isOwner -> scope.launch { snackbarHostState.showSnackbar("Room host cannot occupy Partner Seat.") }
-                                                partnerSeat?.isOccupied == true && partnerSeat.occupantId == currentUser.userId -> onLeavePartnerSeat()
-                                                currentRoom.partnerSeatLocked -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is locked.") }
-                                                partnerSeat?.isOccupied == true -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is already occupied.") }
-                                                mySeat != null -> scope.launch { snackbarHostState.showSnackbar("Leave your regular speaker seat first.") }
-                                                !hasAudioPermission -> {
-                                                    pendingPartnerSeatAfterPermission = true
-                                                    micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                                }
-                                                else -> onJoinPartnerSeat()
+                        // Host and Partner remain in the normal room header in PK mode too.
+                        // Neither of these two special seats participates in Team A / Team B scoring.
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            HostSeatTile(
+                                seat = currentStage.hostSeat,
+                                ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
+                                isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
+                                    agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
+                                roomMusic = roomMusic,
+                                relationshipActive = partnerSeat?.isOccupied == true,
+                                onClick = { activeSeatDialog = currentStage.hostSeat }
+                            )
+                            if (currentRoom.partnerSeatEnabled) {
+                                DedicatedPartnerSeatVein(modifier = Modifier.width(76.dp).height(84.dp))
+                                PartnerSeatTile(
+                                    partnerSeat = partnerSeat,
+                                    isLocked = currentRoom.partnerSeatLocked,
+                                    isOwner = isOwner,
+                                    isMySeat = partnerSeat?.occupantId == currentUser.userId,
+                                    isManager = isManager,
+                                    modifier = Modifier.width(112.dp),
+                                    onModerate = onModeratePartnerSeat,
+                                    onClick = {
+                                        when {
+                                            isOwner -> scope.launch { snackbarHostState.showSnackbar("Room host cannot occupy Partner Seat.") }
+                                            partnerSeat?.isOccupied == true && partnerSeat.occupantId == currentUser.userId -> onLeavePartnerSeat()
+                                            currentRoom.partnerSeatLocked -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is locked.") }
+                                            partnerSeat?.isOccupied == true -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is already occupied.") }
+                                            mySeat != null -> scope.launch { snackbarHostState.showSnackbar("Leave your regular speaker seat first.") }
+                                            !hasAudioPermission -> {
+                                                pendingPartnerSeatAfterPermission = true
+                                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                                             }
+                                            else -> onJoinPartnerSeat()
                                         }
-                                    )
-                                }
+                                    }
+                                )
                             }
                         }
 
@@ -1004,7 +980,7 @@ internal fun VoiceRoomStageContent(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(horizontalAlignment = Alignment.Start) {
-                                    Text("PINK TEAM", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
+                                    Text("TEAM A", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
                                     Text(animatedBlueScore.roundToLong().toString(), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
                                 }
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1012,7 +988,7 @@ internal fun VoiceRoomStageContent(
                                     Text(pkTimerText, color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
-                                    Text("BLUE TEAM", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
+                                    Text("TEAM B", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
                                     Text(animatedRedScore.roundToLong().toString(), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
                                 }
                             }
@@ -1025,7 +1001,7 @@ internal fun VoiceRoomStageContent(
                         if (currentRoom.pkEnabled) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.Top) {
                                 PkBattleTeamPanel(
-                                    modifier = Modifier.weight(1f), title = "PINK TEAM",
+                                    modifier = Modifier.weight(1f), title = "TEAM A",
                                     seats = currentStage.speakerSeats.filter { it.seatIndex in 1L..4L },
                                     teamColor = Color(0xFFE91E63),
                                     isRoomAdmin = { currentRoom.isRoomAdmin(it.occupantId) },
@@ -1047,7 +1023,7 @@ internal fun VoiceRoomStageContent(
                                     }
                                 )
                                 PkBattleTeamPanel(
-                                    modifier = Modifier.weight(1f), title = "BLUE TEAM",
+                                    modifier = Modifier.weight(1f), title = "TEAM B",
                                     seats = currentStage.speakerSeats.filter { it.seatIndex in 5L..8L },
                                     teamColor = Color(0xFF03A9F4),
                                     isRoomAdmin = { currentRoom.isRoomAdmin(it.occupantId) },
@@ -1799,7 +1775,12 @@ private fun PkBattleTeamPanel(
                                     shape = RoundedCornerShape(50), color = Color(0xFFFF3F78),
                                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f))
                                 ) {
-                                    Text("🎁", Modifier.padding(vertical = 5.dp), textAlign = TextAlign.Center, color = Color.White, style = MaterialTheme.typography.titleSmall)
+                                    Icon(
+                                        imageVector = Icons.Filled.CardGiftcard,
+                                        contentDescription = "Send gift",
+                                        tint = Color.White,
+                                        modifier = Modifier.padding(vertical = 4.dp).size(17.dp)
+                                    )
                                 }
                             }
                         }
