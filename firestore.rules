@@ -129,7 +129,8 @@ service cloud.firestore {
              (seatIndex == '5' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/5).data.occupantId != request.auth.uid) &&
              (seatIndex == '6' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/6).data.occupantId != request.auth.uid) &&
              (seatIndex == '7' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/7).data.occupantId != request.auth.uid) &&
-             (seatIndex == '8' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/8).data.occupantId != request.auth.uid);
+             (seatIndex == '8' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/8).data.occupantId != request.auth.uid) &&
+             (seatIndex == '9' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/9).data.occupantId != request.auth.uid);
     }
 
     function isDirectSpeakerSeatJoin(roomId, roomData) {
@@ -464,7 +465,7 @@ service cloud.firestore {
              data.username is string && data.username.size() >= 1 && data.username.size() <= 60 &&
              (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
              (!('vipLevel' in data) || (data.vipLevel is int && data.vipLevel >= 0 && data.vipLevel <= 30)) &&
-             (!('preferredSeatIndex' in data) || (data.preferredSeatIndex is int && data.preferredSeatIndex >= 0 && data.preferredSeatIndex <= 8)) &&
+             (!('preferredSeatIndex' in data) || (data.preferredSeatIndex is int && data.preferredSeatIndex >= 1 && data.preferredSeatIndex <= 9)) &&
              data.status in ['INVITED', 'ACCEPTED', 'APPROVED', 'REJECTED'];
     }
 
