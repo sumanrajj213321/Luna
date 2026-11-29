@@ -1136,20 +1136,28 @@ internal fun VoiceRoomStageContent(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     contentPadding = PaddingValues(vertical = 4.dp)
                 ) {
+                    // The announcement is the first chat item on each room entry.
+                    // New messages are appended after it, naturally moving it upward.
                     if (currentRoom.announcement.isNotBlank()) {
-                        item(key = "room_announcement_${currentRoom.id}") {
+                        item(key = "room_announcement_${currentRoom.id}_$roomEnteredAtMillis") {
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = VibeGold.copy(alpha = 0.13f),
                                 border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.45f)),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth().testTag("room_chat_announcement")
                             ) {
-                                Text(
-                                    text = "📢 ${currentRoom.announcement}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp)
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    Text("📢", style = MaterialTheme.typography.bodySmall)
+                                    Text(
+                                        text = currentRoom.announcement,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
                             }
                         }
                     }
