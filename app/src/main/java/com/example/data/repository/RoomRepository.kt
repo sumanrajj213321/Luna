@@ -1853,7 +1853,23 @@ class RoomRepository(
                 val remainingSpeakers = seatSnaps.count {
                     it.getString("occupantId").orEmpty().isNotBlank() && it.getString("occupantId") != targetUserId
                 }
+                val blockedProfile = when {
+                    targetSeat >= 0 -> mapOf(
+                        "username" to seatSnaps[targetSeat].getString("occupantName").orEmpty(),
+                        "avatarUrl" to seatSnaps[targetSeat].getString("occupantAvatarUrl").orEmpty()
+                    )
+                    isPartnerOccupant -> mapOf(
+                        "username" to partnerSnap.getString("occupantName").orEmpty(),
+                        "avatarUrl" to partnerSnap.getString("occupantAvatarUrl").orEmpty()
+                    )
+                    listenerSnap.exists() -> mapOf(
+                        "username" to listenerSnap.getString("username").orEmpty(),
+                        "avatarUrl" to listenerSnap.getString("avatarUrl").orEmpty()
+                    )
+                    else -> mapOf("username" to targetUserId, "avatarUrl" to "")
+                }
                 tx.update(roomRef, mapOf(
+                    "bannedUserProfiles.$targetUserId" to blockedProfile,
                     "bannedUserIds" to FieldValue.arrayUnion(targetUserId),
                     "adminIds" to FieldValue.arrayRemove(targetUserId),
                     "activeAdminIds" to FieldValue.arrayRemove(targetUserId),
@@ -1886,6 +1902,7 @@ class RoomRepository(
                     roomRef,
                     mapOf(
                         "bannedUserIds" to FieldValue.arrayRemove(targetUserId),
+                        "bannedUserProfiles.$targetUserId" to FieldValue.delete(),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )
