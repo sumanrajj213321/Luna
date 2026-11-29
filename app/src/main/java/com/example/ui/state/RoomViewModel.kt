@@ -269,7 +269,12 @@ class RoomViewModel(
                     roomMessagesJob = launch {
                         val joinedAt = runCatching {
                             roomRepository.getRoomSessionJoinedAt(roomId, currentUserId)
-                        }.getOrNull()
+                        }.getOrNull() ?: run {
+                            // Fail closed: if the room-session timestamp cannot be read,
+                            // never fall back to the full room history on re-entry.
+                            Log.w(TAG, "Room session joinedAt unavailable; limiting chat to messages from now.")
+                            com.google.firebase.Timestamp.now()
+                        }
                         var firstSnapshot = true
                         roomRepository.observeRoomMessages(roomId, joinedAt)
                             .catch { error ->
