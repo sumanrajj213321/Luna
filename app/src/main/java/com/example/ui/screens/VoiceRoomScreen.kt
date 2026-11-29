@@ -978,7 +978,11 @@ internal fun VoiceRoomStageContent(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             currentStage.speakerSeats.chunked(4).forEach { rowSeats ->
-                                Row(
+                                Box(modifier = Modifier.fillMaxWidth()) {
+                                    SeatPairHeartbeatVeins(
+                                        modifier = Modifier.fillMaxWidth().height(82.dp)
+                                    )
+                                    Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceEvenly
                                 ) {
@@ -1016,6 +1020,7 @@ internal fun VoiceRoomStageContent(
                                                 }
                                             }
                                         )
+                                    }
                                     }
                                 }
                             }
@@ -1593,6 +1598,59 @@ private fun RelationshipHeartCharm(modifier: Modifier = Modifier) {
             .background(Color(0xFF3B1027).copy(alpha = 0.92f), CircleShape),
         contentAlignment = Alignment.Center
     ) { Text("♥", color = Color(0xFFFF5A9E), fontSize = 12.sp, fontWeight = FontWeight.Black) }
+}
+
+@Composable
+private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "seat-pair-heartbeat")
+    val pulse by transition.animateFloat(
+        initialValue = 0.22f,
+        targetValue = 0.78f,
+        animationSpec = infiniteRepeatable(
+            tween(1450, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
+        ),
+        label = "seat-pair-heartbeat-pulse"
+    )
+    val flow by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(1900, easing = FastOutSlowInEasing),
+            RepeatMode.Restart
+        ),
+        label = "seat-pair-heartbeat-flow"
+    )
+    Canvas(modifier = modifier) {
+        val d = density
+        val y = 31f * d
+        val pairs = listOf(
+            Offset(size.width * 0.125f, y) to Offset(size.width * 0.375f, y),
+            Offset(size.width * 0.625f, y) to Offset(size.width * 0.875f, y)
+        )
+        pairs.forEach { (start, end) ->
+            val midX = (start.x + end.x) / 2f
+            val path = Path().apply {
+                moveTo(start.x, start.y)
+                lineTo(midX - 13f * d, y)
+                lineTo(midX - 8f * d, y - 8f * d)
+                lineTo(midX - 3f * d, y + 10f * d)
+                lineTo(midX + 3f * d, y - 13f * d)
+                lineTo(midX + 8f * d, y + 7f * d)
+                lineTo(midX + 13f * d, y)
+                lineTo(end.x, end.y)
+            }
+            drawPath(path, Color(0xFF72E8FF).copy(alpha = pulse * 0.20f),
+                style = Stroke(width = 7f * d, cap = StrokeCap.Round))
+            drawPath(path, Color(0xFFE8FCFF).copy(alpha = pulse),
+                style = Stroke(width = 1.8f * d, cap = StrokeCap.Round))
+            drawCircle(
+                Color.White.copy(alpha = pulse),
+                radius = 2.8f * d,
+                center = Offset(start.x + (end.x - start.x) * flow, y)
+            )
+        }
+    }
 }
 
 @Composable
