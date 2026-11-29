@@ -63,7 +63,7 @@ class RoomViewModel(
         }
     }
 
-    fun updateRoomMusicLoop(loopOne: Boolean) {
+    fun updateRoomMusicLoop(loopOne: Boolean, positionMs: Long) {
         viewModelScope.launch {
             val current = roomMusic.value
             roomRepository.updateRoomMusicLoop(
@@ -71,7 +71,7 @@ class RoomViewModel(
                 loopOne = loopOne,
                 trackId = current?.trackId.orEmpty(),
                 status = current?.status ?: "STOPPED",
-                positionMs = current?.positionMs ?: 0L,
+                positionMs = positionMs.coerceAtLeast(0L),
                 queueTrackIds = current?.queueTrackIds.orEmpty()
             ).onFailure { error ->
                 _roomError.value = error.localizedMessage ?: "Loop setting failed."
