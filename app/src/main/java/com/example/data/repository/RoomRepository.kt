@@ -765,6 +765,20 @@ class RoomRepository(
             val safeUsername = user.username.trim().take(60).ifBlank { uid.take(60) }
             val safeAvatarUrl = user.avatarUrl.take(500)
             val safeVipLevel = user.vipLevel.coerceIn(0L, 30L)
+            // Firestore Android transactions read document references, not queries.
+            // Discover one other fresh session first, then re-read that document inside
+            // the transaction so a member who has already left is not treated as active.
+            val activeSessionCutoff = com.google.firebase.Timestamp(
+                Date(System.currentTimeMillis() - ROOM_SESSION_STALE_AFTER_MS)
+            )
+            val anotherActiveSessionId = roomRef.collection("room_sessions")
+                .whereGreaterThanOrEqualTo("lastSeenAt", activeSessionCutoff)
+                .limit(2)
+                .get()
+                .await()
+                .documents
+                .firstOrNull { it.id != uid }
+                ?.id
 
             db.runTransaction { tx ->
                 val roomSnap = tx.get(roomRef)
@@ -778,17 +792,14 @@ class RoomRepository(
                 val seatSnaps = (1..VoiceStage.SPEAKER_SEAT_COUNT).map { idx ->
                     tx.get(roomRef.collection("seats").document(idx.toString()))
                 }
-                // Use the same 90-second heartbeat window as room presence. A force-closed
-                // app cannot heartbeat; the first new entrant clears only playback left
-                // behind when no other room member has a fresh session.
-                val activeSessionCutoff = com.google.firebase.Timestamp(
-                    Date(System.currentTimeMillis() - ROOM_SESSION_STALE_AFTER_MS)
-                )
-                val activeSessions = tx.get(
-                    roomRef.collection("room_sessions")
-                        .whereGreaterThanOrEqualTo("lastSeenAt", activeSessionCutoff)
-                )
-                val anotherMemberIsActive = activeSessions.documents.any { it.id != uid }
+                // Re-check the discovered session inside the transaction. If it was
+                // removed or expired after the query, it cannot keep stale music alive.
+                val otherSessionSnap = anotherActiveSessionId?.let { otherId ->
+                    tx.get(roomRef.collection("room_sessions").document(otherId))
+                }
+                val otherSeenAt = otherSessionSnap?.getTimestamp("lastSeenAt")?.toDate()?.time ?: 0L
+                val anotherMemberIsActive = otherSessionSnap?.exists() == true &&
+                    otherSeenAt >= activeSessionCutoff.toDate().time
                 val musicStateSnap = tx.get(musicStateRef)
 
                 if (!anotherMemberIsActive &&
