@@ -439,7 +439,7 @@ service cloud.firestore {
              (!('relationshipModeEnabled' in data) || data.relationshipModeEnabled is bool) &&
              (!('pkModeEnabled' in data) || data.pkModeEnabled is bool) &&
              (!('pkStartedAt' in data) || data.pkStartedAt is timestamp) &&
-             (!('charmCalculatorEnabled' in data) || data.charmCalculatorEnabled is bool);
+             true;
     }
 
     function isValidSeat(data, seatIndex) {
@@ -1238,7 +1238,7 @@ service cloud.firestore {
                        isValidTs(incoming().updatedAt) && (
         (isRoomOwner(existing()) && existing().status == 'LIVE' &&
          incoming().featured == existing().featured &&
-         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'passcodeHash', 'status', 'hostId', 'hostName', 'hostAvatarUrl', 'ownerId', 'ownerName', 'ownerOnline', 'adminIds', 'activeAdminIds', 'bannedUserIds', 'listenerCount', 'activeSpeakersCount', 'relationshipModeEnabled', 'pkModeEnabled', 'pkStartedAt', 'pkMatchType', 'pkRule', 'pkDurationMinutes', 'pkEndsAt', 'charmCalculatorEnabled', 'updatedAt'])) ||
+         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'passcodeHash', 'status', 'hostId', 'hostName', 'hostAvatarUrl', 'ownerId', 'ownerName', 'ownerOnline', 'adminIds', 'activeAdminIds', 'bannedUserIds', 'listenerCount', 'activeSpeakersCount', 'relationshipModeEnabled', 'pkModeEnabled', 'pkStartedAt', 'pkMatchType', 'pkRule', 'pkDurationMinutes', 'pkEndsAt', 'updatedAt'])) ||
         (isRoomAdminUser(existing()) && existing().status == 'LIVE' &&
          incoming().hostId == existing().hostId &&
          (!('ownerId' in existing()) || incoming().ownerId == existing().ownerId) &&
@@ -1246,7 +1246,7 @@ service cloud.firestore {
          (!('adminIds' in existing()) || incoming().adminIds == existing().adminIds) &&
          incoming().featured == existing().featured &&
          (incoming().status == existing().status || (incoming().status == 'ENDED' && (!('ownerOnline' in existing()) || existing().ownerOnline == false))) &&
-         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'passcodeHash', 'listenerCount', 'activeSpeakersCount', 'activeAdminIds', 'relationshipModeEnabled', 'pkModeEnabled', 'pkStartedAt', 'charmCalculatorEnabled', 'status', 'updatedAt'])) ||
+         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'passcodeHash', 'listenerCount', 'activeSpeakersCount', 'activeAdminIds', 'relationshipModeEnabled', 'pkModeEnabled', 'pkStartedAt', 'status', 'updatedAt'])) ||
         (existing().status == 'LIVE' &&
          isDirectSpeakerSeatJoin(roomId, incoming()) &&
          incoming().status == existing().status &&
