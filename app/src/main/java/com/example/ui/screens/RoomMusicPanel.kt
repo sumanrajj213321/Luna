@@ -72,6 +72,7 @@ import com.example.data.model.RoomMusicState
 import com.example.data.music.MusicLibraryClient
 import com.example.data.music.MusicTrack
 import com.google.firebase.auth.FirebaseAuth
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
@@ -187,16 +188,26 @@ internal fun RoomMusicPanel(
         }
     }
 
-    // Synchronize room play/pause commands without re-preparing the current song.
-    LaunchedEffect(roomMusic?.trackId, roomMusic?.status) {
+    // Keep every device aligned to the same room playback clock. This also
+    // corrects drift when a listener joins late or receives a delayed Firestore update.
+    LaunchedEffect(roomMusic?.trackId, roomMusic?.status, roomMusic?.positionMs, roomMusic?.updatedAt) {
         val state = roomMusic ?: return@LaunchedEffect
         if (state.trackId.isBlank()) return@LaunchedEffect
         when (state.status) {
             "PLAYING" -> {
+                val updatedAtMs = state.updatedAt?.toDate()?.time ?: System.currentTimeMillis()
+                val elapsedMs = (System.currentTimeMillis() - updatedAtMs).coerceAtLeast(0L)
+                val expectedPosition = (state.positionMs + elapsedMs).coerceAtLeast(0L)
+                if (abs(player.currentPosition - expectedPosition) > 1_800L) {
+                    player.seekTo(expectedPosition)
+                }
                 player.play()
                 RoomMusicPlayback.startBackground(context)
             }
             "PAUSED" -> {
+                if (abs(player.currentPosition - state.positionMs) > 1_000L) {
+                    player.seekTo(state.positionMs.coerceAtLeast(0L))
+                }
                 player.pause()
                 RoomMusicPlayback.stopBackground(context)
             }
