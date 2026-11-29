@@ -439,7 +439,10 @@ service cloud.firestore {
              (!('relationshipModeEnabled' in data) || data.relationshipModeEnabled is bool) &&
              (!('pkModeEnabled' in data) || data.pkModeEnabled is bool) &&
              (!('pkStartedAt' in data) || data.pkStartedAt is timestamp) &&
-             true;
+             (!('pkMatchType' in data) || data.pkMatchType in ['ONE_V_ONE', 'MULTIPLAYER']) &&
+             (!('pkRule' in data) || data.pkRule == 'GIFTS') &&
+             (!('pkDurationMinutes' in data) || (data.pkDurationMinutes is int && data.pkDurationMinutes in [3, 5, 10, 15, 30, 60])) &&
+             (!('pkEndsAt' in data) || data.pkEndsAt is timestamp);
     }
 
     function isValidSeat(data, seatIndex) {
@@ -1246,7 +1249,7 @@ service cloud.firestore {
          (!('adminIds' in existing()) || incoming().adminIds == existing().adminIds) &&
          incoming().featured == existing().featured &&
          (incoming().status == existing().status || (incoming().status == 'ENDED' && (!('ownerOnline' in existing()) || existing().ownerOnline == false))) &&
-         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'passcodeHash', 'listenerCount', 'activeSpeakersCount', 'activeAdminIds', 'relationshipModeEnabled', 'pkModeEnabled', 'pkStartedAt', 'status', 'updatedAt'])) ||
+         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'passcodeHash', 'listenerCount', 'activeSpeakersCount', 'activeAdminIds', 'relationshipModeEnabled', 'pkModeEnabled', 'pkStartedAt', 'pkMatchType', 'pkRule', 'pkDurationMinutes', 'pkEndsAt', 'status', 'updatedAt'])) ||
         (existing().status == 'LIVE' &&
          isDirectSpeakerSeatJoin(roomId, incoming()) &&
          incoming().status == existing().status &&
