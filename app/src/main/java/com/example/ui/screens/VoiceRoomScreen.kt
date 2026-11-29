@@ -1750,7 +1750,7 @@ internal fun VoiceRoomStageContent(
                         Spacer(Modifier.width(8.dp))
                         Text("Lift Up · Remove from Seat")
                     }
-                    if (isOwner) {
+                    if (isManager && (isOwner || !currentRoom.isRoomAdmin(partnerSeat.occupantId))) {
                         OutlinedButton(
                             onClick = {
                                 onKickMember(partnerSeat.occupantId)
