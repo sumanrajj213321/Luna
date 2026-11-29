@@ -14,6 +14,7 @@ import com.example.data.model.LevelProgression
 import com.example.data.model.RoomCreationLock
 import com.example.data.model.RoomListener
 import com.example.data.model.RoomMessage
+import com.example.data.model.PartnerSeatState
 import com.example.data.model.RoomMusicState
 import com.example.data.model.SpeakerRequest
 import com.example.data.model.UserProfile
@@ -316,6 +317,19 @@ class RoomRepository(
             )
         }
     }
+
+    fun observePartnerSeat(roomId: String): Flow<PartnerSeatState?> =
+        db.collection("rooms").document(roomId)
+            .collection("partner_seat").document("current")
+            .snapshots()
+            .map { snapshot ->
+                if (snapshot.exists()) {
+                    snapshot.toObject(
+                        PartnerSeatState::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                } else null
+            }
 
     fun observeNineSeats(roomId: String): Flow<List<VoiceSeat>> {
         val roomRef = db.collection("rooms").document(roomId)
