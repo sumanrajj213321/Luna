@@ -838,6 +838,56 @@ test("Strict 9-seat Voice Room batch creation, seat 9 rejection, seat 0 protecti
       joinedAt: firebase.firestore.FieldValue.serverTimestamp(),
     })
   );
+
+  // A locked Partner Seat rejects new occupants. Unlocking it allows an
+  // active non-owner room member to join without taking a regular seat.
+  const partnerSeatRef = bobRoomRef.collection("partner_seat").doc("current");
+  await assertFails(partnerSeatRef.set({
+    occupantId: BOB_UID,
+    occupantName: "Bob",
+    occupantAvatarUrl: "",
+    occupantVipLevel: 0,
+    muted: false,
+    seatLocked: false,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+  await assertSucceeds(roomRef.update({
+    partnerSeatLocked: false,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+  const partnerJoinBatch = bobDb.batch();
+  partnerJoinBatch.set(partnerSeatRef, {
+    occupantId: BOB_UID,
+    occupantName: "Bob",
+    occupantAvatarUrl: "",
+    occupantVipLevel: 0,
+    muted: false,
+    seatLocked: false,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  partnerJoinBatch.delete(bobRoomRef.collection("listeners").doc(BOB_UID));
+  await assertSucceeds(partnerJoinBatch.commit());
+
+  // The room owner/host must never occupy the dedicated Partner Seat.
+  await assertFails(roomRef.collection("partner_seat").doc("current").set({
+    occupantId: ALICE_UID,
+    occupantName: "Alice",
+    occupantAvatarUrl: "",
+    occupantVipLevel: 0,
+    muted: false,
+    seatLocked: false,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+
+  // The occupant can leave the Partner Seat.
+  await assertSucceeds(partnerSeatRef.update({
+    occupantId: "",
+    occupantName: "",
+    occupantAvatarUrl: "",
+    occupantVipLevel: 0,
+    muted: true,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
   await assertSucceeds(roomRef.collection("speaker_requests").doc(BOB_UID).set({
     userId: BOB_UID,
     hostId: ALICE_UID,
