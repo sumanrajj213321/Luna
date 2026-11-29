@@ -407,8 +407,10 @@ internal fun VoiceRoomStageContent(
         }
         onDispose { registration?.remove() }
     }
-    val activePartnerSeat = remember(currentStage.speakerSeats, activeRelationshipPartnerIds) {
-        currentStage.speakerSeats.firstOrNull { it.isOccupied && it.occupantId in activeRelationshipPartnerIds }
+    val activePartnerSeat = remember(currentStage.speakerSeats, activeRelationshipPartnerIds, currentRoom.partnerSeatEnabled) {
+        if (currentRoom.partnerSeatEnabled) {
+            currentStage.speakerSeats.firstOrNull { it.isOccupied && it.occupantId in activeRelationshipPartnerIds }
+        } else null
     }
 
     var chatInput by remember { mutableStateOf("") }
