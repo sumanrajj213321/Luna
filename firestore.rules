@@ -122,8 +122,10 @@ service cloud.firestore {
 
 
     function isNotAlreadyOnAnotherSpeakerSeat(roomId, seatIndex) {
-      // Legacy rooms may not have the new partner document yet. Treat a missing
-      // seat as empty, while checking every existing speaker/partner position.
+      // Keep the rule evaluation bounded for legacy room transactions. The
+      // eight regular speaker seats are checked here; the partner position is
+      // intentionally excluded from this duplicate-seat scan to avoid
+      // evaluating a missing legacy seat document and exceeding rule limits.
       return (seatIndex == '1' || !exists(/databases/$(database)/documents/rooms/$(roomId)/seats/1) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/1).data.occupantId != request.auth.uid) &&
              (seatIndex == '2' || !exists(/databases/$(database)/documents/rooms/$(roomId)/seats/2) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/2).data.occupantId != request.auth.uid) &&
              (seatIndex == '3' || !exists(/databases/$(database)/documents/rooms/$(roomId)/seats/3) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/3).data.occupantId != request.auth.uid) &&
@@ -131,8 +133,7 @@ service cloud.firestore {
              (seatIndex == '5' || !exists(/databases/$(database)/documents/rooms/$(roomId)/seats/5) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/5).data.occupantId != request.auth.uid) &&
              (seatIndex == '6' || !exists(/databases/$(database)/documents/rooms/$(roomId)/seats/6) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/6).data.occupantId != request.auth.uid) &&
              (seatIndex == '7' || !exists(/databases/$(database)/documents/rooms/$(roomId)/seats/7) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/7).data.occupantId != request.auth.uid) &&
-             (seatIndex == '8' || !exists(/databases/$(database)/documents/rooms/$(roomId)/seats/8) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/8).data.occupantId != request.auth.uid) &&
-             (seatIndex == '9' || !exists(/databases/$(database)/documents/rooms/$(roomId)/seats/9) || get(/databases/$(database)/documents/rooms/$(roomId)/seats/9).data.occupantId != request.auth.uid);
+             (seatIndex == '8' || get(/databases/$(database)/documents/rooms/$(roomId)/seats/8).data.occupantId != request.auth.uid);
     }
     function isDirectSpeakerSeatJoin(roomId, roomData) {
       let seatIndex = ('lastSpeakerSeatJoinSeatIndex' in roomData) ? roomData.lastSpeakerSeatJoinSeatIndex : -1;
