@@ -430,7 +430,7 @@ internal fun VoiceRoomStageContent(
         }
     }
 
-    LaunchedEffect(messages.size, isImeVisible) {
+    LaunchedEffect(messages.lastOrNull()?.id, messages.size, isImeVisible) {
         if (messages.isNotEmpty()) {
             chatListState.animateScrollToItem(messages.lastIndex)
         }
@@ -887,6 +887,7 @@ internal fun VoiceRoomStageContent(
                     state = chatListState,
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = 116.dp)
                         .fillMaxWidth()
                         .testTag("room_chat_messages_list"),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -927,7 +928,7 @@ internal fun VoiceRoomStageContent(
                                     VibeAvatar(
                                         avatarUrl = msg.senderAvatarUrl,
                                         username = msg.senderName,
-                                        size = 42.dp,
+                                        size = 36.dp,
                                         vipLevel = msg.senderVipLevel
                                     )
                                     Column(
