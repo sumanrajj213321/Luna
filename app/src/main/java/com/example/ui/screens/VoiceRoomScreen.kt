@@ -940,11 +940,11 @@ internal fun VoiceRoomStageContent(
                                         isOwner -> scope.launch {
                                             snackbarHostState.showSnackbar("Room host cannot occupy Partner Seat.")
                                         }
+                                        partnerSeat?.isOccupied == true && partnerSeat.occupantId == currentUser.userId ->
+                                            onLeavePartnerSeat()
                                         currentRoom.partnerSeatLocked -> scope.launch {
                                             snackbarHostState.showSnackbar("Partner Seat is locked.")
                                         }
-                                        partnerSeat?.isOccupied == true && partnerSeat.occupantId == currentUser.userId ->
-                                            onLeavePartnerSeat()
                                         partnerSeat?.isOccupied == true -> scope.launch {
                                             snackbarHostState.showSnackbar("Partner Seat is already occupied.")
                                         }
