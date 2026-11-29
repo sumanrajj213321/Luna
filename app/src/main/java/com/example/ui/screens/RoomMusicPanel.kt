@@ -102,9 +102,8 @@ internal fun RoomMusicPanel(
     var volume by remember { mutableFloatStateOf(player.volume) }
     var showMySongs by remember { mutableStateOf(false) }
     val loopOne = roomMusic?.loopOne ?: false
-    DisposableEffect(player) {
-        onDispose { player.repeatMode = Player.REPEAT_MODE_OFF }
-    }
+    // Keep the shared loop preference applied while the room panel is hidden.
+    // Do not reset repeat mode when the dialog is dismissed.
     LaunchedEffect(loopOne) {
         player.repeatMode = if (loopOne) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     }
@@ -600,9 +599,15 @@ internal fun RoomMusicPanel(
                             ) { Icon(Icons.Filled.SkipNext, contentDescription = "Next song", tint = Color(0xFF666666)) }
                         }
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Text(
+                                "VOLUME",
+                                color = Color(0xFF898491),
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                            Spacer(Modifier.width(8.dp))
                             IconButton(
                                 onClick = {
                                     volume = (volume - 0.1f).coerceAtLeast(0f)
