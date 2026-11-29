@@ -368,33 +368,28 @@ class RoomRepository(
                     .firstOrNull { it.status == "INVITED" }
             }
 
-    fun observeRoomMessages(roomId: String): Flow<List<RoomMessage>> = flow {
-        val uid = requireUserId()
-        val sessionSnapshot = db.collection("rooms").document(roomId)
-            .collection("room_sessions").document(uid)
-            .get().await()
-        if (!sessionSnapshot.exists()) return@flow
-        val joinedAt = sessionSnapshot.getTimestamp("joinedAt") ?: return@flow
-
-        // Query from the latest session boundary. A new session overwrites joinedAt,
-        // so messages from every earlier visit stay hidden after rejoining.
-        emitAll(
-            db.collection("rooms").document(roomId).collection("messages")
-                .whereGreaterThanOrEqualTo("createdAt", joinedAt)
-                .whereIn("type", listOf("TEXT", "GIFT", "SYSTEM"))
-                .orderBy("createdAt")
-                .snapshots()
-                .map { snapshot ->
-                    snapshot.toObjects(RoomMessage::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                        .filter { message ->
-                            message.type in listOf("TEXT", "GIFT", "SYSTEM") &&
-                                message.createdAt != null &&
-                                message.createdAt.compareTo(joinedAt) >= 0
-                        }
-                        .sortedBy { it.createdAt?.seconds ?: Long.MAX_VALUE }
-                }
-        )
-    }
+    fun observeRoomMessages(roomId: String): Flow<List<RoomMessage>> =
+        db.collection("rooms").document(roomId).collection("messages")
+            // Every device in the same room receives the same recent chat window.
+            // Avoid a joinedAt + whereIn compound query: stale cached session timestamps
+            // and composite-index availability could make devices show different messages.
+            .orderBy("createdAt")
+            .limitToLast(50)
+            .snapshots()
+            .map { snapshot ->
+                snapshot.toObjects(
+                    RoomMessage::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                )
+                    .filter { message ->
+                        message.type in listOf("TEXT", "GIFT", "SYSTEM") &&
+                            message.createdAt != null
+                    }
+                    .sortedWith(
+                        compareBy<RoomMessage> { it.createdAt?.seconds ?: Long.MAX_VALUE }
+                            .thenBy { it.createdAt?.nanoseconds ?: 0 }
+                    )
+            }
 
     fun observeListeners(roomId: String): Flow<List<RoomListener>> {
         val roomRef = db.collection("rooms").document(roomId)
