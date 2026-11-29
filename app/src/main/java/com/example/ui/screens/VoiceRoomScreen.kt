@@ -2285,37 +2285,40 @@ private fun PartnerSeatTile(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Surface(
-                shape = CircleShape,
-                color = Color(0xFF35152B),
-                border = BorderStroke(1.5.dp, Color(0xFFFF6FAF))
+            Box(
+                modifier = Modifier.size(84.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier.size(84.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (partnerSeat?.isOccupied == true) {
-                        VibeAvatar(
-                            avatarUrl = partnerSeat.occupantAvatarUrl,
-                            username = partnerSeat.occupantName,
-                            size = 68.dp,
-                            vipLevel = partnerSeat.occupantVipLevel
-                        )
-                    } else {
-                        if (isLocked) {
-                            Icon(
-                                imageVector = Icons.Filled.Lock,
-                                contentDescription = "Partner seat locked",
-                                tint = Color(0xFFFF9CC8),
-                                modifier = Modifier.size(25.dp)
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Filled.Add,
-                                contentDescription = "Join partner seat",
-                                tint = Color(0xFF00D5E8),
-                                modifier = Modifier.size(34.dp)
-                            )
+                if (partnerSeat?.isOccupied == true) {
+                    VibeAvatar(
+                        avatarUrl = partnerSeat.occupantAvatarUrl,
+                        username = partnerSeat.occupantName,
+                        size = 68.dp,
+                        vipLevel = partnerSeat.occupantVipLevel
+                    )
+                } else {
+                    Surface(
+                        modifier = Modifier.size(68.dp),
+                        shape = CircleShape,
+                        color = Color(0xFF35152B),
+                        border = BorderStroke(1.5.dp, Color(0xFFFF6FAF))
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            if (isLocked) {
+                                Icon(
+                                    imageVector = Icons.Filled.Lock,
+                                    contentDescription = "Partner seat locked",
+                                    tint = Color(0xFFFF9CC8),
+                                    modifier = Modifier.size(25.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.Add,
+                                    contentDescription = "Join partner seat",
+                                    tint = Color(0xFF00D5E8),
+                                    modifier = Modifier.size(34.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -2345,8 +2348,6 @@ private fun PartnerSeatTile(
         val seatStatus = when {
             isLocked -> "Locked"
             partnerSeat?.isOccupied == true && partnerSeat.muted -> "Mic off"
-            partnerSeat?.isOccupied == true -> "Connected"
-            isMySeat -> "Tap to leave"
             else -> null
         }
         if (seatStatus != null) {
