@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -61,6 +62,7 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -81,6 +83,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +92,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -109,7 +113,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.data.agora.VoiceConnectionState
-import com.example.data.model.CharmProgression
 import com.example.data.model.GiftBurstEvent
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.GiftTransaction
@@ -234,6 +237,9 @@ fun VoiceRoomScreen(
         onEnqueueTrackToQueue = { trackId -> roomViewModel.enqueueTrackToRoomMusicQueue(trackId) },
         onAdvanceRoomMusicQueue = { trackId -> roomViewModel.advanceRoomMusicQueue(trackId) },
         onClearError = { roomViewModel.clearError() },
+        onUpdateRoomFeatureSettings = { partnerSeat, pk, matchType, rule, duration ->
+            roomViewModel.updateRoomFeatureSettings(partnerSeat, pk, matchType, rule, duration)
+        },
         activeGifts = activeGifts,
         blockedUserIds = blockedUserIds,
         followingProfiles = followingProfiles,
@@ -325,6 +331,7 @@ internal fun VoiceRoomStageContent(
     onEnqueueTrackToQueue: (trackId: String) -> Unit = {},
     onAdvanceRoomMusicQueue: (expectedTrackId: String) -> Unit = {},
     onClearError: () -> Unit,
+    onUpdateRoomFeatureSettings: (partnerSeatEnabled: Boolean, pkModeEnabled: Boolean, matchType: String, rule: String, durationMinutes: Int) -> Unit = { _, _, _, _, _ -> },
     activeGifts: List<GiftCatalogItem>,
     blockedUserIds: List<String>,
     followingProfiles: List<UserProfile> = emptyList(),
@@ -380,6 +387,8 @@ internal fun VoiceRoomStageContent(
     var showGiftSheet by remember { mutableStateOf(false) }
     var preselectedGiftRecipientId by remember { mutableStateOf<String?>(null) }
     var showHostSettings by remember { mutableStateOf(false) }
+    var showPkSetup by remember { mutableStateOf(false) }
+    var pkRemainingMs by remember(currentRoom.pkEndsAt) { mutableStateOf((currentRoom.pkEndsAt?.toDate()?.time ?: 0L) - System.currentTimeMillis()) }
     var showRoomMusic by remember { mutableStateOf(false) }
     var showOnlineMembers by remember { mutableStateOf(false) }
     var showRoomInfo by remember { mutableStateOf(false) }
@@ -439,8 +448,8 @@ internal fun VoiceRoomStageContent(
     val isOwner = currentRoom.isOwner(currentUser.userId)
     val isRoomAdmin = currentRoom.isRoomAdmin(currentUser.userId)
     val isManager = currentRoom.isManager(currentUser.userId)
-    val allNineSeats = listOf(currentStage.hostSeat) + currentStage.speakerSeats
-    val mySeat = allNineSeats.firstOrNull { it.occupantId == currentUser.userId }
+    val allTenSeats = listOf(currentStage.hostSeat) + currentStage.speakerSeats
+    val mySeat = allTenSeats.firstOrNull { it.occupantId == currentUser.userId }
     val visibleMessages = messages.filter { it.senderId !in blockedUserIds }
     val computedOnlineUsers = remember(onlineUsers, currentRoom, currentStage, listeners) {
         if (onlineUsers.isNotEmpty()) {
@@ -666,7 +675,7 @@ internal fun VoiceRoomStageContent(
                         ) {
                             Text(
                                 text = currentRoom.title.ifBlank { "Voice Room" },
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 2,
@@ -812,14 +821,66 @@ internal fun VoiceRoomStageContent(
                     }
                 }
 
-                // 3. THE STRICT 9-SEAT STAGE (1 Host Seat + 8 Regular Speaker Seats)
+
+                if (currentRoom.pkModeEnabled) {
+                    val pkStart = currentRoom.pkStartedAt?.toDate()?.time ?: 0L
+                    val pkGiftScores = giftTransactions
+                        .filter { it.roomId == currentRoom.id && (it.createdAt?.toDate()?.time ?: 0L) >= pkStart }
+                        .groupBy { it.recipientId }
+                        .mapValues { (_, gifts) -> gifts.sumOf { it.coinCost.coerceAtLeast(0L) } }
+                    // 1V1 uses the first seat on each side; Multiplayer uses all four seats per side.
+                    val blueTeamSeats = currentStage.speakerSeats.filter {
+                        if (currentRoom.pkMatchType == "ONE_V_ONE") it.seatIndex == 1L else it.seatIndex in 1L..4L
+                    }
+                    val pinkTeamSeats = currentStage.speakerSeats.filter {
+                        if (currentRoom.pkMatchType == "ONE_V_ONE") it.seatIndex == 5L else it.seatIndex in 5L..8L
+                    }
+                    val blueScore = blueTeamSeats.sumOf { pkGiftScores[it.occupantId] ?: 0L }
+                    val redScore = pinkTeamSeats.sumOf { pkGiftScores[it.occupantId] ?: 0L }
+                    val scoreTotal = (blueScore + redScore).coerceAtLeast(1L)
+                    val blueBarWeight = (blueScore.toDouble() / scoreTotal.toDouble()).toFloat().coerceAtLeast(0.01f)
+                    val pinkBarWeight = (redScore.toDouble() / scoreTotal.toDouble()).toFloat().coerceAtLeast(0.01f)
+                    LaunchedEffect(currentRoom.pkEndsAt) {
+                        while (currentRoom.pkEndsAt != null) {
+                            pkRemainingMs = currentRoom.pkEndsAt.toDate().time - System.currentTimeMillis()
+                            if (pkRemainingMs <= 0L) break
+                            kotlinx.coroutines.delay(1000)
+                        }
+                        if (currentRoom.pkEndsAt != null && isManager && pkRemainingMs <= 0L) {
+                            onUpdateRoomFeatureSettings(currentRoom.partnerSeatEnabled, false, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt())
+                        }
+                    }
+                    val remainingSeconds = pkRemainingMs.coerceAtLeast(0L) / 1000L
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF242832)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("PK ${if (currentRoom.pkMatchType == "ONE_V_ONE") "1V1" else "MULTIPLAYER"}", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("%02d:%02d".format(remainingSeconds / 60L, remainingSeconds % 60L), color = Color.White, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Row(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)) {
+                            Box(Modifier.weight(blueBarWeight).fillMaxSize().background(VibeCyan))
+                            Box(Modifier.weight(pinkBarWeight).fillMaxSize().background(VibeCoral))
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("BLUE  %,d".format(blueScore), color = VibeCyan, fontWeight = FontWeight.Bold)
+                            Text("PINK  %,d".format(redScore), color = VibeCoral, fontWeight = FontWeight.Bold)
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(if (currentRoom.pkMatchType == "ONE_V_ONE") "BLUE · SEAT 1" else "BLUE · SEATS 1–4", color = VibeCyan, style = MaterialTheme.typography.labelSmall)
+                            Text(if (currentRoom.pkMatchType == "ONE_V_ONE") "PINK · SEAT 5" else "PINK · SEATS 5–8", color = VibeCoral, style = MaterialTheme.typography.labelSmall)
+                        }
+                        Text("Scoring: Gift coins · 1 coin = 1 score", color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
+                        if (isManager) TextButton(onClick = { onUpdateRoomFeatureSettings(currentRoom.partnerSeatEnabled, false, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt()) }) { Text("End PK") }
+                    }
+                }
+
+                // 3. Ten positions: host + eight regular speakers + one unnamed partner position
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("nine_seat_stage")
+                        .testTag("ten_seat_stage")
                 ) {
                     Column(
                         modifier = Modifier
@@ -828,22 +889,51 @@ internal fun VoiceRoomStageContent(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // Dedicated Host/Owner Seat (Seat 0)
-                        HostSeatTile(
-                            seat = currentStage.hostSeat,
-                            ownerOnline = currentRoom.effectiveOwnerOnline,
-                            isSpeaking = currentRoom.effectiveOwnerOnline && !currentStage.hostSeat.muted &&
-                                agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
-                            roomMusic = roomMusic,
-                            onClick = { activeSeatDialog = currentStage.hostSeat }
-                        )
+                        val partnerSeat = currentStage.speakerSeats.first { it.isPartnerSeat }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            HostSeatTile(
+                                seat = currentStage.hostSeat,
+                                ownerOnline = currentRoom.effectiveOwnerOnline,
+                                isSpeaking = currentRoom.effectiveOwnerOnline && !currentStage.hostSeat.muted &&
+                                    agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
+                                roomMusic = roomMusic,
+                                onClick = { activeSeatDialog = currentStage.hostSeat }
+                            )
+                            if (currentRoom.partnerSeatEnabled) {
+                                HeartConnectionWire(modifier = Modifier.width(56.dp).height(24.dp))
+                            }
+                            if (currentRoom.partnerSeatEnabled) SpeakerSeatTile(
+                                seat = partnerSeat,
+                                isRoomAdmin = partnerSeat.isOccupied && currentRoom.isRoomAdmin(partnerSeat.occupantId),
+                                isSpeaking = partnerSeat.isOccupied && !partnerSeat.muted &&
+                                    agoraUidForUser(partnerSeat.occupantId) in activeSpeakerUids,
+                                roomMusic = roomMusic,
+                                onClick = {
+                                    when {
+                                        partnerSeat.isOccupied -> activeSeatDialog = partnerSeat
+                                        partnerSeat.seatLocked -> scope.launch { snackbarHostState.showSnackbar("This position is locked.") }
+                                        isManager -> inviteTargetSeatIndex = VoiceStage.PARTNER_SEAT_INDEX
+                                        mySeat != null -> scope.launch { snackbarHostState.showSnackbar("You are already speaking.") }
+                                        !hasAudioPermission -> {
+                                            pendingSeatAfterPermission = VoiceStage.PARTNER_SEAT_INDEX
+                                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        }
+                                        else -> onJoinSpeakerSeat(VoiceStage.PARTNER_SEAT_INDEX)
+                                    }
+                                }
+                            )
+                        }
 
-                        // Exactly 8 Regular Speaker Seats (Seats 1..8) in 2 rows of 4
+                        // Eight regular speaker seats remain in their original 2x4 layout.
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            currentStage.speakerSeats.chunked(4).forEach { rowSeats ->
+                            currentStage.speakerSeats.filterNot { it.isPartnerSeat }.chunked(4).forEach { rowSeats ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceEvenly
@@ -896,8 +986,8 @@ internal fun VoiceRoomStageContent(
                         .heightIn(min = 116.dp)
                         .fillMaxWidth()
                         .testTag("room_chat_messages_list"),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    contentPadding = PaddingValues(vertical = 4.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    contentPadding = PaddingValues(vertical = 2.dp)
                 ) {
                     itemsIndexed(
                         items = visibleMessages,
@@ -934,7 +1024,7 @@ internal fun VoiceRoomStageContent(
                                     VibeAvatar(
                                         avatarUrl = msg.senderAvatarUrl,
                                         username = msg.senderName,
-                                        size = 36.dp,
+                                        size = 32.dp,
                                         vipLevel = msg.senderVipLevel
                                     )
                                     Column(
@@ -962,13 +1052,6 @@ internal fun VoiceRoomStageContent(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = if (msg.type == "GIFT") VibeGold else MaterialTheme.colorScheme.onSurface
                                         )
-                                        if (msg.type == "GIFT") {
-                                            Text(
-                                                text = "Get Charms +${CharmProgression.fromReceivedGiftCoins(msg.giftCoins)}",
-                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                                color = VibeGold
-                                            )
-                                        }
                                     }
                                 } else {
                                     Column(
@@ -1100,6 +1183,48 @@ internal fun VoiceRoomStageContent(
         }
     }
 
+    if (showPkSetup) {
+        var matchType by remember { mutableStateOf(currentRoom.pkMatchType) }
+        var rule by remember { mutableStateOf("GIFTS") }
+        var duration by remember { mutableStateOf(3) }
+        Dialog(onDismissRequest = { showPkSetup = false }) {
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Color.White) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Create PvP", Modifier.weight(1f), color = Color(0xFF202333), fontWeight = FontWeight.ExtraBold)
+                        TextButton(onClick = { showPkSetup = false }) { Text("✕") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("ONE_V_ONE" to "1V1", "MULTIPLAYER" to "Multiplayer PK").forEach { (value, label) ->
+                            Surface(Modifier.weight(1f).clickable { matchType = value }, shape = RoundedCornerShape(10.dp), color = if (matchType == value) Color(0xFFE5FAFF) else Color(0xFFF5F5F7), border = BorderStroke(1.dp, if (matchType == value) Color(0xFF00C7E8) else Color.Transparent)) {
+                                Text(label, Modifier.padding(12.dp), color = if (matchType == value) Color(0xFF00B8D8) else Color.DarkGray, textAlign = TextAlign.Center)
+                            }
+                        }
+                    }
+                    Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF7F7F8), modifier = Modifier.fillMaxWidth()) { Text("🎉  Fun Clash", Modifier.padding(15.dp), color = Color.DarkGray, textAlign = TextAlign.Center) }
+                    Text("Select PK Rules", color = Color(0xFF242638), fontWeight = FontWeight.Bold)
+                    Text("Scoring based on gift coin value: 1 coin = 1 score", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                    Text("Select PK Duration", color = Color(0xFF242638), fontWeight = FontWeight.Bold)
+                    listOf(3, 5, 10, 15, 30, 60).chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            row.forEach { mins ->
+                                Surface(Modifier.weight(1f).clickable { duration = mins }, shape = RoundedCornerShape(10.dp), color = if (duration == mins) Color(0xFFE5FAFF) else Color(0xFFF5F5F7), border = BorderStroke(1.dp, if (duration == mins) Color(0xFF00C7E8) else Color.Transparent)) {
+                                    Text("$mins minutes", Modifier.padding(vertical = 13.dp, horizontal = 4.dp), color = if (duration == mins) Color(0xFF00B8D8) else Color.Gray, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                        }
+                    }
+                    Surface(Modifier.fillMaxWidth().clickable {
+                        showPkSetup = false
+                        onUpdateRoomFeatureSettings(currentRoom.partnerSeatEnabled, true, matchType, rule, duration)
+                    }, shape = RoundedCornerShape(30.dp), color = Color(0xFF00BFE8)) {
+                        Text("Initiate PvP", Modifier.padding(15.dp), color = Color.White, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+
     if (showRoomExpDetails) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { showRoomExpDetails = false },
@@ -1153,6 +1278,20 @@ internal fun VoiceRoomStageContent(
                         Text("Announcement: ${currentRoom.announcement}")
                     }
                     Text("Online users: ${computedOnlineUsers.size}")
+                    if (isManager) {
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                        Text("Room controls", fontWeight = FontWeight.Bold)
+                        FilterChip(selected = currentRoom.partnerSeatEnabled, onClick = {
+                            onUpdateRoomFeatureSettings(!currentRoom.partnerSeatEnabled, currentRoom.pkModeEnabled, currentRoom.pkMatchType, "GIFTS", currentRoom.pkDurationMinutes.toInt())
+                        }, label = { Text(if (currentRoom.partnerSeatEnabled) "Partner Seat: Enabled" else "Partner Seat: Disabled") })
+                        val partner = currentStage.speakerSeats.first { it.isPartnerSeat }
+                        FilterChip(selected = partner.seatLocked, onClick = { onToggleSeatLock(partner, !partner.seatLocked) },
+                            label = { Text(if (partner.seatLocked) "Partner Seat: Unlock" else "Partner Seat: Lock") })
+                        FilterChip(selected = currentRoom.pkModeEnabled, onClick = {
+                            if (currentRoom.pkModeEnabled) onUpdateRoomFeatureSettings(currentRoom.partnerSeatEnabled, false, currentRoom.pkMatchType, "GIFTS", currentRoom.pkDurationMinutes.toInt())
+                            else { showPkSetup = true; showRoomInfo = false }
+                        }, label = { Text(if (currentRoom.pkModeEnabled) "End PK" else "Start PK") })
+                    }
                 }
             },
             confirmButton = {
@@ -1262,6 +1401,29 @@ internal fun VoiceRoomStageContent(
         )
     }
 
+}
+
+@Composable
+private fun HeartConnectionWire(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "relationship_heart_wire")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Restart),
+        label = "relationship_pulse"
+    )
+    Canvas(modifier = modifier) {
+        val path = Path().apply {
+            moveTo(size.width * 0.22f, size.height * 0.78f)
+            cubicTo(size.width * 0.30f, size.height * 0.10f, size.width * 0.43f, size.height * 0.10f, size.width * 0.50f, size.height * 0.62f)
+            cubicTo(size.width * 0.57f, size.height * 0.10f, size.width * 0.70f, size.height * 0.10f, size.width * 0.78f, size.height * 0.78f)
+        }
+        drawPath(path, color = VibePink.copy(alpha = 0.9f), style = Stroke(width = 2.4.dp.toPx()))
+        val pulseX = size.width * (0.22f + 0.56f * progress)
+        val pulseY = size.height * (0.78f - 0.42f * kotlin.math.sin(progress * Math.PI).toFloat())
+        drawCircle(color = VibePink.copy(alpha = 0.22f), radius = 9.dp.toPx(), center = androidx.compose.ui.geometry.Offset(pulseX, pulseY))
+        drawCircle(color = Color.White, radius = 3.dp.toPx(), center = androidx.compose.ui.geometry.Offset(pulseX, pulseY))
+    }
 }
 
 @Composable
@@ -1389,19 +1551,19 @@ private fun HostSeatTile(
             .clickable(onClick = onClick)
             .testTag("host_seat_0")
     ) {
-        Box(modifier = Modifier.size(92.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(70.dp), contentAlignment = Alignment.Center) {
             val isMusicPlayingHere = roomMusic?.status == "PLAYING" && roomMusic.updatedBy == seat.occupantId
             if ((ownerOnline && isSpeaking) || isMusicPlayingHere) {
-                VoiceActivityRings(modifier = Modifier.size(92.dp))
+                VoiceActivityRings(modifier = Modifier.size(70.dp))
             }
             if (isMusicPlayingHere) {
-                MusicNotePulse(modifier = Modifier.size(92.dp))
+                MusicNotePulse(modifier = Modifier.size(70.dp))
             }
             Box(contentAlignment = Alignment.BottomEnd, modifier = Modifier.alpha(if (ownerOnline) 1f else 0.42f)) {
                 VibeAvatar(
                     avatarUrl = seat.occupantAvatarUrl,
                     username = seat.occupantName,
-                    size = 76.dp,
+                    size = 54.dp,
                     vipLevel = seat.occupantVipLevel,
                     speaking = ownerOnline && isSpeaking,
                     frameColorArgb = seat.occupantFrameColorArgb
@@ -1472,7 +1634,7 @@ private fun SpeakerSeatTile(
         modifier = modifier
             .padding(horizontal = 3.dp)
             .clickable(onClick = onClick)
-            .testTag("speaker_seat_${seat.seatIndex}"),
+            .testTag(if (seat.isPartnerSeat) "partner_position" else "speaker_seat_${seat.seatIndex}"),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (seat.isOccupied) {
@@ -1579,7 +1741,7 @@ private fun SpeakerSeatTile(
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Seat ${seat.seatIndex}",
+                text = if (seat.isPartnerSeat) "" else "Seat ${seat.seatIndex}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1

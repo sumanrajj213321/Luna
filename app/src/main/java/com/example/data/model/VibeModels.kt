@@ -4,6 +4,7 @@ import androidx.annotation.Keep
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.IgnoreExtraProperties
+import com.google.firebase.firestore.PropertyName
 
 /**
  * Charms are earned from received room gifts:
@@ -227,6 +228,15 @@ data class VoiceRoom(
     val passcodeHash: String = "",
     val status: String = "LIVE",
     val featured: Boolean = false,
+    @get:PropertyName("relationshipModeEnabled")
+    @set:PropertyName("relationshipModeEnabled")
+    var partnerSeatEnabled: Boolean = false,
+    val pkModeEnabled: Boolean = false,
+    val pkStartedAt: Timestamp? = null,
+    val pkMatchType: String = "MULTIPLAYER",
+    val pkRule: String = "GIFTS",
+    val pkDurationMinutes: Long = 3L,
+    val pkEndsAt: Timestamp? = null,
     val createdAt: Timestamp? = null,
     val updatedAt: Timestamp? = null
 ) {
@@ -256,14 +266,16 @@ data class VoiceSeat(
     val updatedAt: Timestamp? = null
 ) {
     val isHostSeat: Boolean get() = seatIndex == 0L || role == "HOST"
+    val isPartnerSeat: Boolean get() = seatIndex == 9L || role == "PARTNER"
     val isOccupied: Boolean get() = occupantId.isNotBlank()
 }
 
 /**
  * Enforces the core VibePlay invariant:
- * Every voice room stage ALWAYS contains EXACTLY 9 seats:
+ * Every voice room stage ALWAYS contains EXACTLY 10 seats:
  * - 1 dedicated Host/Owner seat (index 0)
  * - 8 regular speaker seats (indices 1..8)
+ * - 1 unnamed partner position (index 9)
  * Listeners never occupy speaker seats.
  */
 data class VoiceStage(
@@ -275,7 +287,7 @@ data class VoiceStage(
             "Host seat must have index 0 and role HOST."
         }
         require(speakerSeats.size == SPEAKER_SEAT_COUNT) {
-            "Voice room must always have exactly $SPEAKER_SEAT_COUNT regular speaker seats."
+            "Voice room must always have exactly $SPEAKER_SEAT_COUNT speaker positions."
         }
     }
 
@@ -283,8 +295,10 @@ data class VoiceStage(
 
     companion object {
         const val HOST_SEAT_INDEX = 0
-        const val SPEAKER_SEAT_COUNT = 8
-        const val TOTAL_SEAT_COUNT = 9
+        const val REGULAR_SPEAKER_SEAT_COUNT = 8
+        const val PARTNER_SEAT_INDEX = 9
+        const val SPEAKER_SEAT_COUNT = 9
+        const val TOTAL_SEAT_COUNT = 10
 
         fun buildStrictNineSeatStage(
             room: VoiceRoom,
@@ -320,7 +334,7 @@ data class VoiceStage(
                 VoiceSeat(
                     id = idx.toString(),
                     seatIndex = idx.toLong(),
-                    role = "SPEAKER",
+                    role = if (idx == PARTNER_SEAT_INDEX) "PARTNER" else "SPEAKER",
                     occupantId = if (validOccupant) found!!.occupantId else "",
                     occupantName = if (validOccupant) found!!.occupantName else "",
                     occupantAvatarUrl = if (validOccupant) found!!.occupantAvatarUrl else "",
@@ -370,7 +384,7 @@ data class VoiceStage(
                             avatarUrl = seat.occupantAvatarUrl,
                             vipLevel = seat.occupantVipLevel,
                             gender = seat.occupantGender,
-                            stageRole = "SPEAKER",
+                            stageRole = if (seat.isPartnerSeat) "PARTNER" else "SPEAKER",
                             seatIndex = seat.seatIndex.toInt(),
                             isRoomAdmin = room.isRoomAdmin(seat.occupantId),
                             frameColorArgb = seat.occupantFrameColorArgb

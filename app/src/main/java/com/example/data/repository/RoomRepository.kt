@@ -86,7 +86,10 @@ class RoomRepository(
         }
         return combine(sessions, clock) { snapshot, _ ->
             snapshot.documents.filter { doc ->
-                val seenAt = doc.getTimestamp("lastSeenAt")?.toDate()?.time ?: 0L
+                // Older or partially-written room sessions may not have lastSeenAt yet.
+                // joinedAt is the safe fallback so a just-entered owner is not shown offline.
+                val seenAt = (doc.getTimestamp("lastSeenAt") ?: doc.getTimestamp("joinedAt"))
+                    ?.toDate()?.time ?: 0L
                 val age = System.currentTimeMillis() - seenAt
                 seenAt > 0L && age <= ROOM_SESSION_STALE_AFTER_MS && age >= -30_000L
             }.map { it.id }.toSet()
@@ -321,7 +324,7 @@ class RoomRepository(
         val roomRef = db.collection("rooms").document(roomId)
         val seatsFlow = roomRef.collection("seats")
             .whereGreaterThanOrEqualTo("seatIndex", 0L)
-            .whereLessThanOrEqualTo("seatIndex", 8L)
+            .whereLessThanOrEqualTo("seatIndex", 9L)
             .snapshots()
             .map { snapshot ->
                 snapshot.toObjects(VoiceSeat::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -696,13 +699,13 @@ class RoomRepository(
                     )
                 )
 
-                // 5. Seats 1..8: Strictly 8 regular speaker seats
+                // 5. Seats 1..9: eight regular speaker seats and one unnamed partner position
                 for (index in 1..VoiceStage.SPEAKER_SEAT_COUNT) {
                     tx.set(
                         roomRef.collection("seats").document(index.toString()),
                         mapOf(
                             "seatIndex" to index.toLong(),
-                            "role" to "SPEAKER",
+                            "role" to if (index == VoiceStage.PARTNER_SEAT_INDEX) "PARTNER" else "SPEAKER",
                             "occupantId" to "",
                             "occupantName" to "",
                             "occupantAvatarUrl" to "",
@@ -834,7 +837,7 @@ class RoomRepository(
                             "hostName" to safeUsername,
                             "hostAvatarUrl" to safeAvatarUrl,
                             "listenerCount" to updatedListeners,
-                            "activeSpeakersCount" to (1L + occupiedSpeakers).coerceIn(1L, 9L),
+                            "activeSpeakersCount" to (1L + occupiedSpeakers).coerceIn(1L, 10L),
                             "updatedAt" to FieldValue.serverTimestamp()
                         )
                     )
@@ -968,9 +971,15 @@ class RoomRepository(
 
                 tx.delete(sessionRef)
 
-                // If this member last controlled the room music, clear it even when
-                // other listeners remain. Re-entering must never resurrect their old song.
-                if (musicStateSnap.exists() && musicStateSnap.getString("updatedBy") == uid) {
+                // Clear room playback when the leaving member was seated, even if
+                // another member most recently controlled playback. This prevents a
+                // departing speaker's queue from surviving their room exit.
+                val leavingMemberWasSeated = (listOf(seat0Snap) + seatSnaps).any {
+                    it.getString("occupantId") == uid
+                }
+                if (musicStateSnap.exists() &&
+                    (musicStateSnap.getString("updatedBy") == uid || leavingMemberWasSeated)
+                ) {
                     tx.set(
                         musicStateRef,
                         mapOf(
@@ -1025,7 +1034,7 @@ class RoomRepository(
                             "ownerOnline" to false,
                             "status" to "LIVE",
                             "listenerCount" to updatedListenerCount,
-                            "activeSpeakersCount" to occupiedSpeakers.toLong().coerceIn(0L, 9L),
+                            "activeSpeakersCount" to occupiedSpeakers.toLong().coerceIn(0L, 10L),
                             "activeAdminIds" to remainingActiveAdmins,
                             "updatedAt" to FieldValue.serverTimestamp()
                         )
@@ -1079,7 +1088,7 @@ class RoomRepository(
                             roomRef,
                             mapOf(
                                 "listenerCount" to updatedListenerCount,
-                                "activeSpeakersCount" to (hostSeatedCount + if (noActiveManager) 0L else occupiedSpeakers.toLong()).coerceIn(0L, 9L),
+                                "activeSpeakersCount" to (hostSeatedCount + if (noActiveManager) 0L else occupiedSpeakers.toLong()).coerceIn(0L, 10L),
                                 "activeAdminIds" to remainingActiveAdmins,
                                 "status" to "LIVE",
                                 "updatedAt" to FieldValue.serverTimestamp()
@@ -1177,7 +1186,7 @@ class RoomRepository(
             val uid = requireUserId()
             check(uid == user.userId)
             require(seatIndex in 1..VoiceStage.SPEAKER_SEAT_COUNT) {
-                "Speakers can only join speaker seats 1..8."
+                "Speakers can only join speaker positions 1..9."
             }
             require(!room.isOwner(uid)) { "Host already occupies dedicated Host Seat 0." }
 
@@ -1447,11 +1456,10 @@ class RoomRepository(
                     )
                 )
 
-                // A song started/controlled by this user must not continue after they leave
-                // the speaker stage. Never auto-advance to another queued track here.
-                if (musicStateSnap.exists() &&
-                    musicStateSnap.getString("updatedBy") == uid
-                ) {
+                // Leaving any speaker seat clears the room's current song and the
+                // complete queue for everyone, regardless of who originally added it.
+                // Do not auto-advance: the next speaker must explicitly add a new track.
+                if (musicStateSnap.exists()) {
                     tx.set(
                         musicStateRef,
                         mapOf(
@@ -1460,7 +1468,8 @@ class RoomRepository(
                             "positionMs" to 0L,
                             "updatedBy" to uid,
                             "updatedAt" to FieldValue.serverTimestamp(),
-                            "queueTrackIds" to emptyList<String>()
+                            "queueTrackIds" to emptyList<String>(),
+                            "loopOne" to false
                         ),
                         com.google.firebase.firestore.SetOptions.merge()
                     )
@@ -1477,7 +1486,7 @@ class RoomRepository(
                     roomRef,
                     mapOf(
                         "listenerCount" to nextListeners,
-                        "activeSpeakersCount" to (hostCount + remainingSpeakers).coerceIn(0L, 9L),
+                        "activeSpeakersCount" to (hostCount + remainingSpeakers).coerceIn(0L, 10L),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )
@@ -1521,7 +1530,7 @@ class RoomRepository(
         return try {
             val uid = requireUserId()
             require(seatIndex in 1..VoiceStage.SPEAKER_SEAT_COUNT) {
-                "Only regular speaker seats 1..8 can be locked."
+                "Only speaker positions 1..9 can be locked."
             }
             val roomRef = db.collection("rooms").document(roomId)
             val seatRef = roomRef.collection("seats").document(seatIndex.toString())
@@ -1685,6 +1694,7 @@ class RoomRepository(
             require(seatIndex in 1..VoiceStage.SPEAKER_SEAT_COUNT)
             val roomRef = db.collection("rooms").document(roomId)
             val targetSeatRef = roomRef.collection("seats").document(seatIndex.toString())
+            val musicStateRef = roomRef.collection("music").document("state")
 
             db.runTransaction { tx ->
                 val roomSnap = tx.get(roomRef)
@@ -1693,8 +1703,24 @@ class RoomRepository(
                 val seatSnaps = (1..VoiceStage.SPEAKER_SEAT_COUNT).map { idx ->
                     tx.get(roomRef.collection("seats").document(idx.toString()))
                 }
+                val musicStateSnap = tx.get(musicStateRef)
                 val targetSnap = seatSnaps.firstOrNull { it.id == seatIndex.toString() }
                 if (targetSnap != null && !targetSnap.getString("occupantId").isNullOrBlank()) {
+                    if (musicStateSnap.exists()) {
+                        tx.set(
+                            musicStateRef,
+                            mapOf(
+                                "trackId" to "",
+                                "status" to "STOPPED",
+                                "positionMs" to 0L,
+                                "updatedBy" to uid,
+                                "updatedAt" to FieldValue.serverTimestamp(),
+                                "queueTrackIds" to emptyList<String>(),
+                                "loopOne" to false
+                            ),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        )
+                    }
                     tx.update(
                         targetSeatRef,
                         mapOf(
@@ -1715,12 +1741,56 @@ class RoomRepository(
                     tx.update(
                         roomRef,
                         mapOf(
-                            "activeSpeakersCount" to (hostCount + remainingSpeakers).coerceIn(0L, 9L),
+                            "activeSpeakersCount" to (hostCount + remainingSpeakers).coerceIn(0L, 10L),
                             "updatedAt" to FieldValue.serverTimestamp()
                         )
                     )
                 }
             }.await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateRoomFeatureSettings(
+        roomId: String,
+        partnerSeatEnabled: Boolean,
+        pkModeEnabled: Boolean,
+        pkMatchType: String = "MULTIPLAYER",
+        pkRule: String = "GIFTS",
+        pkDurationMinutes: Int = 3
+    ): Result<Unit> {
+        val path = "rooms/$roomId"
+        return try {
+            val uid = requireUserId()
+            val roomRef = db.collection("rooms").document(roomId)
+            val snapshot = roomRef.get(com.google.firebase.firestore.Source.SERVER).await()
+            val loadedRoom = snapshot.toObject(VoiceRoom::class.java)
+                ?: throw IllegalStateException("Room not found.")
+            check(loadedRoom.isManager(uid)) { "Only the room owner or an admin can change room features." }
+            require(pkMatchType in setOf("ONE_V_ONE", "MULTIPLAYER"))
+            require(pkRule == "GIFTS") { "Only gift-based PK scoring is currently supported." }
+            require(pkDurationMinutes in setOf(3, 5, 10, 15, 30, 60))
+            val updates = mutableMapOf<String, Any>(
+                "relationshipModeEnabled" to partnerSeatEnabled,
+                "pkModeEnabled" to pkModeEnabled,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (pkModeEnabled && !loadedRoom.pkModeEnabled) {
+                updates["pkStartedAt"] = FieldValue.serverTimestamp()
+                updates["pkMatchType"] = pkMatchType
+                updates["pkRule"] = pkRule
+                updates["pkDurationMinutes"] = pkDurationMinutes.toLong()
+                updates["pkEndsAt"] = com.google.firebase.Timestamp(java.util.Date(System.currentTimeMillis() + pkDurationMinutes * 60_000L))
+            } else if (!pkModeEnabled) {
+                updates["pkStartedAt"] = FieldValue.delete()
+                updates["pkEndsAt"] = FieldValue.delete()
+            }
+            roomRef.update(updates).await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
