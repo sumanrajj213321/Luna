@@ -2670,6 +2670,22 @@ private fun RoomGiftRankingStrip(
     onOpenUserProfile: ((String) -> Unit)?
 ) {
     var showRanking by remember { mutableStateOf(false) }
+    var rankingAvatarUrls by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(showRanking, ranking) {
+        if (showRanking) {
+            ranking.forEach { entry ->
+                if (entry.userId !in rankingAvatarUrls) {
+                    FirebaseFirestore.getInstance().collection("users").document(entry.userId).get()
+                        .addOnSuccessListener { document ->
+                            val avatar = document.getString("avatarUrl").orEmpty()
+                            if (avatar.isNotBlank()) {
+                                rankingAvatarUrls = rankingAvatarUrls + (entry.userId to avatar)
+                            }
+                        }
+                }
+            }
+        }
+    }
     var selectedType by remember { mutableStateOf(0) }
     var selectedPeriod by remember { mutableStateOf(2) }
     val timezone = remember { TimeZone.getTimeZone("Asia/Kolkata") }
@@ -2740,6 +2756,11 @@ private fun RoomGiftRankingStrip(
                             ) {
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     RoomRankPositionBadge(index = index)
+                                    VibeAvatar(
+                                        avatarUrl = rankingAvatarUrls[row.userId].orEmpty(),
+                                        username = row.username,
+                                        size = 38.dp
+                                    )
                                     Text(row.username, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                                     Column(horizontalAlignment = Alignment.End) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
