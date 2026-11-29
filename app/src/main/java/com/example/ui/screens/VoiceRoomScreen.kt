@@ -443,6 +443,12 @@ internal fun VoiceRoomStageContent(
     val isManager = currentRoom.isManager(currentUser.userId)
     val allTenSeats = listOf(currentStage.hostSeat) + currentStage.speakerSeats
     val mySeat = allTenSeats.firstOrNull { it.occupantId == currentUser.userId }
+    val charmCountsByUser = remember(giftTransactions, currentRoom.charmCalculatorEnabled) {
+        if (!currentRoom.charmCalculatorEnabled) emptyMap()
+        else giftTransactions.groupBy { it.recipientId }.mapValues { (_, rows) ->
+            CharmProgression.fromReceivedGiftCoins(rows.sumOf { it.coinCost.coerceAtLeast(0L) })
+        }
+    }
     val visibleMessages = messages.filter { it.senderId !in blockedUserIds }
     val computedOnlineUsers = remember(onlineUsers, currentRoom, currentStage, listeners) {
         if (onlineUsers.isNotEmpty()) {
@@ -876,6 +882,8 @@ internal fun VoiceRoomStageContent(
                                 isSpeaking = currentRoom.effectiveOwnerOnline && !currentStage.hostSeat.muted &&
                                     agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
                                 roomMusic = roomMusic,
+                                charmCount = charmCountsByUser[currentStage.hostSeat.occupantId] ?: 0L,
+                                showCharmCount = currentRoom.charmCalculatorEnabled,
                                 onClick = { activeSeatDialog = currentStage.hostSeat }
                             )
                             SpeakerSeatTile(
@@ -884,6 +892,8 @@ internal fun VoiceRoomStageContent(
                                 isSpeaking = partnerSeat.isOccupied && !partnerSeat.muted &&
                                     agoraUidForUser(partnerSeat.occupantId) in activeSpeakerUids,
                                 roomMusic = roomMusic,
+                                charmCount = charmCountsByUser[partnerSeat.occupantId] ?: 0L,
+                                showCharmCount = currentRoom.charmCalculatorEnabled,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
                                     when {
@@ -918,6 +928,8 @@ internal fun VoiceRoomStageContent(
                                             isSpeaking = seat.isOccupied && !seat.muted &&
                                                 agoraUidForUser(seat.occupantId) in activeSpeakerUids,
                                             roomMusic = roomMusic,
+                                            charmCount = charmCountsByUser[seat.occupantId] ?: 0L,
+                                            showCharmCount = currentRoom.charmCalculatorEnabled,
                                             modifier = Modifier.weight(1f),
                                             onClick = {
                                                 when {
@@ -1467,6 +1479,8 @@ private fun HostSeatTile(
     ownerOnline: Boolean,
     isSpeaking: Boolean,
     roomMusic: RoomMusicState? = null,
+    charmCount: Long = 0L,
+    showCharmCount: Boolean = false,
     onClick: () -> Unit
 ) {
     Column(
@@ -1542,6 +1556,9 @@ private fun HostSeatTile(
                 )
             }
         }
+        if (showCharmCount && seat.isOccupied) {
+            Text("${charmCount} charms · ${CharmProgression.nameForLevel(CharmProgression.levelFor(charmCount))}", style = MaterialTheme.typography.labelSmall, color = VibeGold)
+        }
     }
 }
 
@@ -1551,6 +1568,8 @@ private fun SpeakerSeatTile(
     isRoomAdmin: Boolean = false,
     isSpeaking: Boolean = false,
     roomMusic: RoomMusicState? = null,
+    charmCount: Long = 0L,
+    showCharmCount: Boolean = false,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -1608,6 +1627,9 @@ private fun SpeakerSeatTile(
                     textAlign = TextAlign.Center
                 )
                 if (seat.occupantVipLevel > 0L) VipMiniBadge(seat.occupantVipLevel)
+            }
+            if (showCharmCount && seat.isOccupied) {
+                Text("${charmCount} charms · ${CharmProgression.nameForLevel(CharmProgression.levelFor(charmCount))}", style = MaterialTheme.typography.labelSmall, color = VibeGold)
             }
             if (seat.seatLocked) {
                 Surface(
