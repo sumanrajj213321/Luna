@@ -19,7 +19,7 @@ android {
     targetSdk = 36
     versionCode = 1
     versionName = "1.0"
-    val musicApiBaseUrl = providers.gradleProperty("MUSIC_API_BASE_URL").orElse("").get()
+    val musicApiBaseUrl = providers.gradleProperty("MUSIC_API_BASE_URL").orElse("https://vibeplay-music.sumanrajj213321.workers.dev").get()
     buildConfigField("String", "MUSIC_API_BASE_URL", "\"${musicApiBaseUrl}\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
