@@ -977,7 +977,12 @@ test("Room chat, speaker requests, virtual gift batch, and filtered repository q
   if (visibleRoomMessages.docs.some((doc) => doc.id === "old_msg")) {
     throw new Error("Messages from before the latest room join must not be visible.");
   }
-  await assertFails(roomRef.collection("messages").get());
+  // Joined members can read the shared recent room-event window; the client
+  // filters displayable TEXT/GIFT/SYSTEM messages after ordering by createdAt.
+  const sharedRoomEvents = await assertSucceeds(roomRef.collection("messages").orderBy("createdAt").limitToLast(50).get());
+  if (!sharedRoomEvents.docs.some((doc) => doc.id === "old_msg")) {
+    throw new Error("Joined members should receive the same shared recent room history.");
+  }
 
   // Leaving deletes the session, immediately revoking chat history access.
   await assertSucceeds(roomRef.collection("room_sessions").doc(BOB_UID).delete());
