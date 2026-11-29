@@ -957,6 +957,7 @@ class RoomRepository(
             val listenerRef = roomRef.collection("listeners").document(uid)
             val sessionRef = roomRef.collection("room_sessions").document(uid)
             val seat0Ref = roomRef.collection("seats").document("0")
+            val partnerSeatRef = roomRef.collection("partner_seat").document("current")
             val musicStateRef = roomRef.collection("music").document("state")
 
             db.runTransaction { tx ->
@@ -965,6 +966,7 @@ class RoomRepository(
                 val loadedRoom = roomSnap.toObject(VoiceRoom::class.java) ?: room
                 val listenerSnap = tx.get(listenerRef)
                 val seat0Snap = tx.get(seat0Ref)
+                val partnerSeatSnap = tx.get(partnerSeatRef)
                 val musicStateSnap = tx.get(musicStateRef)
                 val seatSnaps = (1..VoiceStage.SPEAKER_SEAT_COUNT).map { idx ->
                     tx.get(roomRef.collection("seats").document(idx.toString()))
@@ -975,12 +977,26 @@ class RoomRepository(
                     (listOf(seat0Snap) + seatSnaps).any { seat ->
                         seat.getString("occupantId").orEmpty().isNotBlank() &&
                             seat.getString("occupantId") != uid
-                    }
+                    } || (
+                        partnerSeatSnap.getString("occupantId").orEmpty().isNotBlank() &&
+                        partnerSeatSnap.getString("occupantId") != uid
+                    )
                 val otherActiveSessionsRemain = listenerCountAfterLeave > 0L || otherSeatMembersRemain
 
                 if (loadedRoom.status != "LIVE") return@runTransaction
 
                 tx.delete(sessionRef)
+                if (partnerSeatSnap.getString("occupantId") == uid) {
+                    tx.update(partnerSeatRef, mapOf(
+                        "occupantId" to "",
+                        "occupantName" to "",
+                        "occupantAvatarUrl" to "",
+                        "occupantVipLevel" to 0L,
+                        "muted" to true,
+                        "seatLocked" to false,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                }
 
                 // If this member last controlled the room music, clear it even when
                 // other listeners remain. Re-entering must never resurrect their old song.
