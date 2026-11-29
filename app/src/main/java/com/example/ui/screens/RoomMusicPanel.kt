@@ -102,6 +102,9 @@ internal fun RoomMusicPanel(
     var volume by remember { mutableFloatStateOf(player.volume) }
     var showMySongs by remember { mutableStateOf(false) }
     val loopOne = roomMusic?.loopOne ?: false
+    LaunchedEffect(loopOne) {
+        player.repeatMode = if (loopOne) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+    }
     var pendingUploadUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var uploadTitle by remember { mutableStateOf("") }
     var uploadArtist by remember { mutableStateOf("") }
@@ -113,10 +116,7 @@ internal fun RoomMusicPanel(
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) {
                     val finishedTrackId = roomMusic?.trackId.orEmpty()
-                    if (finishedTrackId.isNotBlank() && roomMusic?.loopOne == true) {
-                        player.seekTo(0L)
-                        player.play()
-                    } else if (finishedTrackId.isNotBlank() && canControl) {
+                    if (finishedTrackId.isNotBlank() && roomMusic?.loopOne != true && canControl) {
                         onAdvanceQueue(finishedTrackId)
                     }
                 }
