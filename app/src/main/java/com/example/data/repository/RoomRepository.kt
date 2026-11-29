@@ -778,6 +778,38 @@ class RoomRepository(
                 val seatSnaps = (1..VoiceStage.SPEAKER_SEAT_COUNT).map { idx ->
                     tx.get(roomRef.collection("seats").document(idx.toString()))
                 }
+                // Use the same 90-second heartbeat window as room presence. A force-closed
+                // app cannot heartbeat; the first new entrant clears only playback left
+                // behind when no other room member has a fresh session.
+                val activeSessionCutoff = com.google.firebase.Timestamp(
+                    Date(System.currentTimeMillis() - ROOM_SESSION_STALE_AFTER_MS)
+                )
+                val activeSessions = tx.get(
+                    roomRef.collection("room_sessions")
+                        .whereGreaterThanOrEqualTo("lastSeenAt", activeSessionCutoff)
+                )
+                val anotherMemberIsActive = activeSessions.documents.any { it.id != uid }
+                val musicStateSnap = tx.get(musicStateRef)
+
+                if (!anotherMemberIsActive &&
+                    musicStateSnap.exists() &&
+                    (musicStateSnap.getString("status") == "PLAYING" ||
+                        musicStateSnap.getString("trackId").orEmpty().isNotBlank())
+                ) {
+                    tx.set(
+                        musicStateRef,
+                        mapOf(
+                            "trackId" to "",
+                            "status" to "STOPPED",
+                            "positionMs" to 0L,
+                            "queueTrackIds" to emptyList<String>(),
+                            "loopOne" to false,
+                            "updatedBy" to uid,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        ),
+                        com.google.firebase.firestore.SetOptions.merge()
+                    )
+                }
 
                 tx.set(
                     sessionRef,
