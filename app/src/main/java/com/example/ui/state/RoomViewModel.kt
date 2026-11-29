@@ -155,11 +155,23 @@ class RoomViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
     val onlineUsers: StateFlow<List<RoomOnlineMember>> =
-        combine(room, voiceStage, listeners) { currentRoom, stage, currentListeners ->
+        combine(room, voiceStage, listeners, partnerSeat) { currentRoom, stage, currentListeners, partner ->
             if (currentRoom == null || stage == null) {
                 emptyList()
             } else {
-                VoiceStage.buildOnlineMembersList(currentRoom, stage, currentListeners)
+                val members = VoiceStage.buildOnlineMembersList(currentRoom, stage, currentListeners).toMutableList()
+                if (partner?.isOccupied == true && members.none { it.userId == partner.occupantId }) {
+                    members.add(
+                        RoomOnlineMember(
+                            userId = partner.occupantId,
+                            username = partner.occupantName,
+                            avatarUrl = partner.occupantAvatarUrl,
+                            vipLevel = partner.occupantVipLevel,
+                            stageRole = "PARTNER"
+                        )
+                    )
+                }
+                members
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
