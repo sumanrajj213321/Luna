@@ -85,14 +85,9 @@ export default {
         return json({ error: "Active membership in a LIVE room is required" }, 403);
       }
 
-      const [seats, partnerSeat] = await Promise.all([
-        Promise.all(Array.from({ length: 9 }, (_, index) =>
-          firestoreGet(roomPath + "/seats/" + index, idToken)
-        )),
-        boolField(room, "partnerSeatEnabled", false)
-          ? firestoreGet(roomPath + "/seats/partner", idToken)
-          : Promise.resolve(null)
-      ]);
+      const seats = await Promise.all(Array.from({ length: 9 }, (_, index) =>
+        firestoreGet(roomPath + "/seats/" + index, idToken)
+      ));
       let seatIndex = -1;
       let muted = true;
       let locked = true;
@@ -103,14 +98,6 @@ export default {
           locked = boolField(seats[index], "seatLocked", true);
           break;
         }
-      }
-      // The partner position is a separate, unnumbered special seat. It is
-      // checked only when the room owner has enabled Partner Seat.
-      if (seatIndex < 0 && stringField(partnerSeat, "occupantId") === uid) {
-        seatIndex = 9;
-        muted = boolField(partnerSeat, "muted", true);
-        locked = boolField(partnerSeat, "seatLocked", true) ||
-          boolField(room, "partnerSeatLocked", false);
       }
       const canPublishAudio = seatIndex >= 0 && !muted && !locked;
       const rtcUid = await numericAgoraUid(uid);
