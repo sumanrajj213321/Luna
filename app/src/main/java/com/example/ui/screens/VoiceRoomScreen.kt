@@ -2342,17 +2342,20 @@ private fun PartnerSeatTile(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Text(
-            when {
-                isLocked -> "Locked"
-                partnerSeat?.isOccupied == true && partnerSeat.muted -> "Mic off"
-                partnerSeat?.isOccupied == true -> "Connected"
-                isMySeat -> "Tap to leave"
-                else -> "Tap to join"
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        val seatStatus = when {
+            isLocked -> "Locked"
+            partnerSeat?.isOccupied == true && partnerSeat.muted -> "Mic off"
+            partnerSeat?.isOccupied == true -> "Connected"
+            isMySeat -> "Tap to leave"
+            else -> null
+        }
+        if (seatStatus != null) {
+            Text(
+                seatStatus,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
     }
 }
