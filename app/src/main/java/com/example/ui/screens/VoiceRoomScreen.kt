@@ -389,7 +389,6 @@ internal fun VoiceRoomStageContent(
     var preselectedGiftRecipientId by remember { mutableStateOf<String?>(null) }
     var showHostSettings by remember { mutableStateOf(false) }
     var showPkSetup by remember { mutableStateOf(false) }
-    var showCharmDetails by remember { mutableStateOf(false) }
     var pkRemainingMs by remember(currentRoom.pkEndsAt) { mutableStateOf((currentRoom.pkEndsAt?.toDate()?.time ?: 0L) - System.currentTimeMillis()) }
     var showRoomMusic by remember { mutableStateOf(false) }
     var showOnlineMembers by remember { mutableStateOf(false) }
@@ -452,12 +451,6 @@ internal fun VoiceRoomStageContent(
     val isManager = currentRoom.isManager(currentUser.userId)
     val allTenSeats = listOf(currentStage.hostSeat) + currentStage.speakerSeats
     val mySeat = allTenSeats.firstOrNull { it.occupantId == currentUser.userId }
-    val charmCountsByUser = remember(giftTransactions, currentRoom.charmCalculatorEnabled) {
-        if (!currentRoom.charmCalculatorEnabled) emptyMap()
-        else giftTransactions.groupBy { it.recipientId }.mapValues { (_, rows) ->
-            CharmProgression.fromReceivedGiftCoins(rows.sumOf { it.coinCost.coerceAtLeast(0L) })
-        }
-    }
     val visibleMessages = messages.filter { it.senderId !in blockedUserIds }
     val computedOnlineUsers = remember(onlineUsers, currentRoom, currentStage, listeners) {
         if (onlineUsers.isNotEmpty()) {
@@ -832,12 +825,10 @@ internal fun VoiceRoomStageContent(
 
                 if (currentRoom.pkModeEnabled) {
                     val pkStart = currentRoom.pkStartedAt?.toDate()?.time ?: 0L
-                    val pkCharms = giftTransactions
+                    val pkGiftScores = giftTransactions
                         .filter { it.roomId == currentRoom.id && (it.createdAt?.toDate()?.time ?: 0L) >= pkStart }
                         .groupBy { it.recipientId }
-                        .mapValues { (_, gifts) ->
-                            CharmProgression.fromReceivedGiftCoins(gifts.sumOf { it.coinCost.coerceAtLeast(0L) })
-                        }
+                        .mapValues { (_, gifts) -> gifts.sumOf { it.coinCost.coerceAtLeast(0L) } }
                     // 1V1 uses the first seat on each side; Multiplayer uses all four seats per side.
                     val blueTeamSeats = currentStage.speakerSeats.filter {
                         if (currentRoom.pkMatchType == "ONE_V_ONE") it.seatIndex == 1L else it.seatIndex in 1L..4L
@@ -845,7 +836,7 @@ internal fun VoiceRoomStageContent(
                     val pinkTeamSeats = currentStage.speakerSeats.filter {
                         if (currentRoom.pkMatchType == "ONE_V_ONE") it.seatIndex == 5L else it.seatIndex in 5L..8L
                     }
-                    val blueScore = blueTeamSeats.sumOf { pkCharms[it.occupantId] ?: 0L }
+                    val blueScore = blueTeamSeats.sumOf { pkGiftScores[it.occupantId] ?: 0L }
                     val redScore = pinkTeamSeats.sumOf { pkCharms[it.occupantId] ?: 0L }
                     val scoreTotal = (blueScore + redScore).coerceAtLeast(1L)
                     val blueBarWeight = (blueScore.toDouble() / scoreTotal.toDouble()).toFloat().coerceAtLeast(0.01f)
@@ -878,7 +869,7 @@ internal fun VoiceRoomStageContent(
                             Text(if (currentRoom.pkMatchType == "ONE_V_ONE") "BLUE · SEAT 1" else "BLUE · SEATS 1–4", color = VibeCyan, style = MaterialTheme.typography.labelSmall)
                             Text(if (currentRoom.pkMatchType == "ONE_V_ONE") "PINK · SEAT 5" else "PINK · SEATS 5–8", color = VibeCoral, style = MaterialTheme.typography.labelSmall)
                         }
-                        Text("Scoring: Charm from gifts · 1 Charm = 1 Score", color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
+                        Text("Scoring: Gift coins · 1 coin = 1 score", color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
                         if (isManager) TextButton(onClick = { onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, false, currentRoom.charmCalculatorEnabled, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt()) }) { Text("End PK") }
                     }
                 }
@@ -911,8 +902,6 @@ internal fun VoiceRoomStageContent(
                                 isSpeaking = currentRoom.effectiveOwnerOnline && !currentStage.hostSeat.muted &&
                                     agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
                                 roomMusic = roomMusic,
-                                charmCount = charmCountsByUser[currentStage.hostSeat.occupantId] ?: 0L,
-                                showCharmCount = currentRoom.charmCalculatorEnabled,
                                 onClick = { activeSeatDialog = currentStage.hostSeat }
                             )
                             if (currentRoom.relationshipModeEnabled) {
@@ -924,8 +913,6 @@ internal fun VoiceRoomStageContent(
                                 isSpeaking = partnerSeat.isOccupied && !partnerSeat.muted &&
                                     agoraUidForUser(partnerSeat.occupantId) in activeSpeakerUids,
                                 roomMusic = roomMusic,
-                                charmCount = charmCountsByUser[partnerSeat.occupantId] ?: 0L,
-                                showCharmCount = currentRoom.charmCalculatorEnabled,
                                 onClick = {
                                     when {
                                         partnerSeat.isOccupied -> activeSeatDialog = partnerSeat
@@ -959,8 +946,6 @@ internal fun VoiceRoomStageContent(
                                             isSpeaking = seat.isOccupied && !seat.muted &&
                                                 agoraUidForUser(seat.occupantId) in activeSpeakerUids,
                                             roomMusic = roomMusic,
-                                            charmCount = charmCountsByUser[seat.occupantId] ?: 0L,
-                                            showCharmCount = currentRoom.charmCalculatorEnabled,
                                             modifier = Modifier.weight(1f),
                                             onClick = {
                                                 when {
@@ -1246,68 +1231,6 @@ internal fun VoiceRoomStageContent(
                 }
             }
         }
-    }
-
-    if (showCharmDetails) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showCharmDetails = false },
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = VibeGold)
-                    Text("Charm Calculator", fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text("Gift value converts at 10 coins = 1 Charm.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    val occupied = allTenSeats.filter { it.isOccupied }
-                    if (occupied.isEmpty()) {
-                        Text("No occupied seats yet.")
-                    } else {
-                        occupied.forEach { seat ->
-                            val charms = charmCountsByUser[seat.occupantId] ?: 0L
-                            val level = CharmProgression.levelFor(charms)
-                            val next = CharmProgression.nextMilestone(charms)
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                            ) {
-                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(seat.occupantName.ifBlank { "Room member" }, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(CharmProgression.nameForLevel(level), color = VibeGold, fontWeight = FontWeight.Bold)
-                                    }
-                                    Text("%,d Charms".format(charms), color = MaterialTheme.colorScheme.onSurface)
-                                    if (next != null) {
-                                        val previous = CharmProgression.previousMilestone(charms)
-                                        val progress = ((charms - previous).coerceAtLeast(0L).toFloat() / (next - previous).coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
-                                        androidx.compose.material3.LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = VibeGold)
-                                        Text("%,d / %,d to next rank".format(charms, next), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    } else {
-                                        Text("Maximum Charm rank reached", style = MaterialTheme.typography.labelSmall, color = VibeGold)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showCharmDetails = false }) { Text("Close") }
-            },
-            dismissButton = {
-                if (isManager && currentRoom.charmCalculatorEnabled) {
-                    TextButton(onClick = {
-                        showCharmDetails = false
-                        onUpdateRoomFeatureSettings(currentRoom.relationshipModeEnabled, currentRoom.pkModeEnabled, false, currentRoom.pkMatchType, currentRoom.pkRule, currentRoom.pkDurationMinutes.toInt())
-                    }) { Text("Turn off") }
-                }
-            }
-        )
     }
 
     if (showRoomExpDetails) {
@@ -1628,8 +1551,6 @@ private fun HostSeatTile(
     ownerOnline: Boolean,
     isSpeaking: Boolean,
     roomMusic: RoomMusicState? = null,
-    charmCount: Long = 0L,
-    showCharmCount: Boolean = false,
     onClick: () -> Unit
 ) {
     Column(
@@ -1705,9 +1626,6 @@ private fun HostSeatTile(
                 )
             }
         }
-        if (showCharmCount && seat.isOccupied) {
-            Text("${charmCount} charms · ${CharmProgression.nameForLevel(CharmProgression.levelFor(charmCount))}", style = MaterialTheme.typography.labelSmall, color = VibeGold)
-        }
     }
 }
 
@@ -1776,9 +1694,6 @@ private fun SpeakerSeatTile(
                     textAlign = TextAlign.Center
                 )
                 if (seat.occupantVipLevel > 0L) VipMiniBadge(seat.occupantVipLevel)
-            }
-            if (showCharmCount && seat.isOccupied) {
-                Text("${charmCount} charms · ${CharmProgression.nameForLevel(CharmProgression.levelFor(charmCount))}", style = MaterialTheme.typography.labelSmall, color = VibeGold)
             }
             if (seat.seatLocked) {
                 Surface(
