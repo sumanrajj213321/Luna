@@ -882,7 +882,7 @@ internal fun VoiceRoomStageContent(
                             }
                             Text("PK", fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Column(horizontalAlignment = Alignment.End) {
-                                Text("RED", color = Color(0xFFEF5350), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                                Text("WHITE", color = Color(0xFFECEFF1), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
                                 Text(redScore.toString(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
                                 Text("Seats 5–8", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
