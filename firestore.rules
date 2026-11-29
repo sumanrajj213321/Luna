@@ -434,6 +434,8 @@ service cloud.firestore {
              (!('partnerSeatEnabled' in data) || data.partnerSeatEnabled is bool) &&
              (!('partnerSeatLocked' in data) || data.partnerSeatLocked is bool) &&
              (!('pkEnabled' in data) || data.pkEnabled is bool) &&
+             (!('pkDurationMinutes' in data) || (data.pkDurationMinutes is int && data.pkDurationMinutes in [5, 10, 15])) &&
+             (!('pkStartedAt' in data) || data.pkStartedAt == null || data.pkStartedAt is timestamp) &&
              (!('passcodeHash' in data) || (data.passcodeHash is string && data.passcodeHash.size() <= 128)) &&
              data.status in ['LIVE', 'ENDED'] &&
              (!('featured' in data) || data.featured is bool);
@@ -1234,7 +1236,7 @@ service cloud.firestore {
                        isValidTs(incoming().updatedAt) && (
         (isRoomOwner(existing()) && existing().status == 'LIVE' &&
          incoming().featured == existing().featured &&
-         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'passcodeHash', 'status', 'hostId', 'hostName', 'hostAvatarUrl', 'ownerId', 'ownerName', 'ownerOnline', 'adminIds', 'activeAdminIds', 'bannedUserIds', 'listenerCount', 'activeSpeakersCount', 'updatedAt'])) ||
+         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt', 'passcodeHash', 'status', 'hostId', 'hostName', 'hostAvatarUrl', 'ownerId', 'ownerName', 'ownerOnline', 'adminIds', 'activeAdminIds', 'bannedUserIds', 'listenerCount', 'activeSpeakersCount', 'updatedAt'])) ||
         (isRoomAdminUser(existing()) && existing().status == 'LIVE' &&
          incoming().hostId == existing().hostId &&
          (!('ownerId' in existing()) || incoming().ownerId == existing().ownerId) &&
