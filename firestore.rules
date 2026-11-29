@@ -1330,19 +1330,9 @@ service cloud.firestore {
           return exists(seatPath) && get(seatPath).data.occupantId == request.auth.uid;
         }
         function roomMusicController() {
-          let roomData = get(/databases/$(database)/documents/rooms/$(roomId)).data;
-          return isSignedIn() && (
-            isRoomManager(roomData) ||
-            roomMusicSeat(roomId, 0) ||
-            roomMusicSeat(roomId, 1) ||
-            roomMusicSeat(roomId, 2) ||
-            roomMusicSeat(roomId, 3) ||
-            roomMusicSeat(roomId, 4) ||
-            roomMusicSeat(roomId, 5) ||
-            roomMusicSeat(roomId, 6) ||
-            roomMusicSeat(roomId, 7) ||
-            roomMusicSeat(roomId, 8)
-          );
+          // Every active room participant (host, speaker, or listener) can
+          // control music for this room. The session check prevents outsiders.
+          return roomMusicMember();
         }
         allow get: if musicDocId == 'state' && roomMusicMember();
         allow list: if false;
