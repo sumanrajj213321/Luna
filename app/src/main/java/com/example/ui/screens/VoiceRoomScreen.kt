@@ -117,6 +117,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.ListenerRegistration
 import com.example.data.agora.VoiceConnectionState
 import com.example.data.model.CharmProgression
@@ -151,6 +152,8 @@ import com.example.ui.theme.VibeGold
 import com.example.ui.theme.VibePink
 import com.example.ui.theme.VibeViolet
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import com.google.firebase.Timestamp
 import java.util.Calendar
 import java.util.TimeZone
 
@@ -215,6 +218,13 @@ fun VoiceRoomScreen(
 
     val currentRoom = room
     val currentStage = stage
+    var pkClockNow by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(currentRoom?.pkEnabled, currentRoom?.pkStartedAt, currentRoom?.pkDurationMinutes) {
+        while (currentRoom?.pkEnabled == true) {
+            pkClockNow = System.currentTimeMillis()
+            delay(1000L)
+        }
+    }
     if (currentRoom == null || currentStage == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -874,8 +884,11 @@ internal fun VoiceRoomStageContent(
                     val animatedRedScore by animateFloatAsState(
                         targetValue = redScore.toFloat(),
                         animationSpec = tween(450, easing = FastOutSlowInEasing),
-                        label = "pk-white-score"
+                        label = "pk-red-score"
                     )
+                    val pkEndAt = currentRoom.pkStartedAt?.toDate()?.time?.plus(currentRoom.pkDurationMinutes.coerceIn(5L, 15L) * 60_000L)
+                    val pkSecondsLeft = if (pkEndAt == null) currentRoom.pkDurationMinutes.coerceIn(5L, 15L) * 60L else ((pkEndAt - pkClockNow).coerceAtLeast(0L) / 1000L)
+                    val pkTimerText = "%02d:%02d".format(pkSecondsLeft / 60L, pkSecondsLeft % 60L)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
@@ -892,7 +905,10 @@ internal fun VoiceRoomStageContent(
                                 Text(animatedBlueScore.roundToLong().toString(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
                                 Text("Seats 1–4", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text("PK", fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("PK", fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(pkTimerText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                            }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text("RED", color = Color(0xFFEF5350), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
                                 Text(animatedRedScore.roundToLong().toString(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
@@ -1283,6 +1299,21 @@ internal fun VoiceRoomStageContent(
                                 }
                             )
                         }
+                        Text("PK duration", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(5L, 10L, 15L).forEach { minutes ->
+                                TextButton(
+                                    onClick = {
+                                        FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id)
+                                            .update(mapOf("pkDurationMinutes" to minutes, "updatedAt" to FieldValue.serverTimestamp()))
+                                            .addOnFailureListener { error -> scope.launch { snackbarHostState.showSnackbar(error.localizedMessage ?: "PK duration update failed") } }
+                                    },
+                                    enabled = isManager && !currentRoom.pkEnabled
+                                ) {
+                                    Text(if (currentRoom.pkDurationMinutes == minutes) "✓ $minutes min" else "$minutes min")
+                                }
+                            }
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("PK Mode", style = MaterialTheme.typography.bodyMedium)
@@ -1291,8 +1322,17 @@ internal fun VoiceRoomStageContent(
                             Switch(
                                 checked = currentRoom.pkEnabled,
                                 onCheckedChange = { enabled ->
+                                    val updates = if (enabled) mapOf(
+                                        "pkEnabled" to true,
+                                        "pkStartedAt" to FieldValue.serverTimestamp(),
+                                        "updatedAt" to FieldValue.serverTimestamp()
+                                    ) else mapOf(
+                                        "pkEnabled" to false,
+                                        "pkStartedAt" to null,
+                                        "updatedAt" to FieldValue.serverTimestamp()
+                                    )
                                     FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id)
-                                        .update(mapOf("pkEnabled" to enabled, "updatedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
+                                        .update(updates)
                                         .addOnFailureListener { error -> scope.launch { snackbarHostState.showSnackbar(error.localizedMessage ?: "PK setting failed") } }
                                 }
                             )
