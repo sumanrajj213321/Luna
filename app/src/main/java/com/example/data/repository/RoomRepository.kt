@@ -765,20 +765,6 @@ class RoomRepository(
             val safeUsername = user.username.trim().take(60).ifBlank { uid.take(60) }
             val safeAvatarUrl = user.avatarUrl.take(500)
             val safeVipLevel = user.vipLevel.coerceIn(0L, 30L)
-            // Firestore Android transactions read document references, not queries.
-            // Discover one other fresh session first, then re-read that document inside
-            // the transaction so a member who has already left is not treated as active.
-            val activeSessionCutoff = com.google.firebase.Timestamp(
-                Date(System.currentTimeMillis() - ROOM_SESSION_STALE_AFTER_MS)
-            )
-            val anotherActiveSessionId = roomRef.collection("room_sessions")
-                .whereGreaterThanOrEqualTo("lastSeenAt", activeSessionCutoff)
-                .limit(2)
-                .get()
-                .await()
-                .documents
-                .firstOrNull { it.id != uid }
-                ?.id
 
             db.runTransaction { tx ->
                 val roomSnap = tx.get(roomRef)
@@ -792,36 +778,9 @@ class RoomRepository(
                 val seatSnaps = (1..VoiceStage.SPEAKER_SEAT_COUNT).map { idx ->
                     tx.get(roomRef.collection("seats").document(idx.toString()))
                 }
-                // Re-check the discovered session inside the transaction. If it was
-                // removed or expired after the query, it cannot keep stale music alive.
-                val otherSessionSnap = anotherActiveSessionId?.let { otherId ->
-                    tx.get(roomRef.collection("room_sessions").document(otherId))
-                }
-                val otherSeenAt = otherSessionSnap?.getTimestamp("lastSeenAt")?.toDate()?.time ?: 0L
-                val anotherMemberIsActive = otherSessionSnap?.exists() == true &&
-                    otherSeenAt >= activeSessionCutoff.toDate().time
-                val musicStateSnap = tx.get(musicStateRef)
-
-                if (!anotherMemberIsActive &&
-                    musicStateSnap.exists() &&
-                    (musicStateSnap.getString("status") == "PLAYING" ||
-                        musicStateSnap.getString("trackId").orEmpty().isNotBlank())
-                ) {
-                    tx.set(
-                        musicStateRef,
-                        mapOf(
-                            "trackId" to "",
-                            "status" to "STOPPED",
-                            "positionMs" to 0L,
-                            "queueTrackIds" to emptyList<String>(),
-                            "loopOne" to false,
-                            "updatedBy" to uid,
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        ),
-                        com.google.firebase.firestore.SetOptions.merge()
-                    )
-                }
-
+                // Joining a room must never reset its shared music state.
+                // Playback is room-scoped and is stopped only by an explicit controller action
+                // or when the final active room session leaves.
                 tx.set(
                     sessionRef,
                     mapOf(
