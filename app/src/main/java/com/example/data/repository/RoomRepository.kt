@@ -1476,7 +1476,10 @@ class RoomRepository(
                 check(regularSeatSnaps.none { it.getString("occupantId") == uid }) {
                     "Leave your regular speaker seat before joining Partner Seat."
                 }
-                check(!partnerSnap.exists() || partnerSnap.getString("occupantId").isNullOrBlank()) {
+                val currentPartnerOccupantId = partnerSnap.getString("occupantId").orEmpty()
+                // Make join idempotent: a repeated tap from the same user while the
+                // realtime seat listener is catching up must not report "already occupied".
+                check(currentPartnerOccupantId.isBlank() || currentPartnerOccupantId == uid) {
                     "Partner Seat is already occupied."
                 }
                 tx.set(partnerRef, mapOf(
