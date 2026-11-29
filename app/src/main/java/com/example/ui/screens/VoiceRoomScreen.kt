@@ -975,24 +975,18 @@ internal fun VoiceRoomStageContent(
                             Row(
                                 modifier = Modifier.fillMaxWidth()
                                     .background(Brush.horizontalGradient(listOf(Color(0xFFE91E63), Color(0xFF8E245F), Color(0xFF174AAB), Color(0xFF03A9F4))))
-                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                    .padding(horizontal = 12.dp, vertical = 5.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(horizontalAlignment = Alignment.Start) {
-                                    Text("TEAM A", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
-                                    Text(animatedBlueScore.roundToLong().toString(), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
-                                }
+                                Text(animatedBlueScore.roundToLong().toString(), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("PK", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
-                                    Text(pkTimerText, color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                    Text("PK", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
+                                    Text(pkTimerText, color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                                 }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text("TEAM B", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
-                                    Text(animatedRedScore.roundToLong().toString(), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
-                                }
+                                Text(animatedRedScore.roundToLong().toString(), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
                             }
-                            Box(Modifier.fillMaxWidth().height(5.dp).background(Brush.horizontalGradient(listOf(Color(0xFFFF3D83), Color(0xFF35C9FF)))))
+                            Box(Modifier.fillMaxWidth().height(3.dp).background(Brush.horizontalGradient(listOf(Color(0xFFFF3D83), Color(0xFF35C9FF)))))
                         }
                     }
                 }
@@ -1007,6 +1001,8 @@ internal fun VoiceRoomStageContent(
                                     isRoomAdmin = { currentRoom.isRoomAdmin(it.occupantId) },
                                     isSpeaking = { it.isOccupied && !it.muted && agoraUidForUser(it.occupantId) in activeSpeakerUids },
                                     roomMusic = roomMusic,
+                                    giftTransactions = giftTransactions,
+                                    onOpenUserProfile = onOpenUserProfile,
                                     onSeatClick = { seat ->
                                         when {
                                             seat.isOccupied -> activeSeatDialog = seat
@@ -1029,6 +1025,8 @@ internal fun VoiceRoomStageContent(
                                     isRoomAdmin = { currentRoom.isRoomAdmin(it.occupantId) },
                                     isSpeaking = { it.isOccupied && !it.muted && agoraUidForUser(it.occupantId) in activeSpeakerUids },
                                     roomMusic = roomMusic,
+                                    giftTransactions = giftTransactions,
+                                    onOpenUserProfile = onOpenUserProfile,
                                     onSeatClick = { seat ->
                                         when {
                                             seat.isOccupied -> activeSeatDialog = seat
@@ -1758,43 +1756,92 @@ private fun PkBattleTeamPanel(
     isRoomAdmin: (VoiceSeat) -> Boolean,
     isSpeaking: (VoiceSeat) -> Boolean,
     roomMusic: RoomMusicState?,
+    giftTransactions: List<GiftTransaction>,
+    onOpenUserProfile: (String) -> Unit,
     onSeatClick: (VoiceSeat) -> Unit,
     onGiftClick: (VoiceSeat) -> Unit
 ) {
-    Surface(modifier, shape = RoundedCornerShape(15.dp), color = teamColor.copy(alpha = 0.15f), border = BorderStroke(1.dp, teamColor.copy(alpha = 0.85f))) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, color = teamColor, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
+    val ranking = remember(seats, giftTransactions) {
+        val seatByUser = seats.filter { it.isOccupied }.associateBy { it.occupantId }
+        giftTransactions.asSequence()
+            .filter { it.recipientId in seatByUser.keys }
+            .groupBy { it.recipientId }
+            .mapNotNull { (userId, gifts) ->
+                val seat = seatByUser[userId] ?: return@mapNotNull null
+                val totalCoins = gifts.sumOf { (it.coinCost.coerceAtLeast(0L) * it.quantity.coerceAtLeast(0L)) }
+                PkRecipientRank(userId, seat.occupantName.ifBlank { gifts.lastOrNull()?.recipientName.orEmpty() }, seat.occupantAvatarUrl, totalCoins / CharmProgression.COINS_PER_CHARM)
+            }
+            .filter { it.charms > 0L }
+            .sortedByDescending { it.charms }
+    }
+    Surface(modifier, shape = RoundedCornerShape(13.dp), color = teamColor.copy(alpha = 0.13f), border = BorderStroke(1.dp, teamColor.copy(alpha = 0.85f))) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                title,
+                color = teamColor,
+                fontWeight = FontWeight.ExtraBold,
+                style = MaterialTheme.typography.titleSmall.copy(letterSpacing = 1.1.sp)
+            )
             seats.chunked(2).forEach { pair ->
                 Box(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         pair.forEach { seat ->
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                SpeakerSeatTile(seat, isRoomAdmin = seat.isOccupied && isRoomAdmin(seat), isSpeaking = isSpeaking(seat), roomMusic = roomMusic, modifier = Modifier.fillMaxWidth(), onClick = { onSeatClick(seat) })
+                                SpeakerSeatTile(
+                                    seat,
+                                    isRoomAdmin = seat.isOccupied && isRoomAdmin(seat),
+                                    isSpeaking = isSpeaking(seat),
+                                    roomMusic = roomMusic,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { onSeatClick(seat) }
+                                )
                                 Surface(
-                                    modifier = Modifier.padding(top = 3.dp).fillMaxWidth(0.92f).clickable { onGiftClick(seat) },
-                                    shape = RoundedCornerShape(50), color = Color(0xFFFF3F78),
-                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f))
+                                    modifier = Modifier.padding(top = 1.dp).fillMaxWidth(0.88f).clickable { onGiftClick(seat) },
+                                    shape = RoundedCornerShape(50),
+                                    color = teamColor.copy(alpha = 0.95f),
+                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f))
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.CardGiftcard,
                                         contentDescription = "Send gift",
                                         tint = Color.White,
-                                        modifier = Modifier.padding(vertical = 4.dp).size(17.dp)
+                                        modifier = Modifier.padding(vertical = 3.dp).size(15.dp)
                                     )
                                 }
                             }
                         }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
-                    SeatPairHeartbeatVeins(
-                        Modifier.fillMaxWidth().height(70.dp),
-                        pairsPerRow = 1
-                    )
+                    SeatPairHeartbeatVeins(Modifier.fillMaxWidth().height(70.dp), pairsPerRow = 1)
+                }
+            }
+            if (ranking.isNotEmpty()) {
+                HorizontalDivider(color = teamColor.copy(alpha = 0.35f))
+                ranking.take(3).forEachIndexed { index, rank ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                            .clickable { onOpenUserProfile(rank.userId) }
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text("${index + 1}", color = teamColor, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall)
+                        VibeAvatar(avatarUrl = rank.avatarUrl, username = rank.username, size = 24.dp)
+                        Text(rank.username, modifier = Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${rank.charms} charms", color = teamColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+                    }
                 }
             }
         }
     }
 }
+
+private data class PkRecipientRank(
+    val userId: String,
+    val username: String,
+    val avatarUrl: String,
+    val charms: Long
+)
 
 @Composable
 private fun DedicatedPartnerSeatVein(modifier: Modifier = Modifier) {
