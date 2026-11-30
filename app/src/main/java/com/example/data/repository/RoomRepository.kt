@@ -329,7 +329,7 @@ class RoomRepository(
             val state = tx.get(stateRef)
             if (!state.exists() ||
                 state.getString("trackId") != expectedTrackId ||
-                state.getString("status") != "PLAYING"
+                state.getString("status") !in setOf("PLAYING", "PAUSED")
             ) return@runTransaction
             val queue = (state.get("queueTrackIds") as? List<*>).orEmpty()
                 .filterIsInstance<String>()
