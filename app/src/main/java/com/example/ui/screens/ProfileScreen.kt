@@ -497,10 +497,10 @@ fun ProfileScreen(
                     if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") Text("★ VibePlay Official ★", color = if (darkTheme) Color(0xFFFFD76A) else Color(0xFF9B6A16), fontWeight = FontWeight.ExtraBold)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("ID: VP-" + profile.vibeId.removePrefix("VP-"), modifier = Modifier.weight(1f).clickable { clipboardManager.setText(AnnotatedString(profile.vibeId)); onCopyVibeId?.invoke(profile.vibeId) }, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF6C3AA8), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("ID: VP-" + profile.vibeId.removePrefix("VP-"), modifier = Modifier.weight(1f).clickable { clipboardManager.setText(AnnotatedString(profile.vibeId)); onCopyVibeId?.invoke(profile.vibeId) }, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF6C3AA8), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
                     }
-                    if (isOwnProfile) Text("✎ Edit Profile", color = if (darkTheme) Color(0xFFC69AFF) else Color(0xFF9A35C9), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { showEditSheet = true })
+                    if (isOwnProfile) Text("✎ Edit Profile", color = if (darkTheme) Color(0xFFC69AFF) else Color(0xFF9A35C9), fontWeight = FontWeight.ExtraBold, modifier = Modifier.clickable { showEditSheet = true })
                 }
             }
         }
@@ -527,8 +527,8 @@ fun ProfileScreen(
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CharmEmblem(level = charmLevel.toInt().coerceAtLeast(1), size = 22.dp)
                         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text("CHARMS", style = MaterialTheme.typography.labelSmall, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF71318F), fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
-                            Text("$charms  ·  ${CharmProgression.nameForLevel(charmLevel)}", style = MaterialTheme.typography.titleSmall, color = if (darkTheme) Color(0xFFF6ECFF) else Color(0xFF38213F), fontWeight = FontWeight.ExtraBold)
+                            Text("CHARMS", style = MaterialTheme.typography.labelMedium, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF71318F), fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                            Text("$charms  ·  ${CharmProgression.nameForLevel(charmLevel)}", style = MaterialTheme.typography.titleMedium, color = if (darkTheme) Color(0xFFF6ECFF) else Color(0xFF38213F), fontWeight = FontWeight.Black)
                         }
                     }
                 }
@@ -558,7 +558,7 @@ fun ProfileScreen(
                 .filter { it.id in profile.activeBadgeIds }.take(5)
             if (equippedBadges.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Badges", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                    Text("Badges", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -616,7 +616,7 @@ fun ProfileScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Gift Wall", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                    Text("Gift Wall", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
                     Text("${receivedGiftWall.size} gifts", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (receivedGiftWall.isEmpty()) {
@@ -889,7 +889,7 @@ private fun ProfileStat(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
     ) {
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
