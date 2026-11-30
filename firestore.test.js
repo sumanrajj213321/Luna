@@ -315,6 +315,10 @@ test("Room music queue can be read and updated by a seated room member", async (
       userId: BOB_UID,
       joinedAt: pastDate(),
     });
+    await admin.doc(`${roomPath}/room_sessions/listener_uid_3`).set({
+      userId: "listener_uid_3",
+      joinedAt: pastDate(),
+    });
     await admin.doc(`${roomPath}/seats/2`).set({
       seatIndex: 2,
       role: "SPEAKER",
@@ -336,14 +340,26 @@ test("Room music queue can be read and updated by a seated room member", async (
   const snapshot = await assertSucceeds(bobStateRef.get());
   await assertSucceeds(bobStateRef.update({
     queueTrackIds: ["track_next"],
+    queueTrackAddedByUserIds: { track_next: BOB_UID },
+    queueTrackMetadata: {
+      track_next: { title: "Next song", artist: "Test artist", contentType: "audio/mpeg" },
+    },
     updatedBy: BOB_UID,
     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
   }));
 
   const updated = await assertSucceeds(bobStateRef.get());
-  if (updated.get("queueTrackIds")[0] !== "track_next") {
-    throw new Error("A seated member's queued track was not saved.");
+  if (updated.get("queueTrackIds")[0] !== "track_next" ||
+      updated.get("queueTrackMetadata.track_next.title") !== "Next song") {
+    throw new Error("A seated member's queued track metadata was not saved.");
   }
+
+  const listenerDb = testEnv.authenticatedContext("listener_uid_3").firestore();
+  await assertFails(listenerDb.doc(`${roomPath}/music/state`).update({
+    queueTrackIds: ["unauthorized_track"],
+    updatedBy: "listener_uid_3",
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
 });
 
 test("Only the owner can feature a partner from an ACTIVE relationship pair", async () => {
