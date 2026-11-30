@@ -43,6 +43,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.ChatBubble
@@ -50,6 +52,8 @@ import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -1014,6 +1018,7 @@ fun PublicProfileSheet(
     onSubmitReport: (reason: String, details: String) -> Unit
 ) {
     var showReport by remember { mutableStateOf(false) }
+    var showProfileMenu by remember { mutableStateOf(false) }
     var selectedGiftPrice by remember { mutableStateOf<GiftCatalogItem?>(null) }
     var followSheetTab by remember { mutableStateOf<Int?>(null) }
     val publicRelationshipTags = remember(targetUser.userId) {
@@ -1216,9 +1221,8 @@ fun PublicProfileSheet(
         onDispose { registration.remove() }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    Box(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
     ) {
         Surface(
             modifier = Modifier
@@ -1243,23 +1247,33 @@ fun PublicProfileSheet(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
+                }
                 Text(
                     text = if (isSelf) "Your Profile" else "User Profile",
-                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                TextButton(onClick = onDismiss) { Text("Close") }
+                Box {
+                    IconButton(onClick = { showProfileMenu = true }) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = "Profile options")
+                    }
+                    DropdownMenu(expanded = showProfileMenu, onDismissRequest = { showProfileMenu = false }) {
+                        DropdownMenuItem(text = { Text("Report") }, leadingIcon = { Icon(Icons.Filled.Flag, null) }, onClick = { showProfileMenu = false; showReport = true })
+                        DropdownMenuItem(text = { Text("Block", color = VibeCoral) }, leadingIcon = { Icon(Icons.Filled.Block, null, tint = VibeCoral) }, onClick = { showProfileMenu = false; onBlockUser(); onDismiss() })
+                    }
+                }
             }
-            Box(modifier = Modifier.fillMaxWidth().height(165.dp)) {
+            Box(modifier = Modifier.fillMaxWidth().height(88.dp)) {
                 if (usesFirestoreCover && firestoreCoverBitmap != null) {
                     AsyncImage(
                         model = firestoreCoverBitmap,
@@ -1287,7 +1301,7 @@ fun PublicProfileSheet(
                 VibeAvatar(
                     avatarUrl = targetUser.avatarUrl,
                     username = targetUser.username,
-                    size = 78.dp,
+                    size = 62.dp,
                     vipLevel = if (targetUser.isVipActive) targetUser.vipLevel else 0L,
                     online = targetUser.online && targetUser.showOnlineStatus,
                     frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == targetUser.activeFrameId && targetUser.isFrameActive(it.id) }?.colorArgb
@@ -1318,7 +1332,7 @@ fun PublicProfileSheet(
                         border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.42f))
                     ) {
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -1401,7 +1415,7 @@ fun PublicProfileSheet(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(10.dp)).then(if (isSelf) Modifier.clickable { followSheetTab = 0 } else Modifier).padding(horizontal = 14.dp, vertical = 4.dp)) {
                         Text("${targetUser.followersCount}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text("Followers", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1440,7 +1454,7 @@ fun PublicProfileSheet(
                         }
                         if (bitmap != null) {
                             Surface(
-                                modifier = Modifier.width(132.dp).height(168.dp),
+                                modifier = Modifier.width(88.dp).height(92.dp),
                                 shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
                                 border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.22f))
@@ -1507,8 +1521,8 @@ fun PublicProfileSheet(
                                 border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.20f))
                             ) {
                                 Column(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) {
-                                        GiftCatalogArtwork(gift = gift, modifier = Modifier.size(58.dp))
+                                    Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                                        GiftCatalogArtwork(gift = gift, modifier = Modifier.size(36.dp))
                                     }
                                     Text(gift.name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text("×$quantity", style = MaterialTheme.typography.labelSmall, color = VibeCyan, fontWeight = FontWeight.ExtraBold)
@@ -1567,7 +1581,7 @@ fun PublicProfileSheet(
             }
 
             if (!isSelf) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(
                         onClick = onToggleFollow,
                         colors = ButtonDefaults.buttonColors(containerColor = VibeViolet),
@@ -1598,22 +1612,6 @@ fun PublicProfileSheet(
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick = { showReport = true }, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.Flag, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Report")
-                    }
-                    OutlinedButton(
-                        onClick = { onBlockUser(); onDismiss() },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = VibeCoral),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(Icons.Filled.Block, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Block")
-                    }
-                }
             } else {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -1628,8 +1626,6 @@ fun PublicProfileSheet(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(18.dp))
-        }
         }
     }
 
