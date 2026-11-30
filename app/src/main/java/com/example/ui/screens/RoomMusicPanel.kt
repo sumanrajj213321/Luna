@@ -571,10 +571,10 @@ internal fun RoomMusicPanel(
                                             error = null
                                             try {
                                                 onAddTrackToQueue(track.id, track.title, track.artist, track.contentType).onFailure { failure ->
-                                                    error = failure.localizedMessage ?: "Could not add song to this room."
+                                                    error = roomMusicFailureMessage(failure)
                                                 }
                                             } catch (failure: Exception) {
-                                                error = failure.localizedMessage ?: "Could not add song to this room."
+                                                error = roomMusicFailureMessage(failure)
                                             } finally {
                                                 addingTrackId = null
                                             }
