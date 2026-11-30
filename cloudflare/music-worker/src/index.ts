@@ -106,6 +106,24 @@ export default {
       const uid = await verify(request, env);
       if (!env.DBBYTE_API_KEY || !env.DBBYTE_BUCKET) return reply({ error: "Music storage is not configured." }, 503, h);
 
+      if (url.pathname === "/v1/music" && request.method === "DELETE") {
+        // Remove every legacy upload owned by this signed-in user only.
+        // Other users' private libraries are never touched.
+        const ownerPrefix = "music_" + uid.slice(0, 32) + "_";
+        const files = await listFiles(env);
+        const owned = files.filter(f => typeof f.name === "string" && f.name.startsWith(ownerPrefix));
+        let deleted = 0;
+        for (const file of owned) {
+          const response = await dbbyte(env, "/delete/" + encodeURIComponent(file.name), { method: "DELETE" });
+          if (!response.ok) {
+            const result = await response.json().catch(() => ({})) as any;
+            return reply({ error: result.error || "Could not delete all old songs.", deleted }, response.status, h);
+          }
+          deleted++;
+        }
+        return reply({ ok: true, deleted }, 200, h);
+      }
+
       if (url.pathname === "/v1/music" && request.method === "GET") {
         const files = await listFiles(env);
         // The library endpoint is private: only return tracks owned by this signed-in user.
