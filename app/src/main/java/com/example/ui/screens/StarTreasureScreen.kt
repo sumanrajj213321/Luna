@@ -197,15 +197,34 @@ fun StarTreasureScreen(onBack: () -> Unit) {
                 BoxWithConstraints(Modifier.fillMaxWidth().height(440.dp)) {
                     val cx = maxWidth / 2
                     val cy = 210.dp
-                    val rx = maxWidth * 0.36f
-                    val ry = 142.dp
+                    // One shared radius keeps all eight planet centers and the track on a true circle.
+                    val orbitRadius = minOf(maxWidth * 0.36f, 142.dp)
+                    val rx = orbitRadius
+                    val ry = orbitRadius
                     Canvas(Modifier.fillMaxSize()) {
-                        val center = Offset(size.width / 2f, size.height / 2f)
-                        val orbitW = size.width * 0.38f
-                        val orbitH = size.height * 0.39f
-                        drawOval(Color(0x665B43C4), Offset(center.x - orbitW, center.y - orbitH), Size(orbitW * 2, orbitH * 2), style = Stroke(1.5.dp.toPx()))
+                        val center = Offset(size.width / 2f, cy.toPx())
+                        val radiusPx = orbitRadius.toPx()
+                        val ringTopLeft = Offset(center.x - radiusPx, center.y - radiusPx)
+                        val ringSize = Size(radiusPx * 2f, radiusPx * 2f)
+                        drawCircle(
+                            color = Color(0x665B43C4),
+                            radius = radiusPx,
+                            center = center,
+                            style = Stroke(1.5.dp.toPx())
+                        )
                         if (!selecting) rotate(beamAngle, center) {
-                            drawArc(Brush.sweepGradient(listOf(Color.Transparent, Color(0xFF5DEBFF), Color(0xFFFFE16B), Color.Transparent), center), 0f, 90f, false, Offset(center.x - orbitW, center.y - orbitH), Size(orbitW * 2, orbitH * 2), style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
+                            drawArc(
+                                brush = Brush.sweepGradient(
+                                    listOf(Color.Transparent, Color(0xFF5DEBFF), Color(0xFFFFE16B), Color.Transparent),
+                                    center
+                                ),
+                                startAngle = 0f,
+                                sweepAngle = 90f,
+                                useCenter = false,
+                                topLeft = ringTopLeft,
+                                size = ringSize,
+                                style = Stroke(7.dp.toPx(), cap = StrokeCap.Round)
+                            )
                         }
                     }
                     Box(Modifier.offset(x = cx - 54.dp, y = cy - 54.dp).size(108.dp), contentAlignment = Alignment.Center) {
