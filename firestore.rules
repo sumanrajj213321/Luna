@@ -1410,8 +1410,10 @@ service cloud.firestore {
         }
         function roomMusicController() {
           let room = get(/databases/$(database)/documents/rooms/$(roomId)).data;
-          return roomMusicMember() && (
-            isRoomManager(room) ||
+          // Room owners/hosts and admins are controllers by role even if a
+          // legacy room is missing their room_sessions document. Speakers and
+          // partner-seat occupants still need an active room session.
+          return isRoomManager(room) || (roomMusicMember() && (
             roomMusicSeat(roomId, '0') ||
             roomMusicSeat(roomId, '1') ||
             roomMusicSeat(roomId, '2') ||
@@ -1423,7 +1425,7 @@ service cloud.firestore {
             roomMusicSeat(roomId, '8') ||
             (exists(/databases/$(database)/documents/rooms/$(roomId)/partner_seat/current) &&
              get(/databases/$(database)/documents/rooms/$(roomId)/partner_seat/current).data.occupantId == request.auth.uid)
-          );
+          ));
         }
         allow get: if musicDocId == 'state' && roomMusicMember();
         allow list: if false;
