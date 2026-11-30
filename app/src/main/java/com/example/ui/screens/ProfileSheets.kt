@@ -1106,6 +1106,7 @@ fun PublicProfileSheet(
     var publicGiftTransactions by remember(targetUser.userId) {
         mutableStateOf<List<GiftTransaction>>(emptyList())
     }
+    var showAllPublicMoments by remember(targetUser.userId) { mutableStateOf(false) }
     var publicMoments by remember(targetUser.userId) {
         mutableStateOf<List<Map<String, Any>>>(emptyList())
     }
@@ -1443,8 +1444,8 @@ fun PublicProfileSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Moments", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-                        Text("${publicMoments.size} photos", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Moments", modifier = Modifier.clickable { showAllPublicMoments = true }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                        Text("${publicMoments.size} photos · View all", modifier = Modifier.clickable { showAllPublicMoments = true }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     androidx.compose.foundation.lazy.LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1460,7 +1461,7 @@ fun PublicProfileSheet(
                         }
                         if (bitmap != null) {
                             Surface(
-                                modifier = Modifier.width(88.dp).height(92.dp),
+                                modifier = Modifier.width(88.dp).height(92.dp).clickable { showAllPublicMoments = true },
                                 shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
                                 border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.22f))
@@ -1487,26 +1488,34 @@ fun PublicProfileSheet(
                 }
             }
 
-            if (targetUser.activeBadgeIds.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    targetUser.activeBadgeIds.take(8).forEach { badgeId ->
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = VibeGold.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.45f))
-                        ) {
-                            Text(
-                                badgeId.replace('_', ' ').replaceFirstChar { it.uppercase() },
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = VibeGold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+            val equippedPublicBadges = remember(targetUser.activeBadgeIds) {
+                com.example.data.model.VibeShopCatalog.badges
+                    .filter { it.id in targetUser.activeBadgeIds }.take(5)
+            }
+            if (equippedPublicBadges.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Badges", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        equippedPublicBadges.forEach { badge ->
+                            val accent = Color(badge.colorArgb)
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = accent.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, accent.copy(alpha = 0.7f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    BadgeArtwork(badgeId = badge.id, badgeSize = 52.dp, animated = true)
+                                    Text(badge.title, color = accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
                 }
@@ -1672,6 +1681,46 @@ fun PublicProfileSheet(
                 onInspectUserById?.invoke(peerId)
             },
             onDismiss = { followSheetTab = null }
+        )
+    }
+
+    if (showAllPublicMoments) {
+        AlertDialog(
+            onDismissRequest = { showAllPublicMoments = false },
+            title = { Text("${targetUser.username}'s Moments") },
+            text = {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().height(420.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(publicMoments, key = { it["id"] as? String ?: it.hashCode().toString() }) { moment ->
+                        val encoded = moment["photoBase64"] as? String
+                        val bitmap = remember(encoded) {
+                            encoded?.let {
+                                runCatching {
+                                    val bytes = android.util.Base64.decode(it, android.util.Base64.DEFAULT)
+                                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                }.getOrNull()
+                            }
+                        }
+                        if (bitmap != null) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Image(
+                                    bitmap = bitmap.asImageBitmap(),
+                                    contentDescription = "Moment by ${targetUser.username}",
+                                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)),
+                                    contentScale = ContentScale.FillWidth
+                                )
+                                val quote = moment["quote"] as? String ?: ""
+                                if (quote.isNotBlank()) Text(quote, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAllPublicMoments = false }) { Text("Close") }
+            }
         )
     }
 
