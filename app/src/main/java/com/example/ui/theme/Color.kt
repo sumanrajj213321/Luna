@@ -29,7 +29,7 @@ val DarkOnBackground = Color(0xFFF8F7FF)
 val DarkOnSurfaceVariant = Color(0xFFB8B0D8)
 
 // Light Surface Hierarchy (Crisp Pearl Lavender)
-val LightBackground = Color(0xFFFFFFFF)
+val LightBackground = Color(0xFFF8F6F0)
 val LightSurface = Color(0xFFFFFFFF)
 val LightSurfaceVariant = Color(0xFFFAFAFA)
 val LightOutline = Color(0xFFE9ECEF)
