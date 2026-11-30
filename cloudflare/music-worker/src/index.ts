@@ -106,6 +106,33 @@ export default {
       const uid = await verify(request, env);
       if (!env.DBBYTE_API_KEY || !env.DBBYTE_BUCKET) return reply({ error: "Music storage is not configured." }, 503, h);
 
+      // Destructive, one-time full-bucket purge. Restricted to the VibePlay official admin account.
+      if (url.pathname === "/admin/purge-dbbyte-bucket" && request.method === "POST") {
+        const purgeAdminUid = "1fLIHgOyAJV6LNbHBXNeVg9JR6v1";
+        if (uid !== purgeAdminUid) return reply({ error: "Admin access required." }, 403, h);
+        const files = await listFiles(env);
+        const deleted: string[] = [];
+        const failed: { name: string; status: number }[] = [];
+        for (const file of files) {
+          const name = typeof file?.name === "string" ? file.name : "";
+          if (!name || name.includes("/") || name.includes("..")) {
+            failed.push({ name: name || "(invalid filename)", status: 400 });
+            continue;
+          }
+          const result = await dbbyte(env, "/delete/" + encodeURIComponent(name), { method: "DELETE" });
+          if (result.ok || result.status === 404) deleted.push(name);
+          else failed.push({ name, status: result.status });
+        }
+        const remaining = await listFiles(env);
+        return reply({
+          ok: failed.length === 0 && remaining.length === 0,
+          deletedCount: deleted.length,
+          failed,
+          remainingCount: remaining.length,
+          remainingNames: remaining.slice(0, 50).map(file => file.name)
+        }, failed.length === 0 && remaining.length === 0 ? 200 : 502, h);
+      }
+
       if (url.pathname === "/v1/music/room-user-tracks" && request.method === "DELETE") {
         const roomId = url.searchParams.get("roomId") || "";
         if (!/^[A-Za-z0-9_-]{1,128}$/.test(roomId)) return reply({ error: "Invalid room." }, 400, h);
