@@ -440,244 +440,45 @@ fun ProfileScreen(
             }
         }
 
-        // Cover + Avatar Header
+        // Profile identity: avatar on the left, details on the right.
         item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(190.dp)
-            ) {
-                if (isFirestoreCover && firestoreCoverBitmap != null) {
-                    AsyncImage(
-                        model = firestoreCoverBitmap,
-                        contentDescription = "Profile cover image",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(145.dp),
-                        contentScale = ContentScale.Fit
-                    )
-                } else if (!isFirestoreCover && profile.coverUrl.isNotBlank() && !coverLoadFailed) {
-                    AsyncImage(
-                        model = profile.coverUrl,
-                        contentDescription = "Profile cover image",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(165.dp),
-                        contentScale = ContentScale.Fit,
-                        onError = { coverLoadFailed = true }
-                    )
-                } else {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_hero_party_stage),
-                        contentDescription = "Default profile cover",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(165.dp),
-                        contentScale = ContentScale.Fit
-                    )
+            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                VibeAvatar(avatarUrl = profile.avatarUrl, username = profile.username, size = 112.dp, vipLevel = if (profile.isVipActive) profile.vipLevel else 0L, online = profile.online && profile.showOnlineStatus, frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == profile.activeFrameId && profile.isFrameActive(it.id) }?.colorArgb)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        VipShiningNameText(text = profile.username, vipLevel = if (profile.isVipActive) profile.vipLevel else 0L, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold))
+                        BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true)
+                    }
+                    if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
+                    if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") Text("★ VibePlay Official ★", color = if (darkTheme) Color(0xFFFFD76A) else Color(0xFF9B6A16), fontWeight = FontWeight.ExtraBold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("ID: VP-" + profile.vibeId.removePrefix("VP-"), modifier = Modifier.weight(1f).clickable { clipboardManager.setText(AnnotatedString(profile.vibeId)); onCopyVibeId?.invoke(profile.vibeId) }, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF6C3AA8), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
+                    }
+                    if (isOwnProfile) Text("✎ Edit Profile", color = if (darkTheme) Color(0xFFC69AFF) else Color(0xFF9A35C9), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { showEditSheet = true })
                 }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(165.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Color.Black.copy(alpha = 0.25f), MaterialTheme.colorScheme.background)
-                            )
-                        )
-                )
+            }
+        }
 
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    VibeAvatar(
-                        avatarUrl = profile.avatarUrl,
-                        username = profile.username,
-                        size = 78.dp,
-                        vipLevel = if (profile.isVipActive) profile.vipLevel else 0L,
-                        online = profile.online && profile.showOnlineStatus,
-                        frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == profile.activeFrameId && profile.isFrameActive(it.id) }?.colorArgb
-                    )
-                    if (isOwnProfile) {
-                        OutlinedButton(
-                            onClick = { showEditSheet = true },
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.testTag("edit_profile_button")
-                        ) {
-                            Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Edit Profile")
+        // Profile tags.
+        item {
+            if (profile.profileTags.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    profile.profileTags.take(4).forEach { tag ->
+                        Surface(shape = RoundedCornerShape(50), color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFF5FB), border = BorderStroke(1.dp, if (darkTheme) Color(0xFFB45CFF).copy(alpha = 0.55f) else Color(0xFFF39ACD).copy(alpha = 0.8f))) {
+                            Text(tag, modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
             }
         }
 
-        // Premium identity: username/VIP, ID number, level and equipped title.
-        item {
-            Column(
-                modifier = Modifier.padding(horizontal = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    VipShiningNameText(
-                        text = profile.username,
-                        vipLevel = if (profile.isVipActive) profile.vipLevel else 0L,
-                        modifier = Modifier.weight(1f, fill = false),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold)
-                    )
-                    BiologicalGenderBadge(
-                        gender = profile.gender,
-                        showGender = true,
-                        compact = true
-                    )
-                    if (profile.isVipActive) {
-                        VipMiniBadge(profile.vipLevel)
-                    }
-                }
-                if (profile.profileTags.isNotEmpty()) {
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        profile.profileTags.take(4).forEach { tag ->
-                            Surface(shape = RoundedCornerShape(50), color = Color.Transparent, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))) {
-                                Text(tag, modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp), style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
-                    }
-                }
-
-                if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
-                    val officialShimmer = rememberInfiniteTransition(label = "official_title_shimmer")
-                    val shimmerOffset by officialShimmer.animateFloat(
-                        initialValue = -260f,
-                        targetValue = 520f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(durationMillis = 2300, easing = LinearEasing),
-                            repeatMode = RepeatMode.Restart
-                        ),
-                        label = "official_title_shimmer_offset"
-                    )
-                    val officialGold = Color(0xFFFFD76A)
-                    val officialShine = Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF9B6A16),
-                            Color(0xFFFFD76A),
-                            Color(0xFFFFF4C2),
-                            Color(0xFFFFC83D),
-                            Color(0xFF9B6A16)
-                        ),
-                        start = Offset(shimmerOffset, 0f),
-                        end = Offset(shimmerOffset + 260f, 0f)
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFF080807),
-                        border = BorderStroke(
-                            1.2.dp,
-                            Brush.linearGradient(
-                                listOf(Color(0xFF8A641F), Color(0xFFFFE6A0), Color(0xFF9C711F))
-                            )
-                        ),
-                        shadowElevation = 7.dp
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Star,
-                                contentDescription = null,
-                                tint = officialGold,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = "VibePlay Official",
-                                modifier = Modifier,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    brush = officialShine,
-                                    letterSpacing = 0.75f.sp
-                                ),
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Icon(
-                                imageVector = Icons.Filled.Star,
-                                contentDescription = null,
-                                tint = officialGold,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable {
-                                clipboardManager.setText(AnnotatedString(profile.vibeId))
-                                onCopyVibeId?.invoke(profile.vibeId)
-                            }
-                            .testTag("profile_id_age_line"),
-                        shape = RoundedCornerShape(14.dp),
-                        color = VibeCyan.copy(alpha = 0.09f),
-                        border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.42f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = "ID: VP-${profile.vibeId.removePrefix("VP-")}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Icon(
-                                imageVector = Icons.Filled.ContentCopy,
-                                contentDescription = "Copy Vibe ID",
-                                tint = VibeCyan,
-                                modifier = Modifier.size(17.dp)
-                            )
-                        }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("profile_level_card"),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        LevelBadge(
-                            level = LevelProgression.levelForXp(profile.xp),
-                            modifier = Modifier
-                                .clickable { showLevelInfo = true }
-                                .padding(2.dp)
-                        )
-                    }
-                }
-
                 // Neon Charms earned from received gifts (10 gift coins = 1 charm).
                 val charms = CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
                 val charmLevel = CharmProgression.levelFor(charms)
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFF102B3A).copy(alpha = 0.96f),
+                    color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFF3FA),
                     border = BorderStroke(1.dp, Brush.linearGradient(listOf(Color(0xFF35F4E5), Color(0xFF8B72FF), Color(0xFFFF78D6)))),
                     modifier = Modifier.clickable(onClick = onOpenCharmLevels).testTag("profile_charms_card")
                 ) {
@@ -688,54 +489,30 @@ fun ProfileScreen(
                     ) {
                         CharmEmblem(level = charmLevel.toInt().coerceAtLeast(1), size = 22.dp)
                         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text("CHARMS", style = MaterialTheme.typography.labelSmall, color = Color(0xFF65FFF0), fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
-                            Text("$charms  ·  ${CharmProgression.nameForLevel(charmLevel)}", style = MaterialTheme.typography.titleSmall, color = Color(0xFFE9FFFF), fontWeight = FontWeight.ExtraBold)
+                            Text("CHARMS", style = MaterialTheme.typography.labelSmall, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF8B42B8), fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                            Text("$charms  ·  ${CharmProgression.nameForLevel(charmLevel)}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.ExtraBold)
                         }
                     }
                 }
 
-                // Stats Row
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
-                        ProfileStat(
-                            value = "${profile.followersCount}",
-                            label = "Followers",
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .then(
-                                    if (isOwnProfile) Modifier.clickable {
-                                        socialInitialTab = 0
-                                        showSocialSheet = true
-                                    } else Modifier
-                                )
-                                .padding(horizontal = 16.dp, vertical = 4.dp)
-                                .testTag("profile_followers_stat")
-                        )
-                        ProfileStat(
-                            value = "${profile.followingCount}",
-                            label = "Following",
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .then(
-                                    if (isOwnProfile) Modifier.clickable {
-                                        socialInitialTab = 1
-                                        showSocialSheet = true
-                                    } else Modifier
-                                )
-                                .padding(horizontal = 16.dp, vertical = 4.dp)
-                                .testTag("profile_following_stat")
-                        )
-                    }
+                // Followers and Following.
+                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    ProfileStat(value = profile.followersCount.toString(), label = "Followers", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 0; showSocialSheet = true }.testTag("profile_followers_stat"))
+                    Box(Modifier.width(1.dp).height(48.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFF39ACD)))
+                    ProfileStat(value = profile.followingCount.toString(), label = "Following", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 1; showSocialSheet = true }.testTag("profile_following_stat"))
                 }
+            }
+        }
+
+        // Signature uses the user-editable Bio field.
+        item {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("❝", color = if (darkTheme) Color(0xFFFF75C8) else Color(0xFFEF4B9A), fontSize = 30.sp, fontWeight = FontWeight.Black)
+                    Text("Signature", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                    if (isOwnProfile) Text("Edit", color = if (darkTheme) Color(0xFFC69AFF) else Color(0xFF9A35C9), modifier = Modifier.clickable { showEditSheet = true })
+                }
+                Text(profile.bio.ifBlank { if (isOwnProfile) "Write your bio in Edit Profile" else "No bio added yet" }, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 12.dp, bottom = 8.dp))
             }
         }
 
@@ -753,8 +530,8 @@ fun ProfileScreen(
                         equippedBadges.forEach { badge ->
                             val accent = Color(badge.colorArgb)
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = accent.copy(alpha = 0.12f),
+                                shape = RoundedCornerShape(50),
+                                color = accent.copy(alpha = if (darkTheme) 0.16f else 0.10f),
                                 border = BorderStroke(1.dp, accent.copy(alpha = 0.7f))
                             ) {
                                 Row(
@@ -762,7 +539,7 @@ fun ProfileScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    BadgeArtwork(badgeId = badge.id, badgeSize = 52.dp, animated = true)
+                                    BadgeArtwork(badgeId = badge.id, badgeSize = 42.dp, animated = true)
                                     Text(badge.title, color = accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                                 }
                             }
@@ -849,332 +626,6 @@ fun ProfileScreen(
                         }
                     }
                 }
-            }
-        }
-
-        // Moments: multi-photo and MP4 posts with captions and engagement.
-        item(key = "profile_moments") {
-            val context = LocalContext.current
-            val scope = rememberCoroutineScope()
-            var moments by remember(profile.userId) { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
-            var momentError by remember(profile.userId) { mutableStateOf("") }
-            var pendingMomentUri by remember { mutableStateOf<Uri?>(null) }
-            var momentQuote by remember { mutableStateOf("") }
-            var showMomentComposer by remember { mutableStateOf(false) }
-            var showAllMoments by remember { mutableStateOf(false) }
-
-            val photoPicker = rememberLauncherForActivityResult(
-                ActivityResultContracts.OpenDocument()
-            ) { uri: Uri? ->
-                if (uri != null && isOwnProfile) {
-                    // Keep the Photo Picker read grant while the user writes the caption.
-                    runCatching {
-                        context.contentResolver.takePersistableUriPermission(
-                            uri,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        )
-                    }
-                    try {
-                        ensureMomentPhotoUnderLimit(context, uri)
-                        pendingMomentUri = uri
-                        momentQuote = ""
-                        momentError = ""
-                        showMomentComposer = true
-                    } catch (error: Exception) {
-                        momentError = error.localizedMessage ?: "Photo must be 100 KB or smaller."
-                    }
-                }
-            }
-
-            DisposableEffect(profile.userId) {
-                val registration = FirebaseFirestore.getInstance().collection("users")
-                    .document(profile.userId).collection("moments")
-                    .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
-                    .addSnapshotListener { snapshot, error ->
-                        if (error != null) {
-                            momentError = error.localizedMessage ?: "Could not load Moments"
-                        } else {
-                            moments = snapshot?.documents.orEmpty()
-                                .filter { doc ->
-                                    val type = doc.getString("mediaType")
-                                    val mime = doc.getString("contentType").orEmpty()
-                                    type == "image" && mime == "image/jpeg"
-                                }
-                                .map { doc -> doc.data.orEmpty() + mapOf("id" to doc.id) }
-                        }
-                    }
-                onDispose { registration.remove() }
-            }
-
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Moments", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                        IconButton(onClick = { showAllMoments = true }) {
-                            Icon(Icons.Filled.PhotoLibrary, contentDescription = "View all Moments", tint = VibeCyan)
-                        }
-                    }
-                    if (isOwnProfile) {
-                        OutlinedButton(
-                            onClick = { photoPicker.launch(arrayOf("image/*")) },
-                            enabled = !uploadingMoment,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.testTag("add_profile_moment_photos")
-                        ) { Text("Add Photo") }
-                    }
-                }
-                if (momentError.isNotBlank()) {
-                    Text(momentError, color = VibeCoral, style = MaterialTheme.typography.labelSmall)
-                }
-                if (moments.isEmpty()) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
-                    ) {
-                        Text(
-                            if (isOwnProfile) "Share a photo Moment" else "No moments shared yet",
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 18.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                } else {
-                    androidx.compose.foundation.lazy.LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(horizontal = 2.dp)
-                    ) {
-                        items(moments, key = { it["id"] as? String ?: it.hashCode().toString() }) { moment ->
-                            val momentId = moment["id"] as? String ?: return@items
-                            val legacyUrl = moment["mediaUrl"] as? String ?: ""
-                            val photoBase64 = moment["photoBase64"] as? String
-                            val photoBitmap = remember(photoBase64) {
-                                runCatching {
-                                    photoBase64?.let { encoded ->
-                                        val bytes = Base64.decode(encoded, Base64.DEFAULT)
-                                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                                    }
-                                }.getOrNull()
-                            }
-                            Surface(
-                                modifier = Modifier.width(132.dp).height(168.dp),
-                                shape = RoundedCornerShape(18.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    val quote = moment["quote"] as? String ?: ""
-                                    if (quote.isNotBlank()) {
-                                        Text("“$quote”", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                    }
-                                    Box(
-                                        modifier = Modifier.fillMaxSize()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(MaterialTheme.colorScheme.surface)
-                                            .clickable { showAllMoments = true },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (photoBitmap != null) {
-                                            Image(
-                                                bitmap = photoBitmap.asImageBitmap(),
-                                                contentDescription = "Moment photo",
-                                                modifier = Modifier.fillMaxSize(),
-                                                contentScale = ContentScale.Crop
-                                            )
-                                        } else if (legacyUrl.isNotBlank()) {
-                                            AsyncImage(
-                                                model = legacyUrl,
-                                                contentDescription = "Moment photo",
-                                                modifier = Modifier.fillMaxSize(),
-                                                contentScale = ContentScale.Crop
-                                            )
-                                        } else {
-                                            Text("Photo unavailable", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                    }
-                                    if (quote.isNotBlank()) Text(quote, maxLines = 2, style = MaterialTheme.typography.labelSmall)
-                            
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (showAllMoments) {
-                Dialog(
-                    onDismissRequest = { showAllMoments = false },
-                    properties = DialogProperties(usePlatformDefaultWidth = false)
-                ) {
-                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        Column(Modifier.fillMaxSize()) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text("All Moments", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                IconButton(onClick = { showAllMoments = false }) {
-                                    Icon(Icons.Filled.Close, contentDescription = "Close Moments")
-                                }
-                            }
-                            LazyColumn(
-                                Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                items(moments, key = { it["id"] as? String ?: it.hashCode().toString() }) { moment ->
-                                    val id = moment["id"] as? String ?: return@items
-                                    val encoded = moment["photoBase64"] as? String
-                                    val url = moment["mediaUrl"] as? String ?: ""
-                                    val bitmap = remember(encoded) {
-                                        runCatching {
-                                            encoded?.let { data ->
-                                                val bytes = Base64.decode(data, Base64.DEFAULT)
-                                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                                            }
-                                        }.getOrNull()
-                                    }
-                                    var zoom by remember(id) { mutableStateOf(1f) }
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        val quote = moment["quote"] as? String ?: ""
-                                        if (quote.isNotBlank()) Text("“$quote”", fontWeight = FontWeight.SemiBold)
-                                        Box(
-                                            Modifier.fillMaxWidth().height(380.dp)
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .background(MaterialTheme.colorScheme.surface)
-                                                .pointerInput(id) {
-                                                    detectTransformGestures { _, _, zoomChange, _ ->
-                                                        zoom = (zoom * zoomChange).coerceIn(1f, 5f)
-                                                    }
-                                                },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            if (bitmap != null) {
-                                                Image(bitmap.asImageBitmap(), "Moment photo",
-                                                    Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom },
-                                                    contentScale = ContentScale.Fit)
-                                            } else if (url.isNotBlank()) {
-                                                AsyncImage(url, "Moment photo",
-                                                    Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom },
-                                                    contentScale = ContentScale.Fit)
-                                            } else Text("Photo unavailable")
-                                        }
-                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            TextButton(onClick = { zoom = (zoom / 1.25f).coerceAtLeast(1f) }) { Text("−") }
-                                            Text((zoom * 100).toInt().toString() + "%")
-                                            TextButton(onClick = { zoom = (zoom * 1.25f).coerceAtMost(5f) }) { Text("+") }
-                                            TextButton(onClick = { zoom = 1f }) { Text("Reset") }
-                                        }
-                                        MomentEngagement(ownerId = profile.userId, momentId = id)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (showMomentComposer) {
-                AlertDialog(
-                    onDismissRequest = {
-                        if (!uploadingMoment) {
-                            showMomentComposer = false
-                            pendingMomentUri = null
-                        }
-                    },
-                    title = { Text("Add Photo Moment") },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            pendingMomentUri?.let { selectedUri ->
-                                AsyncImage(
-                                    model = selectedUri,
-                                    contentDescription = "Selected photo preview",
-                                    modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(10.dp)),
-                                    contentScale = ContentScale.Crop
-                                )
-                            }
-                            OutlinedTextField(
-                                value = momentQuote,
-                                onValueChange = { if (it.length <= 300) momentQuote = it },
-                                label = { Text("Write a quote or caption") },
-                                placeholder = { Text("Add something above your photos…") },
-                                modifier = Modifier.fillMaxWidth(),
-                                minLines = 2,
-                                maxLines = 4
-                            )
-                            Text("${momentQuote.length}/300", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (uploadingMoment) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                            if (momentError.isNotBlank()) Text(momentError, color = VibeCoral, style = MaterialTheme.typography.labelSmall)
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(
-                            enabled = !uploadingMoment && pendingMomentUri != null,
-                            onClick = {
-                                uploadingMoment = true
-                                momentError = ""
-                                scope.launch {
-                                    try {
-                                        val uri = pendingMomentUri
-                                            ?: throw IllegalStateException("Please select one photo.")
-                                        val mimeType = context.contentResolver.getType(uri)?.lowercase().orEmpty()
-                                        if (!mimeType.startsWith("image/")) {
-                                            throw IllegalArgumentException("Please select a photo only. Videos are not supported.")
-                                        }
-                                        val uid = FirebaseAuth.getInstance().currentUser?.uid
-                                            ?: throw IllegalStateException("Please sign in again")
-                                        val firestore = FirebaseFirestore.getInstance()
-                                        val momentsRef = firestore.collection("users").document(uid).collection("moments")
-                                        val bytes = withContext(Dispatchers.IO) {
-                                            ensureMomentPhotoUnderLimit(context, uri)
-                                            compressMomentPhoto(context, uri)
-                                        }
-                                        if (bytes.isEmpty() || bytes.size > 100 * 1024) {
-                                            throw IllegalArgumentException("Photo size must be 100 KB or less. Please choose a smaller photo.")
-                                        }
-                                        val momentRef = momentsRef.document()
-                                        val postData = mapOf(
-                                            "ownerId" to uid,
-                                            "photoBase64" to Base64.encodeToString(bytes, Base64.NO_WRAP),
-                                            "mediaType" to "image",
-                                            "contentType" to "image/jpeg",
-                                            "sizeBytes" to bytes.size,
-                                            "quote" to momentQuote.trim(),
-                                            "createdAt" to FieldValue.serverTimestamp()
-                                        )
-                                        awaitMomentTask(momentRef.set(postData))
-                                        uploadingMoment = false
-                                        showMomentComposer = false
-                                        pendingMomentUri = null
-                                        momentQuote = ""
-                                    } catch (error: Exception) {
-                                        uploadingMoment = false
-                                        momentError = error.localizedMessage ?: "Moment upload failed. Please try again."
-                                    }
-                                }
-                            }
-                        ) { Text(if (uploadingMoment) "Uploading…" else "Share Moment") }
-                    },
-                    dismissButton = {
-                        TextButton(
-                            enabled = !uploadingMoment,
-                            onClick = {
-                                showMomentComposer = false
-                                pendingMomentUri = null
-                            }
-                        ) { Text("Cancel") }
-                    }
-                )
             }
         }
 
