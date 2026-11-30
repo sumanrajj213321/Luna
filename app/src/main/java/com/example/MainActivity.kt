@@ -605,6 +605,7 @@ private fun AuthenticatedVibePlayApp(
                                         currentUser = currentUser,
                                         roomsState = roomsState,
                                         recentRoomIds = recentRoomIds,
+                                        followingList = followingList,
                                         hasCreatedRoom = hasCreatedRoom || currentUser.hasCreatedRoom,
                                         createdRoomId = roomCreationLock?.roomId?.ifBlank { currentUser.createdRoomId }
                                             ?: currentUser.createdRoomId,
