@@ -185,6 +185,19 @@ class MusicLibraryClient(
         }
     }
 
+    suspend fun deleteMyRoomTracks(roomId: String): List<String> {
+        val encodedRoom = URLEncoder.encode(roomId, "UTF-8").replace("+", "%20")
+        val request = authorizedRequest("/v1/music/room-user-tracks?roomId=$encodedRoom").delete().build()
+        return withContext(Dispatchers.IO) {
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw IOException(errorMessage(body, "Could not remove your room songs."))
+                val array = JSONObject(body).optJSONArray("deleted") ?: return@withContext emptyList()
+                (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotBlank) }
+            }
+        }
+    }
+
     suspend fun delete(trackId: String) {
         val encoded = URLEncoder.encode(trackId, "UTF-8").replace("+", "%20")
         val request = authorizedRequest("/v1/music/$encoded").delete().build()
