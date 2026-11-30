@@ -925,19 +925,126 @@ private fun HomeCategoryTile(
     comingSoon: Boolean = false,
     onClick: () -> Unit
 ) {
+    val isRanking = title == "Ranking"
+    val isFamily = title == "Family"
+    val deepAccent = when {
+        isRanking -> Color(0xFF9B5B12)
+        isFamily -> Color(0xFF126A86)
+        else -> Color(0xFF7040B5)
+    }
     Surface(
         modifier = modifier
-            .height(112.dp)
+            .height(104.dp)
             .clip(RoundedCornerShape(18.dp))
             .clickable(enabled = !comingSoon, onClick = onClick)
             .testTag("home_category_${title.lowercase().replace("/", "_")}"),
         shape = RoundedCornerShape(18.dp),
-        color = accent.copy(alpha = 0.22f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.55f))
+        color = Color.Transparent,
+        border = BorderStroke(1.25.dp, accent.copy(alpha = 0.82f)),
+        shadowElevation = 3.dp
     ) {
         Box(Modifier.fillMaxSize()) {
+            Canvas(Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                drawRoundRect(
+                    brush = Brush.linearGradient(
+                        colors = when {
+                            isRanking -> listOf(Color(0xFFFFF0B9), Color(0xFFFFD96D), Color(0xFFE6A936))
+                            isFamily -> listOf(Color(0xFFD7F5FF), Color(0xFF8EDCF0), Color(0xFF4DAFCB))
+                            else -> listOf(Color(0xFFF1E1FF), Color(0xFFD5B4F6), Color(0xFFAE83E5))
+                        },
+                        start = Offset(0f, 0f),
+                        end = Offset(w, h)
+                    ),
+                    cornerRadius = CornerRadius(18.dp.toPx())
+                )
+                // Subtle jewel-like facets add texture without making the card noisy.
+                for (row in 0..3) {
+                    for (col in 0..4) {
+                        val cx = w * (col + 0.5f) / 5f
+                        val cy = h * (row + 0.5f) / 4f
+                        val r = h * 0.12f
+                        val facet = Path().apply {
+                            moveTo(cx, cy - r)
+                            lineTo(cx + r, cy)
+                            lineTo(cx, cy + r)
+                            lineTo(cx - r, cy)
+                            close()
+                        }
+                        drawPath(facet, Color.White.copy(alpha = 0.10f))
+                    }
+                }
+                // A softly lit stage/pedestal anchors each illustration.
+                drawRoundRect(
+                    color = deepAccent.copy(alpha = 0.14f),
+                    topLeft = Offset(w * 0.08f, h * 0.76f),
+                    size = Size(w * 0.84f, h * 0.17f),
+                    cornerRadius = CornerRadius(10.dp.toPx())
+                )
+                if (isRanking) {
+                    val gold = Color(0xFFFFB51B)
+                    val bronze = Color(0xFFB86A27)
+                    // Three podium blocks and medal portraits.
+                    drawRoundRect(gold.copy(alpha = 0.72f), Offset(w * .39f, h * .59f), Size(w * .22f, h * .30f), CornerRadius(5.dp.toPx()))
+                    drawRoundRect(bronze.copy(alpha = .58f), Offset(w * .16f, h * .68f), Size(w * .22f, h * .21f), CornerRadius(5.dp.toPx()))
+                    drawRoundRect(bronze.copy(alpha = .58f), Offset(w * .62f, h * .68f), Size(w * .22f, h * .21f), CornerRadius(5.dp.toPx()))
+                    listOf(.27f, .50f, .73f).forEachIndexed { index, x ->
+                        val cy = if (index == 0) .55f else .63f
+                        val radius = h * if (index == 0) .16f else .135f
+                        drawCircle(Color(0xFFFFF4D5), radius, Offset(w * x, h * cy))
+                        drawCircle(if (index == 0) gold else Color(0xFFB9D3E8), radius * .82f, Offset(w * x, h * cy), style = Stroke(2.4.dp.toPx()))
+                        drawCircle(Color(0xFF79533D), radius * .25f, Offset(w * x, h * (cy - .035f)))
+                        drawRoundRect(Color(0xFF79533D), Offset(w * x - radius * .42f, h * (cy + .015f)), Size(radius * .84f, radius * .50f), CornerRadius(radius))
+                    }
+                    // Small crown above the winner.
+                    val crown = Path().apply {
+                        moveTo(w*.43f,h*.31f); lineTo(w*.40f,h*.20f); lineTo(w*.47f,h*.25f)
+                        lineTo(w*.50f,h*.16f); lineTo(w*.53f,h*.25f); lineTo(w*.60f,h*.20f)
+                        lineTo(w*.57f,h*.31f); close()
+                    }
+                    drawPath(crown, Color(0xFFFFC928))
+                } else if (isFamily) {
+                    // Three friendly portrait medallions with a shared crown.
+                    val centers = listOf(.30f, .50f, .70f)
+                    centers.forEachIndexed { index, x ->
+                        val cy = if (index == 1) .57f else .62f
+                        val radius = h * if (index == 1) .19f else .155f
+                        drawCircle(Color(0xFFFFF5E5), radius, Offset(w*x, h*cy))
+                        drawCircle(Color(0xFF2F7187).copy(alpha = .75f), radius, Offset(w*x, h*cy), style = Stroke(2.2.dp.toPx()))
+                        drawCircle(if (index == 1) Color(0xFFB96F83) else Color(0xFF456B8A), radius*.27f, Offset(w*x, h*(cy-.04f)))
+                        drawRoundRect(if (index == 1) Color(0xFFB96F83) else Color(0xFF456B8A), Offset(w*x-radius*.46f,h*(cy+.015f)), Size(radius*.92f,radius*.48f), CornerRadius(radius))
+                    }
+                    val crown = Path().apply {
+                        moveTo(w*.42f,h*.32f); lineTo(w*.39f,h*.21f); lineTo(w*.47f,h*.26f)
+                        lineTo(w*.50f,h*.17f); lineTo(w*.53f,h*.26f); lineTo(w*.61f,h*.21f)
+                        lineTo(w*.58f,h*.32f); close()
+                    }
+                    drawPath(crown, Color(0xFFFFC928))
+                } else {
+                    // Couple/heart emblem, intentionally static (no animation).
+                    val heart = Path().apply {
+                        moveTo(w*.50f,h*.77f)
+                        cubicTo(w*.40f,h*.66f,w*.20f,h*.53f,w*.28f,h*.39f)
+                        cubicTo(w*.35f,h*.27f,w*.46f,h*.33f,w*.50f,h*.43f)
+                        cubicTo(w*.54f,h*.33f,w*.65f,h*.27f,w*.72f,h*.39f)
+                        cubicTo(w*.80f,h*.53f,w*.60f,h*.66f,w*.50f,h*.77f)
+                        close()
+                    }
+                    drawPath(heart, Color(0xFFFF4F91))
+                    drawPath(heart, Color(0xFFFFD7EA), style = Stroke(2.2.dp.toPx()))
+                    drawCircle(Color(0xFFFFE7F1), h*.105f, Offset(w*.25f,h*.43f))
+                    drawCircle(Color(0xFFFFE7F1), h*.105f, Offset(w*.75f,h*.43f))
+                    drawCircle(Color(0xFF76517D), h*.055f, Offset(w*.25f,h*.43f))
+                    drawCircle(Color(0xFF76517D), h*.055f, Offset(w*.75f,h*.43f))
+                }
+                // Tiny highlights around the artwork.
+                listOf(Offset(w*.12f,h*.30f), Offset(w*.86f,h*.28f), Offset(w*.82f,h*.55f)).forEach {
+                    drawCircle(Color.White.copy(alpha = .75f), h*.018f, it)
+                }
+            }
             Column(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxSize().padding(horizontal = 7.dp, vertical = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -945,33 +1052,32 @@ private fun HomeCategoryTile(
                     title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    if (comingSoon) "COMING SOON" else subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = if (comingSoon) VibeViolet else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = deepAccent,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (comingSoon) {
-                    Surface(shape = RoundedCornerShape(50), color = VibeViolet.copy(alpha = 0.14f)) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.White.copy(alpha = .78f),
+                        border = BorderStroke(1.dp, Color(0xFF9D70D9).copy(alpha = .45f))
+                    ) {
                         Text(
-                            "Coming soon",
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            "COMING SOON",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             style = MaterialTheme.typography.labelSmall,
-                            color = VibeViolet,
-                            fontWeight = FontWeight.Bold
+                            color = Color(0xFF7040B5),
+                            fontWeight = FontWeight.ExtraBold
                         )
                     }
                 } else {
-                    Box(
-                        Modifier.fillMaxWidth(0.72f).height(5.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(accent.copy(alpha = 0.9f))
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = deepAccent,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
