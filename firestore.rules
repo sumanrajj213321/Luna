@@ -1433,7 +1433,7 @@ service cloud.firestore {
           return /databases/$(database)/documents/rooms/$(roomId)/music/state;
         }
         function roomMusicStateKeysAreValid() {
-          let allowed = ['trackId', 'status', 'positionMs', 'updatedBy', 'updatedAt', 'queueTrackIds', 'loopOne', 'trackAddedByUserId', 'queueTrackAddedByUserIds', 'queueTrackMetadata'];
+          let allowed = ['trackId', 'status', 'positionMs', 'updatedBy', 'updatedAt', 'queueTrackIds', 'loopOne', 'trackAddedByUserId', 'currentTrackTitle', 'currentTrackArtist', 'currentTrackContentType', 'queueTrackAddedByUserIds', 'queueTrackMetadata'];
           // Existing state documents may contain legacy playback fields. Restrict
           // only fields changed by this write; do not reject a valid queue update
           // just because an unrelated legacy field is already stored.
@@ -1449,6 +1449,9 @@ service cloud.firestore {
           incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time &&
           (!('loopOne' in incoming()) || incoming().loopOne is bool) &&
           (!('trackAddedByUserId' in incoming()) || (incoming().trackAddedByUserId is string && incoming().trackAddedByUserId.size() <= 128)) &&
+          (!('currentTrackTitle' in incoming()) || (incoming().currentTrackTitle is string && incoming().currentTrackTitle.size() <= 120)) &&
+          (!('currentTrackArtist' in incoming()) || (incoming().currentTrackArtist is string && incoming().currentTrackArtist.size() <= 80)) &&
+          (!('currentTrackContentType' in incoming()) || (incoming().currentTrackContentType is string && incoming().currentTrackContentType.size() <= 80)) &&
           (!('queueTrackIds' in incoming()) || (incoming().queueTrackIds is list && incoming().queueTrackIds.size() <= 100 && (incoming().queueTrackIds.size() == 0 || (incoming().queueTrackIds[0] is string && incoming().queueTrackIds[0].size() <= 512)))) &&
           (!('queueTrackAddedByUserIds' in incoming()) || (incoming().queueTrackAddedByUserIds is map && incoming().queueTrackAddedByUserIds.size() <= 100)) &&
           (!('queueTrackMetadata' in incoming()) || (incoming().queueTrackMetadata is map && incoming().queueTrackMetadata.size() <= 100));
