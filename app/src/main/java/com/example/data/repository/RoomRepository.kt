@@ -168,17 +168,30 @@ class RoomRepository(
         require(positionMs in 0L..86_400_000L) { "Invalid playback position." }
         require(queueTrackIds.size <= 100 && queueTrackIds.all { it.isNotBlank() && it.length <= 512 }) { "Invalid music queue." }
         val uid = requireUserId()
-        db.collection("rooms").document(roomId).collection("music").document("state").set(
-            mapOf(
-                "trackId" to trackId,
-                "status" to status,
-                "positionMs" to positionMs,
-                "updatedBy" to uid,
-                "updatedAt" to FieldValue.serverTimestamp(),
-                "queueTrackIds" to queueTrackIds.distinct()
-            ),
-            com.google.firebase.firestore.SetOptions.merge()
-        ).await()
+        val stateRef = db.collection("rooms").document(roomId).collection("music").document("state")
+        db.runTransaction { tx ->
+            val current = tx.get(stateRef)
+            val owners = (current.get("queueTrackAddedByUserIds") as? Map<*, *>)
+                .orEmpty().mapNotNull { (key, value) ->
+                    (key as? String)?.let { it to (value as? String).orEmpty() }
+                }.toMutableMap()
+            val nextQueue = queueTrackIds.distinct()
+            val previousTrack = current.getString("trackId").orEmpty()
+            val previousOwner = current.getString("trackAddedByUserId").orEmpty()
+            val activeOwner = when {
+                trackId.isBlank() -> ""
+                trackId == previousTrack -> previousOwner.ifBlank { uid }
+                else -> owners[trackId].orEmpty().ifBlank { uid }
+            }
+            owners.keys.retainAll(nextQueue.toSet())
+            nextQueue.forEach { owners.putIfAbsent(it, uid) }
+            tx.set(stateRef, mapOf(
+                "trackId" to trackId, "status" to status, "positionMs" to positionMs,
+                "updatedBy" to uid, "updatedAt" to FieldValue.serverTimestamp(),
+                "queueTrackIds" to nextQueue, "trackAddedByUserId" to activeOwner,
+                "queueTrackAddedByUserIds" to owners
+            ), com.google.firebase.firestore.SetOptions.merge())
+        }.await()
     }
 
     suspend fun updateRoomMusicLoop(
