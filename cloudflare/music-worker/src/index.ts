@@ -112,7 +112,7 @@ export default {
         if (uid !== purgeAdminUid) return reply({ error: "Admin access required." }, 403, h);
         const files = await listFiles(env);
         const isSongFile = (name: string) =>
-          /^music_[A-Za-z0-9_-]{1,32}_[A-Fa-f0-9-]{36}_[A-Za-z0-9._-]+_[A-Za-z0-9._-]+\\.(mp3|m4a|mp4|aac|ogg|oga|opus|flac|wav)$/i.test(name);
+          /^music_[A-Za-z0-9_-]{1,32}_[A-Fa-f0-9-]{36}_[A-Za-z0-9._-]+_[A-Za-z0-9._-]+\.(mp3|m4a|mp4|aac|ogg|oga|opus|flac|wav)$/i.test(name);
         const songs = files.filter(file => typeof file?.name === "string" && isSongFile(file.name));
         const deleted: string[] = [];
         const failed: { name: string; status: number }[] = [];
