@@ -1,16 +1,14 @@
 package com.example.ui.screens
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import java.util.ArrayDeque
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
@@ -43,12 +41,16 @@ fun BadgeArtwork(badgeId: String, badgeSize: Dp, animated: Boolean = false) {
     val context = LocalContext.current
     val sprite = remember(context) {
         runCatching {
-            BitmapFactory.decodeResource(context.resources, R.drawable.vibeplay_badges_sheet)?.asImageBitmap()
+            BitmapFactory.decodeResource(context.resources, R.drawable.vibeplay_badges_sheet)
+                ?.let { removeConnectedLightBackground(it, columns = 5, rows = 3) }
+                ?.asImageBitmap()
         }.getOrNull()
     }
     val featuredSprite = remember(context) {
         runCatching {
-            BitmapFactory.decodeResource(context.resources, R.drawable.featured_badges_sheet)?.asImageBitmap()
+            BitmapFactory.decodeResource(context.resources, R.drawable.featured_badges_sheet)
+                ?.let { removeConnectedLightBackground(it, columns = 2, rows = 2) }
+                ?.asImageBitmap()
         }.getOrNull()
     }
     val featuredIndex = when (badgeId) {
@@ -92,4 +94,75 @@ fun BadgeArtwork(badgeId: String, badgeSize: Dp, animated: Boolean = false) {
             )
         }
     }
+}
+
+
+/**
+ * Removes the pale checkerboard/white matte that was baked into older badge
+ * sprite sheets. Only neutral light pixels connected to each cell's edge are
+ * cleared, so white lettering and highlights inside the badge remain intact.
+ */
+private fun removeConnectedLightBackground(
+    source: Bitmap,
+    columns: Int,
+    rows: Int
+): Bitmap {
+    val output = source.copy(Bitmap.Config.ARGB_8888, true)
+    val pixels = IntArray(output.width * output.height)
+    output.getPixels(pixels, 0, output.width, 0, 0, output.width, output.height)
+
+    fun isMatte(pixel: Int): Boolean {
+        val alpha = (pixel ushr 24) and 0xFF
+        if (alpha < 16) return false
+        val red = (pixel ushr 16) and 0xFF
+        val green = (pixel ushr 8) and 0xFF
+        val blue = pixel and 0xFF
+        val minimum = minOf(red, green, blue)
+        val maximum = maxOf(red, green, blue)
+        return minimum >= 188 && maximum - minimum <= 34
+    }
+
+    val cellWidth = output.width / columns
+    val cellHeight = output.height / rows
+    for (row in 0 until rows) {
+        for (column in 0 until columns) {
+            val left = column * cellWidth
+            val top = row * cellHeight
+            val visited = BooleanArray(cellWidth * cellHeight)
+            val queue = ArrayDeque<Int>()
+
+            fun seed(x: Int, y: Int) {
+                val local = y * cellWidth + x
+                if (!visited[local] && isMatte(pixels[(top + y) * output.width + left + x])) {
+                    visited[local] = true
+                    queue.addLast(local)
+                }
+            }
+
+            for (x in 0 until cellWidth) {
+                seed(x, 0)
+                seed(x, cellHeight - 1)
+            }
+            for (y in 0 until cellHeight) {
+                seed(0, y)
+                seed(cellWidth - 1, y)
+            }
+
+            while (queue.isNotEmpty()) {
+                val local = queue.removeFirst()
+                val x = local % cellWidth
+                val y = local / cellWidth
+                val absolute = (top + y) * output.width + left + x
+                pixels[absolute] = pixels[absolute] and 0x00FFFFFF
+
+                if (x > 0) seed(x - 1, y)
+                if (x + 1 < cellWidth) seed(x + 1, y)
+                if (y > 0) seed(x, y - 1)
+                if (y + 1 < cellHeight) seed(x, y + 1)
+            }
+        }
+    }
+
+    output.setPixels(pixels, 0, output.width, 0, 0, output.width, output.height)
+    return output
 }
