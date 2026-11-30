@@ -266,38 +266,100 @@ fun HomeScreen(
             }
         }
 
-        // Keep Game Zone available for the next game; current games are removed.
-        item {
-            AnimatedVisibility(visible = true, enter = slideInVertically(initialOffsetY = { -it }) + fadeIn()) {
-                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    HomeShortcutCard("VibePlay Shop", "Discover items", VibePink, "SHOP", Modifier.weight(1f).height(112.dp), isGame = false, onClick = onOpenShop)
-                    HomeShortcutCard("Game Zone", "New games coming soon", VibeCyan, "PLAY", Modifier.weight(1f).height(112.dp), isGame = true, onClick = onOpenGame)
-                }
-            }
-        }
-
-        item {
-            Surface(
+        // Reserved Home event-banner slot. Dynamic banner management will be connected later.
+        item(key = "home_event_banner_reserved") {
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .clickable(onClick = onOpenGiftRanking)
-                    .testTag("home_total_ranking"),
-                shape = RoundedCornerShape(20.dp),
-                color = VibeViolet.copy(alpha = 0.18f),
-                border = BorderStroke(1.dp, VibeViolet.copy(alpha = 0.65f))
+                    .height(112.dp)
+                    .testTag("home_event_banner_reserved")
+            )
+        }
+
+        // Screenshot-inspired Home category shortcuts.
+        item(key = "home_category_shortcuts") {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    VibeCoinIcon(modifier = Modifier.size(30.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Ranking", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("Top Gifters · Top Receivers", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                HomeCategoryTile(
+                    title = "Ranking",
+                    subtitle = "Top Gifters",
+                    accent = Color(0xFFFFD76A),
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenGiftRanking
+                )
+                HomeCategoryTile(
+                    title = "Family",
+                    subtitle = "Your community",
+                    accent = Color(0xFF70D7F4),
+                    modifier = Modifier.weight(1f),
+                    onClick = onCreateRoomClick
+                )
+                HomeCategoryTile(
+                    title = "Friendship/CP",
+                    subtitle = "COMING SOON",
+                    accent = Color(0xFFC69BFF),
+                    modifier = Modifier.weight(1f),
+                    comingSoon = true,
+                    onClick = {}
+                )
+            }
+        }
+
+        // Two-column live-room grid. Keep the existing room join/password flow.
+        when (val state = roomsState) {
+            is UiState.Success -> {
+                val visibleRooms = state.data
+                    .filter { it.status.equals("LIVE", ignoreCase = true) }
+                    .sortedWith(compareByDescending<VoiceRoom> { it.featured }
+                        .thenByDescending { it.listenerCount + it.activeSpeakersCount })
+                if (visibleRooms.isNotEmpty()) {
+                    item(key = "home_popular_rooms_title") {
+                        SectionTitle("Popular Rooms", "${visibleRooms.size} live")
                     }
-                    Text("View", color = VibeCyan, fontWeight = FontWeight.Bold)
+                    items(
+                        visibleRooms.chunked(2),
+                        key = { row -> "home_room_row_${row.first().id}" }
+                    ) { roomRow ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            roomRow.forEach { room ->
+                                VoiceRoomCard(
+                                    room = room,
+                                    onClick = { handleRoomTap(room) },
+                                    modifier = Modifier.weight(1f),
+                                    isLiveHot = room.featured
+                                )
+                            }
+                            if (roomRow.size == 1) Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                } else {
+                    item(key = "home_popular_rooms_empty") {
+                        EmptyRoomsPrompt(onCreateRoomClick)
+                    }
+                }
+            }
+            is UiState.Loading -> {
+                item(key = "home_rooms_loading") {
+                    Box(Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = VibeCyan)
+                    }
+                }
+            }
+            is UiState.Error -> {
+                item(key = "home_rooms_error") {
+                    Text(
+                        text = "Rooms could not be loaded. Pull to refresh.",
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
         }
@@ -850,6 +912,69 @@ private fun HomeMomentCommentReplies(momentRef: com.google.firebase.firestore.Do
         if (showReply) Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(value = draft, onValueChange = { draft = it.take(500) }, modifier = Modifier.weight(1f), placeholder = { Text("Write a reply...") }, singleLine = true)
             IconButton(onClick = { val value = draft.trim(); if (value.isNotEmpty()) commentRef.collection("replies").add(mapOf("authorId" to currentUserId, "text" to value, "createdAt" to FieldValue.serverTimestamp())).addOnSuccessListener { draft = ""; showReply = false } }, enabled = draft.isNotBlank()) { Icon(Icons.Filled.Add, contentDescription = "Post reply") }
+        }
+    }
+}
+
+@Composable
+private fun HomeCategoryTile(
+    title: String,
+    subtitle: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    comingSoon: Boolean = false,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .height(112.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(enabled = !comingSoon, onClick = onClick)
+            .testTag("home_category_${title.lowercase().replace("/", "_")}"),
+        shape = RoundedCornerShape(18.dp),
+        color = accent.copy(alpha = 0.22f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.55f))
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    if (comingSoon) "COMING SOON" else subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (comingSoon) VibeViolet else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (comingSoon) {
+                    Surface(shape = RoundedCornerShape(50), color = VibeViolet.copy(alpha = 0.14f)) {
+                        Text(
+                            "Coming soon",
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = VibeViolet,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                } else {
+                    Box(
+                        Modifier.fillMaxWidth(0.72f).height(5.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(accent.copy(alpha = 0.9f))
+                    )
+                }
+            }
         }
     }
 }
