@@ -178,6 +178,8 @@ class RoomRepository(
             val nextQueue = queueTrackIds.distinct()
             val previousTrack = current.getString("trackId").orEmpty()
             val previousOwner = current.getString("trackAddedByUserId").orEmpty()
+            val queueMetadata = (current.get("queueTrackMetadata") as? Map<*, *>)
+                .orEmpty().filterKeys { it is String && it in nextQueue }
             val activeOwner = when {
                 trackId.isBlank() -> ""
                 trackId == previousTrack -> previousOwner.ifBlank { uid }
@@ -189,7 +191,8 @@ class RoomRepository(
                 "trackId" to trackId, "status" to status, "positionMs" to positionMs,
                 "updatedBy" to uid, "updatedAt" to FieldValue.serverTimestamp(),
                 "queueTrackIds" to nextQueue, "trackAddedByUserId" to activeOwner,
-                "queueTrackAddedByUserIds" to owners
+                "queueTrackAddedByUserIds" to owners,
+                "queueTrackMetadata" to queueMetadata
             ), com.google.firebase.firestore.SetOptions.merge())
         }.await()
     }
