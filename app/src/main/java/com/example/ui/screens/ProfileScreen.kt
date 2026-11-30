@@ -300,53 +300,141 @@ fun ProfileScreen(
         contentPadding = PaddingValues(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
-        // Display the saved cover photo at the top of the owner's profile.
-        // Firestore-backed covers are decoded by the listener above; ordinary
-        // image URLs continue to use Coil.
-        if (profile.coverUrl.isNotBlank()) {
-            item(key = "profile_cover_photo") {
+
+        // Compact cover + identity header: avatar overlaps the cover, avoiding the old blank spacer.
+        item(key = "profile_cover_header") {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(246.dp).padding(horizontal = 14.dp)
+            ) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp)
-                        .height(156.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                    modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(18.dp))
                 ) {
-                    if (isFirestoreCover) {
-                        if (firestoreCoverBitmap != null) {
-                            Image(
-                                bitmap = firestoreCoverBitmap!!.asImageBitmap(),
+                    if (profile.coverUrl.isNotBlank()) {
+                        if (isFirestoreCover) {
+                            if (firestoreCoverBitmap != null) {
+                                Image(
+                                    bitmap = firestoreCoverBitmap!!.asImageBitmap(),
+                                    contentDescription = "Profile cover photo",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier.fillMaxSize().background(
+                                        Brush.linearGradient(listOf(Color(0xFF24152F), Color(0xFF59416A), Color(0xFF24152F)))
+                                    ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = VibeCyan, strokeWidth = 2.dp)
+                                }
+                            }
+                        } else {
+                            AsyncImage(
+                                model = profile.coverUrl,
                                 contentDescription = "Profile cover photo",
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
                             )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(Color(0xFF24152F), Color(0xFF59416A), Color(0xFF24152F))
-                                        )
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(24.dp),
-                                    color = VibeCyan,
-                                    strokeWidth = 2.dp
-                                )
-                            }
                         }
                     } else {
-                        AsyncImage(
-                            model = profile.coverUrl,
-                            contentDescription = "Profile cover photo",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
+                        Box(Modifier.fillMaxSize().background(
+                            Brush.linearGradient(listOf(Color(0xFFE9DDF3), Color(0xFFF8E7EF), Color(0xFFDDF5F1)))
+                        ))
                     }
                 }
+
+                Row(
+                    modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    VibeAvatar(
+                        avatarUrl = profile.avatarUrl,
+                        username = profile.username,
+                        size = 108.dp,
+                        vipLevel = if (profile.isVipActive) profile.vipLevel else 0L,
+                        online = profile.online && profile.showOnlineStatus,
+                        frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == profile.activeFrameId && profile.isFrameActive(it.id) }?.colorArgb
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            VipShiningNameText(
+                                text = profile.username,
+                                vipLevel = if (profile.isVipActive) profile.vipLevel else 0L,
+                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                maxLines = 1
+                            )
+                            BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true)
+                        }
+                        if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
+                        if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
+                            Text("★ VibePlay Official ★", color = if (darkTheme) Color(0xFFFFD76A) else Color(0xFF9B6A16), fontWeight = FontWeight.ExtraBold)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                "ID: VP-" + profile.vibeId.removePrefix("VP-"),
+                                modifier = Modifier.weight(1f).clickable {
+                                    clipboardManager.setText(AnnotatedString(profile.vibeId))
+                                    onCopyVibeId?.invoke(profile.vibeId)
+                                },
+                                color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF6C3AA8),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
+                        }
+                        if (isOwnProfile) {
+                            Text(
+                                "✎ Edit Profile",
+                                color = if (darkTheme) Color(0xFFC69AFF) else Color(0xFF9A35C9),
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(vertical = 2.dp).clickable { showEditSheet = true }.testTag("edit_profile_action")
+                            )
+                        }
+                    }
+                }
+
+                Box(Modifier.align(Alignment.TopEnd).padding(end = 10.dp, top = 8.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .testTag("profile_options_chevron")
+                            .clickable { showProfileOptions = !showProfileOptions },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.ChevronRight, contentDescription = "Profile options", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(30.dp))
+                    }
+                    DropdownMenu(
+                        expanded = showProfileOptions,
+                        onDismissRequest = { showProfileOptions = false },
+                        modifier = Modifier.heightIn(max = 560.dp)
+                    ) {
+                        DropdownMenuItem(
+                            text = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                VibeCoinIcon(modifier = Modifier.size(24.dp))
+                                Column { Text("Coins Balance", fontWeight = FontWeight.Bold); Text("${profile.coinBalance} coins", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            } },
+                            onClick = { showProfileOptions = false },
+                            modifier = Modifier.testTag("profile_menu_coin_balance")
+                        )
+                        DropdownMenuItem(text = { Text(if (profile.isVipActive) "VIP ${profile.vipLevel.coerceAtMost(8L)} Active" else "Unlock VIP") }, onClick = { showProfileOptions = false; showVipSheet = true }, leadingIcon = { Icon(Icons.Filled.Star, contentDescription = null, tint = VibePink) })
+                        DropdownMenuItem(text = { Text("VibePlay Shop") }, onClick = { showProfileOptions = false; onOpenShop() }, leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibeGold) })
+                        DropdownMenuItem(text = { Text("Relationships") }, onClick = { showProfileOptions = false; onOpenRelationships() }, leadingIcon = { Icon(Icons.Filled.Group, contentDescription = null, tint = VibePink) })
+                        DropdownMenuItem(text = { Text("Followers, Following & Blocked") }, onClick = { showProfileOptions = false; socialInitialTab = 0; showSocialSheet = true }, leadingIcon = { Icon(Icons.Filled.Group, contentDescription = null) })
+                        DropdownMenuItem(text = { Text("Gift History") }, onClick = { showProfileOptions = false; showGiftHistory = true }, leadingIcon = { Icon(Icons.Filled.CardGiftcard, contentDescription = null) })
+                        DropdownMenuItem(text = { Text("Notifications Center") }, onClick = { showProfileOptions = false; onOpenNotifications() }, leadingIcon = { Icon(Icons.Filled.Notifications, contentDescription = null) })
+                        DropdownMenuItem(
+                            text = { Text("Stage Gift & VIP Animations") },
+                            onClick = { onToggleRoomEffects(!roomEffectsEnabled) },
+                            leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibePink) },
+                            trailingIcon = { Switch(checked = roomEffectsEnabled, onCheckedChange = onToggleRoomEffects) }
+                        )
+                        DropdownMenuItem(text = { Text("Secure Logout", color = VibeCoral, fontWeight = FontWeight.Bold) }, onClick = { showProfileOptions = false; onSignOut() }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = VibeCoral) }, modifier = Modifier.testTag("logout_button"))
+                    }
+                }
+            }
             }
         }
 
@@ -495,78 +583,6 @@ fun ProfileScreen(
             }
         }
 
-        if (isOwnProfile) {
-            item {
-                Box(Modifier.fillMaxWidth().height(56.dp).padding(end = 8.dp), contentAlignment = Alignment.CenterEnd) {
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .testTag("profile_options_chevron")
-                            .clickable { showProfileOptions = !showProfileOptions },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Filled.ChevronRight, contentDescription = "Profile options", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(30.dp))
-                    }
-                    DropdownMenu(
-                        expanded = showProfileOptions,
-                        onDismissRequest = { showProfileOptions = false },
-                        modifier = Modifier.heightIn(max = 560.dp)
-                    ) {
-                        DropdownMenuItem(
-                            text = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                VibeCoinIcon(modifier = Modifier.size(24.dp))
-                                Column { Text("Coins Balance", fontWeight = FontWeight.Bold); Text("${profile.coinBalance} coins", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            } },
-                            onClick = { showProfileOptions = false },
-                            modifier = Modifier.testTag("profile_menu_coin_balance")
-                        )
-                        DropdownMenuItem(text = { Text(if (profile.isVipActive) "VIP ${profile.vipLevel.coerceAtMost(8L)} Active" else "Unlock VIP") }, onClick = { showProfileOptions = false; showVipSheet = true }, leadingIcon = { Icon(Icons.Filled.Star, contentDescription = null, tint = VibePink) })
-                        DropdownMenuItem(text = { Text("VibePlay Shop") }, onClick = { showProfileOptions = false; onOpenShop() }, leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibeGold) })
-                        DropdownMenuItem(text = { Text("Relationships") }, onClick = { showProfileOptions = false; onOpenRelationships() }, leadingIcon = { Icon(Icons.Filled.Group, contentDescription = null, tint = VibePink) })
-                        DropdownMenuItem(text = { Text("Followers, Following & Blocked") }, onClick = { showProfileOptions = false; socialInitialTab = 0; showSocialSheet = true }, leadingIcon = { Icon(Icons.Filled.Group, contentDescription = null) })
-                        DropdownMenuItem(text = { Text("Gift History") }, onClick = { showProfileOptions = false; showGiftHistory = true }, leadingIcon = { Icon(Icons.Filled.CardGiftcard, contentDescription = null) })
-                        DropdownMenuItem(text = { Text("Notifications Center") }, onClick = { showProfileOptions = false; onOpenNotifications() }, leadingIcon = { Icon(Icons.Filled.Notifications, contentDescription = null) })
-                        DropdownMenuItem(
-                            text = { Text("Stage Gift & VIP Animations") },
-                            onClick = { onToggleRoomEffects(!roomEffectsEnabled) },
-                            leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibePink) },
-                            trailingIcon = { Switch(checked = roomEffectsEnabled, onCheckedChange = onToggleRoomEffects) }
-                        )
-                        DropdownMenuItem(text = { Text("Secure Logout", color = VibeCoral, fontWeight = FontWeight.Bold) }, onClick = { showProfileOptions = false; onSignOut() }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = VibeCoral) }, modifier = Modifier.testTag("logout_button"))
-                    }
-                }
-            }
-        }
-
-        // Profile identity: avatar on the left, details on the right.
-        item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                VibeAvatar(avatarUrl = profile.avatarUrl, username = profile.username, size = 112.dp, vipLevel = if (profile.isVipActive) profile.vipLevel else 0L, online = profile.online && profile.showOnlineStatus, frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == profile.activeFrameId && profile.isFrameActive(it.id) }?.colorArgb)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        VipShiningNameText(text = profile.username, vipLevel = if (profile.isVipActive) profile.vipLevel else 0L, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold))
-                        BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true)
-                    }
-                    if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
-                    if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") Text("★ VibePlay Official ★", color = if (darkTheme) Color(0xFFFFD76A) else Color(0xFF9B6A16), fontWeight = FontWeight.ExtraBold)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("ID: VP-" + profile.vibeId.removePrefix("VP-"), modifier = Modifier.weight(1f).clickable { clipboardManager.setText(AnnotatedString(profile.vibeId)); onCopyVibeId?.invoke(profile.vibeId) }, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF6C3AA8), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
-                    }
-                    if (isOwnProfile) {
-                        Text(
-                            "✎ Edit Profile",
-                            color = if (darkTheme) Color(0xFFC69AFF) else Color(0xFF9A35C9),
-                            fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier
-                                .padding(vertical = 8.dp)
-                                .clickable { showEditSheet = true }
-                                .testTag("edit_profile_action")
-                        )
-                    }
-                }
-            }
-        }
 
         // Profile tags.
         item {
