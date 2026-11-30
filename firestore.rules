@@ -1409,20 +1409,35 @@ service cloud.firestore {
           return exists(seatPath) && get(seatPath).data.occupantId == request.auth.uid;
         }
         function roomMusicController() {
-          // Every active room participant (host, speaker, or listener) can
-          // control music for this room. The session check prevents outsiders.
-          return roomMusicMember();
+          let room = get(/databases/$(database)/documents/rooms/$(roomId)).data;
+          return roomMusicMember() && (
+            isRoomManager(room) ||
+            roomMusicSeat(roomId, '0') ||
+            roomMusicSeat(roomId, '1') ||
+            roomMusicSeat(roomId, '2') ||
+            roomMusicSeat(roomId, '3') ||
+            roomMusicSeat(roomId, '4') ||
+            roomMusicSeat(roomId, '5') ||
+            roomMusicSeat(roomId, '6') ||
+            roomMusicSeat(roomId, '7') ||
+            roomMusicSeat(roomId, '8') ||
+            (exists(/databases/$(database)/documents/rooms/$(roomId)/partner_seat/current) &&
+             get(/databases/$(database)/documents/rooms/$(roomId)/partner_seat/current).data.occupantId == request.auth.uid)
+          );
         }
         allow get: if musicDocId == 'state' && roomMusicMember();
         allow list: if false;
         allow create, update: if musicDocId == 'state' && roomMusicController() &&
-          incoming().keys().hasOnly(['trackId', 'status', 'positionMs', 'updatedBy', 'updatedAt', 'queueTrackIds', 'loopOne']) &&
+          incoming().keys().hasOnly(['trackId', 'status', 'positionMs', 'updatedBy', 'updatedAt', 'queueTrackIds', 'loopOne', 'trackAddedByUserId', 'queueTrackAddedByUserIds', 'queueTrackMetadata']) &&
           incoming().trackId is string && incoming().trackId.size() <= 512 &&
           incoming().status in ['PLAYING', 'PAUSED', 'STOPPED'] &&
           incoming().positionMs is int && incoming().positionMs >= 0 && incoming().positionMs <= 86400000 &&
           incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time &&
           (!('loopOne' in incoming()) || incoming().loopOne is bool) &&
-          (!('queueTrackIds' in incoming()) || (incoming().queueTrackIds is list && incoming().queueTrackIds.size() <= 100 && (incoming().queueTrackIds.size() == 0 || (incoming().queueTrackIds[0] is string && incoming().queueTrackIds[0].size() <= 512))));
+          (!('trackAddedByUserId' in incoming()) || (incoming().trackAddedByUserId is string && incoming().trackAddedByUserId.size() <= 128)) &&
+          (!('queueTrackIds' in incoming()) || (incoming().queueTrackIds is list && incoming().queueTrackIds.size() <= 100 && (incoming().queueTrackIds.size() == 0 || (incoming().queueTrackIds[0] is string && incoming().queueTrackIds[0].size() <= 512)))) &&
+          (!('queueTrackAddedByUserIds' in incoming()) || (incoming().queueTrackAddedByUserIds is map && incoming().queueTrackAddedByUserIds.size() <= 100)) &&
+          (!('queueTrackMetadata' in incoming()) || (incoming().queueTrackMetadata is map && incoming().queueTrackMetadata.size() <= 100));
         allow delete: if false;
       }
 
