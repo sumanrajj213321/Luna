@@ -350,12 +350,14 @@ class VibePlayViewModel(
         showAge: Boolean,
         showGender: Boolean,
         showOnlineStatus: Boolean,
-        profileTags: List<String>
+        profileTags: List<String>,
+        onComplete: (Result<Unit>) -> Unit
     ) {
         viewModelScope.launch {
-            userRepository.updateProfile(username, bio, avatarUrl, coverUrl, gender, age, showAge, showGender, showOnlineStatus, profileTags)
-                .onSuccess { _statusMessage.value = "Profile updated" }
+            val result = userRepository.updateProfile(username, bio, avatarUrl, coverUrl, gender, age, showAge, showGender, showOnlineStatus, profileTags)
+            result.onSuccess { _statusMessage.value = "Profile updated" }
                 .onFailure { _statusMessage.value = it.localizedMessage ?: "Profile update failed" }
+            onComplete(result)
         }
     }
 
