@@ -465,8 +465,8 @@ fun ProfileScreen(
             if (profile.profileTags.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     profile.profileTags.take(4).forEach { tag ->
-                        Surface(shape = RoundedCornerShape(50), color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFF5FB), border = BorderStroke(1.dp, if (darkTheme) Color(0xFFB45CFF).copy(alpha = 0.55f) else Color(0xFFF39ACD).copy(alpha = 0.8f))) {
-                            Text(tag, modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp), style = MaterialTheme.typography.bodyMedium)
+                        Surface(shape = RoundedCornerShape(50), color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFE8F3), border = BorderStroke(1.dp, if (darkTheme) Color(0xFFB45CFF).copy(alpha = 0.55f) else Color(0xFFCC5B98).copy(alpha = 0.9f))) {
+                            Text(tag, modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp), style = MaterialTheme.typography.bodyMedium, color = if (darkTheme) Color(0xFFF4E9FF) else Color(0xFF57213F), fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -482,8 +482,8 @@ fun ProfileScreen(
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CharmEmblem(level = charmLevel.toInt().coerceAtLeast(1), size = 22.dp)
                         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text("CHARMS", style = MaterialTheme.typography.labelSmall, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF8B42B8), fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
-                            Text("$charms  ·  ${CharmProgression.nameForLevel(charmLevel)}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.ExtraBold)
+                            Text("CHARMS", style = MaterialTheme.typography.labelSmall, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF71318F), fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                            Text("$charms  ·  ${CharmProgression.nameForLevel(charmLevel)}", style = MaterialTheme.typography.titleSmall, color = if (darkTheme) Color(0xFFF6ECFF) else Color(0xFF38213F), fontWeight = FontWeight.ExtraBold)
                         }
                     }
                 }
@@ -531,7 +531,7 @@ fun ProfileScreen(
                                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     BadgeArtwork(badgeId = badge.id, badgeSize = 42.dp, animated = true)
-                                    Text(badge.title, color = accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                    Text(badge.title, color = if (darkTheme) accent else accent.copy(red = (accent.red * 0.72f).coerceIn(0f, 1f), green = (accent.green * 0.72f).coerceIn(0f, 1f), blue = (accent.blue * 0.72f).coerceIn(0f, 1f)), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
