@@ -1,6 +1,8 @@
 package com.example.data.music
 
 import android.content.ContentResolver
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.provider.OpenableColumns
 import android.net.Uri
 import com.example.BuildConfig
@@ -81,6 +83,34 @@ class MusicLibraryClient(
         }
     }
 
+    private fun isMp4Container(resolver: ContentResolver, uri: Uri): Boolean = runCatching {
+        resolver.openInputStream(uri)?.use { input ->
+            val header = ByteArray(12)
+            var offset = 0
+            while (offset < header.size) {
+                val read = input.read(header, offset, header.size - offset)
+                if (read < 0) break
+                offset += read
+            }
+            offset >= 8 && String(header, 4, 4, Charsets.US_ASCII) == "ftyp"
+        } ?: false
+    }.getOrDefault(false)
+
+    private fun hasMp4AudioTrack(resolver: ContentResolver, uri: Uri): Boolean = runCatching {
+        val descriptor = resolver.openFileDescriptor(uri, "r") ?: return@runCatching false
+        val extractor = MediaExtractor()
+        try {
+            extractor.setDataSource(descriptor.fileDescriptor)
+            (0 until extractor.trackCount).any { index ->
+                extractor.getTrackFormat(index).getString(MediaFormat.KEY_MIME)
+                    ?.startsWith("audio/") == true
+            }
+        } finally {
+            extractor.release()
+            descriptor.close()
+        }
+    }.getOrDefault(false)
+
     suspend fun upload(
         resolver: ContentResolver,
         uri: Uri,
@@ -111,18 +141,22 @@ class MusicLibraryClient(
         }
         // Providers disagree on MIME aliases; normalize common audio types and use the
         // actual filename extension only when the provider reports a generic/unknown type.
-        val mime = when (detectedMime) {
-            "video/mp4", "application/mp4", "audio/m4a", "audio/x-m4a" -> "audio/mp4"
-            "audio/mp3", "audio/x-mp3" -> "audio/mpeg"
-            "audio/x-wav", "audio/wave", "audio/vnd.wave" -> "audio/wav"
-            "audio/x-flac" -> "audio/flac"
-            "audio/x-aac" -> "audio/aac"
-            "application/ogg", "audio/opus", "audio/x-opus+ogg" -> "audio/ogg"
-            "application/octet-stream", "application/x-unknown", "" -> extensionMime
+        val mp4Container = isMp4Container(resolver, uri)
+        val mime = when {
+            detectedMime in setOf("video/mp4", "application/mp4", "audio/mp4", "audio/m4a", "audio/x-m4a", "video/x-m4v", "application/x-mp4") || mp4Container || extension in setOf("mp4", "m4a", "m4v") -> "audio/mp4"
+            detectedMime in setOf("audio/mp3", "audio/x-mp3") -> "audio/mpeg"
+            detectedMime in setOf("audio/x-wav", "audio/wave", "audio/vnd.wave") -> "audio/wav"
+            detectedMime == "audio/x-flac" -> "audio/flac"
+            detectedMime == "audio/x-aac" -> "audio/aac"
+            detectedMime in setOf("application/ogg", "audio/opus", "audio/x-opus+ogg") -> "audio/ogg"
+            detectedMime in setOf("application/octet-stream", "application/x-unknown", "") -> extensionMime
             else -> detectedMime
         }
         if (mime !in setOf("audio/mpeg", "audio/mp4", "audio/aac", "audio/ogg", "audio/wav", "audio/flac")) {
-            throw IllegalArgumentException("Unsupported audio format. Choose MP3, M4A, AAC, OGG, WAV or FLAC.")
+            throw IllegalArgumentException("Unsupported audio format. Choose MP3, MP4/M4A, AAC, OGG, WAV or FLAC.")
+        }
+        if (mime == "audio/mp4" && !hasMp4AudioTrack(resolver, uri)) {
+            throw IllegalArgumentException("The selected MP4 container does not contain a readable audio track.")
         }
         val maxBytes = 15 * 1024 * 1024
         val declaredSize = withContext(Dispatchers.IO) {
@@ -181,6 +215,16 @@ class MusicLibraryClient(
                     contentType = item.optString("contentType", mime),
                     uploadedBy = item.optString("uploadedBy")
                 )
+            }
+        }
+    }
+
+    suspend fun deleteAll() {
+        val request = authorizedRequest("/v1/music").delete().build()
+        withContext(Dispatchers.IO) {
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw IOException(errorMessage(body, "Could not delete old songs."))
             }
         }
     }

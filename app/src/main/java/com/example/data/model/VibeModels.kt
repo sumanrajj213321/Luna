@@ -830,6 +830,9 @@ data class RoomMusicState(
     val queueTrackIds: List<String> = emptyList(),
     val loopOne: Boolean = false,
     val trackAddedByUserId: String = "",
+    val currentTrackTitle: String = "",
+    val currentTrackArtist: String = "",
+    val currentTrackContentType: String = "audio/mpeg",
     val queueTrackAddedByUserIds: Map<String, String> = emptyMap(),
     val queueTrackMetadata: Map<String, Map<String, String>> = emptyMap()
 )

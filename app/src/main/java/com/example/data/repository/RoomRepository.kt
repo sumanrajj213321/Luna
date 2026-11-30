@@ -178,6 +178,8 @@ class RoomRepository(
             val nextQueue = queueTrackIds.distinct()
             val previousTrack = current.getString("trackId").orEmpty()
             val previousOwner = current.getString("trackAddedByUserId").orEmpty()
+            val queueMetadata = (current.get("queueTrackMetadata") as? Map<*, *>)
+                .orEmpty().filterKeys { it is String && it in nextQueue }
             val activeOwner = when {
                 trackId.isBlank() -> ""
                 trackId == previousTrack -> previousOwner.ifBlank { uid }
@@ -189,7 +191,11 @@ class RoomRepository(
                 "trackId" to trackId, "status" to status, "positionMs" to positionMs,
                 "updatedBy" to uid, "updatedAt" to FieldValue.serverTimestamp(),
                 "queueTrackIds" to nextQueue, "trackAddedByUserId" to activeOwner,
-                "queueTrackAddedByUserIds" to owners
+                "currentTrackTitle" to if (trackId.isBlank()) "" else current.getString("currentTrackTitle").orEmpty(),
+                "currentTrackArtist" to if (trackId.isBlank()) "" else current.getString("currentTrackArtist").orEmpty(),
+                "currentTrackContentType" to if (trackId.isBlank()) "audio/mpeg" else current.getString("currentTrackContentType").orEmpty().ifBlank { "audio/mpeg" },
+                "queueTrackAddedByUserIds" to owners,
+                "queueTrackMetadata" to queueMetadata
             ), com.google.firebase.firestore.SetOptions.merge())
         }.await()
     }
@@ -235,48 +241,47 @@ class RoomRepository(
         }.await()
     }
 
-    suspend fun addTrackToRoomMusicQueue(roomId: String, trackId: String, title: String = "", artist: String = "", contentType: String = "audio/mpeg"): Result<Unit> = runCatching {
+    suspend fun addTrackToRoomMusicQueue(
+        roomId: String,
+        trackId: String,
+        title: String = "",
+        artist: String = "",
+        contentType: String = "audio/mpeg"
+    ): Result<Unit> = runCatching {
         require(trackId.isNotBlank() && trackId.length <= 512) { "Invalid track ID." }
         val uid = requireUserId()
         val stateRef = db.collection("rooms").document(roomId).collection("music").document("state")
-        val current = stateRef.get(com.google.firebase.firestore.Source.SERVER).await()
-        val currentTrackId = current.getString("trackId").orEmpty()
-        val currentStatus = current.getString("status") ?: "STOPPED"
-        val currentQueue = (current.get("queueTrackIds") as? List<*>)
-            .orEmpty().filterIsInstance<String>()
-        val owners = (current.get("queueTrackAddedByUserIds") as? Map<*, *>)
-            .orEmpty().mapNotNull { entry ->
-                val ownerKey = entry.key as? String
-                val ownerValue = entry.value as? String
-                if (ownerKey != null && ownerValue != null) ownerKey to ownerValue else null
-            }.toMap(mutableMapOf<String, String>())
-        val currentOwner = current.getString("trackAddedByUserId").orEmpty()
-        val remainingQueue = currentQueue.filterNot { it == trackId }
-        owners.remove(trackId)
-        val nextQueue = if (
-            currentTrackId.isNotBlank() &&
-            currentTrackId != trackId &&
-            currentStatus == "PLAYING"
-        ) {
-            (remainingQueue + currentTrackId).distinct().take(100)
-        } else {
-            remainingQueue.distinct().take(100)
-        }
-        stateRef.set(
-            mapOf(
+        db.runTransaction { tx ->
+            val current = tx.get(stateRef)
+            val oldQueue = (current.get("queueTrackIds") as? List<*>)
+                .orEmpty().filterIsInstance<String>()
+            val oldOwners = (current.get("queueTrackAddedByUserIds") as? Map<*, *>)
+                .orEmpty().mapNotNull { entry ->
+                    val id = entry.key as? String
+                    val owner = entry.value as? String
+                    if (id != null && owner != null) id to owner else null
+                }.toMap()
+            // The selected song becomes the shared active track in the same
+            // transaction that updates queue metadata; no second async write race.
+            val nextQueue = oldQueue.filterNot { it == trackId }
+            val owners = oldOwners.filterKeys { it in nextQueue }
+            val metadata = (current.get("queueTrackMetadata") as? Map<*, *>)
+                .orEmpty().filterKeys { it is String && it in nextQueue }
+            tx.set(stateRef, mapOf(
                 "trackId" to trackId,
                 "status" to "PLAYING",
                 "positionMs" to 0L,
                 "updatedBy" to uid,
                 "updatedAt" to FieldValue.serverTimestamp(),
-                "queueTrackIds" to nextQueue,
                 "trackAddedByUserId" to uid,
-                "queueTrackAddedByUserIds" to owners.apply { nextQueue.forEach { queueId -> if (!containsKey(queueId)) put(queueId, if (queueId == currentTrackId) currentOwner else uid) } },
-                "queueTrackMetadata" to ((current.get("queueTrackMetadata") as? Map<String, Map<String, String>>).orEmpty().toMutableMap().apply { if (trackId != currentTrackId) put(trackId, mapOf("title" to title.take(120), "artist" to artist.take(80), "contentType" to contentType.take(80))) }.filterKeys { it in nextQueue }),
-                "loopOne" to (current.getBoolean("loopOne") ?: false)
-            ),
-            com.google.firebase.firestore.SetOptions.merge()
-        ).await()
+                "currentTrackTitle" to title.take(120),
+                "currentTrackArtist" to artist.take(80),
+                "currentTrackContentType" to contentType.take(80),
+                "queueTrackIds" to nextQueue,
+                "queueTrackAddedByUserIds" to owners,
+                "queueTrackMetadata" to metadata
+            ), com.google.firebase.firestore.SetOptions.merge())
+        }.await()
     }
 
     suspend fun enqueueTrackToRoomMusicQueue(roomId: String, trackId: String, title: String, artist: String, contentType: String): Result<Unit> = runCatching {
@@ -355,17 +360,23 @@ class RoomRepository(
             val nextOwner = nextId?.let { owners.remove(it) }.orEmpty()
             val remainingQueue = if (nextId != null) queue.drop(1) else emptyList()
             owners.keys.retainAll(remainingQueue.toSet())
+            val queueMetadata = (state.get("queueTrackMetadata") as? Map<*, *>).orEmpty()
+            val nextMetadata = nextId?.let { queueMetadata[it] as? Map<*, *> }.orEmpty()
             tx.set(
                 stateRef,
                 mapOf(
                     "trackId" to nextId.orEmpty(),
                     "trackAddedByUserId" to nextOwner,
+                    "currentTrackTitle" to (nextMetadata["title"] as? String).orEmpty(),
+                    "currentTrackArtist" to (nextMetadata["artist"] as? String).orEmpty(),
+                    "currentTrackContentType" to (nextMetadata["contentType"] as? String).orEmpty().ifBlank { "audio/mpeg" },
                     "status" to if (nextId != null) "PLAYING" else "STOPPED",
                     "positionMs" to 0L,
                     "updatedBy" to uid,
                     "updatedAt" to FieldValue.serverTimestamp(),
                     "queueTrackIds" to remainingQueue,
                     "queueTrackAddedByUserIds" to owners,
+                    "queueTrackMetadata" to queueMetadata.filterKeys { it is String && it in remainingQueue },
                     "loopOne" to (state.getBoolean("loopOne") ?: false)
                 )
             )
@@ -1073,32 +1084,22 @@ class RoomRepository(
                 }
 
                 if (musicStateSnap.exists()) {
-                    val activeId = musicStateSnap.getString("trackId").orEmpty()
-                    val activeOwner = musicStateSnap.getString("trackAddedByUserId").orEmpty()
-                    val queue = (musicStateSnap.get("queueTrackIds") as? List<*>).orEmpty().filterIsInstance<String>()
-                    val owners = (musicStateSnap.get("queueTrackAddedByUserIds") as? Map<*, *>)
-                        .orEmpty().mapNotNull { entry ->
-                val ownerKey = entry.key as? String
-                val ownerValue = entry.value as? String
-                if (ownerKey != null && ownerValue != null) ownerKey to ownerValue else null
-            }.toMap(mutableMapOf<String, String>())
-                    val keptQueue = queue.filter { owners[it] != uid }
-                    owners.keys.retainAll(keptQueue.toSet())
-                    val removeActive = activeId.isNotBlank() && activeOwner == uid
-                    if (removeActive || keptQueue != queue) {
-                        val nextId = if (removeActive) keptQueue.firstOrNull().orEmpty() else activeId
-                        val nextQueue = if (removeActive && nextId.isNotBlank()) keptQueue.drop(1) else keptQueue
-                        tx.set(musicStateRef, mapOf(
-                            "trackId" to nextId,
-                            "trackAddedByUserId" to if (removeActive) owners[nextId].orEmpty() else activeOwner,
-                            "status" to if (nextId.isBlank()) "STOPPED" else musicStateSnap.getString("status") ?: "PLAYING",
-                            "positionMs" to 0L,
-                            "queueTrackIds" to nextQueue,
-                            "queueTrackAddedByUserIds" to owners,
-                            "updatedBy" to uid,
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        ), com.google.firebase.firestore.SetOptions.merge())
-                    }
+                    // Leaving any stage seat resets the entire room music session.
+                    // A fresh room queue starts only after an explicit ADD action.
+                    tx.set(musicStateRef, mapOf(
+                        "trackId" to "",
+                        "status" to "STOPPED",
+                        "positionMs" to 0L,
+                        "updatedBy" to uid,
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                        "trackAddedByUserId" to "",
+                        "currentTrackTitle" to "",
+                        "currentTrackArtist" to "",
+                        "currentTrackContentType" to "audio/mpeg",
+                        "queueTrackIds" to emptyList<String>(),
+                        "queueTrackAddedByUserIds" to emptyMap<String, String>(),
+                        "queueTrackMetadata" to emptyMap<String, Map<String, String>>()
+                    ), com.google.firebase.firestore.SetOptions.merge())
                 }
 
                 var updatedListenerCount = loadedRoom.listenerCount
@@ -1592,9 +1593,11 @@ class RoomRepository(
             val uid = requireUserId()
             val roomRef = db.collection("rooms").document(roomId)
             val partnerRef = roomRef.collection("partner_seat").document("current")
+            val musicStateRef = roomRef.collection("music").document("state")
             db.runTransaction { tx ->
                 val roomSnap = tx.get(roomRef)
                 val partnerSnap = tx.get(partnerRef)
+                val musicStateSnap = tx.get(musicStateRef)
                 val occupantId = partnerSnap.getString("occupantId").orEmpty()
                 val listenerRef = if (occupantId.isNotBlank()) roomRef.collection("listeners").document(occupantId) else null
                 val listenerSnap = listenerRef?.let { tx.get(it) }
@@ -1616,6 +1619,17 @@ class RoomRepository(
                     mapOf("muted" to (muted ?: true), "updatedAt" to FieldValue.serverTimestamp())
                 }
                 tx.update(partnerRef, changes)
+                if (remove && musicStateSnap.exists()) {
+                    tx.set(musicStateRef, mapOf(
+                        "trackId" to "", "status" to "STOPPED", "positionMs" to 0L,
+                        "updatedBy" to uid, "updatedAt" to FieldValue.serverTimestamp(),
+                        "trackAddedByUserId" to "", "currentTrackTitle" to "",
+                        "currentTrackArtist" to "", "currentTrackContentType" to "audio/mpeg",
+                        "queueTrackIds" to emptyList<String>(),
+                        "queueTrackAddedByUserIds" to emptyMap<String, String>(),
+                        "queueTrackMetadata" to emptyMap<String, Map<String, String>>()
+                    ), com.google.firebase.firestore.SetOptions.merge())
+                }
                 if (remove && listenerRef != null && listenerSnap?.exists() != true) {
                     tx.set(listenerRef, mapOf(
                         "userId" to occupantId,
@@ -1678,33 +1692,22 @@ class RoomRepository(
                 // Leaving Partner Seat removes only this user's tracks. Other
                 // speakers' active/queued songs remain in their original order.
                 if (musicStateSnap.exists()) {
-                    val activeId = musicStateSnap.getString("trackId").orEmpty()
-                    val activeOwner = musicStateSnap.getString("trackAddedByUserId").orEmpty()
-                    val queue = (musicStateSnap.get("queueTrackIds") as? List<*>)
-                        .orEmpty().filterIsInstance<String>()
-                    val owners = (musicStateSnap.get("queueTrackAddedByUserIds") as? Map<*, *>)
-                        .orEmpty().mapNotNull { entry ->
-                            val trackId = entry.key as? String
-                            val ownerId = entry.value as? String
-                            if (trackId != null && ownerId != null) trackId to ownerId else null
-                        }.toMap(mutableMapOf<String, String>())
-                    val keptQueue = queue.filter { owners[it] != uid }
-                    owners.keys.retainAll(keptQueue.toSet())
-                    val removeActive = activeId.isNotBlank() && activeOwner == uid
-                    if (removeActive || keptQueue != queue) {
-                        val nextId = if (removeActive) keptQueue.firstOrNull().orEmpty() else activeId
-                        val nextQueue = if (removeActive && nextId.isNotBlank()) keptQueue.drop(1) else keptQueue
-                        tx.set(musicStateRef, mapOf(
-                            "trackId" to nextId,
-                            "trackAddedByUserId" to if (removeActive) owners[nextId].orEmpty() else activeOwner,
-                            "status" to if (nextId.isBlank()) "STOPPED" else musicStateSnap.getString("status") ?: "PLAYING",
-                            "positionMs" to 0L,
-                            "queueTrackIds" to nextQueue,
-                            "queueTrackAddedByUserIds" to owners,
-                            "updatedBy" to uid,
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        ), com.google.firebase.firestore.SetOptions.merge())
-                    }
+                    // Leaving any stage seat resets the entire room music session.
+                    // A fresh room queue starts only after an explicit ADD action.
+                    tx.set(musicStateRef, mapOf(
+                        "trackId" to "",
+                        "status" to "STOPPED",
+                        "positionMs" to 0L,
+                        "updatedBy" to uid,
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                        "trackAddedByUserId" to "",
+                        "currentTrackTitle" to "",
+                        "currentTrackArtist" to "",
+                        "currentTrackContentType" to "audio/mpeg",
+                        "queueTrackIds" to emptyList<String>(),
+                        "queueTrackAddedByUserIds" to emptyMap<String, String>(),
+                        "queueTrackMetadata" to emptyMap<String, Map<String, String>>()
+                    ), com.google.firebase.firestore.SetOptions.merge())
                 }
             }.await()
             Result.success(Unit)
@@ -1767,32 +1770,22 @@ class RoomRepository(
                 )
 
                 if (musicStateSnap.exists()) {
-                    val activeId = musicStateSnap.getString("trackId").orEmpty()
-                    val activeOwner = musicStateSnap.getString("trackAddedByUserId").orEmpty()
-                    val queue = (musicStateSnap.get("queueTrackIds") as? List<*>).orEmpty().filterIsInstance<String>()
-                    val owners = (musicStateSnap.get("queueTrackAddedByUserIds") as? Map<*, *>)
-                        .orEmpty().mapNotNull { entry ->
-                val ownerKey = entry.key as? String
-                val ownerValue = entry.value as? String
-                if (ownerKey != null && ownerValue != null) ownerKey to ownerValue else null
-            }.toMap(mutableMapOf<String, String>())
-                    val keptQueue = queue.filter { owners[it] != uid }
-                    owners.keys.retainAll(keptQueue.toSet())
-                    val removeActive = activeId.isNotBlank() && activeOwner == uid
-                    if (removeActive || keptQueue != queue) {
-                        val nextId = if (removeActive) keptQueue.firstOrNull().orEmpty() else activeId
-                        val nextQueue = if (removeActive && nextId.isNotBlank()) keptQueue.drop(1) else keptQueue
-                        tx.set(musicStateRef, mapOf(
-                            "trackId" to nextId,
-                            "trackAddedByUserId" to if (removeActive) owners[nextId].orEmpty() else activeOwner,
-                            "status" to if (nextId.isBlank()) "STOPPED" else musicStateSnap.getString("status") ?: "PLAYING",
-                            "positionMs" to 0L,
-                            "queueTrackIds" to nextQueue,
-                            "queueTrackAddedByUserIds" to owners,
-                            "updatedBy" to uid,
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        ), com.google.firebase.firestore.SetOptions.merge())
-                    }
+                    // Leaving any stage seat resets the entire room music session.
+                    // A fresh room queue starts only after an explicit ADD action.
+                    tx.set(musicStateRef, mapOf(
+                        "trackId" to "",
+                        "status" to "STOPPED",
+                        "positionMs" to 0L,
+                        "updatedBy" to uid,
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                        "trackAddedByUserId" to "",
+                        "currentTrackTitle" to "",
+                        "currentTrackArtist" to "",
+                        "currentTrackContentType" to "audio/mpeg",
+                        "queueTrackIds" to emptyList<String>(),
+                        "queueTrackAddedByUserIds" to emptyMap<String, String>(),
+                        "queueTrackMetadata" to emptyMap<String, Map<String, String>>()
+                    ), com.google.firebase.firestore.SetOptions.merge())
                 }
 
                 val loadedRoom = roomSnap.toObject(VoiceRoom::class.java)
@@ -1928,8 +1921,10 @@ class RoomRepository(
             val roomRef = db.collection("rooms").document(roomId)
             val listenerRef = roomRef.collection("listeners").document(targetUserId)
             val sessionRef = roomRef.collection("room_sessions").document(targetUserId)
+            val musicStateRef = roomRef.collection("music").document("state")
             db.runTransaction { tx ->
                 val roomSnap = tx.get(roomRef)
+                val musicStateSnap = tx.get(musicStateRef)
                 val loadedRoom = roomSnap.toObject(VoiceRoom::class.java)
                     ?: throw IllegalStateException("Room not found.")
                 check(loadedRoom.isManager(uid)) { "Only the Room Owner or a Room Admin can kick members." }
@@ -1973,6 +1968,25 @@ class RoomRepository(
                         "muted" to true,
                         "updatedAt" to FieldValue.serverTimestamp()
                     ))
+                }
+                // A kicked speaker/partner immediately loses all tracks they added.
+                if (musicStateSnap.exists()) {
+                    // Leaving any stage seat resets the entire room music session.
+                    // A fresh room queue starts only after an explicit ADD action.
+                    tx.set(musicStateRef, mapOf(
+                        "trackId" to "",
+                        "status" to "STOPPED",
+                        "positionMs" to 0L,
+                        "updatedBy" to uid,
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                        "trackAddedByUserId" to "",
+                        "currentTrackTitle" to "",
+                        "currentTrackArtist" to "",
+                        "currentTrackContentType" to "audio/mpeg",
+                        "queueTrackIds" to emptyList<String>(),
+                        "queueTrackAddedByUserIds" to emptyMap<String, String>(),
+                        "queueTrackMetadata" to emptyMap<String, Map<String, String>>()
+                    ), com.google.firebase.firestore.SetOptions.merge())
                 }
                 val remainingSpeakers = seatSnaps.count {
                     it.getString("occupantId").orEmpty().isNotBlank() && it.getString("occupantId") != targetUserId
@@ -2050,9 +2064,11 @@ class RoomRepository(
             require(seatIndex in 1..VoiceStage.SPEAKER_SEAT_COUNT)
             val roomRef = db.collection("rooms").document(roomId)
             val targetSeatRef = roomRef.collection("seats").document(seatIndex.toString())
+            val musicStateRef = roomRef.collection("music").document("state")
 
             db.runTransaction { tx ->
                 val roomSnap = tx.get(roomRef)
+                val musicStateSnap = tx.get(musicStateRef)
                 val loadedRoom = roomSnap.toObject(VoiceRoom::class.java)
                 check(loadedRoom?.isManager(uid) == true) { "Only the Room Owner or a Room Admin can remove speakers." }
                 val seatSnaps = (1..VoiceStage.SPEAKER_SEAT_COUNT).map { idx ->
@@ -2085,6 +2101,25 @@ class RoomRepository(
                             "lastSeenAt" to FieldValue.serverTimestamp()
                         ))
                     }
+                    // Removing a user from the stage also removes their music items.
+                    if (musicStateSnap.exists()) {
+                    // Leaving any stage seat resets the entire room music session.
+                    // A fresh room queue starts only after an explicit ADD action.
+                    tx.set(musicStateRef, mapOf(
+                        "trackId" to "",
+                        "status" to "STOPPED",
+                        "positionMs" to 0L,
+                        "updatedBy" to uid,
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                        "trackAddedByUserId" to "",
+                        "currentTrackTitle" to "",
+                        "currentTrackArtist" to "",
+                        "currentTrackContentType" to "audio/mpeg",
+                        "queueTrackIds" to emptyList<String>(),
+                        "queueTrackAddedByUserIds" to emptyMap<String, String>(),
+                        "queueTrackMetadata" to emptyMap<String, Map<String, String>>()
+                    ), com.google.firebase.firestore.SetOptions.merge())
+                }
                     val remainingSpeakers = seatSnaps.count {
                         it.id != seatIndex.toString() && !it.getString("occupantId").isNullOrBlank()
                     }
