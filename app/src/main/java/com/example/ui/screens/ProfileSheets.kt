@@ -311,7 +311,9 @@ fun EditProfileSheet(
             OutlinedTextField(
                 value = bio,
                 onValueChange = { bio = it.take(200) },
-                label = { Text("Bio") },
+                label = { Text("Signature") },
+                placeholder = { Text("Write your signature...") },
+                supportingText = { Text("${bio.length}/200") },
                 maxLines = 3,
                 modifier = Modifier.fillMaxWidth()
             )
