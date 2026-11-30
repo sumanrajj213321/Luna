@@ -174,7 +174,7 @@ class RoomRepository(
             val owners = (current.get("queueTrackAddedByUserIds") as? Map<*, *>)
                 .orEmpty().mapNotNull { (key, value) ->
                     (key as? String)?.let { it to (value as? String).orEmpty() }
-                }.toMutableMap()
+                }.toMap(mutableMapOf<String, String>())
             val nextQueue = queueTrackIds.distinct()
             val previousTrack = current.getString("trackId").orEmpty()
             val previousOwner = current.getString("trackAddedByUserId").orEmpty()
