@@ -561,32 +561,7 @@ fun RoomsHubScreen(
 
         }
 
-        if (liveRooms.isNotEmpty()) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Live Hot Rooms", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
-                        Text("Live now", style = MaterialTheme.typography.labelMedium, color = VibeCyan)
-                    }
-                }
-            }
-            items(filteredLiveRooms.chunked(2), key = { row -> "hub_row_${row.first().id}" }) { roomRow ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    roomRow.forEach { room ->
-                        VoiceRoomCard(
-                            room = room,
-                            onClick = { onOpenRoom(room) },
-                            modifier = Modifier.weight(1f),
-                            isLiveHot = true
-                        )
-                    }
-                    if (roomRow.size == 1) Spacer(modifier = Modifier.weight(1f))
-                }
-            }
-        }
+
     }
 
     if (showJoinRoomDialog) {
