@@ -2,6 +2,16 @@ package com.example.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.draw.clip
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,27 +34,67 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
-private data class StarPlanet(val id: String, val name: String, val multiplier: Int, val stars: Int, val hot: Boolean = false, val symbol: String)
+private data class StarPlanet(val id: String, val name: String, val multiplier: Int, val stars: Int, val hot: Boolean = false, val base: Color, val accent: Color, val ringed: Boolean = false)
 private data class StarRoundResult(val round: Int, val planet: StarPlanet)
 private data class DemoWinner(val name: String, val points: Long)
 
 private val starPlanets = listOf(
-    StarPlanet("p1", "Crimson Orb", 5, 1, symbol = "🔴"),
-    StarPlanet("p2", "Pink Nebula", 10, 2, symbol = "🩷"),
-    StarPlanet("p3", "Ringed Saturn", 25, 3, symbol = "🪐"),
-    StarPlanet("p4", "Solar Core", 15, 2, symbol = "☀️"),
-    StarPlanet("p5", "Amber Sun", 5, 1, hot = true, symbol = "🌞"),
-    StarPlanet("p6", "Jade World", 5, 1, symbol = "🌍"),
-    StarPlanet("p7", "Magenta Star", 50, 4, symbol = "💫"),
-    StarPlanet("p8", "Aqua Planet", 5, 1, symbol = "🌐")
+    StarPlanet("p1", "Purple Nebula Orb", 5, 1, base = Color(0xFF7546D8), accent = Color(0xFFD6B8FF)),
+    StarPlanet("p2", "Pink Rose Planet", 10, 2, base = Color(0xFFE85C9D), accent = Color(0xFFFFD1E5)),
+    StarPlanet("p3", "Violet Ringed Saturn", 25, 3, base = Color(0xFF7852C8), accent = Color(0xFFE0C9FF), ringed = true),
+    StarPlanet("p4", "Golden Sun Sphere", 15, 2, base = Color(0xFFFFB52E), accent = Color(0xFFFFF0A6)),
+    StarPlanet("p5", "Amber Mars Sun", 5, 1, hot = true, base = Color(0xFFE87532), accent = Color(0xFFFFD08A)),
+    StarPlanet("p6", "Teal-Green Jade Planet", 5, 1, base = Color(0xFF249B83), accent = Color(0xFFB9F5D9)),
+    StarPlanet("p7", "Magenta Cosmic Star", 50, 4, base = Color(0xFFD83BBD), accent = Color(0xFFFFB8F5), ringed = true),
+    StarPlanet("p8", "Cyan Aqua Ice Planet", 5, 1, base = Color(0xFF35B9D6), accent = Color(0xFFC7F8FF))
 )
 private val arcadePointPresets = listOf(10, 50, 100, 1000)
+
+
+@Composable
+private fun PlanetOrb(planet: StarPlanet, miniature: Boolean = false, glow: Boolean = false) {
+    val motion = rememberInfiniteTransition(label = "planet_orb")
+    val ringTurn by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "ring_turn")
+    val pulse by motion.animateFloat(0.94f, 1.06f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "orb_pulse")
+    Canvas(Modifier.size(if (miniature) 34.dp else 58.dp).graphicsLayer { if (glow) { scaleX = pulse; scaleY = pulse } }) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val radius = size.minDimension * if (planet.ringed) 0.31f else 0.37f
+        drawCircle(Brush.radialGradient(listOf(planet.accent.copy(alpha = 0.5f), planet.base.copy(alpha = 0.12f), Color.Transparent), center, radius * 2.5f), radius * 2.5f, center)
+        if (planet.ringed) rotate(-22f + ringTurn * 0.12f, center) {
+            drawOval(planet.accent.copy(alpha = 0.72f), Offset(center.x - radius * 1.75f, center.y - radius * 0.48f), Size(radius * 3.5f, radius * 0.96f), style = Stroke(radius * 0.2f))
+        }
+        drawCircle(Brush.radialGradient(listOf(planet.accent, planet.base, planet.base.copy(alpha = 0.82f), Color(0xFF09051D)), Offset(center.x - radius * 0.35f, center.y - radius * 0.42f), radius * 2f), radius, center)
+        drawCircle(planet.accent.copy(alpha = 0.18f), radius * 0.16f, Offset(center.x + radius * 0.28f, center.y + radius * 0.2f))
+        drawCircle(planet.base.copy(alpha = 0.28f), radius * 0.1f, Offset(center.x - radius * 0.3f, center.y + radius * 0.12f))
+        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.78f), Color.White.copy(alpha = 0.12f), Color.Transparent), Offset(center.x - radius * 0.36f, center.y - radius * 0.42f), radius * 0.75f), radius * 0.42f, Offset(center.x - radius * 0.36f, center.y - radius * 0.42f))
+        if (planet.ringed) rotate(-22f + ringTurn * 0.12f, center) {
+            drawOval(planet.accent, Offset(center.x - radius * 1.75f, center.y - radius * 0.48f), Size(radius * 3.5f, radius * 0.96f), style = Stroke(radius * 0.07f))
+        }
+    }
+}
+
+@Composable
+private fun CosmicVortex(seconds: Int, selecting: Boolean) {
+    val motion = rememberInfiniteTransition(label = "vortex")
+    val rotation by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(if (selecting) 9000 else 650, easing = LinearEasing)), label = "vortex_rotation")
+    Canvas(Modifier.size(108.dp)) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val radius = size.minDimension * 0.38f
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFB56BFF).copy(alpha = 0.5f), Color.Transparent), center, radius * 1.8f), radius * 1.8f, center)
+        rotate(rotation, center) {
+            drawArc(Brush.sweepGradient(listOf(Color.Transparent, Color(0xFF8E4DFF), Color(0xFFFFD86B), Color.Transparent), center), 0f, 300f, false, Offset(center.x-radius, center.y-radius), Size(radius*2, radius*2), style = Stroke(5.dp.toPx()))
+        }
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF16072D), Color.Black, Color(0xFF482078)), center, radius), radius * 0.76f, center)
+        drawCircle(Color(0xFFFFD76B), radius * 0.82f, center, style = Stroke(1.5.dp.toPx()))
+        drawContext.canvas.nativeCanvas.let { }
+    }
+}
 
 @Composable
 fun StarTreasureScreen(onBack: () -> Unit) {
     // Local demo arcade points only. No VibePlay wallet, coin, Firebase or transfer APIs are used.
     var arcadePoints by remember { mutableLongStateOf(342_010L) }
-    var round by remember { mutableIntStateOf(2497) }
+    var round by remember { mutableIntStateOf(1) }
     var secondsLeft by remember { mutableIntStateOf(25) }
     var selecting by remember { mutableStateOf(true) }
     var selectedPlanet by remember { mutableStateOf<StarPlanet?>(null) }
@@ -116,7 +166,7 @@ fun StarTreasureScreen(onBack: () -> Unit) {
             Text("RESULT", color = Color(0xFFFFD75E), fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(12.dp))
             Text(
-                winningPlanet?.let { it.symbol + "  " + it.name + "  x" + it.multiplier } ?: "★  🪐  ★  ☀️  ★",
+                winningPlanet?.let { it.name + "  x" + it.multiplier } ?: "Waiting for the first result",
                 Modifier.weight(1f), color = Color.White
             )
             TextButton(onClick = { showHistory = true }, contentPadding = PaddingValues(0.dp)) {
@@ -142,20 +192,27 @@ fun StarTreasureScreen(onBack: () -> Unit) {
                     .border(3.dp, if (winningPlanet != null) Color(0xFFFFD75E) else Color(0xFFB99BFF), CircleShape)
                     .background(Brush.radialGradient(listOf(Color(0xFF9B58FF), Color(0xFF160744))), CircleShape),
                     contentAlignment = Alignment.Center) {
-                    Text(winningPlanet?.symbol ?: if (selecting) secondsLeft.toString() else "✨",
-                        color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+                    Text(if (selecting) secondsLeft.toString() else "✦", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
                 }
                 if (winningPlanet != null) {
                     Text("ROUND RESULT · " + winningPlanet!!.name, color = Color(0xFFFFD75E), fontWeight = FontWeight.ExtraBold)
                     Text("WIN x" + winningPlanet!!.multiplier, color = Color.White, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(12.dp))
-                for (row in 0..1) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        starPlanets.subList(row * 4, row * 4 + 4).forEach { planet ->
+                BoxWithConstraints(Modifier.fillMaxWidth().height(330.dp)) {
+                    val cx = maxWidth / 2
+                    val cy = 165.dp
+                    val rx = maxWidth * 0.36f
+                    val ry = 128.dp
+                    CosmicVortex(secondsLeft, selecting)
+                    starPlanets.forEachIndexed { index, planet ->
+                        val angle = (index * 45.0 - 90.0) * PI / 180.0
+                        val floatY = if (selecting) sin(index * 0.9f + secondsLeft * 0.08f) * 4f else 0f
+                        val px = cx + rx * cos(angle).toFloat() - 38.dp
+                        val py = cy + ry * sin(angle).toFloat() - 42.dp + floatY.dp
                             val picked = picks[planet.id] ?: 0L
                             val isWinner = winningPlanet?.id == planet.id
-                            Column(Modifier.weight(1f)
+                            Column(Modifier.offset(x = px, y = py).width(76.dp)
                                 .graphicsLayer { scaleX = if (isWinner) revealScale else 1f; scaleY = if (isWinner) revealScale else 1f }
                                 .border(if (isWinner) 3.dp else 1.dp,
                                     if (isWinner) Color(0xFFFFD75E) else if (picked > 0) Color(0xFFFFD75E) else Color(0x557D70C8),
@@ -164,7 +221,7 @@ fun StarTreasureScreen(onBack: () -> Unit) {
                                 .clickable(enabled = selecting) { selectedPlanet = planet }
                                 .padding(vertical = 10.dp, horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 if (planet.hot) Text("HOT", color = Color(0xFFFF684D), fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall)
-                                Text(planet.symbol, style = MaterialTheme.typography.headlineMedium)
+                                PlanetOrb(planet, glow = isWinner)
                                 Text("WIN " + planet.multiplier + " TIMES", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                                 Text("★".repeat(planet.stars), color = Color(0xFFFFD75E), style = MaterialTheme.typography.labelSmall)
                                 if (picked > 0) Text("$picked pts", color = Color(0xFF7CFFB2), style = MaterialTheme.typography.labelSmall)
@@ -172,7 +229,6 @@ fun StarTreasureScreen(onBack: () -> Unit) {
                             }
                         }
                     }
-                    if (row == 0) Spacer(Modifier.height(8.dp))
                 }
             }
         }
@@ -236,7 +292,7 @@ fun StarTreasureScreen(onBack: () -> Unit) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(result.symbol, style = MaterialTheme.typography.headlineLarge)
+                        PlanetOrb(result, glow = true)
                         Column {
                             Text(result.name, fontWeight = FontWeight.ExtraBold)
                             Text("Multiplier x" + result.multiplier, color = Color(0xFFB58B00), fontWeight = FontWeight.Bold)
@@ -271,7 +327,7 @@ fun StarTreasureScreen(onBack: () -> Unit) {
                     history.forEach { item ->
                         Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp)).padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Text(item.planet.symbol, style = MaterialTheme.typography.titleLarge)
+                            PlanetOrb(item.planet, miniature = true)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("Round " + item.round, fontWeight = FontWeight.Bold)
