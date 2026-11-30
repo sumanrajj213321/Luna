@@ -739,7 +739,37 @@ fun ProfileScreen(
         }
 
         // Equipped profile badges appear above the Gift Wall.
-        item { ProfileBadgeStrip(badgeIds = profile.activeBadgeIds) }
+        item {
+            val equippedBadges = com.example.data.model.VibeShopCatalog.badges
+                .filter { it.id in profile.activeBadgeIds }.take(5)
+            if (equippedBadges.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Badges", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        equippedBadges.forEach { badge ->
+                            val accent = Color(badge.colorArgb)
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = accent.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, accent.copy(alpha = 0.7f))
+                            ) {
+                                Row(
+                                    Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    BadgeArtwork(badgeId = badge.id, badgeSize = 52.dp, animated = true)
+                                    Text(badge.title, color = accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         // Gift Wall: distinct gifts received by this profile with their combined quantities.
         item {
