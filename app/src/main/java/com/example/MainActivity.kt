@@ -104,7 +104,6 @@ import com.example.data.repository.RoomRepository
 import com.example.data.repository.UserRepository
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ExploreScreen
-import com.example.ui.screens.StarTreasureScreen
 import com.example.ui.screens.GiftRankingScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.InboxScreen
@@ -572,12 +571,9 @@ private fun AuthenticatedVibePlayApp(
                                             inspectUserById(target.userId)
                                         },
                                         onVerifyPasscode = { r, pin -> viewModel.verifyRoomPasscode(r, pin) },
-                                        onOpenGame = { navController.navigate("star_treasure") },
                                         onOpenShop = { navController.navigate("shop") }
                                     )
                                 }
-
-                                composable("star_treasure") { StarTreasureScreen(onBack = { navController.popBackStack() }) }
 
                                 composable("gift_rankings") {
                                     GiftRankingScreen(
