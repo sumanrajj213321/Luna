@@ -502,7 +502,7 @@ internal fun RoomMusicPanel(
                                 ) { Text("↑", color = Color(0xFF777777)) }
                             }
                             IconButton(
-                                enabled = canControl,
+                                enabled = isManager || roomMusic?.queueTrackAddedByUserIds?.get(track.id) == currentUserId,
                                 onClick = {
                                     val queue = roomMusic?.queueTrackIds.orEmpty().filterNot { it == track.id }
                                     onUpdateRoomMusic(roomMusic?.trackId.orEmpty(), roomMusic?.status ?: "STOPPED", player.currentPosition.coerceAtLeast(0L), queue)
