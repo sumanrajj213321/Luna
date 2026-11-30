@@ -1492,28 +1492,36 @@ fun PublicProfileSheet(
                                 Text("Gifts received will appear here", modifier = Modifier.padding(14.dp), color = Color(0xFF898394), style = MaterialTheme.typography.bodySmall)
                             }
                         } else {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                publicGiftWall.forEach { (gift, quantity) ->
-                                    Surface(
-                                        modifier = Modifier.width(78.dp).clickable { selectedGiftPrice = gift },
-                                        shape = RoundedCornerShape(13.dp),
-                                        color = Color(0xFFF7F5FA),
-                                        border = BorderStroke(1.dp, Color(0xFFEDE8F4))
+                                publicGiftWall.chunked(4).forEach { giftRow ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Column(
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 9.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
-                                                GiftCatalogArtwork(gift = gift, modifier = Modifier.size(32.dp))
+                                        giftRow.forEach { (gift, quantity) ->
+                                            Surface(
+                                                modifier = Modifier.weight(1f).clickable { selectedGiftPrice = gift },
+                                                shape = RoundedCornerShape(13.dp),
+                                                color = Color(0xFFF7F5FA),
+                                                border = BorderStroke(1.dp, Color(0xFFEDE8F4))
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 9.dp),
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                                ) {
+                                                    Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+                                                        GiftCatalogArtwork(gift = gift, modifier = Modifier.size(32.dp))
+                                                    }
+                                                    Text(gift.name, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color(0xFF494353), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                                    Text("x$quantity", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9A65D8), fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                                }
                                             }
-                                            Text(gift.name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color(0xFF494353), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text("x${quantity}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9A65D8), fontWeight = FontWeight.ExtraBold, maxLines = 1)
                                         }
+                                        repeat(4 - giftRow.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
                             }
