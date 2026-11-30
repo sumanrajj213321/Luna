@@ -332,6 +332,26 @@ service cloud.firestore {
         ]);
     }
 
+    // Validate only user-editable profile fields here. The caller separately
+    // protects role, account status, wallet, VIP and immutable account fields.
+    // Reusing isValidUserProfile() incorrectly rejects legitimate legacy/admin
+    // profiles because that helper is intentionally strict for user creation.
+    function isValidProfileEdit(data) {
+      return data.username is string && data.username.size() >= 2 && data.username.size() <= 30 &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 200)) &&
+             (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+             (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 500)) &&
+             (!('gender' in data) || data.gender in ['UNSPECIFIED', 'FEMALE', 'MALE', 'NON_BINARY']) &&
+             (!('genderChangeCount' in data) || (data.genderChangeCount is int && data.genderChangeCount >= 0 && data.genderChangeCount <= 1)) &&
+             (!('age' in data) || (data.age is int && (data.age == 0 || (data.age >= 13 && data.age <= 120)))) &&
+             (!('ageRange' in data) || data.ageRange in ['HIDDEN', '18-24', '25-34', '35-44', '45+']) &&
+             (!('showAge' in data) || data.showAge is bool) &&
+             (!('showGender' in data) || data.showGender is bool) &&
+             (!('showOnlineStatus' in data) || data.showOnlineStatus is bool) &&
+             (!('online' in data) || data.online is bool) &&
+             (!('profileTags' in data) || (data.profileTags is list && data.profileTags.size() <= 4));
+    }
+
     function isValidUserProfile(data) {
       return (!('userId' in data) || (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128)) &&
              (!('vibeId' in data) || (data.vibeId is string && data.vibeId.size() >= 3 && data.vibeId.size() <= 24)) &&
@@ -841,7 +861,7 @@ service cloud.firestore {
                               'showGender', 'showOnlineStatus', 'profileTags', 'online', 'updatedAt'
                             ]) &&
                             (!('profileTags' in incoming()) || (incoming().profileTags is list && incoming().profileTags.size() <= 4)) &&
-                            isValidUserProfile(incoming()) &&
+                            isValidProfileEdit(incoming()) &&
                             ((incoming().gender == (('gender' in existing()) ? existing().gender : 'UNSPECIFIED') &&
                               incoming().genderChangeCount == (('genderChangeCount' in existing()) ? existing().genderChangeCount : 0)) ||
                              ((('gender' in existing()) ? existing().gender : 'UNSPECIFIED') == 'UNSPECIFIED' &&
