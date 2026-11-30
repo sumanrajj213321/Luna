@@ -1913,8 +1913,10 @@ class RoomRepository(
             val roomRef = db.collection("rooms").document(roomId)
             val listenerRef = roomRef.collection("listeners").document(targetUserId)
             val sessionRef = roomRef.collection("room_sessions").document(targetUserId)
+            val musicStateRef = roomRef.collection("music").document("state")
             db.runTransaction { tx ->
                 val roomSnap = tx.get(roomRef)
+                val musicStateSnap = tx.get(musicStateRef)
                 val loadedRoom = roomSnap.toObject(VoiceRoom::class.java)
                     ?: throw IllegalStateException("Room not found.")
                 check(loadedRoom.isManager(uid)) { "Only the Room Owner or a Room Admin can kick members." }
@@ -1958,6 +1960,38 @@ class RoomRepository(
                         "muted" to true,
                         "updatedAt" to FieldValue.serverTimestamp()
                     ))
+                }
+                // A kicked speaker/partner immediately loses all tracks they added.
+                if (musicStateSnap.exists()) {
+                    val activeId = musicStateSnap.getString("trackId").orEmpty()
+                    val activeOwner = musicStateSnap.getString("trackAddedByUserId").orEmpty()
+                    val queue = (musicStateSnap.get("queueTrackIds") as? List<*>).orEmpty().filterIsInstance<String>()
+                    val owners = (musicStateSnap.get("queueTrackAddedByUserIds") as? Map<*, *>)
+                        .orEmpty().mapNotNull { entry ->
+                            val id = entry.key as? String
+                            val owner = entry.value as? String
+                            if (id != null && owner != null) id to owner else null
+                        }.toMap(mutableMapOf<String, String>())
+                    val keptQueue = queue.filter { owners[it] != targetUserId }
+                    owners.keys.retainAll(keptQueue.toSet())
+                    val metadata = (musicStateSnap.get("queueTrackMetadata") as? Map<*, *>)
+                        .orEmpty().filterKeys { it is String && it in keptQueue }
+                    val removeActive = activeId.isNotBlank() && activeOwner == targetUserId
+                    if (removeActive || keptQueue != queue) {
+                        val nextId = if (removeActive) keptQueue.firstOrNull().orEmpty() else activeId
+                        val nextQueue = if (removeActive && nextId.isNotBlank()) keptQueue.drop(1) else keptQueue
+                        tx.set(musicStateRef, mapOf(
+                            "trackId" to nextId,
+                            "trackAddedByUserId" to if (removeActive) owners[nextId].orEmpty() else activeOwner,
+                            "status" to if (nextId.isBlank()) "STOPPED" else musicStateSnap.getString("status") ?: "PLAYING",
+                            "positionMs" to 0L,
+                            "queueTrackIds" to nextQueue,
+                            "queueTrackAddedByUserIds" to owners,
+                            "queueTrackMetadata" to metadata.filterKeys { it in nextQueue },
+                            "updatedBy" to uid,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        ), com.google.firebase.firestore.SetOptions.merge())
+                    }
                 }
                 val remainingSpeakers = seatSnaps.count {
                     it.getString("occupantId").orEmpty().isNotBlank() && it.getString("occupantId") != targetUserId
@@ -2035,9 +2069,11 @@ class RoomRepository(
             require(seatIndex in 1..VoiceStage.SPEAKER_SEAT_COUNT)
             val roomRef = db.collection("rooms").document(roomId)
             val targetSeatRef = roomRef.collection("seats").document(seatIndex.toString())
+            val musicStateRef = roomRef.collection("music").document("state")
 
             db.runTransaction { tx ->
                 val roomSnap = tx.get(roomRef)
+                val musicStateSnap = tx.get(musicStateRef)
                 val loadedRoom = roomSnap.toObject(VoiceRoom::class.java)
                 check(loadedRoom?.isManager(uid) == true) { "Only the Room Owner or a Room Admin can remove speakers." }
                 val seatSnaps = (1..VoiceStage.SPEAKER_SEAT_COUNT).map { idx ->
@@ -2069,6 +2105,38 @@ class RoomRepository(
                             "joinedAt" to FieldValue.serverTimestamp(),
                             "lastSeenAt" to FieldValue.serverTimestamp()
                         ))
+                    }
+                    // Removing a user from the stage also removes their music items.
+                    if (musicStateSnap.exists()) {
+                        val activeId = musicStateSnap.getString("trackId").orEmpty()
+                        val activeOwner = musicStateSnap.getString("trackAddedByUserId").orEmpty()
+                        val queue = (musicStateSnap.get("queueTrackIds") as? List<*>).orEmpty().filterIsInstance<String>()
+                        val owners = (musicStateSnap.get("queueTrackAddedByUserIds") as? Map<*, *>)
+                            .orEmpty().mapNotNull { entry ->
+                                val id = entry.key as? String
+                                val owner = entry.value as? String
+                                if (id != null && owner != null) id to owner else null
+                            }.toMap(mutableMapOf<String, String>())
+                        val keptQueue = queue.filter { owners[it] != targetId }
+                        owners.keys.retainAll(keptQueue.toSet())
+                        val metadata = (musicStateSnap.get("queueTrackMetadata") as? Map<*, *>)
+                            .orEmpty().filterKeys { it is String && it in keptQueue }
+                        val removeActive = activeId.isNotBlank() && activeOwner == targetId
+                        if (removeActive || keptQueue != queue) {
+                            val nextId = if (removeActive) keptQueue.firstOrNull().orEmpty() else activeId
+                            val nextQueue = if (removeActive && nextId.isNotBlank()) keptQueue.drop(1) else keptQueue
+                            tx.set(musicStateRef, mapOf(
+                                "trackId" to nextId,
+                                "trackAddedByUserId" to if (removeActive) owners[nextId].orEmpty() else activeOwner,
+                                "status" to if (nextId.isBlank()) "STOPPED" else musicStateSnap.getString("status") ?: "PLAYING",
+                                "positionMs" to 0L,
+                                "queueTrackIds" to nextQueue,
+                                "queueTrackAddedByUserIds" to owners,
+                                "queueTrackMetadata" to metadata.filterKeys { it in nextQueue },
+                                "updatedBy" to uid,
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            ), com.google.firebase.firestore.SetOptions.merge())
+                        }
                     }
                     val remainingSpeakers = seatSnaps.count {
                         it.id != seatIndex.toString() && !it.getString("occupantId").isNullOrBlank()
