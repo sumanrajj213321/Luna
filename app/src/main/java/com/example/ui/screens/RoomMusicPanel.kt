@@ -198,7 +198,10 @@ internal fun RoomMusicPanel(
             val normalizedTitle = title.trim()
             val idMatches = id.contains("phir", ignoreCase = true) &&
                 id.contains("kabhi", ignoreCase = true)
-            return normalizedTitle.equals("Phir Kabhi", ignoreCase = true) || idMatches
+            val normalizedId = id.lowercase().replace(Regex("[^a-z0-9]"), "")
+            val titleMatches = normalizedTitle.contains("phir kabhi", ignoreCase = true) ||
+                (normalizedTitle.contains("phir", ignoreCase = true) && normalizedTitle.contains("kabhi", ignoreCase = true))
+            return titleMatches || idMatches || normalizedId.contains("phirkabhi")
         }
 
         // The old seeded item can be in the upcoming queue OR already be the
@@ -574,8 +577,21 @@ internal fun RoomMusicPanel(
                             IconButton(
                                 enabled = isManager || roomMusic?.queueTrackAddedByUserIds?.get(track.id) == currentUserId,
                                 onClick = {
-                                    val queue = roomMusic?.queueTrackIds.orEmpty().filterNot { it == track.id }
-                                    onUpdateRoomMusic(roomMusic?.trackId.orEmpty(), roomMusic?.status ?: "STOPPED", player.currentPosition.coerceAtLeast(0L), queue)
+                                    val state = roomMusic
+                                    val queue = state?.queueTrackIds.orEmpty().filterNot { it == track.id }
+                                    if (state?.trackId == track.id) {
+                                        player.pause()
+                                        player.clearMediaItems()
+                                        RoomMusicPlayback.stopBackground(context)
+                                        onUpdateRoomMusic("", "STOPPED", 0L, queue)
+                                    } else {
+                                        onUpdateRoomMusic(
+                                            state?.trackId.orEmpty(),
+                                            state?.status ?: "STOPPED",
+                                            player.currentPosition.coerceAtLeast(0L),
+                                            queue
+                                        )
+                                    }
                                 }
                             ) { Icon(Icons.Filled.Delete, contentDescription = "Remove", tint = Color(0xFF969BA5)) }
                         }
@@ -636,11 +652,21 @@ internal fun RoomMusicPanel(
                                             addingTrackId = track.id
                                             error = null
                                             try {
-                                                onAddTrackToQueue(track.id, track.title, track.artist, track.contentType).onFailure { failure ->
-                                                    error = roomMusicFailureMessage(failure)
-                                                }
+                                                onAddTrackToQueue(track.id, track.title, track.artist, track.contentType).getOrThrow()
+                                                // ADD is an explicit request to play this selection now.
+                                                // Promote it to the active room track after the queue write succeeds.
+                                                RoomMusicPlayback.allowPlaybackAfterUserAction()
+                                                roomMusicPlaybackTransition = true
+                                                val remainingQueue = roomMusic?.queueTrackIds.orEmpty()
+                                                    .filterNot { it == track.id }
+                                                onUpdateRoomMusic(track.id, "PLAYING", 0L, remainingQueue)
                                             } catch (failure: Exception) {
                                                 error = roomMusicFailureMessage(failure)
+                                                android.widget.Toast.makeText(
+                                                    context,
+                                                    error ?: "Could not add or play this song.",
+                                                    android.widget.Toast.LENGTH_LONG
+                                                ).show()
                                             } finally {
                                                 addingTrackId = null
                                             }
