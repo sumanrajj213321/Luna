@@ -89,8 +89,8 @@ internal fun RoomMusicPanel(
     canUpload: Boolean,
     onUpdateRoomMusic: (trackId: String, status: String, positionMs: Long, queueTrackIds: List<String>) -> Unit,
     onUpdateRoomMusicLoop: (Boolean, Long) -> Unit = { _, _ -> },
-    onAddTrackToQueue: suspend (trackId: String) -> Result<Unit>,
-    onEnqueueTrackToQueue: suspend (trackId: String) -> Result<Unit>,
+    onAddTrackToQueue: suspend (trackId: String, title: String, artist: String, contentType: String) -> Result<Unit>,
+    onEnqueueTrackToQueue: suspend (trackId: String, title: String, artist: String, contentType: String) -> Result<Unit>,
     onAdvanceQueue: (expectedTrackId: String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -300,7 +300,7 @@ internal fun RoomMusicPanel(
                         error = null
                         try {
                             val uploadedTrack = client.upload(context.contentResolver, uri, uploadTitle, uploadArtist)
-                            onEnqueueTrackToQueue(uploadedTrack.id).getOrThrow()
+                            onEnqueueTrackToQueue(uploadedTrack.id, uploadedTrack.title, uploadedTrack.artist, uploadedTrack.contentType).getOrThrow()
                             refreshLibrary()
                         } catch (e: Exception) {
                             error = e.localizedMessage ?: "Upload failed."
@@ -320,8 +320,20 @@ internal fun RoomMusicPanel(
         ?: roomMusic?.trackId?.takeIf { it.isNotBlank() }?.let { id ->
             MusicTrack(id, "Room music", "Playing in this room", 0L, "audio/mpeg", id.removePrefix("music_").substringBefore("_"))
         }
-    val queueTracks = roomMusic?.queueTrackIds.orEmpty().mapNotNull { id ->
-        tracks.firstOrNull { it.id == id }
+    val queueTracks = roomMusic?.queueTrackIds.orEmpty().map { id ->
+        tracks.firstOrNull { it.id == id } ?: run {
+            val metadata = roomMusic?.queueTrackMetadata?.get(id).orEmpty()
+            val extension = id.substringAfterLast('.', "").lowercase()
+            val mime = metadata["contentType"]?.takeIf { it.isNotBlank() } ?: when (extension) {
+                "mp3" -> "audio/mpeg"
+                "m4a", "mp4" -> "audio/mp4"
+                "aac" -> "audio/aac"
+                "ogg", "oga", "opus" -> "audio/ogg"
+                "flac" -> "audio/flac"
+                else -> "audio/wav"
+            }
+            MusicTrack(id, metadata["title"]?.takeIf { it.isNotBlank() } ?: "Room music", metadata["artist"]?.takeIf { it.isNotBlank() } ?: "Shared in this room", 0L, mime, roomMusic?.queueTrackAddedByUserIds?.get(id).orEmpty())
+        }
     }
 
     Dialog(
@@ -329,14 +341,14 @@ internal fun RoomMusicPanel(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.88f).padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.64f).padding(horizontal = 12.dp),
             shape = RoundedCornerShape(24.dp),
             color = Color.White,
             shadowElevation = 18.dp
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
@@ -346,7 +358,7 @@ internal fun RoomMusicPanel(
                     Column(Modifier.weight(1f)) {
                         Text(
                             "Share Songs",
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = MaterialTheme.typography.titleLarge,
                             color = Color(0xFF292333)
                         )
                         Text(
@@ -364,16 +376,16 @@ internal fun RoomMusicPanel(
                 }
 
                 Surface(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp),
                     color = Color(0xFFFFF1F6),
                     shape = RoundedCornerShape(22.dp)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        modifier = Modifier.fillMaxWidth().padding(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        MusicArtworkTile(size = 88)
+                        MusicArtworkTile(size = 54)
                         Column(Modifier.weight(1f)) {
                             Text(
                                 if (currentTrack == null) "ROOM PLAYING" else "NOW PLAYING",
@@ -400,7 +412,7 @@ internal fun RoomMusicPanel(
                 }
 
                 Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(Icons.Filled.MusicNote, contentDescription = null, tint = Color(0xFF777777))
@@ -432,11 +444,11 @@ internal fun RoomMusicPanel(
                         ) { Icon(Icons.Filled.Delete, contentDescription = "Clear queue", tint = Color(0xFF969BA5)) }
                     }
                     Column(
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 176.dp).verticalScroll(rememberScrollState())
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 120.dp).verticalScroll(rememberScrollState())
                     ) {
                     queueTracks.forEachIndexed { index, track ->
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
@@ -535,7 +547,7 @@ internal fun RoomMusicPanel(
                                             addingTrackId = track.id
                                             error = null
                                             try {
-                                                onAddTrackToQueue(track.id).onFailure { failure ->
+                                                onAddTrackToQueue(track.id, track.title, track.artist, track.contentType).onFailure { failure ->
                                                     error = failure.localizedMessage ?: "Could not add song to this room."
                                                 }
                                             } catch (failure: Exception) {
