@@ -235,49 +235,10 @@ class RoomRepository(
         }.await()
     }
 
-    suspend fun addTrackToRoomMusicQueue(roomId: String, trackId: String, title: String = "", artist: String = "", contentType: String = "audio/mpeg"): Result<Unit> = runCatching {
-        require(trackId.isNotBlank() && trackId.length <= 512) { "Invalid track ID." }
-        val uid = requireUserId()
-        val stateRef = db.collection("rooms").document(roomId).collection("music").document("state")
-        val current = stateRef.get(com.google.firebase.firestore.Source.SERVER).await()
-        val currentTrackId = current.getString("trackId").orEmpty()
-        val currentStatus = current.getString("status") ?: "STOPPED"
-        val currentQueue = (current.get("queueTrackIds") as? List<*>)
-            .orEmpty().filterIsInstance<String>()
-        val owners = (current.get("queueTrackAddedByUserIds") as? Map<*, *>)
-            .orEmpty().mapNotNull { entry ->
-                val ownerKey = entry.key as? String
-                val ownerValue = entry.value as? String
-                if (ownerKey != null && ownerValue != null) ownerKey to ownerValue else null
-            }.toMap(mutableMapOf<String, String>())
-        val currentOwner = current.getString("trackAddedByUserId").orEmpty()
-        val remainingQueue = currentQueue.filterNot { it == trackId }
-        owners.remove(trackId)
-        val nextQueue = if (
-            currentTrackId.isNotBlank() &&
-            currentTrackId != trackId &&
-            currentStatus == "PLAYING"
-        ) {
-            (remainingQueue + currentTrackId).distinct().take(100)
-        } else {
-            remainingQueue.distinct().take(100)
-        }
-        stateRef.set(
-            mapOf(
-                "trackId" to trackId,
-                "status" to "PLAYING",
-                "positionMs" to 0L,
-                "updatedBy" to uid,
-                "updatedAt" to FieldValue.serverTimestamp(),
-                "queueTrackIds" to nextQueue,
-                "trackAddedByUserId" to uid,
-                "queueTrackAddedByUserIds" to owners.apply { nextQueue.forEach { queueId -> if (!containsKey(queueId)) put(queueId, if (queueId == currentTrackId) currentOwner else uid) } },
-                "queueTrackMetadata" to ((current.get("queueTrackMetadata") as? Map<String, Map<String, String>>).orEmpty().toMutableMap().apply { if (trackId != currentTrackId) put(trackId, mapOf("title" to title.take(120), "artist" to artist.take(80), "contentType" to contentType.take(80))) }.filterKeys { it in nextQueue }),
-                "loopOne" to (current.getBoolean("loopOne") ?: false)
-            ),
-            com.google.firebase.firestore.SetOptions.merge()
-        ).await()
-    }
+    suspend fun addTrackToRoomMusicQueue(roomId: String, trackId: String, title: String = "", artist: String = "", contentType: String = "audio/mpeg"): Result<Unit> =
+        // ADD and ENQUEUE are both queue-only operations. Playback starts only from
+        // the explicit Play control or the natural end-of-track transition.
+        enqueueTrackToRoomMusicQueue(roomId, trackId, title, artist, contentType)
 
     suspend fun enqueueTrackToRoomMusicQueue(roomId: String, trackId: String, title: String, artist: String, contentType: String): Result<Unit> = runCatching {
         require(trackId.isNotBlank() && trackId.length <= 512) { "Invalid track ID." }
