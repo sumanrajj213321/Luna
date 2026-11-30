@@ -1427,6 +1427,12 @@ service cloud.firestore {
              get(/databases/$(database)/documents/rooms/$(roomId)/partner_seat/current).data.occupantId == request.auth.uid)
           ));
         }
+        function roomMusicLeavingMemberCanClear() {
+          let sessionPath = /databases/$(database)/documents/rooms/$(roomId)/room_sessions/$(request.auth.uid);
+          return isSignedIn() && exists(sessionPath) && !existsAfter(sessionPath) &&
+            incoming().trackId == '' && incoming().status == 'STOPPED' &&
+            incoming().queueTrackIds is list && incoming().queueTrackIds.size() == 0;
+        }
         allow get: if musicDocId == 'state' && roomMusicMember();
         allow list: if false;
         function roomMusicStatePath() {
@@ -1441,7 +1447,7 @@ service cloud.firestore {
             ? incoming().diff(existing()).affectedKeys().hasOnly(allowed)
             : incoming().keys().hasOnly(allowed);
         }
-        allow create, update: if musicDocId == 'state' && roomMusicController() &&
+        allow create, update: if musicDocId == 'state' && (roomMusicController() || roomMusicLeavingMemberCanClear()) &&
           roomMusicStateKeysAreValid() &&
           incoming().trackId is string && incoming().trackId.size() <= 512 &&
           incoming().status in ['PLAYING', 'PAUSED', 'STOPPED'] &&
