@@ -1481,7 +1481,30 @@ fun PublicProfileSheet(
                 }
             }
 
-            ProfileBadgeStrip(badgeIds = targetUser.activeBadgeIds)
+            if (targetUser.activeBadgeIds.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    targetUser.activeBadgeIds.take(8).forEach { badgeId ->
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = VibeGold.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.45f))
+                        ) {
+                            Text(
+                                badgeId.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = VibeGold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
 
             val publicGiftWall = remember(giftHistory, publicGiftTransactions, targetUser.userId) {
                 publicGiftTransactions
