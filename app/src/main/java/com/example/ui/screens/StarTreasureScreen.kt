@@ -296,7 +296,7 @@ fun StarTreasureScreen(onBack: () -> Unit) {
         )
         AlertDialog(
             onDismissRequest = { showRules = false },
-            title = { Text("Rules Introduction · Step " + (rulesStep + 1) + " of 4) },
+            title = { Text("Rules Introduction · Step " + (rulesStep + 1) + " of 4") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
