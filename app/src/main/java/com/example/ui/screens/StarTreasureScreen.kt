@@ -172,7 +172,7 @@ fun StarTreasureScreen(onBack: () -> Unit) {
                 Modifier.weight(1f), color = Color.White
             )
             TextButton(onClick = { showHistory = true }, contentPadding = PaddingValues(0.dp)) {
-                Text("History", color = Color(0xFFB8C7FF))
+                Text("More >", color = Color(0xFFB8C7FF), fontWeight = FontWeight.Bold)
             }
         }
 
@@ -204,9 +204,18 @@ fun StarTreasureScreen(onBack: () -> Unit) {
                             drawArc(Brush.sweepGradient(listOf(Color.Transparent, Color(0xFF5DEBFF), Color(0xFFFFE16B), Color.Transparent), center), 0f, 90f, false, Offset(center.x - orbitW, center.y - orbitH), Size(orbitW * 2, orbitH * 2), style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
                         }
                     }
-                    CosmicVortex(secondsLeft, selecting, Modifier.offset(x = cx - 54.dp, y = cy - 54.dp))
+                    Box(Modifier.offset(x = cx - 54.dp, y = cy - 54.dp).size(108.dp), contentAlignment = Alignment.Center) {
+                        CosmicVortex(secondsLeft, selecting, Modifier.fillMaxSize())
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(if (selecting) "Select time" else "COMING", color = Color(0xFFE5D4FF),
+                                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            Text(if (selecting) secondsLeft.toString() else "•••", color = Color.White,
+                                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+                        }
+                    }
                     starPlanets.forEachIndexed { index, planet ->
-                        val angle = (index * 45.0 - 90.0) * PI / 180.0
+                        val orbitSpin = if (selecting) 0.0 else beamAngle.toDouble() * PI / 180.0
+                        val angle = (index * 45.0 - 90.0) * PI / 180.0 + orbitSpin
                         val floatY = if (selecting) sin(floatPhase + index * 0.9f) * 4f else 0f
                         val px = cx + rx * cos(angle).toFloat() - 38.dp
                         val py = cy + ry * sin(angle).toFloat() - 42.dp + floatY.dp
@@ -214,15 +223,13 @@ fun StarTreasureScreen(onBack: () -> Unit) {
                             val isWinner = winningPlanet?.id == planet.id
                             Column(Modifier.offset(x = px, y = py).width(76.dp)
                                 .graphicsLayer { scaleX = if (isWinner) revealScale else 1f; scaleY = if (isWinner) revealScale else 1f }
-                                .border(if (isWinner) 3.dp else 1.dp,
-                                    if (isWinner) Color(0xFFFFD75E) else if (picked > 0) Color(0xFFFFD75E) else Color(0x557D70C8),
-                                    RoundedCornerShape(13.dp))
-                                .background(if (isWinner) Color(0x995D3AA8) else Color(0x332E1A7B), RoundedCornerShape(13.dp))
                                 .clickable(enabled = selecting) { selectedPlanet = planet }
-                                .padding(vertical = 10.dp, horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                if (planet.hot) Text("HOT", color = Color(0xFFFF684D), fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall)
+                                .padding(vertical = 3.dp, horizontal = 1.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                if (planet.hot) Surface(color = Color(0xFFE94A43), shape = RoundedCornerShape(8.dp)) {
+                                    Text("HOT", Modifier.padding(horizontal = 6.dp, vertical = 1.dp), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall)
+                                }
                                 PlanetOrb(planet, glow = isWinner)
-                                Text("WIN " + planet.multiplier + " TIMES", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                Text("win " + planet.multiplier + " times", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                                 Text("★".repeat(planet.stars), color = Color(0xFFFFD75E), style = MaterialTheme.typography.labelSmall)
                                 if (picked > 0) Text("$picked pts", color = Color(0xFF7CFFB2), style = MaterialTheme.typography.labelSmall)
                                 if (isWinner) Text("WINNER", color = Color(0xFFFFD75E), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black)
