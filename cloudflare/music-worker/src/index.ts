@@ -106,6 +106,53 @@ export default {
       const uid = await verify(request, env);
       if (!env.DBBYTE_API_KEY || !env.DBBYTE_BUCKET) return reply({ error: "Music storage is not configured." }, 503, h);
 
+      if (url.pathname === "/v1/music/room-user-tracks" && request.method === "DELETE") {
+        const roomId = url.searchParams.get("roomId") || "";
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(roomId)) return reply({ error: "Invalid room." }, 400, h);
+        const firestoreBase = "https://firestore.googleapis.com/v1/projects/" +
+          encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/(default)/documents/rooms/" +
+          encodeURIComponent(roomId);
+        const authHeader = { Authorization: request.headers.get("Authorization") || "" };
+        const [sessionResponse, stateResponse] = await Promise.all([
+          fetch(firestoreBase + "/room_sessions/" + encodeURIComponent(uid), { headers: authHeader }),
+          fetch(firestoreBase + "/music/state", { headers: authHeader })
+        ]);
+        if (!sessionResponse.ok) return reply({ error: "Only an active room member can clean up their room tracks." }, 403, h);
+        if (stateResponse.status === 404) return reply({ ok: true, deleted: [] }, 200, h);
+        if (!stateResponse.ok) return reply({ error: "Could not verify this room's music state." }, 403, h);
+        const state = await stateResponse.json() as { fields?: {
+          trackId?: { stringValue?: string };
+          trackAddedByUserId?: { stringValue?: string };
+          queueTrackIds?: { arrayValue?: { values?: { stringValue?: string }[] } };
+          queueTrackAddedByUserIds?: { mapValue?: { fields?: Record<string, { stringValue?: string }> } };
+        } };
+        const ownerMap = state.fields?.queueTrackAddedByUserIds?.mapValue?.fields || {};
+        const ownedIds = [
+          state.fields?.trackAddedByUserId?.stringValue === uid ? state.fields?.trackId?.stringValue || "" : "",
+          ...(state.fields?.queueTrackIds?.arrayValue?.values || [])
+            .map(v => v.stringValue || "")
+            .filter(id => ownerMap[id]?.stringValue === uid)
+        ];
+        const ids = Array.from(new Set(ownedIds.filter(Boolean)));
+        const validTrack = /^music_[A-Za-z0-9_-]{1,32}_[A-Fa-f0-9-]{36}_[A-Za-z0-9._-]+_[A-Za-z0-9._-]+\.(mp3|m4a|mp4|aac|ogg|oga|opus|flac|wav)$/i;
+        if (ids.some(id => !validTrack.test(id) || id.includes("..") || id.includes("/"))) {
+          return reply({ error: "Room state contains an invalid track reference; nothing was deleted." }, 409, h);
+        }
+        const deleted: string[] = [];
+        for (const id of ids) {
+          if (!id.startsWith("music_" + uid.slice(0, 32) + "_")) {
+            return reply({ error: "Track ownership does not match the signed-in user." }, 403, h);
+          }
+          const response = await dbbyte(env, "/delete/" + encodeURIComponent(id), { method: "DELETE" });
+          if (!response.ok && response.status !== 404) {
+            const result = await response.json().catch(() => ({})) as any;
+            return reply({ error: result.error || "Could not delete all of your room tracks.", deleted }, 502, h);
+          }
+          deleted.push(id);
+        }
+        return reply({ ok: true, deleted }, 200, h);
+      }
+
       if (url.pathname === "/v1/music" && request.method === "GET") {
         const files = await listFiles(env);
         // The library endpoint is private: only return tracks owned by this signed-in user.
