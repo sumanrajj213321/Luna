@@ -294,6 +294,54 @@ test("Legacy profile edits and profile cover uploads are allowed without userId/
   }
 });
 
+test("Profile edits preserve protected ADMIN role while saving username and signature", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const profileRef = aliceDb.collection("users").doc(ALICE_UID);
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`users/${ALICE_UID}`).set({
+      username: "Alice",
+      bio: "",
+      avatarUrl: "",
+      coverUrl: "",
+      gender: "MALE",
+      genderChangeCount: 1,
+      age: 22,
+      showAge: false,
+      showGender: true,
+      showOnlineStatus: true,
+      online: true,
+      role: "ADMIN",
+      accountStatus: "ACTIVE",
+      coinBalance: 1000500,
+      vipLevel: 0,
+      updatedAt: pastDate(),
+    });
+  });
+
+  await assertSucceeds(profileRef.update({
+    username: "Alice Updated",
+    bio: "New signature",
+    avatarUrl: "",
+    coverUrl: "",
+    gender: "MALE",
+    genderChangeCount: 1,
+    age: 22,
+    showAge: true,
+    showGender: true,
+    showOnlineStatus: true,
+    online: true,
+    profileTags: ["Music Lover"],
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+  const updated = await assertSucceeds(profileRef.get());
+  if (updated.get("username") !== "Alice Updated" ||
+      updated.get("bio") !== "New signature" ||
+      updated.get("role") !== "ADMIN" ||
+      updated.get("coinBalance") !== 1000500) {
+    throw new Error("Profile edit failed or changed protected account fields.");
+  }
+});
+
 test("Room music queue can be read and updated by a seated room member", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
