@@ -106,24 +106,23 @@ export default {
       const uid = await verify(request, env);
       if (!env.DBBYTE_API_KEY || !env.DBBYTE_BUCKET) return reply({ error: "Music storage is not configured." }, 503, h);
 
-      // Destructive, one-time full-bucket purge. Restricted to the VibePlay official admin account.
-      if (url.pathname === "/admin/purge-dbbyte-bucket" && request.method === "POST") {
+      // Admin-only purge of legacy uploaded audio files. Never delete unrelated bucket objects.
+      if (url.pathname === "/admin/purge-old-music" && request.method === "POST") {
         const purgeAdminUid = "1fLIHgOyAJV6LNbHBXNeVg9JR6v1";
         if (uid !== purgeAdminUid) return reply({ error: "Admin access required." }, 403, h);
         const files = await listFiles(env);
+        const isSongFile = (name: string) =>
+          /^music_[A-Za-z0-9_-]{1,32}_[A-Fa-f0-9-]{36}_[A-Za-z0-9._-]+_[A-Za-z0-9._-]+\\.(mp3|m4a|mp4|aac|ogg|oga|opus|flac|wav)$/i.test(name);
+        const songs = files.filter(file => typeof file?.name === "string" && isSongFile(file.name));
         const deleted: string[] = [];
         const failed: { name: string; status: number }[] = [];
-        for (const file of files) {
-          const name = typeof file?.name === "string" ? file.name : "";
-          if (!name || name.includes("/") || name.includes("..")) {
-            failed.push({ name: name || "(invalid filename)", status: 400 });
-            continue;
-          }
+        for (const file of songs) {
+          const name = file.name as string;
           const result = await dbbyte(env, "/delete/" + encodeURIComponent(name), { method: "DELETE" });
           if (result.ok || result.status === 404) deleted.push(name);
           else failed.push({ name, status: result.status });
         }
-        const remaining = await listFiles(env);
+        const remaining = (await listFiles(env)).filter(file => typeof file?.name === "string" && isSongFile(file.name));
         return reply({
           ok: failed.length === 0 && remaining.length === 0,
           deletedCount: deleted.length,
