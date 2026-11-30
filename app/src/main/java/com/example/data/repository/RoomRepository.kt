@@ -191,6 +191,9 @@ class RoomRepository(
                 "trackId" to trackId, "status" to status, "positionMs" to positionMs,
                 "updatedBy" to uid, "updatedAt" to FieldValue.serverTimestamp(),
                 "queueTrackIds" to nextQueue, "trackAddedByUserId" to activeOwner,
+                "currentTrackTitle" to if (trackId.isBlank()) "" else current.getString("currentTrackTitle").orEmpty(),
+                "currentTrackArtist" to if (trackId.isBlank()) "" else current.getString("currentTrackArtist").orEmpty(),
+                "currentTrackContentType" to if (trackId.isBlank()) "audio/mpeg" else current.getString("currentTrackContentType").orEmpty().ifBlank { "audio/mpeg" },
                 "queueTrackAddedByUserIds" to owners,
                 "queueTrackMetadata" to queueMetadata
             ), com.google.firebase.firestore.SetOptions.merge())
