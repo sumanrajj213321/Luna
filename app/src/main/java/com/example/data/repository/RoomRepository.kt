@@ -357,17 +357,23 @@ class RoomRepository(
             val nextOwner = nextId?.let { owners.remove(it) }.orEmpty()
             val remainingQueue = if (nextId != null) queue.drop(1) else emptyList()
             owners.keys.retainAll(remainingQueue.toSet())
+            val queueMetadata = (state.get("queueTrackMetadata") as? Map<*, *>).orEmpty()
+            val nextMetadata = nextId?.let { queueMetadata[it] as? Map<*, *> }.orEmpty()
             tx.set(
                 stateRef,
                 mapOf(
                     "trackId" to nextId.orEmpty(),
                     "trackAddedByUserId" to nextOwner,
+                    "currentTrackTitle" to (nextMetadata["title"] as? String).orEmpty(),
+                    "currentTrackArtist" to (nextMetadata["artist"] as? String).orEmpty(),
+                    "currentTrackContentType" to (nextMetadata["contentType"] as? String).orEmpty().ifBlank { "audio/mpeg" },
                     "status" to if (nextId != null) "PLAYING" else "STOPPED",
                     "positionMs" to 0L,
                     "updatedBy" to uid,
                     "updatedAt" to FieldValue.serverTimestamp(),
                     "queueTrackIds" to remainingQueue,
                     "queueTrackAddedByUserIds" to owners,
+                    "queueTrackMetadata" to queueMetadata.filterKeys { it is String && it in remainingQueue },
                     "loopOne" to (state.getBoolean("loopOne") ?: false)
                 )
             )
