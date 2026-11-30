@@ -296,7 +296,15 @@ internal fun RoomMusicPanel(
             if (shouldStartPlayback) player.play() else player.pause()
             if (state.status == "STOPPED") player.seekTo(0L)
         } catch (e: Exception) {
-            error = e.localizedMessage ?: "Could not start room music."
+            player.pause()
+            player.clearMediaItems()
+            RoomMusicPlayback.stopBackground(context)
+            error = e.localizedMessage ?: "Could not load this audio file."
+            android.widget.Toast.makeText(
+                context,
+                error ?: "Could not load this audio file.",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
         }
     }
 
