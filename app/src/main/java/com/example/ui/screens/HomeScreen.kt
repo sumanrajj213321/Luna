@@ -126,6 +126,7 @@ fun HomeScreen(
     onClaimDailyReward: () -> Unit,
     onOpenUserProfile: (UserProfile) -> Unit,
     onVerifyPasscode: (VoiceRoom, String) -> Boolean,
+    onOpenGame: () -> Unit,
     onOpenShop: () -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -265,11 +266,12 @@ fun HomeScreen(
             }
         }
 
-        // Shop shortcut remains; all games have been removed.
+        // Keep Game Zone available for the next game; current games are removed.
         item {
             AnimatedVisibility(visible = true, enter = slideInVertically(initialOffsetY = { -it }) + fadeIn()) {
-                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                    HomeShortcutCard("VibePlay Shop", "Discover items", VibePink, "SHOP", Modifier.fillMaxWidth().height(112.dp), isGame = false, onClick = onOpenShop)
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HomeShortcutCard("VibePlay Shop", "Discover items", VibePink, "SHOP", Modifier.weight(1f).height(112.dp), isGame = false, onClick = onOpenShop)
+                    HomeShortcutCard("Game Zone", "New games coming soon", VibeCyan, "PLAY", Modifier.weight(1f).height(112.dp), isGame = true, onClick = onOpenGame)
                 }
             }
         }
