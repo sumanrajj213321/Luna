@@ -235,7 +235,7 @@ class RoomRepository(
         }.await()
     }
 
-    suspend fun addTrackToRoomMusicQueue(roomId: String, trackId: String): Result<Unit> = runCatching {
+    suspend fun addTrackToRoomMusicQueue(roomId: String, trackId: String, title: String = "", artist: String = "", contentType: String = "audio/mpeg"): Result<Unit> = runCatching {
         require(trackId.isNotBlank() && trackId.length <= 512) { "Invalid track ID." }
         val uid = requireUserId()
         val stateRef = db.collection("rooms").document(roomId).collection("music").document("state")
@@ -272,13 +272,14 @@ class RoomRepository(
                 "queueTrackIds" to nextQueue,
                 "trackAddedByUserId" to uid,
                 "queueTrackAddedByUserIds" to owners.apply { nextQueue.forEach { queueId -> if (!containsKey(queueId)) put(queueId, if (queueId == currentTrackId) currentOwner else uid) } },
+                "queueTrackMetadata" to ((current.get("queueTrackMetadata") as? Map<*, *>)?.entries?.associateNotNull { entry -> (entry.key as? String)?.let { key -> key to ((entry.value as? Map<*, *>)?.entries?.associateNotNull { meta -> (meta.key as? String)?.let { it to (meta.value as? String).orEmpty() } } ?: emptyMap()) } }?.toMutableMap().orEmpty().apply { if (trackId != currentTrackId) put(trackId, mapOf("title" to title.take(120), "artist" to artist.take(80), "contentType" to contentType.take(80))) }.filterKeys { it in nextQueue }),
                 "loopOne" to (current.getBoolean("loopOne") ?: false)
             ),
             com.google.firebase.firestore.SetOptions.merge()
         ).await()
     }
 
-    suspend fun enqueueTrackToRoomMusicQueue(roomId: String, trackId: String): Result<Unit> = runCatching {
+    suspend fun enqueueTrackToRoomMusicQueue(roomId: String, trackId: String, title: String, artist: String, contentType: String): Result<Unit> = runCatching {
         require(trackId.isNotBlank() && trackId.length <= 512) { "Invalid track ID." }
         val uid = requireUserId()
         val stateRef = db.collection("rooms").document(roomId).collection("music").document("state")
@@ -302,6 +303,16 @@ class RoomRepository(
                 snapshot.data.orEmpty().toMutableMap().apply {
                     put("queueTrackIds", nextQueue)
                     put("queueTrackAddedByUserIds", owners.apply { if (trackId !in queue && trackId != currentTrackId) put(trackId, uid) })
+                    val metadata = (get("queueTrackMetadata") as? Map<*, *>)?.entries?.mapNotNull { entry ->
+                        val key = entry.key as? String ?: return@mapNotNull null
+                        val value = (entry.value as? Map<*, *>)?.entries?.mapNotNull { item ->
+                            val metaKey = item.key as? String ?: return@mapNotNull null
+                            metaKey to (item.value as? String).orEmpty()
+                        }?.toMap().orEmpty()
+                        key to value
+                    }?.toMutableMap().orEmpty()
+                    if (trackId !in queue && trackId != currentTrackId) metadata[trackId] = mapOf("title" to title.take(120), "artist" to artist.take(80), "contentType" to contentType.take(80))
+                    put("queueTrackMetadata", metadata.filterKeys { it in nextQueue })
                     put("updatedBy", uid)
                     put("updatedAt", FieldValue.serverTimestamp())
                 }
@@ -313,7 +324,8 @@ class RoomRepository(
                     "updatedBy" to uid,
                     "updatedAt" to FieldValue.serverTimestamp(),
                     "queueTrackIds" to nextQueue,
-                    "queueTrackAddedByUserIds" to mapOf(trackId to uid)
+                    "queueTrackAddedByUserIds" to mapOf(trackId to uid),
+                    "queueTrackMetadata" to mapOf(trackId to mapOf("title" to title.take(120), "artist" to artist.take(80), "contentType" to contentType.take(80)))
                 )
             }
             tx.set(stateRef, state)
