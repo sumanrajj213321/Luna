@@ -154,7 +154,8 @@ fun EditProfileSheet(
         showAge: Boolean,
         showGender: Boolean,
         showOnlineStatus: Boolean,
-        profileTags: List<String>
+        profileTags: List<String>,
+        onComplete: (Result<Unit>) -> Unit
     ) -> Unit
 ) {
     var username by remember(profile.username) { mutableStateOf(profile.username) }
@@ -166,6 +167,8 @@ fun EditProfileSheet(
         mutableStateOf(if (profile.age > 0L) profile.age.toString() else "")
     }
     var ageError by remember { mutableStateOf<String?>(null) }
+    var saveError by remember { mutableStateOf<String?>(null) }
+    var isSaving by remember { mutableStateOf(false) }
     var showAge by remember(profile.showAge) { mutableStateOf(profile.showAge) }
     var showGender by remember(profile.showGender) { mutableStateOf(profile.showGender) }
     var showOnline by remember(profile.showOnlineStatus) { mutableStateOf(profile.showOnlineStatus) }
@@ -369,7 +372,11 @@ fun EditProfileSheet(
             PrivacySwitchRow("Show Exact Age on Public Profile", showAge) { showAge = it }
             PrivacySwitchRow("Show Online Presence", showOnline) { showOnline = it }
 
+            saveError?.let { message ->
+                Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
             Button(
+                enabled = !isSaving,
                 onClick = {
                     val parsedAge = if (ageText.isBlank()) {
                         0L
@@ -378,9 +385,17 @@ fun EditProfileSheet(
                     }
                     if (parsedAge != 0L && parsedAge !in 13L..120L) {
                         ageError = "Enter an exact age between 13 and 120, or clear the field."
-                    } else {
-                        onSave(username, bio, avatarUrl, coverUrl, gender, parsedAge, showAge, showGender, showOnline, selectedProfileTags)
-                        onDismiss()
+                    } else if (!isSaving) {
+                        isSaving = true
+                        saveError = null
+                        onSave(username, bio, avatarUrl, coverUrl, gender, parsedAge, showAge, showGender, showOnline, selectedProfileTags) { result ->
+                            isSaving = false
+                            result.onSuccess {
+                                onDismiss()
+                            }.onFailure { error ->
+                                saveError = error.localizedMessage ?: "Profile update failed. Please try again."
+                            }
+                        }
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = VibeViolet),
@@ -389,7 +404,7 @@ fun EditProfileSheet(
                     .height(48.dp)
                     .testTag("save_profile_button")
             ) {
-                Text("Save Profile", fontWeight = FontWeight.Bold)
+                Text(if (isSaving) "Saving..." else "Save Profile", fontWeight = FontWeight.Bold)
             }
             Spacer(modifier = Modifier.height(20.dp))
         }
