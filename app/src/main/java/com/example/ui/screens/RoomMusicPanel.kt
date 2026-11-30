@@ -127,6 +127,12 @@ internal fun RoomMusicPanel(
     var volume by remember { mutableFloatStateOf(player.volume) }
     var showMySongs by remember { mutableStateOf(false) }
     var addingTrackId by remember { mutableStateOf<String?>(null) }
+    // A room's persisted PLAYING state must not autoplay for a newly joined device.
+    // Playback is enabled only after a live PLAY action or a natural track transition.
+    var roomMusicHasInitialState by remember(roomId) { mutableStateOf(false) }
+    var previousRoomTrackId by remember(roomId) { mutableStateOf("") }
+    var previousRoomStatus by remember(roomId) { mutableStateOf("STOPPED") }
+    var roomMusicPlaybackTransition by remember(roomId) { mutableStateOf(false) }
     // Optimistically reflect the loop switch on this device while Firestore syncs.
     var loopOne by remember(roomMusic?.loopOne) {
         mutableStateOf(roomMusic?.loopOne ?: false)
@@ -183,6 +189,25 @@ internal fun RoomMusicPanel(
         if (visible && client.isConfigured) refreshLibrary()
     }
 
+    LaunchedEffect(roomId, isManager, roomMusic?.queueTrackIds, roomMusic?.queueTrackMetadata) {
+        if (!isManager) return@LaunchedEffect
+        val queue = roomMusic?.queueTrackIds.orEmpty()
+        val metadata = roomMusic?.queueTrackMetadata.orEmpty()
+        val owners = roomMusic?.queueTrackAddedByUserIds.orEmpty()
+        val staleSeedIds = queue.filter { id ->
+            metadata[id]?.get("title")?.trim()?.equals("Phir Kabhi", ignoreCase = true) == true &&
+                owners[id].isNullOrBlank()
+        }
+        if (staleSeedIds.isNotEmpty()) {
+            onUpdateRoomMusic(
+                roomMusic?.trackId.orEmpty(),
+                roomMusic?.status ?: "STOPPED",
+                player.currentPosition.coerceAtLeast(0L),
+                queue.filterNot { it in staleSeedIds }
+            )
+        }
+    }
+
     // Every participant in this room plays the same room-scoped track locally.
     // Firestore room state synchronizes track position/status; this effect runs
     // even while Share Songs is hidden so listeners hear the room's current song.
@@ -191,6 +216,13 @@ internal fun RoomMusicPanel(
     // Room state changes, not private-library list refreshes, control playback.
     LaunchedEffect(roomId, roomMusic?.trackId, roomMusic?.status) {
         val state = roomMusic ?: return@LaunchedEffect
+        val shouldStartPlayback = roomMusicHasInitialState &&
+            state.status == "PLAYING" &&
+            (previousRoomStatus != "PLAYING" || previousRoomTrackId != state.trackId)
+        roomMusicPlaybackTransition = shouldStartPlayback
+        roomMusicHasInitialState = true
+        previousRoomTrackId = state.trackId
+        previousRoomStatus = state.status
         if (!client.isConfigured) return@LaunchedEffect
         if (state.trackId.isBlank() || state.status == "STOPPED") {
             player.pause()
@@ -230,7 +262,7 @@ internal fun RoomMusicPanel(
                 (System.currentTimeMillis() - updatedAtMs).coerceAtLeast(0L)
             } else 0L
             player.seekTo((state.positionMs + elapsed).coerceAtLeast(0L))
-            if (state.status == "PLAYING") player.play() else player.pause()
+            if (shouldStartPlayback) player.play() else player.pause()
             if (state.status == "STOPPED") player.seekTo(0L)
         } catch (e: Exception) {
             error = e.localizedMessage ?: "Could not start room music."
@@ -239,7 +271,7 @@ internal fun RoomMusicPanel(
 
     // Keep every device aligned to the same room playback clock. This also
     // corrects drift when a listener joins late or receives a delayed Firestore update.
-    LaunchedEffect(roomMusic?.trackId, roomMusic?.status, roomMusic?.positionMs, roomMusic?.updatedAt) {
+    LaunchedEffect(roomMusic?.trackId, roomMusic?.status, roomMusic?.positionMs, roomMusic?.updatedAt, roomMusicPlaybackTransition) {
         val state = roomMusic ?: return@LaunchedEffect
         if (state.trackId.isBlank() || state.status == "STOPPED") {
             player.pause()
@@ -249,14 +281,21 @@ internal fun RoomMusicPanel(
         }
         when (state.status) {
             "PLAYING" -> {
-                val updatedAtMs = state.updatedAt?.toDate()?.time ?: System.currentTimeMillis()
-                val elapsedMs = (System.currentTimeMillis() - updatedAtMs).coerceAtLeast(0L)
-                val expectedPosition = (state.positionMs + elapsedMs).coerceAtLeast(0L)
-                if (abs(player.currentPosition - expectedPosition) > 1_800L) {
-                    player.seekTo(expectedPosition)
+                if (roomMusicPlaybackTransition) {
+                    val updatedAtMs = state.updatedAt?.toDate()?.time ?: System.currentTimeMillis()
+                    val elapsedMs = (System.currentTimeMillis() - updatedAtMs).coerceAtLeast(0L)
+                    val expectedPosition = (state.positionMs + elapsedMs).coerceAtLeast(0L)
+                    if (abs(player.currentPosition - expectedPosition) > 1_800L) {
+                        player.seekTo(expectedPosition)
+                    }
+                    player.play()
+                    RoomMusicPlayback.startBackground(context)
+                } else {
+                    // Existing PLAYING state on first room snapshot is stale from this
+                    // device's point of view; prepare silently and wait for a new Play action.
+                    player.pause()
+                    RoomMusicPlayback.stopBackground(context)
                 }
-                player.play()
-                RoomMusicPlayback.startBackground(context)
             }
             "PAUSED" -> {
                 if (abs(player.currentPosition - state.positionMs) > 1_000L) {
@@ -645,6 +684,19 @@ internal fun RoomMusicPanel(
                                             RoomMusicPlayback.allowPlaybackAfterUserAction()
                                             onUpdateRoomMusic(id, "PLAYING", player.currentPosition.coerceAtLeast(0L), roomMusic?.queueTrackIds.orEmpty())
                                             player.play()
+                                        }
+                                    } else {
+                                        // Explicit Play starts the first queued track; adding a
+                                        // track never promotes it to active playback by itself.
+                                        val queuedId = roomMusic?.queueTrackIds?.firstOrNull()
+                                        if (!queuedId.isNullOrBlank()) {
+                                            RoomMusicPlayback.allowPlaybackAfterUserAction()
+                                            onUpdateRoomMusic(
+                                                queuedId,
+                                                "PLAYING",
+                                                0L,
+                                                roomMusic?.queueTrackIds.orEmpty().drop(1)
+                                            )
                                         }
                                     }
                                 }
