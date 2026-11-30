@@ -115,6 +115,7 @@ fun HomeScreen(
     currentUser: UserProfile,
     roomsState: UiState<List<VoiceRoom>>,
     activeUsers: List<UserProfile>,
+    topGifterUsers: List<UserProfile>,
     recentRoomIds: List<String>,
     unreadNotificationCount: Int,
     blockedUserIds: List<String>,
@@ -288,6 +289,7 @@ fun HomeScreen(
                     subtitle = "Top Gifters",
                     accent = Color(0xFFFFD76A),
                     modifier = Modifier.weight(1f),
+                    topUsers = topGifterUsers.filter { it.totalGiftCoinsSent > 0L }.sortedByDescending { it.totalGiftCoinsSent }.take(3),
                     onClick = onOpenGiftRanking
                 )
                 HomeCategoryTile(
@@ -923,6 +925,7 @@ private fun HomeCategoryTile(
     accent: Color,
     modifier: Modifier = Modifier,
     comingSoon: Boolean = false,
+    topUsers: List<UserProfile> = emptyList(),
     onClick: () -> Unit
 ) {
     val isRanking = title == "Ranking"
@@ -990,12 +993,10 @@ private fun HomeCategoryTile(
                     drawRoundRect(bronze.copy(alpha = .58f), Offset(w * .16f, h * .68f), Size(w * .22f, h * .21f), CornerRadius(5.dp.toPx()))
                     drawRoundRect(bronze.copy(alpha = .58f), Offset(w * .62f, h * .68f), Size(w * .22f, h * .21f), CornerRadius(5.dp.toPx()))
                     listOf(.27f, .50f, .73f).forEachIndexed { index, x ->
-                        val cy = if (index == 0) .55f else .63f
-                        val radius = h * if (index == 0) .16f else .135f
+                        val cy = if (index == 1) .57f else .63f
+                        val radius = h * if (index == 1) .205f else .17f
                         drawCircle(Color(0xFFFFF4D5), radius, Offset(w * x, h * cy))
-                        drawCircle(if (index == 0) gold else Color(0xFFB9D3E8), radius * .82f, Offset(w * x, h * cy), style = Stroke(2.4.dp.toPx()))
-                        drawCircle(Color(0xFF79533D), radius * .25f, Offset(w * x, h * (cy - .035f)))
-                        drawRoundRect(Color(0xFF79533D), Offset(w * x - radius * .42f, h * (cy + .015f)), Size(radius * .84f, radius * .50f), CornerRadius(radius))
+                        drawCircle(if (index == 1) gold else Color(0xFFB9D3E8), radius * .92f, Offset(w * x, h * cy), style = Stroke(2.4.dp.toPx()))
                     }
                     // Small crown above the winner.
                     val crown = Path().apply {
@@ -1041,6 +1042,25 @@ private fun HomeCategoryTile(
                 // Tiny highlights around the artwork.
                 listOf(Offset(w*.12f,h*.30f), Offset(w*.86f,h*.28f), Offset(w*.82f,h*.55f)).forEach {
                     drawCircle(Color.White.copy(alpha = .75f), h*.018f, it)
+                }
+            }
+            if (isRanking && topUsers.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .fillMaxWidth(0.84f)
+                        .offset(y = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    topUsers.take(3).forEachIndexed { index, user ->
+                        VibeAvatar(
+                            avatarUrl = user.avatarUrl,
+                            username = user.username,
+                            size = if (index == 1) 42.dp else 36.dp,
+                            vipLevel = if (user.isVipActive) user.vipLevel else 0L
+                        )
+                    }
                 }
             }
             Column(
