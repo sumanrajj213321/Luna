@@ -68,10 +68,10 @@ val VibePlayShapes = Shapes(
 
 @Composable
 fun VibePlayTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) VibeDarkColorScheme else VibeLightColorScheme
+    val colorScheme = VibeLightColorScheme
     MaterialTheme(
         colorScheme = colorScheme,
         typography = VibePlayTypography,
