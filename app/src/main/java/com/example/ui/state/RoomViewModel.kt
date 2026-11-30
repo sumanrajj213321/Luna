@@ -80,11 +80,11 @@ class RoomViewModel(
         }
     }
 
-    suspend fun addTrackToRoomMusicQueue(trackId: String): Result<Unit> =
-        roomRepository.addTrackToRoomMusicQueue(roomId, trackId)
+    suspend fun addTrackToRoomMusicQueue(trackId: String, title: String, artist: String, contentType: String): Result<Unit> =
+        roomRepository.addTrackToRoomMusicQueue(roomId, trackId, title, artist, contentType)
 
-    suspend fun enqueueTrackToRoomMusicQueue(trackId: String): Result<Unit> =
-        roomRepository.enqueueTrackToRoomMusicQueue(roomId, trackId)
+    suspend fun enqueueTrackToRoomMusicQueue(trackId: String, title: String, artist: String, contentType: String): Result<Unit> =
+        roomRepository.enqueueTrackToRoomMusicQueue(roomId, trackId, title, artist, contentType)
 
     fun advanceRoomMusicQueue(expectedTrackId: String) {
         viewModelScope.launch {
