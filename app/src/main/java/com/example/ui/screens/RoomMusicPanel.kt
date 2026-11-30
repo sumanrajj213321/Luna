@@ -327,8 +327,10 @@ internal fun RoomMusicPanel(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Color.White
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.88f).padding(horizontal = 12.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = Color.White,
+            shadowElevation = 18.dp
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Row(
