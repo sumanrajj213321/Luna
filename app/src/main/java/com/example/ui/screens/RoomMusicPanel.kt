@@ -127,6 +127,7 @@ internal fun RoomMusicPanel(
     var volume by remember { mutableFloatStateOf(player.volume) }
     var showMySongs by remember { mutableStateOf(false) }
     var addingTrackId by remember { mutableStateOf<String?>(null) }
+    var showDeleteOldSongsConfirm by remember { mutableStateOf(false) }
     // A room's persisted PLAYING state must not autoplay for a newly joined device.
     // Playback is enabled only after a live PLAY action or a natural track transition.
     var roomMusicHasInitialState by remember(roomId) { mutableStateOf(false) }
@@ -461,6 +462,42 @@ internal fun RoomMusicPanel(
             shadowElevation = 18.dp
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
+                if (showDeleteOldSongsConfirm) {
+                    AlertDialog(
+                        onDismissRequest = { showDeleteOldSongsConfirm = false },
+                        title = { Text("Delete all old songs?") },
+                        text = { Text("This permanently deletes every song uploaded to your private library. It also clears the current room song and queue. Only songs uploaded again afterward will be available here.") },
+                        confirmButton = {
+                            TextButton(
+                                enabled = !loading,
+                                onClick = {
+                                    showDeleteOldSongsConfirm = false
+                                    scope.launch {
+                                        loading = true
+                                        error = null
+                                        try {
+                                            client.deleteAll()
+                                            tracks = emptyList()
+                                            player.pause()
+                                            player.clearMediaItems()
+                                            RoomMusicPlayback.stopBackground(context)
+                                            roomMusicPlaybackTransition = false
+                                            onUpdateRoomMusic("", "STOPPED", 0L, emptyList())
+                                            android.widget.Toast.makeText(context, "Old songs deleted. Upload songs again to play.", android.widget.Toast.LENGTH_LONG).show()
+                                        } catch (failure: Exception) {
+                                            error = failure.localizedMessage ?: "Could not delete old songs."
+                                        } finally {
+                                            loading = false
+                                        }
+                                    }
+                                }
+                            ) { Text("DELETE ALL", color = Color(0xFFB3261E)) }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showDeleteOldSongsConfirm = false }) { Text("CANCEL") }
+                        }
+                    )
+                }
                 error?.let { message ->
                     Text(message, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                         color = Color(0xFFB3261E), style = MaterialTheme.typography.bodySmall)
@@ -484,6 +521,12 @@ internal fun RoomMusicPanel(
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF92909B)
                         )
+                    }
+                    if (canUpload && tracks.isNotEmpty()) {
+                        TextButton(
+                            enabled = !loading && client.isConfigured,
+                            onClick = { showDeleteOldSongsConfirm = true }
+                        ) { Text("DELETE OLD", color = Color(0xFFB3261E), maxLines = 1) }
                     }
                     IconButton(
                         enabled = canUpload && !loading && client.isConfigured,
