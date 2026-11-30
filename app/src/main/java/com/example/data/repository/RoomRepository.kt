@@ -209,18 +209,30 @@ class RoomRepository(
             "Invalid music queue."
         }
         val uid = requireUserId()
-        db.collection("rooms").document(roomId).collection("music").document("state").set(
-            mapOf(
+        val stateRef = db.collection("rooms").document(roomId).collection("music").document("state")
+        db.runTransaction { tx ->
+            val current = tx.get(stateRef)
+            val nextQueue = queueTrackIds.distinct()
+            val owners = (current.get("queueTrackAddedByUserIds") as? Map<*, *>)
+                .orEmpty().mapNotNull { entry ->
+                    val id = entry.key as? String
+                    val owner = entry.value as? String
+                    if (id != null && owner != null) id to owner else null
+                }.toMap(mutableMapOf<String, String>())
+            owners.keys.retainAll(nextQueue.toSet())
+            nextQueue.forEach { owners.putIfAbsent(it, uid) }
+            tx.set(stateRef, mapOf(
                 "trackId" to trackId,
+                "trackAddedByUserId" to if (trackId == current.getString("trackId")) current.getString("trackAddedByUserId").orEmpty() else owners[trackId].orEmpty(),
                 "status" to status,
                 "positionMs" to positionMs,
                 "updatedBy" to uid,
                 "updatedAt" to FieldValue.serverTimestamp(),
-                "queueTrackIds" to queueTrackIds.distinct(),
+                "queueTrackIds" to nextQueue,
+                "queueTrackAddedByUserIds" to owners,
                 "loopOne" to loopOne
-            ),
-            com.google.firebase.firestore.SetOptions.merge()
-        ).await()
+            ), com.google.firebase.firestore.SetOptions.merge())
+        }.await()
     }
 
     suspend fun addTrackToRoomMusicQueue(roomId: String, trackId: String): Result<Unit> = runCatching {
