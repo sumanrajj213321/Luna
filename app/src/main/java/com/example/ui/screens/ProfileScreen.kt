@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -435,7 +436,16 @@ fun ProfileScreen(
                         if (relationshipFeatureStatus.isNotBlank()) {
                             Text(
                                 relationshipFeatureStatus,
-                                style = MaterialTheme.typo        if (isOwnProfile) {
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (isOwnProfile) {
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.CenterEnd) {
                     androidx.compose.material3.IconButton(
@@ -470,15 +480,6 @@ fun ProfileScreen(
                             trailingIcon = { Switch(checked = roomEffectsEnabled, onCheckedChange = onToggleRoomEffects) }
                         )
                         DropdownMenuItem(text = { Text("Secure Logout", color = VibeCoral, fontWeight = FontWeight.Bold) }, onClick = { showProfileOptions = false; onSignOut() }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = VibeCoral) }, modifier = Modifier.testTag("logout_button"))
-                    }
-                }
-            }
-        }
-
-graphy.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
                     }
                 }
             }
