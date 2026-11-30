@@ -471,15 +471,13 @@ private fun AuthenticatedVibePlayApp(
                 val useNavigationRail = maxWidth >= 600.dp
 
                 Scaffold(
-                    containerColor = if (currentRoute == MainTab.Home.route || currentRoute == MainTab.Rooms.route) {
-                        if (darkTheme) androidx.compose.ui.graphics.Color(0xFF08080A) else androidx.compose.ui.graphics.Color(0xFFFFFDF5)
-                    } else MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.colorScheme.background,
                     contentWindowInsets = WindowInsets.systemBars,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     bottomBar = {
                         if (showTopLevelNav && !isVoiceRoomScreen && !useNavigationRail) {
                             NavigationBar(
-                                containerColor = Color(0xFF211F29),
+                                containerColor = Color.White,
                                 tonalElevation = 10.dp
                             ) {
                                 mainTabs.forEach { tab ->
@@ -498,11 +496,11 @@ private fun AuthenticatedVibePlayApp(
                                         },
                                         label = { Text(tab.label, maxLines = 1) },
                                         colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = Color(0xFF62E9F4),
-                                            selectedTextColor = Color.White,
-                                            indicatorColor = Color(0xFF073B48),
-                                            unselectedIconColor = Color(0xFFB9B0D2),
-                                            unselectedTextColor = Color(0xFFB9B0D2)
+                                            selectedIconColor = Color(0xFF00BFA5),
+                                            selectedTextColor = Color(0xFF17191C),
+                                            indicatorColor = Color(0xFFDDF5F0),
+                                            unselectedIconColor = Color(0xFF9AA3A8),
+                                            unselectedTextColor = Color(0xFF737B80)
                                         ),
                                         modifier = Modifier.testTag("nav_${tab.route}")
                                     )
