@@ -473,20 +473,13 @@ fun ProfileScreen(
             }
         }
 
-                // Neon Charms earned from received gifts (10 gift coins = 1 charm).
+        // Charms and social stats.
+        item {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val charms = CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
                 val charmLevel = CharmProgression.levelFor(charms)
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFF3FA),
-                    border = BorderStroke(1.dp, Brush.linearGradient(listOf(Color(0xFF35F4E5), Color(0xFF8B72FF), Color(0xFFFF78D6)))),
-                    modifier = Modifier.clickable(onClick = onOpenCharmLevels).testTag("profile_charms_card")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                Surface(shape = RoundedCornerShape(14.dp), color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFF3FA), border = BorderStroke(1.dp, Brush.linearGradient(listOf(Color(0xFF35F4E5), Color(0xFF8B72FF), Color(0xFFFF78D6)))), modifier = Modifier.clickable(onClick = onOpenCharmLevels).testTag("profile_charms_card")) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CharmEmblem(level = charmLevel.toInt().coerceAtLeast(1), size = 22.dp)
                         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Text("CHARMS", style = MaterialTheme.typography.labelSmall, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF8B42B8), fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
@@ -494,8 +487,6 @@ fun ProfileScreen(
                         }
                     }
                 }
-
-                // Followers and Following.
                 Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     ProfileStat(value = profile.followersCount.toString(), label = "Followers", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 0; showSocialSheet = true }.testTag("profile_followers_stat"))
                     Box(Modifier.width(1.dp).height(48.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFF39ACD)))
