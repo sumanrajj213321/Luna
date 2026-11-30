@@ -126,7 +126,6 @@ fun HomeScreen(
     onClaimDailyReward: () -> Unit,
     onOpenUserProfile: (UserProfile) -> Unit,
     onVerifyPasscode: (VoiceRoom, String) -> Boolean,
-    onOpenGame: () -> Unit,
     onOpenShop: () -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -266,12 +265,11 @@ fun HomeScreen(
             }
         }
 
-        // Equal-size Home shortcuts; Profile Shop remains unchanged.
+        // Shop shortcut remains; all games have been removed.
         item {
             AnimatedVisibility(visible = true, enter = slideInVertically(initialOffsetY = { -it }) + fadeIn()) {
-                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    HomeShortcutCard("VibePlay Shop", "Discover items", VibePink, "SHOP", Modifier.weight(1f).height(112.dp), isGame = false, onClick = onOpenShop)
-                    HomeShortcutCard("Game Zone", "Star Treasure", VibeCyan, "PLAY", Modifier.weight(1f).height(112.dp), isGame = true, onClick = onOpenGame)
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    HomeShortcutCard("VibePlay Shop", "Discover items", VibePink, "SHOP", Modifier.fillMaxWidth().height(112.dp), isGame = false, onClick = onOpenShop)
                 }
             }
         }
