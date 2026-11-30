@@ -116,7 +116,6 @@ import com.example.data.model.GiftCatalogItem
 import com.example.data.model.VibeCatalogDefaults
 import com.example.data.model.LevelProgression
 import com.example.data.model.UserProfile
-import com.example.data.music.MusicLibraryClient
 import com.example.data.model.VibeShopCatalog
 import com.example.ui.components.BackendIntegrationGuideSheet
 import com.example.ui.components.BiologicalGenderBadge
@@ -166,10 +165,6 @@ fun ProfileScreen(
     val clipboardManager = LocalClipboardManager.current
     val isOwnProfile = FirebaseAuth.getInstance().currentUser?.uid == profile.userId
     val isMusicPurgeAdmin = isOwnProfile && profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1"
-    val profileScope = rememberCoroutineScope()
-    var showMusicPurgeConfirm by remember { mutableStateOf(false) }
-    var purgingMusic by remember { mutableStateOf(false) }
-    var musicPurgeMessage by remember { mutableStateOf<String?>(null) }
     var showEditSheet by remember { mutableStateOf(false) }
     var showVipSheet by remember { mutableStateOf(false) }
     var showGiftHistory by remember { mutableStateOf(false) }
@@ -300,48 +295,6 @@ fun ProfileScreen(
         contentPadding = PaddingValues(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
-        if (isMusicPurgeAdmin) {
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    color = VibeCoral.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, VibeCoral.copy(alpha = 0.55f))
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("Music Storage Admin", fontWeight = FontWeight.Bold)
-                        Text(
-                            "Remove existing uploaded music files from the shared DBByte bucket. This action cannot be undone.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Button(
-                            onClick = { showMusicPurgeConfirm = true },
-                            enabled = !purgingMusic,
-                            colors = ButtonDefaults.buttonColors(containerColor = VibeCoral),
-                            modifier = Modifier.fillMaxWidth().testTag("purge_old_music_button")
-                        ) {
-                            if (purgingMusic) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                                Text("  Deleting uploaded songs…")
-                            } else {
-                                Text("Delete Old Uploaded Songs")
-                            }
-                        }
-                        musicPurgeMessage?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
-        }
         if (linkedPartnerId.isNotBlank()) {
             item {
                 Surface(
@@ -1507,53 +1460,6 @@ fun ProfileScreen(
 
     if (showSetupGuide) {
         BackendIntegrationGuideSheet(onDismiss = { showSetupGuide = false })
-    }
-
-    if (showMusicPurgeConfirm && isMusicPurgeAdmin) {
-        AlertDialog(
-            onDismissRequest = { if (!purgingMusic) showMusicPurgeConfirm = false },
-            title = { Text("Delete uploaded songs?") },
-            text = {
-                Text(
-                    "This will delete every existing audio file matching VibePlay's music filename format from the shared DBByte bucket, not just files on this device. The deletion cannot be undone."
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = !purgingMusic,
-                    onClick = {
-                        showMusicPurgeConfirm = false
-                        profileScope.launch {
-                            purgingMusic = true
-                            musicPurgeMessage = "Contacting music storage…"
-                            try {
-                                val result = MusicLibraryClient().purgeOldMusic()
-                                val deleted = result.optInt("deletedCount", 0)
-                                val remaining = result.optInt("remainingCount", -1)
-                                val failed = result.optJSONArray("failed")?.length() ?: 0
-                                musicPurgeMessage = if (
-                                    result.optBoolean("ok") && failed == 0 && remaining == 0
-                                ) {
-                                    "Verified: $deleted uploaded song(s) deleted. No matching old songs remain."
-                                } else {
-                                    "Purge incomplete: $deleted deleted, $failed failed, $remaining remaining. Please retry after checking the Worker response."
-                                }
-                            } catch (error: Exception) {
-                                musicPurgeMessage = "Deletion failed: ${error.message ?: "Unknown error"}"
-                            } finally {
-                                purgingMusic = false
-                            }
-                        }
-                    }
-                ) { Text("Delete all existing songs") }
-            },
-            dismissButton = {
-                TextButton(
-                    enabled = !purgingMusic,
-                    onClick = { showMusicPurgeConfirm = false }
-                ) { Text("Cancel") }
-            }
-        )
     }
 
     selectedGiftPrice?.let { gift ->
