@@ -616,9 +616,11 @@ internal fun RoomMusicPanel(
                             IconButton(
                                 enabled = canControl && !roomMusic?.queueTrackIds.isNullOrEmpty(),
                                 onClick = {
-                                    val next = roomMusic?.queueTrackIds.orEmpty().firstOrNull() ?: return@IconButton
-                                    RoomMusicPlayback.allowPlaybackAfterUserAction()
-                                    onUpdateRoomMusic(next, "PLAYING", 0L, roomMusic?.queueTrackIds.orEmpty().drop(1))
+                                    val currentId = roomMusic?.trackId.orEmpty()
+                                    if (currentId.isNotBlank()) {
+                                        RoomMusicPlayback.allowPlaybackAfterUserAction()
+                                        onAdvanceQueue(currentId)
+                                    }
                                 }
                             ) { Icon(Icons.Filled.SkipNext, contentDescription = "Next song", tint = Color(0xFF666666)) }
                         }
