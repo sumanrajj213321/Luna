@@ -57,6 +57,29 @@ class MusicLibraryClient(
             .header("Authorization", "Bearer $token")
     }
 
+    /**
+     * Admin-only cleanup of existing VibePlay music objects. The Worker validates
+     * the signed-in Firebase UID before it deletes anything and returns a fresh
+     * post-delete listing so the UI can show verified remaining counts.
+     */
+    suspend fun purgeOldMusic(): JSONObject {
+        val request = authorizedRequest("/admin/purge-old-music")
+            .post(ByteArray(0).toRequestBody(null))
+            .build()
+        return withContext(Dispatchers.IO) {
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                val result = runCatching { JSONObject(body) }.getOrElse {
+                    throw IOException("Music cleanup returned an unreadable response (HTTP ${response.code}).")
+                }
+                if (!response.isSuccessful) {
+                    throw IOException(errorMessage(body, "Music cleanup failed (HTTP ${response.code})."))
+                }
+                result
+            }
+        }
+    }
+
     suspend fun listTracks(): List<MusicTrack> {
         val request = authorizedRequest("/v1/music").get().build()
         return withContext(Dispatchers.IO) {
