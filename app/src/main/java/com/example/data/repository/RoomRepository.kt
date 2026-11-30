@@ -238,10 +238,48 @@ class RoomRepository(
         }.await()
     }
 
-    suspend fun addTrackToRoomMusicQueue(roomId: String, trackId: String, title: String = "", artist: String = "", contentType: String = "audio/mpeg"): Result<Unit> =
-        // ADD and ENQUEUE are both queue-only operations. Playback starts only from
-        // the explicit Play control or the natural end-of-track transition.
-        enqueueTrackToRoomMusicQueue(roomId, trackId, title, artist, contentType)
+    suspend fun addTrackToRoomMusicQueue(
+        roomId: String,
+        trackId: String,
+        title: String = "",
+        artist: String = "",
+        contentType: String = "audio/mpeg"
+    ): Result<Unit> = runCatching {
+        require(trackId.isNotBlank() && trackId.length <= 512) { "Invalid track ID." }
+        val uid = requireUserId()
+        val stateRef = db.collection("rooms").document(roomId).collection("music").document("state")
+        db.runTransaction { tx ->
+            val current = tx.get(stateRef)
+            val oldQueue = (current.get("queueTrackIds") as? List<*>)
+                .orEmpty().filterIsInstance<String>()
+            val oldOwners = (current.get("queueTrackAddedByUserIds") as? Map<*, *>)
+                .orEmpty().mapNotNull { entry ->
+                    val id = entry.key as? String
+                    val owner = entry.value as? String
+                    if (id != null && owner != null) id to owner else null
+                }.toMap()
+            // The selected song becomes the shared active track in the same
+            // transaction that updates queue metadata; no second async write race.
+            val nextQueue = oldQueue.filterNot { it == trackId }
+            val owners = oldOwners.filterKeys { it in nextQueue }
+            val metadata = (current.get("queueTrackMetadata") as? Map<*, *>)
+                .orEmpty().filterKeys { it is String && it in nextQueue }
+            tx.set(stateRef, mapOf(
+                "trackId" to trackId,
+                "status" to "PLAYING",
+                "positionMs" to 0L,
+                "updatedBy" to uid,
+                "updatedAt" to FieldValue.serverTimestamp(),
+                "trackAddedByUserId" to uid,
+                "currentTrackTitle" to title.take(120),
+                "currentTrackArtist" to artist.take(80),
+                "currentTrackContentType" to contentType.take(80),
+                "queueTrackIds" to nextQueue,
+                "queueTrackAddedByUserIds" to owners,
+                "queueTrackMetadata" to metadata
+            ), com.google.firebase.firestore.SetOptions.merge())
+        }.await()
+    }
 
     suspend fun enqueueTrackToRoomMusicQueue(roomId: String, trackId: String, title: String, artist: String, contentType: String): Result<Unit> = runCatching {
         require(trackId.isNotBlank() && trackId.length <= 512) { "Invalid track ID." }
