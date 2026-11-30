@@ -1427,8 +1427,20 @@ service cloud.firestore {
         }
         allow get: if musicDocId == 'state' && roomMusicMember();
         allow list: if false;
+        function roomMusicStatePath() {
+          return /databases/$(database)/documents/rooms/$(roomId)/music/state;
+        }
+        function roomMusicStateKeysAreValid() {
+          let allowed = ['trackId', 'status', 'positionMs', 'updatedBy', 'updatedAt', 'queueTrackIds', 'loopOne', 'trackAddedByUserId', 'queueTrackAddedByUserIds', 'queueTrackMetadata'];
+          // Existing state documents may contain legacy playback fields. Restrict
+          // only fields changed by this write; do not reject a valid queue update
+          // just because an unrelated legacy field is already stored.
+          return exists(roomMusicStatePath())
+            ? incoming().diff(existing()).affectedKeys().hasOnly(allowed)
+            : incoming().keys().hasOnly(allowed);
+        }
         allow create, update: if musicDocId == 'state' && roomMusicController() &&
-          incoming().keys().hasOnly(['trackId', 'status', 'positionMs', 'updatedBy', 'updatedAt', 'queueTrackIds', 'loopOne', 'trackAddedByUserId', 'queueTrackAddedByUserIds', 'queueTrackMetadata']) &&
+          roomMusicStateKeysAreValid() &&
           incoming().trackId is string && incoming().trackId.size() <= 512 &&
           incoming().status in ['PLAYING', 'PAUSED', 'STOPPED'] &&
           incoming().positionMs is int && incoming().positionMs >= 0 && incoming().positionMs <= 86400000 &&
