@@ -571,6 +571,7 @@ private fun AuthenticatedVibePlayApp(
                                             inspectUserById(target.userId)
                                         },
                                         onVerifyPasscode = { r, pin -> viewModel.verifyRoomPasscode(r, pin) },
+                                        onOpenGame = { viewModel.showStatus("New games coming soon") },
                                         onOpenShop = { navController.navigate("shop") }
                                     )
                                 }
