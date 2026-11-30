@@ -1033,6 +1033,7 @@ class RoomRepository(
             val seat0Ref = roomRef.collection("seats").document("0")
             val partnerSeatRef = roomRef.collection("partner_seat").document("current")
             val musicStateRef = roomRef.collection("music").document("state")
+            if (MusicLibraryClient(auth).isConfigured) MusicLibraryClient(auth).deleteMyRoomTracks(roomId)
 
             db.runTransaction { tx ->
                 val roomSnap = tx.get(roomRef)
@@ -1647,6 +1648,7 @@ class RoomRepository(
             val partnerRef = roomRef.collection("partner_seat").document("current")
             val listenerRef = roomRef.collection("listeners").document(uid)
             val musicStateRef = roomRef.collection("music").document("state")
+            if (MusicLibraryClient(auth).isConfigured) MusicLibraryClient(auth).deleteMyRoomTracks(roomId)
             db.runTransaction { tx ->
                 val roomSnap = tx.get(roomRef)
                 val partnerSnap = tx.get(partnerRef)
