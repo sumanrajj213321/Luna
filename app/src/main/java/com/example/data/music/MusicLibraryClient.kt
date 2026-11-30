@@ -219,6 +219,16 @@ class MusicLibraryClient(
         }
     }
 
+    suspend fun deleteAll() {
+        val request = authorizedRequest("/v1/music").delete().build()
+        withContext(Dispatchers.IO) {
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw IOException(errorMessage(body, "Could not delete old songs."))
+            }
+        }
+    }
+
     suspend fun delete(trackId: String) {
         val encoded = URLEncoder.encode(trackId, "UTF-8").replace("+", "%20")
         val request = authorizedRequest("/v1/music/$encoded").delete().build()
