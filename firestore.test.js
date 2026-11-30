@@ -307,10 +307,8 @@ test("Room music queue can be read and updated by a seated room member", async (
       ownerId: ALICE_UID,
       adminIds: [],
     });
-    await admin.doc(`${roomPath}/room_sessions/${ALICE_UID}`).set({
-      userId: ALICE_UID,
-      joinedAt: pastDate(),
-    });
+    // The host must retain music-control access even if a legacy room is missing
+    // the host's room_sessions document.
     await admin.doc(`${roomPath}/room_sessions/${BOB_UID}`).set({
       userId: BOB_UID,
       joinedAt: pastDate(),
