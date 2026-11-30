@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class VibePlayViewModel(
     private val currentUserId: String,
@@ -243,10 +244,19 @@ class VibePlayViewModel(
         _profileObserverRetry.value += 1
         viewModelScope.launch {
             firebaseUser?.let { user ->
-                userRepository.ensureCurrentUserProfile(user)
+                // Bound Firestore startup reads so a slow connection cannot leave
+                // the app on its loading screen indefinitely.
+                val result = withTimeoutOrNull(25_000L) {
+                    userRepository.ensureCurrentUserProfile(user)
+                }
+                if (result == null) {
+                    val msg = "Profile loading timed out. Check your internet connection and tap Retry."
+                    _profileInitError.value = msg
+                    _statusMessage.value = msg
+                    return@let
+                }
+                result
                     .onSuccess { profile ->
-                        // Existing accounts can remain marked offline after a previous sign-out.
-                        // Restore presence after successful profile initialization on app launch.
                         if (profile.accountStatus == "ACTIVE") {
                             userRepository.setOnlineStatus(true)
                         }
