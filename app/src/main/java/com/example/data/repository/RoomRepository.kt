@@ -232,7 +232,11 @@ class RoomRepository(
         val currentStatus = current.getString("status") ?: "STOPPED"
         val currentQueue = (current.get("queueTrackIds") as? List<*>)
             .orEmpty().filterIsInstance<String>()
+        val owners = (current.get("queueTrackAddedByUserIds") as? Map<*, *>)
+            .orEmpty().mapNotNull { (key, value) -> (key as? String)?.let { it to (value as? String).orEmpty() } }.toMutableMap()
+        val currentOwner = current.getString("trackAddedByUserId").orEmpty()
         val remainingQueue = currentQueue.filterNot { it == trackId }
+        owners.remove(trackId)
         val nextQueue = if (
             currentTrackId.isNotBlank() &&
             currentTrackId != trackId &&
@@ -250,6 +254,8 @@ class RoomRepository(
                 "updatedBy" to uid,
                 "updatedAt" to FieldValue.serverTimestamp(),
                 "queueTrackIds" to nextQueue,
+                "trackAddedByUserId" to uid,
+                "queueTrackAddedByUserIds" to owners.apply { nextQueue.forEach { putIfAbsent(it, if (it == currentTrackId) currentOwner else uid) } },
                 "loopOne" to (current.getBoolean("loopOne") ?: false)
             ),
             com.google.firebase.firestore.SetOptions.merge()
@@ -265,6 +271,8 @@ class RoomRepository(
             val currentTrackId = snapshot.getString("trackId").orEmpty()
             val queue = (snapshot.get("queueTrackIds") as? List<*>)
                 .orEmpty().filterIsInstance<String>()
+            val owners = (snapshot.get("queueTrackAddedByUserIds") as? Map<*, *>)
+                .orEmpty().mapNotNull { (key, value) -> (key as? String)?.let { it to (value as? String).orEmpty() } }.toMutableMap()
             require(queue.size < 100 || trackId in queue || trackId == currentTrackId) {
                 "Room queue is full."
             }
@@ -273,6 +281,7 @@ class RoomRepository(
             val state = if (snapshot.exists()) {
                 snapshot.data.orEmpty().toMutableMap().apply {
                     put("queueTrackIds", nextQueue)
+                    put("queueTrackAddedByUserIds", owners.apply { if (trackId !in queue && trackId != currentTrackId) put(trackId, uid) })
                     put("updatedBy", uid)
                     put("updatedAt", FieldValue.serverTimestamp())
                 }
@@ -283,7 +292,8 @@ class RoomRepository(
                     "positionMs" to 0L,
                     "updatedBy" to uid,
                     "updatedAt" to FieldValue.serverTimestamp(),
-                    "queueTrackIds" to nextQueue
+                    "queueTrackIds" to nextQueue,
+                    "queueTrackAddedByUserIds" to mapOf(trackId to uid)
                 )
             }
             tx.set(stateRef, state)
