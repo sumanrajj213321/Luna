@@ -677,11 +677,12 @@ internal fun RoomMusicPanel(
                                 onClick = {
                                     val id = roomMusic?.trackId.orEmpty()
                                     if (id.isNotBlank()) {
-                                        if (roomMusic?.status == "PLAYING") {
+                                        if (player.isPlaying) {
                                             onUpdateRoomMusic(id, "PAUSED", player.currentPosition.coerceAtLeast(0L), roomMusic?.queueTrackIds.orEmpty())
                                             player.pause()
                                         } else {
                                             RoomMusicPlayback.allowPlaybackAfterUserAction()
+                                            roomMusicPlaybackTransition = true
                                             onUpdateRoomMusic(id, "PLAYING", player.currentPosition.coerceAtLeast(0L), roomMusic?.queueTrackIds.orEmpty())
                                             player.play()
                                         }
@@ -691,6 +692,7 @@ internal fun RoomMusicPanel(
                                         val queuedId = roomMusic?.queueTrackIds?.firstOrNull()
                                         if (!queuedId.isNullOrBlank()) {
                                             RoomMusicPlayback.allowPlaybackAfterUserAction()
+                                            roomMusicPlaybackTransition = true
                                             onUpdateRoomMusic(
                                                 queuedId,
                                                 "PLAYING",
@@ -702,7 +704,7 @@ internal fun RoomMusicPanel(
                                 }
                             ) {
                                 Icon(
-                                    if (roomMusic?.status == "PLAYING") Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                    if (player.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                                     contentDescription = "Play or pause",
                                     tint = Color(0xFFFF3F75),
                                     modifier = Modifier.size(30.dp)
