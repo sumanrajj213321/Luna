@@ -593,7 +593,8 @@ fun ProfileScreen(
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.ExtraBold
                                 )
-                            }                        }
+                            }
+                        }
                     }
                 }
             }
