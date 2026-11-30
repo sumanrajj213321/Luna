@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -24,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
+import androidx.compose.ui.window.Dialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -282,66 +284,158 @@ fun StarTreasureScreen(onBack: () -> Unit) {
 
     selectedPlanet?.let { planet ->
         var dialogAmount by remember(planet.id) { mutableStateOf("10") }
-        AlertDialog(
-            onDismissRequest = { selectedPlanet = null },
-            title = { Text(planet.name + " · x" + planet.multiplier) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Choose arcade points for this planet")
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        arcadePointPresets.forEach { amount ->
-                            OutlinedButton(onClick = { dialogAmount = amount.toString() }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text(amount.toString()) }
+        val gold = Color(0xFFFFC247)
+        val goldBrush = Brush.horizontalGradient(listOf(Color(0xFFFFD95A), Color(0xFFFF9800), Color(0xFFFFC247)))
+        Dialog(onDismissRequest = { selectedPlanet = null }) {
+            Box(
+                Modifier.fillMaxWidth().widthIn(max = 360.dp)
+                    .shadow(22.dp, RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFF1F36B8), Color(0xFF151C7A), Color(0xFF0F1254))))
+                    .border(2.dp, goldBrush, RoundedCornerShape(22.dp))
+                    .padding(16.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(Modifier.fillMaxWidth()) {
+                        Text("✦  STAR TREASURE  ✦", Modifier.align(Alignment.Center), color = gold, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge)
+                        Box(Modifier.align(Alignment.TopEnd).size(32.dp).clip(CircleShape)
+                            .background(Brush.radialGradient(listOf(Color(0xFFB88BFF), Color(0xFF542B9D))))
+                            .border(1.dp, gold, CircleShape).clickable { selectedPlanet = null },
+                            contentAlignment = Alignment.Center) {
+                            Text("✕", color = Color.White, fontWeight = FontWeight.Black)
                         }
                     }
-                    OutlinedTextField(value = dialogAmount, onValueChange = { value -> if (value.all(Char::isDigit) && value.length <= 9) dialogAmount = value },
-                        label = { Text("Custom points") }, singleLine = true)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val amount = dialogAmount.toLongOrNull() ?: 0L
-                    if (amount > 0 && amount <= arcadePoints && selecting) {
-                        arcadePoints -= amount
-                        picks[planet.id] = (picks[planet.id] ?: 0L) + amount
-                        selectedPlanet = null
+                    PlanetOrb(planet, glow = true)
+                    Text("How many points for", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(planet.name, color = Color(0xFFFFE08A), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
+                    Surface(color = Color(0xFF3B2A83), shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, gold)) {
+                        Text("WIN  x${planet.multiplier}", Modifier.padding(horizontal = 18.dp, vertical = 6.dp), color = gold, fontWeight = FontWeight.Black)
                     }
-                }) { Text("CONFIRM") }
-            },
-            dismissButton = { TextButton(onClick = { selectedPlanet = null }) { Text("CANCEL") } }
-        )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        arcadePointPresets.forEach { amount ->
+                            val active = dialogAmount == amount.toString()
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                                .background(if (active) goldBrush else Brush.verticalGradient(listOf(Color(0xFF304CBF), Color(0xFF17236D))))
+                                .border(1.dp, if (active) Color(0xFFFFF0A8) else gold.copy(alpha = 0.75f), RoundedCornerShape(14.dp))
+                                .clickable { dialogAmount = amount.toString() }.padding(vertical = 11.dp),
+                                contentAlignment = Alignment.Center) {
+                                Text(amount.toString(), color = if (active) Color(0xFF20134F) else Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = dialogAmount,
+                        onValueChange = { value -> if (value.all(Char::isDigit) && value.length <= 9) dialogAmount = value },
+                        modifier = Modifier.fillMaxWidth(),
+                        leadingIcon = { Text("✦", color = gold, fontWeight = FontWeight.Black) },
+                        label = { Text("Custom arcade points", color = Color(0xFFFFD77A)) },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                            focusedContainerColor = Color(0xFF080F42), unfocusedContainerColor = Color(0xFF080F42),
+                            focusedBorderColor = gold, unfocusedBorderColor = Color(0xFF8B76D8),
+                            cursorColor = gold
+                        )
+                    )
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.verticalGradient(listOf(Color(0xFFFFD34F), Color(0xFFFFB300), Color(0xFFFF6F00))))
+                        .border(1.dp, Color(0xFFFFE9A3), RoundedCornerShape(18.dp))
+                        .clickable {
+                            val amount = dialogAmount.toLongOrNull() ?: 0L
+                            if (amount > 0 && amount <= arcadePoints && selecting) {
+                                arcadePoints -= amount
+                                picks[planet.id] = (picks[planet.id] ?: 0L) + amount
+                                selectedPlanet = null
+                            }
+                        }.padding(vertical = 15.dp), contentAlignment = Alignment.Center) {
+                        Text("CONFIRM PICK", color = Color(0xFF24134F), fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text("Balance: $arcadePoints local arcade points", color = Color(0xFFD9D5FF), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
     }
 
     if (showSummary && winningPlanet != null) {
         val result = winningPlanet!!
-        AlertDialog(
-            onDismissRequest = { showSummary = false },
-            title = { Text("Round $round Result") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        val winningPick = picks[result.id] ?: 0L
+        val otherPicks = totalPicked - winningPick
+        val ownSummary = when {
+            winningPick > 0L -> "Your pick matched the winning planet: $winningPick points selected."
+            otherPicks > 0L -> "You picked another planet ($otherPicks points). This round's winner was different."
+            else -> "You skipped this round — no points were selected."
+        }
+        val goldBrush = Brush.horizontalGradient(listOf(Color(0xFFFFE16A), Color(0xFFFFB300), Color(0xFFFF7A00)))
+        Dialog(onDismissRequest = { showSummary = false }) {
+            Box(
+                Modifier.fillMaxWidth().widthIn(max = 360.dp)
+                    .shadow(24.dp, RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFF1F36B8), Color(0xFF151C7A), Color(0xFF0F1254))))
+                    .border(2.dp, goldBrush, RoundedCornerShape(22.dp))
+                    .padding(16.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 590.dp).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(Modifier.fillMaxWidth()) {
+                        Text("✦  ROUND $round WINNER  ✦", Modifier.align(Alignment.Center), color = Color(0xFFFFD66B), fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+                        Box(Modifier.align(Alignment.TopEnd).size(32.dp).clip(CircleShape)
+                            .background(Brush.radialGradient(listOf(Color(0xFFB88BFF), Color(0xFF542B9D))))
+                            .border(1.dp, Color(0xFFFFC247), CircleShape).clickable { showSummary = false },
+                            contentAlignment = Alignment.Center) {
+                            Text("✕", color = Color.White, fontWeight = FontWeight.Black)
+                        }
+                    }
+                    Box(contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(124.dp).background(Brush.radialGradient(listOf(Color(0xFFFFD45A).copy(alpha = 0.5f), Color(0xFF9C63FF).copy(alpha = 0.18f), Color.Transparent)), CircleShape))
                         PlanetOrb(result, glow = true)
-                        Column {
-                            Text(result.name, fontWeight = FontWeight.ExtraBold)
-                            Text("Multiplier x" + result.multiplier, color = Color(0xFFB58B00), fontWeight = FontWeight.Bold)
-                        }
                     }
-                    Text("Top winners · demo preview", fontWeight = FontWeight.Bold)
+                    Text(result.name, color = Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleLarge)
+                    Surface(color = Color(0xFF463078), shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFD45A))) {
+                        Text("WIN x${result.multiplier}", Modifier.padding(horizontal = 18.dp, vertical = 7.dp), color = Color(0xFFFFE28A), fontWeight = FontWeight.Black)
+                    }
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .background(Color(0x664B50B8)).border(1.dp, Color(0x887F8CFF), RoundedCornerShape(14.dp)).padding(11.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("YOUR ROUND SUMMARY", color = Color(0xFFFFD66B), fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
+                        Text(ownSummary, color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Text("TOP WINNERS  ·  DEMO PREVIEW", color = Color(0xFFFFD66B), fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge)
                     listOf(DemoWinner("StarPilot 88", 1250), DemoWinner("NovaRider", 800), DemoWinner("CosmicAce", 450)).forEachIndexed { index, winner ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text((index + 1).toString() + ". " + winner.name)
-                            Text(winner.points.toString() + " pts", fontWeight = FontWeight.Bold)
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .background(Brush.horizontalGradient(listOf(Color(0x884D57C5), Color(0x665C2E9B))))
+                                .border(1.dp, Color(0x668F9BFF), RoundedCornerShape(14.dp)).padding(9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Box(Modifier.size(30.dp).background(goldBrush, CircleShape), contentAlignment = Alignment.Center) {
+                                Text((index + 1).toString(), color = Color(0xFF25134F), fontWeight = FontWeight.Black)
+                            }
+                            Box(Modifier.size(34.dp).background(Brush.radialGradient(listOf(Color(0xFFB7C9FF), Color(0xFF5344A4))), CircleShape), contentAlignment = Alignment.Center) {
+                                Text(winner.name.take(1), color = Color.White, fontWeight = FontWeight.Black)
+                            }
+                            Text(winner.name, Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Surface(color = Color(0xFF33245F), shape = RoundedCornerShape(14.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFC247))) {
+                                Text(String.format("%,d pts", winner.points), Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFFFFE08A), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall)
+                            }
                         }
                     }
-                    Text("Demo leaderboard only; no real player payouts.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Demo leaderboard only; no real player payouts.", color = Color(0xFFD0CCFF), style = MaterialTheme.typography.labelSmall)
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.verticalGradient(listOf(Color(0xFFFFD34F), Color(0xFFFFB300), Color(0xFFFF6F00))))
+                        .border(1.dp, Color(0xFFFFE9A3), RoundedCornerShape(18.dp))
+                        .clickable { showSummary = false; selectedPlanet = result }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                        Text("FOLLOW THE MASTER TO PICK", color = Color(0xFF24134F), fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge)
+                    }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showSummary = false; selectedPlanet = result }) {
-                    Text("FOLLOW THE MASTER TO PICK")
-                }
-            },
-            dismissButton = { TextButton(onClick = { showSummary = false }) { Text("CLOSE") } }
-        )
+            }
+        }
     }
 
     if (showHistory) {
