@@ -1657,6 +1657,7 @@ fun PublicProfileSheet(
             }
         }
     }
+    }
 
     followSheetTab?.let { tab ->
         SocialGraphSheet(
