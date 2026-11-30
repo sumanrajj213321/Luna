@@ -74,10 +74,10 @@ private fun PlanetOrb(planet: StarPlanet, miniature: Boolean = false, glow: Bool
 }
 
 @Composable
-private fun CosmicVortex(seconds: Int, selecting: Boolean) {
+private fun CosmicVortex(seconds: Int, selecting: Boolean, modifier: Modifier = Modifier) {
     val motion = rememberInfiniteTransition(label = "vortex")
     val rotation by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(if (selecting) 9000 else 650, easing = LinearEasing)), label = "vortex_rotation")
-    Canvas(Modifier.size(108.dp)) {
+    Canvas(modifier.size(108.dp)) {
         val center = Offset(size.width / 2f, size.height / 2f)
         val radius = size.minDimension * 0.38f
         drawCircle(Brush.radialGradient(listOf(Color(0xFFB56BFF).copy(alpha = 0.5f), Color.Transparent), center, radius * 1.8f), radius * 1.8f, center)
@@ -86,7 +86,6 @@ private fun CosmicVortex(seconds: Int, selecting: Boolean) {
         }
         drawCircle(Brush.radialGradient(listOf(Color(0xFF16072D), Color.Black, Color(0xFF482078)), center, radius), radius * 0.76f, center)
         drawCircle(Color(0xFFFFD76B), radius * 0.82f, center, style = Stroke(1.5.dp.toPx()))
-        drawContext.canvas.nativeCanvas.let { }
     }
 }
 
@@ -188,23 +187,12 @@ fun StarTreasureScreen(onBack: () -> Unit) {
         Box(Modifier.fillMaxWidth().background(Brush.radialGradient(listOf(Color(0xFF5522A8), Color(0xFF1A0A59), Color(0xFF09063B))), RoundedCornerShape(22.dp))
             .border(1.dp, Color(0x66B99BFF), RoundedCornerShape(22.dp)).padding(12.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(82.dp).graphicsLayer { scaleX = revealScale; scaleY = revealScale }
-                    .border(3.dp, if (winningPlanet != null) Color(0xFFFFD75E) else Color(0xFFB99BFF), CircleShape)
-                    .background(Brush.radialGradient(listOf(Color(0xFF9B58FF), Color(0xFF160744))), CircleShape),
-                    contentAlignment = Alignment.Center) {
-                    Text(if (selecting) secondsLeft.toString() else "✦", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-                }
-                if (winningPlanet != null) {
-                    Text("ROUND RESULT · " + winningPlanet!!.name, color = Color(0xFFFFD75E), fontWeight = FontWeight.ExtraBold)
-                    Text("WIN x" + winningPlanet!!.multiplier, color = Color.White, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.height(12.dp))
                 BoxWithConstraints(Modifier.fillMaxWidth().height(330.dp)) {
                     val cx = maxWidth / 2
                     val cy = 165.dp
                     val rx = maxWidth * 0.36f
                     val ry = 128.dp
-                    CosmicVortex(secondsLeft, selecting)
+                    CosmicVortex(secondsLeft, selecting, Modifier.offset(x = cx - 54.dp, y = cy - 54.dp))
                     starPlanets.forEachIndexed { index, planet ->
                         val angle = (index * 45.0 - 90.0) * PI / 180.0
                         val floatY = if (selecting) sin(index * 0.9f + secondsLeft * 0.08f) * 4f else 0f
