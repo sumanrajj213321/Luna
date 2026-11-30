@@ -154,7 +154,7 @@ fun ProfileScreen(
     blockedUsers: List<UserProfile>,
     onToggleDarkTheme: (Boolean) -> Unit,
     onToggleRoomEffects: (Boolean) -> Unit = {},
-    onEditProfile: (String, String, String, String, String, Long, Boolean, Boolean, Boolean, List<String>) -> Unit,
+    onEditProfile: (String, String, String, String, String, Long, Boolean, Boolean, Boolean, List<String>, (Result<Unit>) -> Unit) -> Unit,
     onUpgradeVip: (Int) -> Unit,
     onClaimDailyReward: () -> Unit,
     onInspectUserById: ((String) -> Unit)? = null,
