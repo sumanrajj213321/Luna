@@ -271,7 +271,7 @@ fun HomeScreen(
             AnimatedVisibility(visible = true, enter = slideInVertically(initialOffsetY = { -it }) + fadeIn()) {
                 Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     HomeShortcutCard("VibePlay Shop", "Discover items", VibePink, "SHOP", Modifier.weight(1f).height(112.dp), isGame = false, onClick = onOpenShop)
-                    HomeShortcutCard("Game Zone", "Fruit Treasure", VibeCyan, "PLAY", Modifier.weight(1f).height(112.dp), isGame = true, onClick = onOpenGame)
+                    HomeShortcutCard("Game Zone", "Star Treasure", VibeCyan, "PLAY", Modifier.weight(1f).height(112.dp), isGame = true, onClick = onOpenGame)
                 }
             }
         }
