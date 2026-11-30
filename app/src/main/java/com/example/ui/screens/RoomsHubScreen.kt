@@ -112,7 +112,9 @@ fun RoomsHubScreen(
     val followingIds = remember(followingList) { followingList.map { it.peerId }.filter { it.isNotBlank() }.toSet() }
     val followingRooms = remember(liveRooms, followingIds) {
         liveRooms.filter { room ->
-            room.hostId in followingIds || room.effectiveOwnerId in followingIds
+            room.hostId in followingIds ||
+                room.effectiveOwnerId in followingIds ||
+                room.activeMemberIds.any { memberId -> memberId in followingIds }
         }.distinctBy { it.id }
             .sortedByDescending { it.listenerCount + it.activeSpeakersCount }
     }
@@ -229,46 +231,46 @@ fun RoomsHubScreen(
             }
         }
 
+        // Three room feeds only: Following, Admin and Recent. No extra Me/Popular
+        // header tabs or duplicate section heading.
         item(key = "room_membership_tabs") {
             Row(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 listOf("Following", "Admin", "Recent").forEach { tab ->
                     val selected = selectedRoomTab == tab
-                    Surface(
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                    Column(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
                             .clickable { selectedRoomTab = tab }
-                            .testTag("rooms_tab_${tab.lowercase()}"),
-                        color = if (selected) VibeViolet else Color.Transparent,
-                        shape = RoundedCornerShape(12.dp)
+                            .testTag("rooms_tab_${tab.lowercase()}")
+                            .padding(horizontal = 3.dp, vertical = 7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
+                        Text(
+                            tab,
+                            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            style = MaterialTheme.typography.titleSmall
+                        )
                         Box(
-                            modifier = Modifier.padding(vertical = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                tab,
-                                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                style = MaterialTheme.typography.titleSmall
-                            )
-                        }
+                            Modifier
+                                .width(if (selected) 34.dp else 0.dp)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(if (selected) VibeCyan else Color.Transparent)
+                        )
                     }
                 }
-            }
-        }
-
-        item(key = "selected_rooms_heading") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("$selectedRoomTab Rooms", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("${selectedRooms.size}", style = MaterialTheme.typography.labelMedium, color = VibeCyan)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "${selectedRooms.size}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = VibeCyan
+                )
             }
         }
 
