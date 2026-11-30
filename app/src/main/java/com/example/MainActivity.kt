@@ -555,6 +555,7 @@ private fun AuthenticatedVibePlayApp(
                                         currentUser = currentUser,
                                         roomsState = roomsState,
                                         activeUsers = activeUsers,
+                                        topGifterUsers = giftRankings,
                                         recentRoomIds = recentRoomIds,
                                         unreadNotificationCount = unreadNotifications,
                                         blockedUserIds = blockedIds,
