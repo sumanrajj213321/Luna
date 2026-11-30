@@ -501,7 +501,7 @@ fun ProfileScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("❝", color = if (darkTheme) Color(0xFFFF75C8) else Color(0xFFEF4B9A), fontSize = 30.sp, fontWeight = FontWeight.Black)
                     Text("Signature", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                    if (isOwnProfile) Text("Edit", color = if (darkTheme) Color(0xFFC69AFF) else Color(0xFF9A35C9), modifier = Modifier.clickable { showEditSheet = true })
+
                 }
                 Text(profile.bio.ifBlank { if (isOwnProfile) "Write your bio in Edit Profile" else "No bio added yet" }, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 12.dp, bottom = 8.dp))
             }
