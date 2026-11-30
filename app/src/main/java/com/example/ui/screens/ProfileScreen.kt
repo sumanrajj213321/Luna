@@ -447,10 +447,13 @@ fun ProfileScreen(
 
         if (isOwnProfile) {
             item {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.CenterEnd) {
-                    androidx.compose.material3.IconButton(
-                        onClick = { showProfileOptions = true },
-                        modifier = Modifier.testTag("profile_options_chevron")
+                Box(Modifier.fillMaxWidth().height(56.dp).padding(end = 8.dp), contentAlignment = Alignment.CenterEnd) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .testTag("profile_options_chevron")
+                            .clickable { showProfileOptions = !showProfileOptions },
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.Filled.ChevronRight, contentDescription = "Profile options", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(30.dp))
                     }
@@ -500,7 +503,17 @@ fun ProfileScreen(
                         Text("ID: VP-" + profile.vibeId.removePrefix("VP-"), modifier = Modifier.weight(1f).clickable { clipboardManager.setText(AnnotatedString(profile.vibeId)); onCopyVibeId?.invoke(profile.vibeId) }, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF6C3AA8), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
                     }
-                    if (isOwnProfile) Text("✎ Edit Profile", color = if (darkTheme) Color(0xFFC69AFF) else Color(0xFF9A35C9), fontWeight = FontWeight.ExtraBold, modifier = Modifier.clickable { showEditSheet = true })
+                    if (isOwnProfile) {
+                        Text(
+                            "✎ Edit Profile",
+                            color = if (darkTheme) Color(0xFFC69AFF) else Color(0xFF9A35C9),
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier
+                                .padding(vertical = 8.dp)
+                                .clickable { showEditSheet = true }
+                                .testTag("edit_profile_action")
+                        )
+                    }
                 }
             }
         }
@@ -557,8 +570,8 @@ fun ProfileScreen(
             val equippedBadges = com.example.data.model.VibeShopCatalog.badges
                 .filter { it.id in profile.activeBadgeIds }.take(5)
             if (equippedBadges.isNotEmpty()) {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Badges", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Badges", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
