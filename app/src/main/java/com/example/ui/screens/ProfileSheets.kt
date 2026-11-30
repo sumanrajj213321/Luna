@@ -1512,19 +1512,12 @@ fun PublicProfileSheet(
                     ) {
                         equippedPublicBadges.forEach { badge ->
                             val accent = Color(badge.colorArgb)
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = accent.copy(alpha = 0.12f),
-                                border = BorderStroke(1.dp, accent.copy(alpha = 0.7f))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    BadgeArtwork(badgeId = badge.id, badgeSize = 52.dp, animated = true)
-                                    Text(badge.title, color = accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                                }
+                                BadgeArtwork(badgeId = badge.id, badgeSize = 52.dp, animated = false)
+                                Text(badge.title, color = accent, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
@@ -1767,11 +1760,9 @@ fun ProfileBadgeStrip(badgeIds: List<String>, modifier: Modifier = Modifier) {
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 badges.forEach { badge ->
                     val accent = Color(badge.colorArgb)
-                    Surface(shape = RoundedCornerShape(12.dp), color = accent.copy(alpha = 0.12f), border = BorderStroke(1.dp, accent.copy(alpha = 0.7f))) {
-                        Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            BadgeArtwork(badgeId = badge.id, badgeSize = 52.dp, animated = true)
-                            Text(badge.title, color = accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                        }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        BadgeArtwork(badgeId = badge.id, badgeSize = 52.dp, animated = false)
+                        Text(badge.title, color = accent, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
