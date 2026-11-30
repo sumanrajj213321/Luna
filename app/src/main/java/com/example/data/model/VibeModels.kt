@@ -223,6 +223,9 @@ data class VoiceRoom(
     val tags: List<String> = emptyList(),
     val listenerCount: Long = 0L,
     val activeSpeakersCount: Long = 1L,
+    // Runtime-only active room members, populated from fresh room_sessions.
+    // Used to show a followed user’s room even when they joined as a listener.
+    val activeMemberIds: List<String> = emptyList(),
     val locked: Boolean = false,
     val hasPassword: Boolean = false,
     val partnerSeatEnabled: Boolean = false,
