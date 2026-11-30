@@ -120,7 +120,13 @@ fun StarTreasureScreen(onBack: () -> Unit) {
             if (secondsLeft > 1) {
                 secondsLeft -= 1
             } else if (selecting) {
+                // Run the portal/COMING animation before choosing a winner.
                 selecting = false
+                winningPlanet = null
+                showSummary = false
+                secondsLeft = 4
+            } else if (winningPlanet == null) {
+                // Lock the reveal beam onto exactly one planet after the sweep.
                 val result = starPlanets[Random.nextInt(starPlanets.size)]
                 winningPlanet = result
                 history.add(0, StarRoundResult(round, result))
@@ -167,6 +173,10 @@ fun StarTreasureScreen(onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically) {
             Text("RESULT", color = Color(0xFFFFD75E), fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(12.dp))
+            if (winningPlanet != null) {
+                PlanetOrb(winningPlanet!!, miniature = true)
+                Spacer(Modifier.width(6.dp))
+            }
             Text(
                 winningPlanet?.let { it.name + "  x" + it.multiplier } ?: "Waiting for the first result",
                 Modifier.weight(1f), color = Color.White
@@ -207,14 +217,16 @@ fun StarTreasureScreen(onBack: () -> Unit) {
                     Box(Modifier.offset(x = cx - 54.dp, y = cy - 54.dp).size(108.dp), contentAlignment = Alignment.Center) {
                         CosmicVortex(secondsLeft, selecting, Modifier.fillMaxSize())
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(if (selecting) "Select time" else "COMING", color = Color(0xFFE5D4FF),
-                                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                            Text(if (selecting) secondsLeft.toString() else "•••", color = Color.White,
-                                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+                            Text(if (selecting) "Select time" else if (winningPlanet == null) "COMING" else "WINNER",
+                                color = Color(0xFFE5D4FF), style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold)
+                            Text(if (selecting) secondsLeft.toString() else if (winningPlanet == null) "•••" else "★",
+                                color = Color.White, style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Black)
                         }
                     }
                     starPlanets.forEachIndexed { index, planet ->
-                        val orbitSpin = if (selecting) 0.0 else beamAngle.toDouble() * PI / 180.0
+                        val orbitSpin = if (!selecting && winningPlanet == null) beamAngle.toDouble() * PI / 180.0 else 0.0
                         val angle = (index * 45.0 - 90.0) * PI / 180.0 + orbitSpin
                         val floatY = if (selecting) sin(floatPhase + index * 0.9f) * 4f else 0f
                         val px = cx + rx * cos(angle).toFloat() - 38.dp
