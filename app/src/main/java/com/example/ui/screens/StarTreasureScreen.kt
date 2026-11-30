@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -44,7 +45,7 @@ private val starPlanets = listOf(
     StarPlanet("p2", "Pink Rose Planet", 10, 2, base = Color(0xFFE85C9D), accent = Color(0xFFFFD1E5)),
     StarPlanet("p3", "Violet Ringed Saturn", 25, 3, base = Color(0xFF7852C8), accent = Color(0xFFE0C9FF), ringed = true),
     StarPlanet("p4", "Golden Sun Sphere", 15, 2, base = Color(0xFFFFB52E), accent = Color(0xFFFFF0A6)),
-    StarPlanet("p5", "Amber Mars Sun", 5, 1, hot = true, base = Color(0xFFE87532), accent = Color(0xFFFFD08A)),
+    StarPlanet("p5", "Amber Mars Sun", 5, 1, base = Color(0xFFE87532), accent = Color(0xFFFFD08A)),
     StarPlanet("p6", "Teal-Green Jade Planet", 5, 1, base = Color(0xFF249B83), accent = Color(0xFFB9F5D9)),
     StarPlanet("p7", "Magenta Cosmic Star", 50, 4, base = Color(0xFFD83BBD), accent = Color(0xFFFFB8F5), ringed = true),
     StarPlanet("p8", "Cyan Aqua Ice Planet", 5, 1, base = Color(0xFF35B9D6), accent = Color(0xFFC7F8FF))
@@ -95,6 +96,7 @@ fun StarTreasureScreen(onBack: () -> Unit) {
     // Local demo arcade points only. No VibePlay wallet, coin, Firebase or transfer APIs are used.
     var arcadePoints by remember { mutableLongStateOf(342_010L) }
     var round by remember { mutableIntStateOf(1) }
+    var hotPlanetId by remember { mutableStateOf(starPlanets[4].id) }
     var secondsLeft by remember { mutableIntStateOf(25) }
     var selecting by remember { mutableStateOf(true) }
     var selectedPlanet by remember { mutableStateOf<StarPlanet?>(null) }
@@ -134,6 +136,7 @@ fun StarTreasureScreen(onBack: () -> Unit) {
                 secondsLeft = 4
             } else {
                 round += 1
+                hotPlanetId = starPlanets[round % starPlanets.size].id
                 picks.clear()
                 winningPlanet = null
                 showSummary = false
@@ -189,11 +192,11 @@ fun StarTreasureScreen(onBack: () -> Unit) {
         Box(Modifier.fillMaxWidth().background(Brush.radialGradient(listOf(Color(0xFF5522A8), Color(0xFF1A0A59), Color(0xFF09063B))), RoundedCornerShape(22.dp))
             .border(1.dp, Color(0x66B99BFF), RoundedCornerShape(22.dp)).padding(12.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                BoxWithConstraints(Modifier.fillMaxWidth().height(330.dp)) {
+                BoxWithConstraints(Modifier.fillMaxWidth().height(440.dp)) {
                     val cx = maxWidth / 2
-                    val cy = 165.dp
+                    val cy = 210.dp
                     val rx = maxWidth * 0.36f
-                    val ry = 128.dp
+                    val ry = 142.dp
                     Canvas(Modifier.fillMaxSize()) {
                         val center = Offset(size.width / 2f, size.height / 2f)
                         val orbitW = size.width * 0.38f
@@ -219,20 +222,37 @@ fun StarTreasureScreen(onBack: () -> Unit) {
                         val angle = (index * 45.0 - 90.0) * PI / 180.0 + orbitSpin
                         val floatY = if (selecting) sin(floatPhase + index * 0.9f) * 4f else 0f
                         val px = cx + rx * cos(angle).toFloat() - 38.dp
-                        val py = cy + ry * sin(angle).toFloat() - 42.dp + floatY.dp
+                        val py = cy + ry * sin(angle).toFloat() - 55.dp + floatY.dp
                             val picked = picks[planet.id] ?: 0L
                             val isWinner = winningPlanet?.id == planet.id
                             Column(Modifier.offset(x = px, y = py).width(76.dp)
+                                .zIndex(if (picked > 0L || isWinner) 3f else 1f)
                                 .graphicsLayer { scaleX = if (isWinner) revealScale else 1f; scaleY = if (isWinner) revealScale else 1f }
                                 .clickable(enabled = selecting) { selectedPlanet = planet }
-                                .padding(vertical = 3.dp, horizontal = 1.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                if (planet.hot) Surface(color = Color(0xFFE94A43), shape = RoundedCornerShape(8.dp)) {
+                                .padding(vertical = 4.dp, horizontal = 1.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                if (hotPlanetId == planet.id) Surface(color = Color(0xFFE94A43), shape = RoundedCornerShape(8.dp)) {
                                     Text("HOT", Modifier.padding(horizontal = 6.dp, vertical = 1.dp), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall)
                                 }
                                 PlanetOrb(planet, glow = isWinner)
                                 Text("win " + planet.multiplier + " times", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                                 Text("★".repeat(planet.stars), color = Color(0xFFFFD75E), style = MaterialTheme.typography.labelSmall)
-                                if (picked > 0) Text("$picked pts", color = Color(0xFF7CFFB2), style = MaterialTheme.typography.labelSmall)
+                                if (picked > 0L) Surface(
+                                    color = Color(0xFF062F27),
+                                    contentColor = Color(0xFF9BFFD7),
+                                    shape = RoundedCornerShape(12.dp),
+                                    shadowElevation = 6.dp,
+                                    modifier = Modifier.zIndex(4f)
+                                ) {
+                                    Text(
+                                        "$picked pts",
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        color = Color(0xFF9BFFD7),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1
+                                    )
+                                }
                                 if (isWinner) Text("WINNER", color = Color(0xFFFFD75E), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black)
                             }
                         }
