@@ -90,7 +90,7 @@ internal fun RoomMusicPanel(
     onUpdateRoomMusic: (trackId: String, status: String, positionMs: Long, queueTrackIds: List<String>) -> Unit,
     onUpdateRoomMusicLoop: (Boolean, Long) -> Unit = { _, _ -> },
     onAddTrackToQueue: suspend (trackId: String) -> Result<Unit>,
-    onEnqueueTrackToQueue: (trackId: String) -> Unit,
+    onEnqueueTrackToQueue: suspend (trackId: String) -> Result<Unit>,
     onAdvanceQueue: (expectedTrackId: String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -300,7 +300,7 @@ internal fun RoomMusicPanel(
                         error = null
                         try {
                             val uploadedTrack = client.upload(context.contentResolver, uri, uploadTitle, uploadArtist)
-                            onEnqueueTrackToQueue(uploadedTrack.id)
+                            onEnqueueTrackToQueue(uploadedTrack.id).getOrThrow()
                             refreshLibrary()
                         } catch (e: Exception) {
                             error = e.localizedMessage ?: "Upload failed."
@@ -505,9 +505,19 @@ internal fun RoomMusicPanel(
                         items(visibleTracks.size) { index ->
                             val track = visibleTracks[index]
                             Row(
-                                modifier = Modifier.fillMaxWidth().clickable(enabled = canControl) {
+                                modifier = Modifier.fillMaxWidth().clickable(enabled = canControl && addingTrackId != track.id) {
                                     RoomMusicPlayback.allowPlaybackAfterUserAction()
-                                    onEnqueueTrackToQueue(track.id)
+                                    scope.launch {
+                                        addingTrackId = track.id
+                                        error = null
+                                        try {
+                                            onEnqueueTrackToQueue(track.id).onFailure { failure ->
+                                                error = failure.localizedMessage ?: "Could not add song to this room."
+                                            }
+                                        } finally {
+                                            addingTrackId = null
+                                        }
+                                    }
                                 }.padding(horizontal = 18.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
