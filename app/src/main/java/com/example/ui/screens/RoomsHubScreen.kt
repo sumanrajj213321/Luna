@@ -63,6 +63,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.data.model.FollowEdge
 import com.example.data.model.RoomCategory
 import com.example.data.model.RoomCoverPreset
 import com.example.data.model.UserProfile
@@ -79,6 +80,7 @@ fun RoomsHubScreen(
     currentUser: UserProfile,
     roomsState: UiState<List<VoiceRoom>>,
     recentRoomIds: List<String> = emptyList(),
+    followingList: List<FollowEdge> = emptyList(),
     hasCreatedRoom: Boolean = currentUser.hasCreatedRoom,
     createdRoomId: String = currentUser.createdRoomId,
     isCreatingRoom: Boolean = false,
@@ -100,29 +102,29 @@ fun RoomsHubScreen(
     var usePassword by remember { mutableStateOf(false) }
     var roomPassword by remember { mutableStateOf("") }
     var validationError by remember { mutableStateOf<String?>(null) }
-    var selectedListCategory by remember { mutableStateOf(RoomCategory.ALL) }
+    var selectedRoomTab by remember { mutableStateOf("Following") }
     var showJoinRoomDialog by remember { mutableStateOf(false) }
     var roomIdToJoin by remember { mutableStateOf("") }
     var joinRoomError by remember { mutableStateOf<String?>(null) }
-    var roomSearch by remember { mutableStateOf("") }
     var showRoomCreateForm by remember { mutableStateOf(false) }
 
     val liveRooms = (roomsState as? UiState.Success)?.data ?: emptyList()
-    val filteredLiveRooms = remember(liveRooms, selectedListCategory, roomSearch) {
+    val followingIds = remember(followingList) { followingList.map { it.peerId }.filter { it.isNotBlank() }.toSet() }
+    val followingRooms = remember(liveRooms, followingIds) {
         liveRooms.filter { room ->
-            (selectedListCategory == RoomCategory.ALL || room.category.equals(selectedListCategory.label, ignoreCase = true)) &&
-                (roomSearch.isBlank() || room.title.contains(roomSearch, ignoreCase = true) ||
-                    room.id.contains(roomSearch, ignoreCase = true) ||
-                    room.publicRoomId.contains(roomSearch, ignoreCase = true) ||
-                    room.hostName.contains(roomSearch, ignoreCase = true))
-        }
+            room.hostId in followingIds || room.effectiveOwnerId in followingIds
+        }.distinctBy { it.id }
+            .sortedByDescending { it.listenerCount + it.activeSpeakersCount }
     }
-    val recentlyJoinedRooms = remember(liveRooms, recentRoomIds, selectedListCategory, roomSearch) {
+    val adminRooms = remember(liveRooms, currentUser.userId) {
+        liveRooms.filter { room ->
+            room.isRoomAdmin(currentUser.userId) || currentUser.userId in room.activeAdminIds
+        }.distinctBy { it.id }
+            .sortedByDescending { it.listenerCount + it.activeSpeakersCount }
+    }
+    val recentlyJoinedRooms = remember(liveRooms, recentRoomIds) {
         recentRoomIds.mapNotNull { roomId -> liveRooms.firstOrNull { it.id == roomId } }
-            .filter { room ->
-                selectedListCategory == RoomCategory.ALL ||
-                    room.category.equals(selectedListCategory.label, ignoreCase = true)
-            }
+            .distinctBy { it.id }
     }
     val myCreatedLiveRoom = remember(liveRooms, createdRoomId, currentUser.userId) {
         liveRooms.firstOrNull {
@@ -150,111 +152,162 @@ fun RoomsHubScreen(
         MaterialTheme.colorScheme.background
     }
 
+    val myRoom = remember(liveRooms, myCreatedLiveRoom, currentUser.userId) {
+        liveRooms.firstOrNull { it.isOwner(currentUser.userId) } ?: myCreatedLiveRoom
+    }
+    val selectedRooms = when (selectedRoomTab) {
+        "Following" -> followingRooms
+        "Admin" -> adminRooms
+        else -> recentlyJoinedRooms
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(roomsCanvasColor),
-        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item {
+        item(key = "my_room_entry") {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, VibePink.copy(alpha = 0.75f))
+                modifier = Modifier.fillMaxWidth().testTag("my_room_entry_card"),
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.24f))
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Host Your Party Room", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("1 Host + 8 Speakers", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                            Text("🎁 Gifts & Chat", color = Color(0xFFD8C9E8), style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                    Button(
-                        onClick = { if (myCreatedLiveRoom != null) onOpenRoom(myCreatedLiveRoom) else showRoomCreateForm = true },
-                        enabled = true,
-                        shape = RoundedCornerShape(30.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE91E9B), disabledContainerColor = Color(0xFF6C4262))
+                    Box(
+                        modifier = Modifier.size(76.dp).clip(RoundedCornerShape(16.dp))
+                            .background(VibeCyan.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
-                        Spacer(Modifier.width(4.dp))
-                        Text("Go Live", fontWeight = FontWeight.Bold)
+                        if (myRoom != null && myRoom.coverKey.isNotBlank()) {
+                            Image(
+                                painter = painterResource(id = coverDrawableRes(myRoom.coverKey)),
+                                contentDescription = "My room cover",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Icon(Icons.Filled.Add, contentDescription = null, tint = VibeCyan, modifier = Modifier.size(38.dp))
+                        }
                     }
-                }
-            }
-        }
-
-        item {
-            OutlinedTextField(
-                value = roomSearch,
-                onValueChange = { roomSearch = it.trimStart().take(40) },
-                modifier = Modifier.fillMaxWidth().testTag("room_id_search_input"),
-                label = { Text("Search Room ID") },
-                placeholder = { Text("Enter Room ID or room name") },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                trailingIcon = {
-                    if (roomSearch.isNotBlank()) {
-                        IconButton(onClick = { roomSearch = "" }) {
-                            Icon(Icons.Filled.Close, contentDescription = "Clear room search")
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(
+                            if (myRoom != null) myRoom.title.ifBlank { "My Room" } else "Create My Room",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            if (myRoom != null) "ID: ${myRoom.publicRoomId.ifBlank { myRoom.id }} · Your room"
+                            else "Create your own voice room and invite friends",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Button(
+                            onClick = {
+                                if (myRoom != null) onOpenRoom(myRoom)
+                                else showRoomCreateForm = true
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 7.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = VibeViolet),
+                            modifier = Modifier.testTag(if (myRoom != null) "enter_my_room_button" else "create_my_room_button")
+                        ) {
+                            if (myRoom == null) Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Text(if (myRoom != null) "Enter Room" else "Create My Room", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
-            )
+            }
         }
 
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(RoomCategory.entries) { cat ->
-                    FilterChip(
-                        selected = selectedListCategory == cat,
-                        onClick = { selectedListCategory = cat },
-                        label = {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                when (cat) {
-                                    RoomCategory.ALL -> Unit
-                                    RoomCategory.CHILL -> Text("☾")
-                                    RoomCategory.MUSIC -> Text("♫")
-                                    RoomCategory.GAMING -> Text("🎮")
-                                    RoomCategory.DATING -> Text("♥")
-                                    RoomCategory.KARAOKE -> Text("♪")
-                                    RoomCategory.CHAT -> Text("?")
-                                }
-                                Text(cat.label)
-                            }
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = VibeViolet,
-                            selectedLabelColor = Color.White,
-                            containerColor = Color(0xFFF7F8FA),
-                            labelColor = Color(0xFFD8C9E8)
-                        )
-                    )
+        item(key = "room_membership_tabs") {
+            Row(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                listOf("Following", "Admin", "Recent").forEach { tab ->
+                    val selected = selectedRoomTab == tab
+                    Surface(
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                            .clickable { selectedRoomTab = tab }
+                            .testTag("rooms_tab_${tab.lowercase()}"),
+                        color = if (selected) VibeViolet else Color.Transparent,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                tab,
+                                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                        }
+                    }
                 }
             }
         }
 
-        if (recentlyJoinedRooms.isNotEmpty()) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Recently Joined", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
-                    Text("${recentlyJoinedRooms.size} rooms", style = MaterialTheme.typography.labelMedium, color = VibeCyan)
-                }
+        item(key = "selected_rooms_heading") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("$selectedRoomTab Rooms", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("${selectedRooms.size}", style = MaterialTheme.typography.labelMedium, color = VibeCyan)
             }
-            items(recentlyJoinedRooms.chunked(2), key = { row -> "hub_joined_${row.first().id}" }) { roomRow ->
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        }
+
+        if (selectedRooms.isNotEmpty()) {
+            items(selectedRooms.chunked(2), key = { row -> "rooms_${selectedRoomTab.lowercase()}_${row.first().id}" }) { roomRow ->
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     roomRow.forEach { room ->
-                        VoiceRoomCard(room = room, onClick = { onOpenRoom(room) }, modifier = Modifier.weight(1f))
+                        VoiceRoomCard(
+                            room = room,
+                            onClick = { onOpenRoom(room) },
+                            modifier = Modifier.weight(1f),
+                            isLiveHot = room.featured
+                        )
                     }
                     if (roomRow.size == 1) Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        } else {
+            item(key = "selected_rooms_empty") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().height(240.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
+                ) {
+                    Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = VibeCyan.copy(alpha = 0.65f), modifier = Modifier.size(44.dp))
+                            Text(
+                                when (selectedRoomTab) {
+                                    "Following" -> "No rooms from people you follow are live"
+                                    "Admin" -> "No rooms where you are an admin"
+                                    else -> "No recently visited rooms"
+                                },
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
                 }
             }
         }
