@@ -272,7 +272,7 @@ class RoomRepository(
                 "queueTrackIds" to nextQueue,
                 "trackAddedByUserId" to uid,
                 "queueTrackAddedByUserIds" to owners.apply { nextQueue.forEach { queueId -> if (!containsKey(queueId)) put(queueId, if (queueId == currentTrackId) currentOwner else uid) } },
-                "queueTrackMetadata" to ((current.get("queueTrackMetadata") as? Map<*, *>)?.entries?.associateNotNull { entry -> (entry.key as? String)?.let { key -> key to ((entry.value as? Map<*, *>)?.entries?.associateNotNull { meta -> (meta.key as? String)?.let { it to (meta.value as? String).orEmpty() } } ?: emptyMap()) } }?.toMutableMap().orEmpty().apply { if (trackId != currentTrackId) put(trackId, mapOf("title" to title.take(120), "artist" to artist.take(80), "contentType" to contentType.take(80))) }.filterKeys { it in nextQueue }),
+                "queueTrackMetadata" to ((current.get("queueTrackMetadata") as? Map<String, Map<String, String>>).orEmpty().toMutableMap().apply { if (trackId != currentTrackId) put(trackId, mapOf("title" to title.take(120), "artist" to artist.take(80), "contentType" to contentType.take(80))) }.filterKeys { it in nextQueue }),
                 "loopOne" to (current.getBoolean("loopOne") ?: false)
             ),
             com.google.firebase.firestore.SetOptions.merge()
