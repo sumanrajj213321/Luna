@@ -147,11 +147,11 @@ fun RoomsHubScreen(
     val roomsCanvasColor = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
         Color(0xFF08080A)
     } else {
-        Color(0xFFFFFDF5)
+        Color(0xFFFFFFFF)
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(Color(0xFF090811)),
+        modifier = Modifier.fillMaxSize().background(Color.White),
         contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -159,7 +159,7 @@ fun RoomsHubScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                color = Color(0xFF21152F),
+                color = Color.White,
                 border = BorderStroke(1.dp, VibePink.copy(alpha = 0.75f))
             ) {
                 Row(
@@ -168,9 +168,9 @@ fun RoomsHubScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Host Your Party Room", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        Text("Host Your Party Room", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("1 Host + 8 Speakers", color = Color(0xFFD8C9E8), style = MaterialTheme.typography.bodySmall)
+                            Text("1 Host + 8 Speakers", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             Text("🎁 Gifts & Chat", color = Color(0xFFD8C9E8), style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -230,7 +230,7 @@ fun RoomsHubScreen(
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = VibeViolet,
                             selectedLabelColor = Color.White,
-                            containerColor = Color(0xFF211D30),
+                            containerColor = Color(0xFFF7F8FA),
                             labelColor = Color(0xFFD8C9E8)
                         )
                     )
