@@ -300,6 +300,56 @@ fun ProfileScreen(
         contentPadding = PaddingValues(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
+        // Display the saved cover photo at the top of the owner's profile.
+        // Firestore-backed covers are decoded by the listener above; ordinary
+        // image URLs continue to use Coil.
+        if (profile.coverUrl.isNotBlank()) {
+            item(key = "profile_cover_photo") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp)
+                        .height(156.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                ) {
+                    if (isFirestoreCover) {
+                        if (firestoreCoverBitmap != null) {
+                            Image(
+                                bitmap = firestoreCoverBitmap!!.asImageBitmap(),
+                                contentDescription = "Profile cover photo",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(Color(0xFF24152F), Color(0xFF59416A), Color(0xFF24152F))
+                                        )
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(24.dp),
+                                    color = VibeCyan,
+                                    strokeWidth = 2.dp
+                                )
+                            }
+                        }
+                    } else {
+                        AsyncImage(
+                            model = profile.coverUrl,
+                            contentDescription = "Profile cover photo",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+            }
+        }
+
         if (linkedPartnerId.isNotBlank()) {
             item {
                 Surface(
