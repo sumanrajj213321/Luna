@@ -607,6 +607,14 @@ internal fun RoomMusicPanel(
                 }
 
                 if (loading) LinearProgressIndicator(color = Color(0xFFFF3F75), modifier = Modifier.fillMaxWidth())
+                if (error.isNotBlank()) {
+                    Text(
+                        text = error,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                        color = Color(0xFFB3261E),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = Color.White,
