@@ -105,6 +105,8 @@ fun StarTreasureScreen(onBack: () -> Unit) {
     val history = remember { mutableStateListOf<StarRoundResult>() }
     val picks = remember { mutableStateMapOf<String, Long>() }
     val totalPicked = picks.values.sum()
+    val floatPhase by rememberInfiniteTransition(label = "orbit_float").animateFloat(0f, (2f * PI).toFloat(), infiniteRepeatable(tween(3200, easing = LinearEasing)), label = "orbit_float_phase")
+    val beamAngle by rememberInfiniteTransition(label = "reveal_beam").animateFloat(0f, 360f, infiniteRepeatable(tween(720, easing = LinearEasing)), label = "reveal_beam_angle")
     val revealScale by animateFloatAsState(
         targetValue = if (!selecting && winningPlanet != null) 1.18f else 1f,
         animationSpec = spring(dampingRatio = 0.38f, stiffness = 260f),
@@ -192,10 +194,19 @@ fun StarTreasureScreen(onBack: () -> Unit) {
                     val cy = 165.dp
                     val rx = maxWidth * 0.36f
                     val ry = 128.dp
+                    Canvas(Modifier.fillMaxSize()) {
+                        val center = Offset(size.width / 2f, size.height / 2f)
+                        val orbitW = size.width * 0.38f
+                        val orbitH = size.height * 0.39f
+                        drawOval(Color(0x665B43C4), Offset(center.x - orbitW, center.y - orbitH), Size(orbitW * 2, orbitH * 2), style = Stroke(1.5.dp.toPx()))
+                        if (!selecting) rotate(beamAngle, center) {
+                            drawArc(Brush.sweepGradient(listOf(Color.Transparent, Color(0xFF5DEBFF), Color(0xFFFFE16B), Color.Transparent), center), 0f, 90f, false, Offset(center.x - orbitW, center.y - orbitH), Size(orbitW * 2, orbitH * 2), style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
+                        }
+                    }
                     CosmicVortex(secondsLeft, selecting, Modifier.offset(x = cx - 54.dp, y = cy - 54.dp))
                     starPlanets.forEachIndexed { index, planet ->
                         val angle = (index * 45.0 - 90.0) * PI / 180.0
-                        val floatY = if (selecting) sin(index * 0.9f + secondsLeft * 0.08f) * 4f else 0f
+                        val floatY = if (selecting) sin(floatPhase + index * 0.9f) * 4f else 0f
                         val px = cx + rx * cos(angle).toFloat() - 38.dp
                         val py = cy + ry * sin(angle).toFloat() - 42.dp + floatY.dp
                             val picked = picks[planet.id] ?: 0L
