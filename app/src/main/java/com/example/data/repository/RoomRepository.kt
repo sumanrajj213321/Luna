@@ -1046,12 +1046,18 @@ class RoomRepository(
                 val ownerValue = entry.value as? String
                 if (ownerKey != null && ownerValue != null) ownerKey to ownerValue else null
             }.toMap(mutableMapOf<String, String>())
+                    // Remove every queued song owned by the departing user, regardless
+                    // of whether they are the host, an admin, or a regular speaker.
+                    // Preserve other users' queue order and remove stale metadata as well.
                     val keptQueue = queue.filter { owners[it] != uid }
                     owners.keys.retainAll(keptQueue.toSet())
+                    val metadata = (musicStateSnap.get("queueTrackMetadata") as? Map<*, *>)
+                        .orEmpty().filterKeys { it is String && it in keptQueue }
                     val removeActive = activeId.isNotBlank() && activeOwner == uid
                     if (removeActive || keptQueue != queue) {
                         val nextId = if (removeActive) keptQueue.firstOrNull().orEmpty() else activeId
                         val nextQueue = if (removeActive && nextId.isNotBlank()) keptQueue.drop(1) else keptQueue
+                        val nextMetadata = metadata.filterKeys { it in nextQueue }
                         tx.set(musicStateRef, mapOf(
                             "trackId" to nextId,
                             "trackAddedByUserId" to if (removeActive) owners[nextId].orEmpty() else activeOwner,
@@ -1059,6 +1065,7 @@ class RoomRepository(
                             "positionMs" to 0L,
                             "queueTrackIds" to nextQueue,
                             "queueTrackAddedByUserIds" to owners,
+                            "queueTrackMetadata" to nextMetadata,
                             "updatedBy" to uid,
                             "updatedAt" to FieldValue.serverTimestamp()
                         ), com.google.firebase.firestore.SetOptions.merge())
@@ -1652,12 +1659,18 @@ class RoomRepository(
                             val ownerId = entry.value as? String
                             if (trackId != null && ownerId != null) trackId to ownerId else null
                         }.toMap(mutableMapOf<String, String>())
+                    // Remove every queued song owned by the departing user, regardless
+                    // of whether they are the host, an admin, or a regular speaker.
+                    // Preserve other users' queue order and remove stale metadata as well.
                     val keptQueue = queue.filter { owners[it] != uid }
                     owners.keys.retainAll(keptQueue.toSet())
+                    val metadata = (musicStateSnap.get("queueTrackMetadata") as? Map<*, *>)
+                        .orEmpty().filterKeys { it is String && it in keptQueue }
                     val removeActive = activeId.isNotBlank() && activeOwner == uid
                     if (removeActive || keptQueue != queue) {
                         val nextId = if (removeActive) keptQueue.firstOrNull().orEmpty() else activeId
                         val nextQueue = if (removeActive && nextId.isNotBlank()) keptQueue.drop(1) else keptQueue
+                        val nextMetadata = metadata.filterKeys { it in nextQueue }
                         tx.set(musicStateRef, mapOf(
                             "trackId" to nextId,
                             "trackAddedByUserId" to if (removeActive) owners[nextId].orEmpty() else activeOwner,
@@ -1665,6 +1678,7 @@ class RoomRepository(
                             "positionMs" to 0L,
                             "queueTrackIds" to nextQueue,
                             "queueTrackAddedByUserIds" to owners,
+                            "queueTrackMetadata" to nextMetadata,
                             "updatedBy" to uid,
                             "updatedAt" to FieldValue.serverTimestamp()
                         ), com.google.firebase.firestore.SetOptions.merge())
@@ -1740,12 +1754,18 @@ class RoomRepository(
                 val ownerValue = entry.value as? String
                 if (ownerKey != null && ownerValue != null) ownerKey to ownerValue else null
             }.toMap(mutableMapOf<String, String>())
+                    // Remove every queued song owned by the departing user, regardless
+                    // of whether they are the host, an admin, or a regular speaker.
+                    // Preserve other users' queue order and remove stale metadata as well.
                     val keptQueue = queue.filter { owners[it] != uid }
                     owners.keys.retainAll(keptQueue.toSet())
+                    val metadata = (musicStateSnap.get("queueTrackMetadata") as? Map<*, *>)
+                        .orEmpty().filterKeys { it is String && it in keptQueue }
                     val removeActive = activeId.isNotBlank() && activeOwner == uid
                     if (removeActive || keptQueue != queue) {
                         val nextId = if (removeActive) keptQueue.firstOrNull().orEmpty() else activeId
                         val nextQueue = if (removeActive && nextId.isNotBlank()) keptQueue.drop(1) else keptQueue
+                        val nextMetadata = metadata.filterKeys { it in nextQueue }
                         tx.set(musicStateRef, mapOf(
                             "trackId" to nextId,
                             "trackAddedByUserId" to if (removeActive) owners[nextId].orEmpty() else activeOwner,
@@ -1753,6 +1773,7 @@ class RoomRepository(
                             "positionMs" to 0L,
                             "queueTrackIds" to nextQueue,
                             "queueTrackAddedByUserIds" to owners,
+                            "queueTrackMetadata" to nextMetadata,
                             "updatedBy" to uid,
                             "updatedAt" to FieldValue.serverTimestamp()
                         ), com.google.firebase.firestore.SetOptions.merge())
