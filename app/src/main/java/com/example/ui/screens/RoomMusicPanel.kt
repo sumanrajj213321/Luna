@@ -189,24 +189,47 @@ internal fun RoomMusicPanel(
         if (visible && client.isConfigured) refreshLibrary()
     }
 
-    LaunchedEffect(roomId, isManager, roomMusic?.queueTrackIds, roomMusic?.queueTrackMetadata) {
+    LaunchedEffect(roomId, isManager, roomMusic?.trackId, roomMusic?.queueTrackIds, roomMusic?.queueTrackMetadata, tracks) {
         if (!isManager) return@LaunchedEffect
-        val queue = roomMusic?.queueTrackIds.orEmpty()
-        val metadata = roomMusic?.queueTrackMetadata.orEmpty()
-        val owners = roomMusic?.queueTrackAddedByUserIds.orEmpty()
-        val staleSeedIds = queue.filter { id ->
-            val titleMatches = metadata[id]?.get("title")?.trim()?.equals("Phir Kabhi", ignoreCase = true) == true
-            val legacySeedIdMatches = id.contains("phir", ignoreCase = true) &&
+        val state = roomMusic ?: return@LaunchedEffect
+        val queue = state.queueTrackIds
+        val metadata = state.queueTrackMetadata
+        fun isLegacyPhirKabhi(id: String, title: String): Boolean {
+            val normalizedTitle = title.trim()
+            val idMatches = id.contains("phir", ignoreCase = true) &&
                 id.contains("kabhi", ignoreCase = true)
-            (titleMatches || legacySeedIdMatches) && owners[id].isNullOrBlank()
+            return normalizedTitle.equals("Phir Kabhi", ignoreCase = true) || idMatches
         }
-        if (staleSeedIds.isNotEmpty()) {
-            onUpdateRoomMusic(
-                roomMusic?.trackId.orEmpty(),
-                roomMusic?.status ?: "STOPPED",
-                player.currentPosition.coerceAtLeast(0L),
-                queue.filterNot { it in staleSeedIds }
+
+        // The old seeded item can be in the upcoming queue OR already be the
+        // active track. Remove it even if an old seed wrote an uploader ID.
+        val staleSeedIds = queue.filter { id ->
+            isLegacyPhirKabhi(
+                id,
+                metadata[id]?.get("title").orEmpty().ifBlank {
+                    tracks.firstOrNull { it.id == id }?.title.orEmpty()
+                }
             )
+        }
+        val activeTrackId = state.trackId
+        val activeTrackIsLegacySeed = activeTrackId.isNotBlank() && isLegacyPhirKabhi(
+            activeTrackId,
+            tracks.firstOrNull { it.id == activeTrackId }?.title.orEmpty()
+        )
+        if (staleSeedIds.isNotEmpty() || activeTrackIsLegacySeed) {
+            val cleanQueue = queue.filterNot { it in staleSeedIds }
+            if (activeTrackIsLegacySeed) {
+                player.pause()
+                player.clearMediaItems()
+                onUpdateRoomMusic("", "STOPPED", 0L, cleanQueue)
+            } else {
+                onUpdateRoomMusic(
+                    activeTrackId,
+                    state.status,
+                    player.currentPosition.coerceAtLeast(0L),
+                    cleanQueue
+                )
+            }
         }
     }
 
@@ -385,6 +408,9 @@ internal fun RoomMusicPanel(
         ?: roomMusic?.trackId?.takeIf { it.isNotBlank() }?.let { id ->
             MusicTrack(id, "Room music", "Playing in this room", 0L, "audio/mpeg", id.removePrefix("music_").substringBefore("_"))
         }
+    val firstQueuedTrackId = roomMusic?.queueTrackIds?.firstOrNull().orEmpty()
+    val canPlayQueuedTrack = currentTrack == null && firstQueuedTrackId.isNotBlank() &&
+        (isManager || roomMusic?.queueTrackAddedByUserIds?.get(firstQueuedTrackId) == currentUserId)
     val queueTracks = roomMusic?.queueTrackIds.orEmpty().map { id ->
         tracks.firstOrNull { it.id == id } ?: run {
             val metadata = roomMusic?.queueTrackMetadata?.get(id).orEmpty()
@@ -678,7 +704,8 @@ internal fun RoomMusicPanel(
                                 )
                             }
                             IconButton(
-                                enabled = (isManager || roomMusic?.trackAddedByUserId == currentUserId) && currentTrack != null,
+                                enabled = canPlayQueuedTrack ||
+                                    (currentTrack != null && (isManager || roomMusic?.trackAddedByUserId == currentUserId)),
                                 onClick = {
                                     val id = roomMusic?.trackId.orEmpty()
                                     if (id.isNotBlank()) {
