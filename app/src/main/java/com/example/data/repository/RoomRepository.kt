@@ -117,7 +117,8 @@ class RoomRepository(
                             val activeSeats = (seatedIds + partnerIds).intersect(sessionIds)
                             room.copy(
                                 listenerCount = (sessionIds - activeSeats).size.toLong(),
-                                activeSpeakersCount = activeSeats.size.toLong()
+                                activeSpeakersCount = activeSeats.size.toLong(),
+                                activeMemberIds = sessionIds.toList()
                             )
                         }
                     }
