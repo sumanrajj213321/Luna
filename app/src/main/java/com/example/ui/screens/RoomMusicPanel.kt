@@ -195,8 +195,10 @@ internal fun RoomMusicPanel(
         val metadata = roomMusic?.queueTrackMetadata.orEmpty()
         val owners = roomMusic?.queueTrackAddedByUserIds.orEmpty()
         val staleSeedIds = queue.filter { id ->
-            metadata[id]?.get("title")?.trim()?.equals("Phir Kabhi", ignoreCase = true) == true &&
-                owners[id].isNullOrBlank()
+            val titleMatches = metadata[id]?.get("title")?.trim()?.equals("Phir Kabhi", ignoreCase = true) == true
+            val legacySeedIdMatches = id.contains("phir", ignoreCase = true) &&
+                id.contains("kabhi", ignoreCase = true)
+            (titleMatches || legacySeedIdMatches) && owners[id].isNullOrBlank()
         }
         if (staleSeedIds.isNotEmpty()) {
             onUpdateRoomMusic(
