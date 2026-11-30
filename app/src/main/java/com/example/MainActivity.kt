@@ -147,14 +147,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val prefs = PreferencesRepository(applicationContext)
         setContent {
-            val darkThemeFlow = remember(prefs) { prefs.darkThemeFlow }
             val authFlow = remember { AuthHelper.authStateFlow() }
-            val darkTheme by darkThemeFlow.collectAsStateWithLifecycle(initialValue = true)
+            val darkTheme = false
             val currentUser by authFlow.collectAsStateWithLifecycle(
                 initialValue = Firebase.auth.currentUser
             )
 
-            VibePlayTheme(darkTheme = true) {
+            VibePlayTheme(darkTheme = false) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -237,7 +236,7 @@ private fun AuthenticatedVibePlayApp(
     val activeGifts by viewModel.activeGiftsCatalog.collectAsStateWithLifecycle()
     val latestGlobalGiftAnnouncement by viewModel.latestGlobalGiftAnnouncement.collectAsStateWithLifecycle()
     val recentRoomIds by viewModel.recentRoomIds.collectAsStateWithLifecycle()
-    val darkTheme by viewModel.darkTheme.collectAsStateWithLifecycle()
+    val darkTheme = false
     val roomEffectsEnabled by viewModel.roomEffectsEnabled.collectAsStateWithLifecycle()
     val roomCreationLock by viewModel.roomCreationLock.collectAsStateWithLifecycle()
     val hasCreatedRoom by viewModel.hasCreatedRoom.collectAsStateWithLifecycle()
@@ -712,7 +711,7 @@ private fun AuthenticatedVibePlayApp(
                                         followersList = followersList,
                                         giftHistory = giftHistory,
                                         blockedUsers = blockedProfiles,
-                                        onToggleDarkTheme = { viewModel.setDarkTheme(it) },
+                                        onToggleDarkTheme = { },
                                         onToggleRoomEffects = { viewModel.setRoomEffects(it) },
                                         onEditProfile = { name, bio, avatar, cover, gender, age, showAge, showGender, showOnline, profileTags ->
                                             viewModel.updateProfile(name, bio, avatar, cover, gender, age, showAge, showGender, showOnline, profileTags)
