@@ -258,10 +258,9 @@ internal fun RoomMusicPanel(
             return@LaunchedEffect
         }
         val track = tracks.firstOrNull { it.id == state.trackId } ?: run {
-            // The listener's library is intentionally private. Build a room-only
-            // playback descriptor instead of requiring the uploader's library entry.
+            // The library is private to each uploader; use shared room now-playing metadata.
             val extension = state.trackId.substringAfterLast('.', "").lowercase()
-            val mime = when (extension) {
+            val mime = state.currentTrackContentType.takeIf { it.isNotBlank() } ?: when (extension) {
                 "mp3" -> "audio/mpeg"
                 "m4a", "mp4" -> "audio/mp4"
                 "aac" -> "audio/aac"
@@ -269,8 +268,14 @@ internal fun RoomMusicPanel(
                 "flac" -> "audio/flac"
                 else -> "audio/wav"
             }
-            MusicTrack(state.trackId, "Room music", "Playing in this room", 0L, mime,
-                state.trackId.removePrefix("music_").substringBefore("_"))
+            MusicTrack(
+                state.trackId,
+                state.currentTrackTitle.ifBlank { "Room music" },
+                state.currentTrackArtist.ifBlank { "Playing in this room" },
+                0L,
+                mime,
+                state.trackAddedByUserId
+            )
         }
         try {
             val token = FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
@@ -417,7 +422,14 @@ internal fun RoomMusicPanel(
 
     val currentTrack = tracks.firstOrNull { it.id == roomMusic?.trackId }
         ?: roomMusic?.trackId?.takeIf { it.isNotBlank() }?.let { id ->
-            MusicTrack(id, "Room music", "Playing in this room", 0L, "audio/mpeg", id.removePrefix("music_").substringBefore("_"))
+            MusicTrack(
+                id,
+                roomMusic?.currentTrackTitle?.takeIf { it.isNotBlank() } ?: "Room music",
+                roomMusic?.currentTrackArtist?.takeIf { it.isNotBlank() } ?: "Playing in this room",
+                0L,
+                roomMusic?.currentTrackContentType?.takeIf { it.isNotBlank() } ?: "audio/mpeg",
+                roomMusic?.trackAddedByUserId.orEmpty()
+            )
         }
     val firstQueuedTrackId = roomMusic?.queueTrackIds?.firstOrNull().orEmpty()
     val canPlayQueuedTrack = currentTrack == null && firstQueuedTrackId.isNotBlank() &&
@@ -540,12 +552,11 @@ internal fun RoomMusicPanel(
                         IconButton(
                             enabled = isManager || roomMusic?.trackAddedByUserId == currentUserId,
                             onClick = {
-                                onUpdateRoomMusic(
-                                    roomMusic?.trackId.orEmpty(),
-                                    roomMusic?.status ?: "STOPPED",
-                                    player.currentPosition.coerceAtLeast(0L),
-                                    emptyList()
-                                )
+                                player.pause()
+                                player.clearMediaItems()
+                                RoomMusicPlayback.stopBackground(context)
+                                roomMusicPlaybackTransition = false
+                                onUpdateRoomMusic("", "STOPPED", 0L, emptyList())
                             }
                         ) { Icon(Icons.Filled.Delete, contentDescription = "Clear queue", tint = Color(0xFF969BA5)) }
                     }
@@ -661,13 +672,8 @@ internal fun RoomMusicPanel(
                                             error = null
                                             try {
                                                 onAddTrackToQueue(track.id, track.title, track.artist, track.contentType).getOrThrow()
-                                                // ADD is an explicit request to play this selection now.
-                                                // Promote it to the active room track after the queue write succeeds.
-                                                RoomMusicPlayback.allowPlaybackAfterUserAction()
-                                                roomMusicPlaybackTransition = true
-                                                val remainingQueue = roomMusic?.queueTrackIds.orEmpty()
-                                                    .filterNot { it == track.id }
-                                                onUpdateRoomMusic(track.id, "PLAYING", 0L, remainingQueue)
+                                                // The repository atomically writes the active track and queue.
+                                                // Firestore snapshot drives synchronized ExoPlayer playback.
                                             } catch (failure: Exception) {
                                                 error = roomMusicFailureMessage(failure)
                                                 android.widget.Toast.makeText(
