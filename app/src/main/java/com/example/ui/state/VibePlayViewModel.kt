@@ -82,6 +82,9 @@ class VibePlayViewModel(
 
     private val _profileInitError = MutableStateFlow<String?>(null)
     private val _profileObserverRetry = MutableStateFlow(0)
+    // Keep the successfully fetched profile as a fallback if the Firestore snapshot
+    // listener emits null (for example, a model deserialization mismatch).
+    private val _initializedProfile = MutableStateFlow<UserProfile?>(null)
 
     val currentUserProfile: StateFlow<UiState<UserProfile>> =
         combine(
@@ -96,10 +99,12 @@ class VibePlayViewModel(
                         emit(UiState.Error(root.message ?: "Unable to load profile"))
                     }
             },
-            _profileInitError
-        ) { observedState, initError ->
+            _profileInitError,
+            _initializedProfile
+        ) { observedState, initError, initializedProfile ->
             when {
                 observedState is UiState.Success -> observedState
+                initializedProfile != null -> UiState.Success(initializedProfile)
                 initError != null -> UiState.Error(initError)
                 else -> observedState
             }
@@ -241,6 +246,7 @@ class VibePlayViewModel(
 
     fun retryProfileInit() {
         _profileInitError.value = null
+        _initializedProfile.value = null
         _profileObserverRetry.value += 1
         viewModelScope.launch {
             firebaseUser?.let { user ->
@@ -257,6 +263,7 @@ class VibePlayViewModel(
                 }
                 result
                     .onSuccess { profile ->
+                        _initializedProfile.value = profile
                         if (profile.accountStatus == "ACTIVE") {
                             userRepository.setOnlineStatus(true)
                         }
@@ -268,6 +275,10 @@ class VibePlayViewModel(
                         _profileInitError.value = msg
                         _statusMessage.value = msg
                     }
+            } ?: run {
+                val msg = "Your sign-in session could not be loaded. Please sign in again."
+                _profileInitError.value = msg
+                _statusMessage.value = msg
             }
         }
     }
