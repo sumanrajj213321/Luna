@@ -1584,9 +1584,11 @@ class RoomRepository(
             val uid = requireUserId()
             val roomRef = db.collection("rooms").document(roomId)
             val partnerRef = roomRef.collection("partner_seat").document("current")
+            val musicStateRef = roomRef.collection("music").document("state")
             db.runTransaction { tx ->
                 val roomSnap = tx.get(roomRef)
                 val partnerSnap = tx.get(partnerRef)
+                val musicStateSnap = tx.get(musicStateRef)
                 val occupantId = partnerSnap.getString("occupantId").orEmpty()
                 val listenerRef = if (occupantId.isNotBlank()) roomRef.collection("listeners").document(occupantId) else null
                 val listenerSnap = listenerRef?.let { tx.get(it) }
@@ -1608,6 +1610,17 @@ class RoomRepository(
                     mapOf("muted" to (muted ?: true), "updatedAt" to FieldValue.serverTimestamp())
                 }
                 tx.update(partnerRef, changes)
+                if (remove && musicStateSnap.exists()) {
+                    tx.set(musicStateRef, mapOf(
+                        "trackId" to "", "status" to "STOPPED", "positionMs" to 0L,
+                        "updatedBy" to uid, "updatedAt" to FieldValue.serverTimestamp(),
+                        "trackAddedByUserId" to "", "currentTrackTitle" to "",
+                        "currentTrackArtist" to "", "currentTrackContentType" to "audio/mpeg",
+                        "queueTrackIds" to emptyList<String>(),
+                        "queueTrackAddedByUserIds" to emptyMap<String, String>(),
+                        "queueTrackMetadata" to emptyMap<String, Map<String, String>>()
+                    ), com.google.firebase.firestore.SetOptions.merge())
+                }
                 if (remove && listenerRef != null && listenerSnap?.exists() != true) {
                     tx.set(listenerRef, mapOf(
                         "userId" to occupantId,
