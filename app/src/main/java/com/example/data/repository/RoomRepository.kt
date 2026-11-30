@@ -310,7 +310,7 @@ class RoomRepository(
                             metaKey to (item.value as? String).orEmpty()
                         }?.toMap().orEmpty()
                         key to value
-                    }?.toMap()?.toMutableMap().orEmpty()
+                    }?.toMap()?.toMutableMap() ?: mutableMapOf()
                     if (trackId !in queue && trackId != currentTrackId) metadata[trackId] = mapOf("title" to title.take(120), "artist" to artist.take(80), "contentType" to contentType.take(80))
                     put("queueTrackMetadata", metadata.filterKeys { it in nextQueue })
                     put("updatedBy", uid)
