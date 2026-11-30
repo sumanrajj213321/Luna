@@ -1819,12 +1819,12 @@ internal fun VoiceRoomStageContent(
         roomId = currentRoom.id,
         visible = showRoomMusic,
         roomMusic = roomMusic,
-        // Music actions are available only to an actively occupied host,
-        // regular speaker, or partner seat. Room admin status alone is not enough.
-        canControl = isManager || mySeat?.isOccupied == true ||
-            partnerSeat?.occupantId == currentUser.userId,
-        canUpload = isManager || mySeat?.isOccupied == true ||
-            partnerSeat?.occupantId == currentUser.userId,
+        // Adding is available to any occupied host/speaker/partner seat.
+        // Management is checked per track inside RoomMusicPanel.
+        canAdd = mySeat?.isOccupied == true || partnerSeat?.occupantId == currentUser.userId,
+        isManager = isManager,
+        currentUserId = currentUser.userId,
+        canUpload = mySeat?.isOccupied == true || partnerSeat?.occupantId == currentUser.userId,
         onUpdateRoomMusic = onUpdateRoomMusic,
         onUpdateRoomMusicLoop = onUpdateRoomMusicLoop,
         onAddTrackToQueue = onAddTrackToQueue,
