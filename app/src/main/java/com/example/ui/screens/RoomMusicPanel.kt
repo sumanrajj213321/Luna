@@ -127,6 +127,8 @@ internal fun RoomMusicPanel(
     var volume by remember { mutableFloatStateOf(player.volume) }
     var showMySongs by remember { mutableStateOf(false) }
     var addingTrackId by remember { mutableStateOf<String?>(null) }
+    // Prevent stale PLAYING state from auto-starting audio for a room entrant.
+    var playbackAllowed by remember(roomId) { mutableStateOf(false) }
     // Optimistically reflect the loop switch on this device while Firestore syncs.
     var loopOne by remember(roomMusic?.loopOne) {
         mutableStateOf(roomMusic?.loopOne ?: false)
@@ -230,7 +232,7 @@ internal fun RoomMusicPanel(
                 (System.currentTimeMillis() - updatedAtMs).coerceAtLeast(0L)
             } else 0L
             player.seekTo((state.positionMs + elapsed).coerceAtLeast(0L))
-            if (state.status == "PLAYING") player.play() else player.pause()
+            if (state.status == "PLAYING" && playbackAllowed) player.play() else player.pause()
             if (state.status == "STOPPED") player.seekTo(0L)
         } catch (e: Exception) {
             error = e.localizedMessage ?: "Could not start room music."
@@ -249,6 +251,11 @@ internal fun RoomMusicPanel(
         }
         when (state.status) {
             "PLAYING" -> {
+                if (!playbackAllowed) {
+                    player.pause()
+                    RoomMusicPlayback.stopBackground(context)
+                    return@LaunchedEffect
+                }
                 val updatedAtMs = state.updatedAt?.toDate()?.time ?: System.currentTimeMillis()
                 val elapsedMs = (System.currentTimeMillis() - updatedAtMs).coerceAtLeast(0L)
                 val expectedPosition = (state.positionMs + elapsedMs).coerceAtLeast(0L)
@@ -567,6 +574,7 @@ internal fun RoomMusicPanel(
                                 TextButton(
                                     enabled = canAdd && addingTrackId != track.id,
                                     onClick = {
+                                        playbackAllowed = true
                                         RoomMusicPlayback.allowPlaybackAfterUserAction()
                                         scope.launch {
                                             addingTrackId = track.id
@@ -650,6 +658,7 @@ internal fun RoomMusicPanel(
                                             onUpdateRoomMusic(id, "PAUSED", player.currentPosition.coerceAtLeast(0L), roomMusic?.queueTrackIds.orEmpty())
                                             player.pause()
                                         } else {
+                                            playbackAllowed = true
                                             RoomMusicPlayback.allowPlaybackAfterUserAction()
                                             onUpdateRoomMusic(id, "PLAYING", player.currentPosition.coerceAtLeast(0L), roomMusic?.queueTrackIds.orEmpty())
                                             player.play()
