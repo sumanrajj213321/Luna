@@ -158,17 +158,6 @@ fun StarTreasureScreen(onBack: () -> Unit) {
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            listOf("GRAND" to "59,157", "MAJOR" to "12,686", "MINOR" to "1,599", "MINI" to "168").forEach { (name, value) ->
-                Column(Modifier.weight(1f).border(1.dp, Color(0x66FFD75E), RoundedCornerShape(10.dp))
-                    .background(Color(0x332C1A83), RoundedCornerShape(10.dp)).padding(vertical = 9.dp, horizontal = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(name, color = Color(0xFFFFD75E), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    Text(value, color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-
         Row(Modifier.fillMaxWidth().background(Color(0x55310E8C), RoundedCornerShape(12.dp)).padding(10.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text("RESULT", color = Color(0xFFFFD75E), fontWeight = FontWeight.Bold)
