@@ -352,7 +352,7 @@ internal fun VoiceRoomStageContent(
     onUpdateRoomMusic: (trackId: String, status: String, positionMs: Long, queueTrackIds: List<String>) -> Unit = { _, _, _, _ -> },
     onUpdateRoomMusicLoop: (loopOne: Boolean, positionMs: Long) -> Unit = { _, _ -> },
     onAddTrackToQueue: suspend (trackId: String) -> Result<Unit> = { Result.success(Unit) },
-    onEnqueueTrackToQueue: (trackId: String) -> Unit = {},
+    onEnqueueTrackToQueue: suspend (trackId: String) -> Result<Unit> = { Result.success(Unit) },
     onAdvanceRoomMusicQueue: (expectedTrackId: String) -> Unit = {},
     onClearError: () -> Unit,
     activeGifts: List<GiftCatalogItem>,
