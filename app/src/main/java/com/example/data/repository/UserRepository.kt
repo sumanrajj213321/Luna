@@ -266,67 +266,106 @@ class UserRepository(
                 snap.toObjects(FollowEdge::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
             }
 
+    /**
+     * Compress selected profile images below Firestore's safe document-field
+     * budget. Some high-detail photos remain large even at low JPEG quality,
+     * so progressively reduce dimensions instead of aborting the whole profile save.
+     */
+    private fun compressProfileImage(bitmap: Bitmap, maxBytes: Int): ByteArray {
+        var working = bitmap
+        var ownsWorking = false
+        try {
+            while (true) {
+                var quality = 84
+                var bytes: ByteArray
+                do {
+                    val output = ByteArrayOutputStream()
+                    working.compress(Bitmap.CompressFormat.JPEG, quality, output)
+                    bytes = output.toByteArray()
+                    quality -= 8
+                } while (bytes.size > maxBytes && quality >= 32)
+
+                if (bytes.size <= maxBytes) return bytes
+
+                val nextWidth = (working.width * 0.82f).toInt().coerceAtLeast(1)
+                val nextHeight = (working.height * 0.82f).toInt().coerceAtLeast(1)
+                if (nextWidth < 320 || nextHeight < 320) {
+                    throw IllegalArgumentException("This photo could not be compressed enough. Please choose another photo.")
+                }
+                val smaller = Bitmap.createScaledBitmap(working, nextWidth, nextHeight, true)
+                if (ownsWorking) working.recycle()
+                working = smaller
+                ownsWorking = true
+            }
+        } finally {
+            if (ownsWorking && !working.isRecycled) working.recycle()
+        }
+    }
+
     private suspend fun saveAvatarToFirestore(uid: String, uri: Uri) {
         val resolver = FirebaseApp.getInstance().applicationContext.contentResolver
-        val input = resolver.openInputStream(uri) ?: throw IllegalArgumentException("Could not read the selected photo.")
-        val original = input.use { BitmapFactory.decodeStream(it) } ?: throw IllegalArgumentException("Selected photo is not a supported image.")
-        val maxSide = 512
-        val scale = minOf(1f, maxSide.toFloat() / maxOf(original.width, original.height))
-        val resized = if (scale < 1f) Bitmap.createScaledBitmap(original, (original.width * scale).toInt().coerceAtLeast(1), (original.height * scale).toInt().coerceAtLeast(1), true) else original
-        var quality = 82
-        var bytes: ByteArray
-        do {
-            val output = ByteArrayOutputStream()
-            resized.compress(Bitmap.CompressFormat.JPEG, quality, output)
-            bytes = output.toByteArray()
-            quality -= 8
-        } while (bytes.size > 700 * 1024 && quality >= 42)
-        if (bytes.size > 700 * 1024) throw IllegalArgumentException("Please choose a smaller photo. Profile photos must compress below 700 KB.")
-        val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
-        db.collection("users").document(uid).collection("avatar").document("image").set(
-            mapOf("data" to encoded, "contentType" to "image/jpeg", "updatedAt" to FieldValue.serverTimestamp())
-        ).await()
-        if (resized !== original) resized.recycle()
-        original.recycle()
+        val original = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            ?: throw IllegalArgumentException("Could not read the selected profile photo.")
+        try {
+            val maxSide = 512
+            val scale = minOf(1f, maxSide.toFloat() / maxOf(original.width, original.height))
+            val resized = if (scale < 1f) {
+                Bitmap.createScaledBitmap(
+                    original,
+                    (original.width * scale).toInt().coerceAtLeast(1),
+                    (original.height * scale).toInt().coerceAtLeast(1),
+                    true
+                )
+            } else original
+            try {
+                val bytes = compressProfileImage(resized, 600 * 1024)
+                val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                db.collection("users").document(uid).collection("avatar").document("image").set(
+                    mapOf(
+                        "data" to encoded,
+                        "contentType" to "image/jpeg",
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } finally {
+                if (resized !== original) resized.recycle()
+            }
+        } finally {
+            original.recycle()
+        }
     }
+
     private suspend fun saveCoverToFirestore(uid: String, uri: Uri) {
         val resolver = FirebaseApp.getInstance().applicationContext.contentResolver
-        val input = resolver.openInputStream(uri)
+        val original = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
             ?: throw IllegalArgumentException("Could not read the selected cover photo.")
-        val original = input.use { BitmapFactory.decodeStream(it) }
-            ?: throw IllegalArgumentException("Selected cover photo is not a supported image.")
-        val maxSide = 1280
-        val scale = minOf(1f, maxSide.toFloat() / maxOf(original.width, original.height))
-        val resized = if (scale < 1f) {
-            Bitmap.createScaledBitmap(
-                original,
-                (original.width * scale).toInt().coerceAtLeast(1),
-                (original.height * scale).toInt().coerceAtLeast(1),
-                true
-            )
-        } else original
         try {
-            var quality = 82
-            var bytes: ByteArray
-            do {
-                val output = ByteArrayOutputStream()
-                resized.compress(Bitmap.CompressFormat.JPEG, quality, output)
-                bytes = output.toByteArray()
-                quality -= 7
-            } while (bytes.size > 650 * 1024 && quality >= 40)
-            require(bytes.size <= 650 * 1024) {
-                "Cover photo is too large. Please choose a smaller image."
-            }
-            val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
-            db.collection("users").document(uid).collection("cover").document("image").set(
-                mapOf(
-                    "data" to encoded,
-                    "contentType" to "image/jpeg",
-                    "updatedAt" to FieldValue.serverTimestamp()
+            val maxSide = 1280
+            val scale = minOf(1f, maxSide.toFloat() / maxOf(original.width, original.height))
+            val resized = if (scale < 1f) {
+                Bitmap.createScaledBitmap(
+                    original,
+                    (original.width * scale).toInt().coerceAtLeast(1),
+                    (original.height * scale).toInt().coerceAtLeast(1),
+                    true
                 )
-            ).await()
+            } else original
+            try {
+                // Keep comfortably below both the Firestore 1 MiB document limit
+                // and the matching security-rule string-size limit.
+                val bytes = compressProfileImage(resized, 600 * 1024)
+                val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                db.collection("users").document(uid).collection("cover").document("image").set(
+                    mapOf(
+                        "data" to encoded,
+                        "contentType" to "image/jpeg",
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } finally {
+                if (resized !== original) resized.recycle()
+            }
         } finally {
-            if (resized !== original) resized.recycle()
             original.recycle()
         }
     }
