@@ -478,7 +478,7 @@ private fun AuthenticatedVibePlayApp(
                         if (showTopLevelNav && !isVoiceRoomScreen && !useNavigationRail) {
                             NavigationBar(
                                 containerColor = Color.White,
-                                tonalElevation = 10.dp
+                                tonalElevation = 0.dp
                             ) {
                                 mainTabs.forEach { tab ->
                                     val selected = currentRoute == tab.route
