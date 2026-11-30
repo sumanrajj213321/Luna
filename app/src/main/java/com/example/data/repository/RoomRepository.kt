@@ -233,7 +233,11 @@ class RoomRepository(
         val currentQueue = (current.get("queueTrackIds") as? List<*>)
             .orEmpty().filterIsInstance<String>()
         val owners = (current.get("queueTrackAddedByUserIds") as? Map<*, *>)
-            .orEmpty().mapNotNull { (key, value) -> (key as? String)?.let { it to (value as? String).orEmpty() } }.toMutableMap()
+            .orEmpty().mapNotNull { entry ->
+                val ownerKey = entry.key as? String
+                val ownerValue = entry.value as? String
+                if (ownerKey != null && ownerValue != null) ownerKey to ownerValue else null
+            }.toMap(mutableMapOf<String, String>())
         val currentOwner = current.getString("trackAddedByUserId").orEmpty()
         val remainingQueue = currentQueue.filterNot { it == trackId }
         owners.remove(trackId)
@@ -255,7 +259,7 @@ class RoomRepository(
                 "updatedAt" to FieldValue.serverTimestamp(),
                 "queueTrackIds" to nextQueue,
                 "trackAddedByUserId" to uid,
-                "queueTrackAddedByUserIds" to owners.apply { nextQueue.forEach { putIfAbsent(it, if (it == currentTrackId) currentOwner else uid) } },
+                "queueTrackAddedByUserIds" to owners.apply { nextQueue.forEach { queueId -> if (!containsKey(queueId)) put(queueId, if (queueId == currentTrackId) currentOwner else uid) } },
                 "loopOne" to (current.getBoolean("loopOne") ?: false)
             ),
             com.google.firebase.firestore.SetOptions.merge()
@@ -272,7 +276,11 @@ class RoomRepository(
             val queue = (snapshot.get("queueTrackIds") as? List<*>)
                 .orEmpty().filterIsInstance<String>()
             val owners = (snapshot.get("queueTrackAddedByUserIds") as? Map<*, *>)
-                .orEmpty().mapNotNull { (key, value) -> (key as? String)?.let { it to (value as? String).orEmpty() } }.toMutableMap()
+                .orEmpty().mapNotNull { entry ->
+                val ownerKey = entry.key as? String
+                val ownerValue = entry.value as? String
+                if (ownerKey != null && ownerValue != null) ownerKey to ownerValue else null
+            }.toMap(mutableMapOf<String, String>())
             require(queue.size < 100 || trackId in queue || trackId == currentTrackId) {
                 "Room queue is full."
             }
@@ -1034,7 +1042,11 @@ class RoomRepository(
                     val activeOwner = musicStateSnap.getString("trackAddedByUserId").orEmpty()
                     val queue = (musicStateSnap.get("queueTrackIds") as? List<*>).orEmpty().filterIsInstance<String>()
                     val owners = (musicStateSnap.get("queueTrackAddedByUserIds") as? Map<*, *>)
-                        .orEmpty().mapNotNull { (key, value) -> (key as? String)?.let { it to (value as? String).orEmpty() } }.toMutableMap()
+                        .orEmpty().mapNotNull { entry ->
+                val ownerKey = entry.key as? String
+                val ownerValue = entry.value as? String
+                if (ownerKey != null && ownerValue != null) ownerKey to ownerValue else null
+            }.toMap(mutableMapOf<String, String>())
                     val keptQueue = queue.filter { owners[it] != uid }
                     owners.keys.retainAll(keptQueue.toSet())
                     val removeActive = activeId.isNotBlank() && activeOwner == uid
@@ -1691,7 +1703,11 @@ class RoomRepository(
                     val activeOwner = musicStateSnap.getString("trackAddedByUserId").orEmpty()
                     val queue = (musicStateSnap.get("queueTrackIds") as? List<*>).orEmpty().filterIsInstance<String>()
                     val owners = (musicStateSnap.get("queueTrackAddedByUserIds") as? Map<*, *>)
-                        .orEmpty().mapNotNull { (key, value) -> (key as? String)?.let { it to (value as? String).orEmpty() } }.toMutableMap()
+                        .orEmpty().mapNotNull { entry ->
+                val ownerKey = entry.key as? String
+                val ownerValue = entry.value as? String
+                if (ownerKey != null && ownerValue != null) ownerKey to ownerValue else null
+            }.toMap(mutableMapOf<String, String>())
                     val keptQueue = queue.filter { owners[it] != uid }
                     owners.keys.retainAll(keptQueue.toSet())
                     val removeActive = activeId.isNotBlank() && activeOwner == uid
