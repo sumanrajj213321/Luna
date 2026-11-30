@@ -1819,10 +1819,12 @@ internal fun VoiceRoomStageContent(
         roomId = currentRoom.id,
         visible = showRoomMusic,
         roomMusic = roomMusic,
-        // Any authenticated room participant may play their own private-library
-        // track in this room; room-scoped playback remains isolated by roomId.
-        canControl = true,
-        canUpload = true,
+        // Music actions are available only to an actively occupied host,
+        // regular speaker, or partner seat. Room admin status alone is not enough.
+        canControl = mySeat?.isOccupied == true ||
+            partnerSeat?.occupantId == currentUser.userId,
+        canUpload = mySeat?.isOccupied == true ||
+            partnerSeat?.occupantId == currentUser.userId,
         onUpdateRoomMusic = onUpdateRoomMusic,
         onUpdateRoomMusicLoop = onUpdateRoomMusicLoop,
         onAddTrackToQueue = onAddTrackToQueue,
