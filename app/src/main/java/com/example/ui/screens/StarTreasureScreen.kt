@@ -230,7 +230,6 @@ fun StarTreasureScreen(onBack: () -> Unit) {
                     }
                 }
             }
-        }
 
         Button(onClick = {
             if (selecting && picks.isEmpty() && arcadePoints >= 10) {
