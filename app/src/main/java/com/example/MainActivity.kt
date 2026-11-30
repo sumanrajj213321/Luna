@@ -711,8 +711,8 @@ private fun AuthenticatedVibePlayApp(
                                         blockedUsers = blockedProfiles,
                                         onToggleDarkTheme = { },
                                         onToggleRoomEffects = { viewModel.setRoomEffects(it) },
-                                        onEditProfile = { name, bio, avatar, cover, gender, age, showAge, showGender, showOnline, profileTags ->
-                                            viewModel.updateProfile(name, bio, avatar, cover, gender, age, showAge, showGender, showOnline, profileTags)
+                                        onEditProfile = { name, bio, avatar, cover, gender, age, showAge, showGender, showOnline, profileTags, onComplete ->
+                                            viewModel.updateProfile(name, bio, avatar, cover, gender, age, showAge, showGender, showOnline, profileTags, onComplete)
                                         },
                                         onUpgradeVip = { tier -> viewModel.upgradeVip(currentUser, tier) },
                                         onClaimDailyReward = { viewModel.claimDailyReward(currentUser) },
