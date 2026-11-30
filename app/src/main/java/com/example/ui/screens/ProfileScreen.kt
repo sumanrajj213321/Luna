@@ -396,7 +396,8 @@ fun ProfileScreen(
                     }
                 }
 
-                Box(Modifier.align(Alignment.TopEnd).padding(end = 10.dp, top = 8.dp)) {
+                if (isOwnProfile) {
+                    Box(Modifier.align(Alignment.TopEnd).padding(end = 10.dp, top = 8.dp)) {
                     Box(
                         modifier = Modifier
                             .size(52.dp)
@@ -433,8 +434,8 @@ fun ProfileScreen(
                         )
                         DropdownMenuItem(text = { Text("Secure Logout", color = VibeCoral, fontWeight = FontWeight.Bold) }, onClick = { showProfileOptions = false; onSignOut() }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = VibeCoral) }, modifier = Modifier.testTag("logout_button"))
                     }
+                    }
                 }
-            }
             }
         }
 
