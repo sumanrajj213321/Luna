@@ -104,7 +104,9 @@ internal fun RoomMusicPanel(
     roomId: String,
     visible: Boolean,
     roomMusic: RoomMusicState?,
-    canControl: Boolean,
+    canAdd: Boolean,
+    isManager: Boolean,
+    currentUserId: String,
     canUpload: Boolean,
     onUpdateRoomMusic: (trackId: String, status: String, positionMs: Long, queueTrackIds: List<String>) -> Unit,
     onUpdateRoomMusicLoop: (Boolean, Long) -> Unit = { _, _ -> },
@@ -140,12 +142,12 @@ internal fun RoomMusicPanel(
 
     // Advance the shared queue when the current track finishes. Only a room music
     // controller writes the next shared state, so listeners do not race one another.
-    DisposableEffect(player, roomMusic?.trackId, roomMusic?.queueTrackIds, roomMusic?.loopOne, canControl) {
+    DisposableEffect(player, roomMusic?.trackId, roomMusic?.queueTrackIds, roomMusic?.loopOne, isManager, currentUserId, roomMusic?.trackAddedByUserId) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) {
                     val finishedTrackId = roomMusic?.trackId.orEmpty()
-                    if (finishedTrackId.isNotBlank() && roomMusic?.loopOne != true && canControl) {
+                    if (finishedTrackId.isNotBlank() && roomMusic?.loopOne != true && (isManager || roomMusic?.trackAddedByUserId == currentUserId)) {
                         onAdvanceQueue(finishedTrackId)
                     }
                 }
@@ -452,10 +454,10 @@ internal fun RoomMusicPanel(
                                 player.repeatMode = if (enabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
                                 onUpdateRoomMusicLoop(enabled, player.currentPosition.coerceAtLeast(0L))
                             },
-                            enabled = canControl
+                            enabled = isManager
                         )
                         IconButton(
-                            enabled = canControl,
+                            enabled = isManager || roomMusic?.trackAddedByUserId == currentUserId,
                             onClick = {
                                 onUpdateRoomMusic(
                                     roomMusic?.trackId.orEmpty(),
@@ -487,7 +489,7 @@ internal fun RoomMusicPanel(
                                 Icon(Icons.Filled.Equalizer, contentDescription = "Playing", tint = Color(0xFFFF3F75))
                             } else {
                                 TextButton(
-                                    enabled = canControl && index > 0,
+                                    enabled = (isManager || roomMusic?.queueTrackAddedByUserIds?.get(track.id) == currentUserId) && index > 0,
                                     onClick = {
                                         val queue = roomMusic?.queueTrackIds.orEmpty().toMutableList()
                                         val from = queue.indexOf(track.id)
@@ -540,7 +542,7 @@ internal fun RoomMusicPanel(
                         items(visibleTracks.size) { index ->
                             val track = visibleTracks[index]
                             Row(
-                                modifier = Modifier.fillMaxWidth().clickable(enabled = canControl && addingTrackId != track.id) {
+                                modifier = Modifier.fillMaxWidth().clickable(enabled = canAdd && addingTrackId != track.id) {
                                     RoomMusicPlayback.allowPlaybackAfterUserAction()
                                     scope.launch {
                                         addingTrackId = track.id
@@ -563,7 +565,7 @@ internal fun RoomMusicPanel(
                                     Text(track.artist, color = Color(0xFF8C929F), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                 }
                                 TextButton(
-                                    enabled = canControl && addingTrackId != track.id,
+                                    enabled = canAdd && addingTrackId != track.id,
                                     onClick = {
                                         RoomMusicPlayback.allowPlaybackAfterUserAction()
                                         scope.launch {
@@ -632,7 +634,7 @@ internal fun RoomMusicPanel(
                                 )
                             }
                             IconButton(
-                                enabled = canControl && currentTrack != null,
+                                enabled = (isManager || roomMusic?.trackAddedByUserId == currentUserId) && currentTrack != null,
                                 onClick = {
                                     val id = roomMusic?.trackId.orEmpty()
                                     if (id.isNotBlank()) {
@@ -655,7 +657,7 @@ internal fun RoomMusicPanel(
                                 )
                             }
                             IconButton(
-                                enabled = canControl && !roomMusic?.queueTrackIds.isNullOrEmpty(),
+                                enabled = isManager || roomMusic?.trackAddedByUserId == currentUserId,
                                 onClick = {
                                     val currentId = roomMusic?.trackId.orEmpty()
                                     if (currentId.isNotBlank()) {
