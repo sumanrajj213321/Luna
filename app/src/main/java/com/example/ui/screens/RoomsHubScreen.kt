@@ -69,6 +69,7 @@ import com.example.data.model.RoomCoverPreset
 import com.example.data.model.UserProfile
 import com.example.data.model.VoiceRoom
 import com.example.ui.components.VoiceRoomCard
+import com.example.ui.components.VibeAvatar
 import com.example.ui.components.RoomCoverImage
 import com.example.ui.components.coverDrawableRes
 import com.example.ui.state.UiState
