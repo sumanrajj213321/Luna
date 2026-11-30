@@ -578,21 +578,22 @@ fun ProfileScreen(
                     ) {
                         equippedBadges.forEach { badge ->
                             val accent = Color(badge.colorArgb)
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = accent.copy(alpha = if (darkTheme) 0.16f else 0.10f),
-                                border = BorderStroke(1.dp, accent.copy(alpha = 0.7f))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Row(
-                                    Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    BadgeArtwork(badgeId = badge.id, badgeSize = 42.dp, animated = true)
-                                    Text(badge.title, color = if (darkTheme) accent else accent.copy(red = (accent.red * 0.72f).coerceIn(0f, 1f), green = (accent.green * 0.72f).coerceIn(0f, 1f), blue = (accent.blue * 0.72f).coerceIn(0f, 1f)), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
+                                BadgeArtwork(badgeId = badge.id, badgeSize = 48.dp, animated = false)
+                                Text(
+                                    badge.title,
+                                    color = if (darkTheme) accent else accent.copy(
+                                        red = (accent.red * 0.72f).coerceIn(0f, 1f),
+                                        green = (accent.green * 0.72f).coerceIn(0f, 1f),
+                                        blue = (accent.blue * 0.72f).coerceIn(0f, 1f)
+                                    ),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }                        }
                     }
                 }
             }
