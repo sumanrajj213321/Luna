@@ -69,6 +69,9 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -166,6 +169,7 @@ fun ProfileScreen(
     val isOwnProfile = FirebaseAuth.getInstance().currentUser?.uid == profile.userId
     val isMusicPurgeAdmin = isOwnProfile && profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1"
     var showEditSheet by remember { mutableStateOf(false) }
+    var showProfileOptions by remember { mutableStateOf(false) }
     var showVipSheet by remember { mutableStateOf(false) }
     var showGiftHistory by remember { mutableStateOf(false) }
     var showLevelInfo by remember { mutableStateOf(false) }
@@ -431,7 +435,47 @@ fun ProfileScreen(
                         if (relationshipFeatureStatus.isNotBlank()) {
                             Text(
                                 relationshipFeatureStatus,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typo        if (isOwnProfile) {
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.CenterEnd) {
+                    androidx.compose.material3.IconButton(
+                        onClick = { showProfileOptions = true },
+                        modifier = Modifier.testTag("profile_options_chevron")
+                    ) {
+                        Icon(Icons.Filled.ChevronRight, contentDescription = "Profile options", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(30.dp))
+                    }
+                    DropdownMenu(
+                        expanded = showProfileOptions,
+                        onDismissRequest = { showProfileOptions = false },
+                        modifier = Modifier.heightIn(max = 560.dp)
+                    ) {
+                        DropdownMenuItem(
+                            text = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                VibeCoinIcon(modifier = Modifier.size(24.dp))
+                                Column { Text("Coins Balance", fontWeight = FontWeight.Bold); Text("${profile.coinBalance} coins", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            } },
+                            onClick = { showProfileOptions = false },
+                            modifier = Modifier.testTag("profile_menu_coin_balance")
+                        )
+                        DropdownMenuItem(text = { Text(if (profile.isVipActive) "VIP ${profile.vipLevel.coerceAtMost(8L)} Active" else "Unlock VIP") }, onClick = { showProfileOptions = false; showVipSheet = true }, leadingIcon = { Icon(Icons.Filled.Star, contentDescription = null, tint = VibePink) })
+                        DropdownMenuItem(text = { Text("VibePlay Shop") }, onClick = { showProfileOptions = false; onOpenShop() }, leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibeGold) })
+                        DropdownMenuItem(text = { Text("Relationships") }, onClick = { showProfileOptions = false; onOpenRelationships() }, leadingIcon = { Icon(Icons.Filled.Group, contentDescription = null, tint = VibePink) })
+                        DropdownMenuItem(text = { Text("Followers, Following & Blocked") }, onClick = { showProfileOptions = false; socialInitialTab = 0; showSocialSheet = true }, leadingIcon = { Icon(Icons.Filled.Group, contentDescription = null) })
+                        DropdownMenuItem(text = { Text("Gift History") }, onClick = { showProfileOptions = false; showGiftHistory = true }, leadingIcon = { Icon(Icons.Filled.CardGiftcard, contentDescription = null) })
+                        DropdownMenuItem(text = { Text("Notifications Center") }, onClick = { showProfileOptions = false; onOpenNotifications() }, leadingIcon = { Icon(Icons.Filled.Notifications, contentDescription = null) })
+                        DropdownMenuItem(
+                            text = { Text("Stage Gift & VIP Animations") },
+                            onClick = { onToggleRoomEffects(!roomEffectsEnabled) },
+                            leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibePink) },
+                            trailingIcon = { Switch(checked = roomEffectsEnabled, onCheckedChange = onToggleRoomEffects) }
+                        )
+                        DropdownMenuItem(text = { Text("Secure Logout", color = VibeCoral, fontWeight = FontWeight.Bold) }, onClick = { showProfileOptions = false; onSignOut() }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = VibeCoral) }, modifier = Modifier.testTag("logout_button"))
+                    }
+                }
+            }
+        }
+
+graphy.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -620,180 +664,8 @@ fun ProfileScreen(
             }
         }
 
-        // Coin Wallet & VIP Quick Cards
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = VibeGold.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.55f)),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("profile_wallet_card")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        VibeCoinIcon(modifier = Modifier.size(32.dp))
-                        Text("${profile.coinBalance}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = VibeGold)
-                    }
-                }
+        // Wallet and account actions are grouped in the top-right profile menu.
 
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = VibePink.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, VibePink.copy(alpha = 0.55f)),
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { showVipSheet = true }
-                        .testTag("profile_vip_card")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(Icons.Filled.Star, contentDescription = null, tint = VibePink)
-                        Text(
-                            text = if (profile.isVipActive) "VIP ${profile.vipLevel.coerceAtMost(8L)} Active" else "Unlock VIP",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = VibePink
-                        )
-                        Text("Badges & Room Effects", style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
-        }
-
-        // Shop shortcut appears above Gifts & Achievements.
-        item {
-            ProfileActionRow(
-                icon = Icons.Filled.AutoAwesome,
-                title = "VibePlay Shop",
-                subtitle = "Buy VIP and premium frames with coins",
-                accentTint = VibeGold,
-                onClick = onOpenShop
-            )
-        }
-
-        // Relationship shortcut sits between Shop and Gifts & Achievements.
-        item {
-            ProfileActionRow(
-                icon = Icons.Filled.Group,
-                title = "Relationships",
-                subtitle = "Buddies · Bro · Confidant · Bestie",
-                accentTint = VibePink,
-                onClick = onOpenRelationships
-            )
-        }
-
-        // Achievements Strip
-        item {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = VibeGold, modifier = Modifier.size(28.dp))
-                    Column {
-                        Text("Gifts & Achievements", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Text(
-                            text = buildString {
-                                append("Level ${profile.level} Host")
-                                if (profile.isVipActive) append(" · VIP ${profile.vipLevel.coerceAtMost(8L)}")
-                                if (profile.totalGiftsSent > 0) append(" · Generous Gifter")
-                                if (profile.totalGiftsReceived > 0) append(" · Stage Star")
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-
-        // Action Menu List
-        item {
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ProfileActionRow(
-                    icon = Icons.Filled.Group,
-                    title = "Followers, Following & Blocked",
-                    subtitle = "${profile.followersCount} followers · ${profile.followingCount} following",
-                    onClick = {
-                        socialInitialTab = 0
-                        showSocialSheet = true
-                    }
-                )
-                ProfileActionRow(
-                    icon = Icons.Filled.CardGiftcard,
-                    title = "Gift In: $giftCoinsIn coins · Gift Out: +$giftCoinsOut coins",
-                    subtitle = "${giftHistory.size} transactions recorded",
-                    onClick = { showGiftHistory = true }
-                )
-                ProfileActionRow(
-                    icon = Icons.Filled.Notifications,
-                    title = "Notifications Center",
-                    subtitle = "Followers, invites, gifts & alerts",
-                    onClick = onOpenNotifications
-                )
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibePink)
-                            Column {
-                                Text("Stage Gift & VIP Animations", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                Text("Show floating gift & VIP entrance banners", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                        Switch(
-                            checked = roomEffectsEnabled,
-                            onCheckedChange = onToggleRoomEffects,
-                            modifier = Modifier.testTag("room_effects_toggle_switch")
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-                Button(
-                    onClick = onSignOut,
-                    colors = ButtonDefaults.buttonColors(containerColor = VibeCoral.copy(alpha = 0.18f), contentColor = VibeCoral),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .testTag("logout_button")
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Secure Logout", fontWeight = FontWeight.Bold)
-                }
-            }
-        }
     }
 
     }
