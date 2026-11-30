@@ -1821,9 +1821,9 @@ internal fun VoiceRoomStageContent(
         roomMusic = roomMusic,
         // Music actions are available only to an actively occupied host,
         // regular speaker, or partner seat. Room admin status alone is not enough.
-        canControl = mySeat?.isOccupied == true ||
+        canControl = isManager || mySeat?.isOccupied == true ||
             partnerSeat?.occupantId == currentUser.userId,
-        canUpload = mySeat?.isOccupied == true ||
+        canUpload = isManager || mySeat?.isOccupied == true ||
             partnerSeat?.occupantId == currentUser.userId,
         onUpdateRoomMusic = onUpdateRoomMusic,
         onUpdateRoomMusicLoop = onUpdateRoomMusicLoop,
