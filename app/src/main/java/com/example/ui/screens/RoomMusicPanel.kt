@@ -613,18 +613,12 @@ internal fun RoomMusicPanel(
                             val track = visibleTracks[index]
                             Row(
                                 modifier = Modifier.fillMaxWidth().clickable(enabled = canAdd && addingTrackId != track.id) {
+                                    // Selecting a library row is an explicit Play action.
+                                    // The separate ADD button below remains queue-only.
                                     RoomMusicPlayback.allowPlaybackAfterUserAction()
-                                    scope.launch {
-                                        addingTrackId = track.id
-                                        error = null
-                                        try {
-                                            onEnqueueTrackToQueue(track.id, track.title, track.artist, track.contentType).onFailure { failure ->
-                                                error = roomMusicFailureMessage(failure)
-                                            }
-                                        } finally {
-                                            addingTrackId = null
-                                        }
-                                    }
+                                    roomMusicPlaybackTransition = true
+                                    val remainingQueue = roomMusic?.queueTrackIds.orEmpty().filterNot { it == track.id }
+                                    onUpdateRoomMusic(track.id, "PLAYING", 0L, remainingQueue)
                                 }.padding(horizontal = 18.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
