@@ -147,11 +147,11 @@ fun RoomsHubScreen(
     val roomsCanvasColor = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
         Color(0xFF08080A)
     } else {
-        Color(0xFFFFFFFF)
+        MaterialTheme.colorScheme.background
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(Color.White),
+        modifier = Modifier.fillMaxSize().background(roomsCanvasColor),
         contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
