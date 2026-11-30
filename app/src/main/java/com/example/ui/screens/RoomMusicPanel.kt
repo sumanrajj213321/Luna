@@ -79,6 +79,25 @@ import kotlin.math.abs
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
+private fun roomMusicFailureMessage(failure: Throwable): String {
+    val causes = generateSequence(failure) { it.cause }.toList()
+    val firestore = causes.filterIsInstance<com.google.firebase.firestore.FirebaseFirestoreException>().firstOrNull()
+    if (firestore != null) {
+        return when (firestore.code) {
+            com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                "Firestore denied the room queue update (PERMISSION_DENIED). Verify this account is the room host/admin or currently occupies a speaker/partner seat."
+            com.google.firebase.firestore.FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+                "Your sign-in expired. Sign in again, then retry."
+            com.google.firebase.firestore.FirebaseFirestoreException.Code.UNAVAILABLE ->
+                "Firestore is temporarily unavailable. Check your connection and retry."
+            else -> "Room queue update failed (${firestore.code}): ${firestore.localizedMessage ?: "No additional details"}"
+        }
+    }
+    return causes.lastOrNull()?.localizedMessage?.takeIf { it.isNotBlank() }
+        ?: failure.localizedMessage?.takeIf { it.isNotBlank() }
+        ?: "Room queue update failed (${failure.javaClass.simpleName})."
+}
+
 @OptIn(UnstableApi::class)
 @Composable
 internal fun RoomMusicPanel(
@@ -347,6 +366,10 @@ internal fun RoomMusicPanel(
             shadowElevation = 18.dp
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
+                error?.let { message ->
+                    Text(message, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                        color = Color(0xFFB3261E), style = MaterialTheme.typography.bodySmall)
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -524,7 +547,7 @@ internal fun RoomMusicPanel(
                                         error = null
                                         try {
                                             onEnqueueTrackToQueue(track.id, track.title, track.artist, track.contentType).onFailure { failure ->
-                                                error = failure.localizedMessage ?: "Could not add song to this room."
+                                                error = roomMusicFailureMessage(failure)
                                             }
                                         } finally {
                                             addingTrackId = null
@@ -582,10 +605,6 @@ internal fun RoomMusicPanel(
                 }
 
                 if (loading) LinearProgressIndicator(color = Color(0xFFFF3F75), modifier = Modifier.fillMaxWidth())
-                error?.let {
-                    Text(it, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), color = Color(0xFFB3261E), style = MaterialTheme.typography.bodySmall)
-                }
-
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = Color.White,
