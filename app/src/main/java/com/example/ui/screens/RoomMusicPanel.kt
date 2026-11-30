@@ -299,7 +299,8 @@ internal fun RoomMusicPanel(
                         loading = true
                         error = null
                         try {
-                            client.upload(context.contentResolver, uri, uploadTitle, uploadArtist)
+                            val uploadedTrack = client.upload(context.contentResolver, uri, uploadTitle, uploadArtist)
+                            onEnqueueTrackToQueue(uploadedTrack.id)
                             refreshLibrary()
                         } catch (e: Exception) {
                             error = e.localizedMessage ?: "Upload failed."
