@@ -257,6 +257,9 @@ internal fun RoomMusicPanel(
                 .build()
             val mediaSource = DefaultMediaSourceFactory(sourceFactory)
                 .createMediaSource(mediaItem)
+            // ExoPlayer retains playWhenReady across media-item changes; force a
+            // paused preparation so entering/re-entering a room cannot autoplay.
+            player.playWhenReady = false
             player.setMediaSource(mediaSource)
             player.prepare()
             val updatedAtMs = state.updatedAt?.toDate()?.time ?: System.currentTimeMillis()
