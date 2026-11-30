@@ -69,6 +69,7 @@ import com.example.data.model.RoomCoverPreset
 import com.example.data.model.UserProfile
 import com.example.data.model.VoiceRoom
 import com.example.ui.components.VoiceRoomCard
+import com.example.ui.components.RoomCoverImage
 import com.example.ui.components.coverDrawableRes
 import com.example.ui.state.UiState
 import com.example.ui.theme.VibeCyan
@@ -175,56 +176,110 @@ fun RoomsHubScreen(
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.24f))
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.size(76.dp).clip(RoundedCornerShape(16.dp))
-                            .background(VibeCyan.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
+                if (myRoom == null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        if (myRoom != null && myRoom.coverKey.isNotBlank()) {
-                            Image(
-                                painter = painterResource(id = coverDrawableRes(myRoom.coverKey)),
-                                contentDescription = "My room cover",
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
+                        Box(
+                            modifier = Modifier.size(76.dp).clip(RoundedCornerShape(16.dp))
+                                .background(VibeCyan.copy(alpha = 0.12f)),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(Icons.Filled.Add, contentDescription = null, tint = VibeCyan, modifier = Modifier.size(38.dp))
                         }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(
+                                "Create My Room",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                "Create your own voice room and invite friends",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Button(
+                                onClick = { showRoomCreateForm = true },
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 7.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = VibeViolet),
+                                modifier = Modifier.testTag("create_my_room_button")
+                            ) {
+                                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(17.dp))
+                                Text("Create My Room", fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(
-                            if (myRoom != null) myRoom.title.ifBlank { "My Room" } else "Create My Room",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            if (myRoom != null) "ID: ${myRoom.publicRoomId.ifBlank { myRoom.id }} · Your room"
-                            else "Create your own voice room and invite friends",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Button(
-                            onClick = {
-                                if (myRoom != null) onOpenRoom(myRoom)
-                                else showRoomCreateForm = true
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 7.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = VibeViolet),
-                            modifier = Modifier.testTag(if (myRoom != null) "enter_my_room_button" else "create_my_room_button")
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            if (myRoom == null) Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(17.dp))
-                            Text(if (myRoom != null) "Enter Room" else "Create My Room", fontWeight = FontWeight.Bold)
+                            Box(
+                                modifier = Modifier.size(92.dp).clip(RoundedCornerShape(16.dp))
+                            ) {
+                                RoomCoverImage(
+                                    roomId = myRoom.id,
+                                    coverUrl = myRoom.coverUrl,
+                                    fallbackCoverKey = myRoom.coverKey,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    myRoom.title.ifBlank { "My Room" },
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    VibeAvatar(
+                                        avatarUrl = currentUser.avatarUrl,
+                                        username = currentUser.username,
+                                        size = 30.dp,
+                                        vipLevel = if (currentUser.isVipActive) currentUser.vipLevel else 0L
+                                    )
+                                    Column {
+                                        Text(
+                                            currentUser.username,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            "Room owner · ID: ${myRoom.publicRoomId.ifBlank { myRoom.id }}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Button(
+                            onClick = { onOpenRoom(myRoom) },
+                            modifier = Modifier.fillMaxWidth().testTag("enter_my_room_button"),
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(vertical = 11.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = VibeViolet)
+                        ) {
+                            Text("Enter My Room", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
