@@ -523,7 +523,7 @@ internal fun RoomMusicPanel(
                                         addingTrackId = track.id
                                         error = null
                                         try {
-                                            onEnqueueTrackToQueue(track.id).onFailure { failure ->
+                                            onEnqueueTrackToQueue(track.id, track.title, track.artist, track.contentType).onFailure { failure ->
                                                 error = failure.localizedMessage ?: "Could not add song to this room."
                                             }
                                         } finally {
