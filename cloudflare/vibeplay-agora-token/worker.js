@@ -239,8 +239,10 @@ export class SignupOtpStore {
     });
     if (!response.ok) {
       await this.state.storage.delete("challenge");
-      console.error("EmailJS send failed", response.status);
-      return json({ error: "We could not send the email right now. Please try again later." }, 502);
+      const emailJsError = (await response.text().catch(() => "")).slice(0, 500);
+      console.error("EmailJS send failed", response.status, emailJsError);
+      const detail = emailJsError.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
+      return json({ error: detail ? "Email service rejected the request: " + detail : "Email service rejected the request (HTTP " + response.status + ")." }, 502);
     }
     return json({ success: true, message: "Verification code sent. Check your email." });
   }
