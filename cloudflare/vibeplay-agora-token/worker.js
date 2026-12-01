@@ -199,13 +199,28 @@ export class SignupOtpStore {
     let body;
     try { body = await request.json(); } catch { return json({ error: "Expected JSON body" }, 400); }
     const email = body.email;
-    if (typeof email !== "string" || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ error: "Invalid email." }, 400);
+    if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Invalid email." }, 400);
     if (path === "/auth/send-otp") return this.sendOtp(email);
     if (path === "/auth/verify-otp") return this.verifyOtp(email, body.otp);
     if (path === "/auth/complete-signup") return this.completeSignup(email, body.password, body.verificationToken);
     return json({ error: "Not found" }, 404);
   }
+  async isGoogleConnected(email) {
+    const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:createAuthUri?key=" + encodeURIComponent(this.env.FIREBASE_WEB_API_KEY), {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ identifier: email, continueUri: "https://vibeplay.app" })
+    });
+    if (!response.ok) {
+      console.error("Firebase provider lookup failed", response.status);
+      return false;
+    }
+    const data = await response.json().catch(() => ({}));
+    return Array.isArray(data.allProviders) && data.allProviders.includes("google.com");
+  }
   async sendOtp(email) {
+    if (await this.isGoogleConnected(email)) {
+      return json({ error: "Already connected to Google. Please sign in with Google." }, 409);
+    }
     const now = Date.now();
     const previous = await this.state.storage.get("challenge");
     if (previous && now - previous.lastSentAt < RESEND_WAIT_MS) {
