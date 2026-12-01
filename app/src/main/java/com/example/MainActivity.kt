@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     if (currentUser == null) {
-                        AuthScreen(onAuthSuccess = { verificationRefreshKey++ })
+                        AuthScreen(onAuthSuccess = {})
                     } else {
                         val user = currentUser!!
                         key(user.uid) {
