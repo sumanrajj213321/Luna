@@ -141,9 +141,13 @@ service cloud.firestore {
              roomData.lastSpeakerSeatJoinUserId == request.auth.uid &&
              seatIndex is int && seatIndex >= 1 && seatIndex <= 9 &&
              (seatIndex == 9
-               ? getAfter(partnerSeatPath).data.occupantId == request.auth.uid &&
+               ? exists(partnerSeatPath) &&
+                 existsAfter(partnerSeatPath) &&
+                 getAfter(partnerSeatPath).data.occupantId == request.auth.uid &&
                  get(partnerSeatPath).data.occupantId == ''
-               : getAfter(regularSeatPath).data.occupantId == request.auth.uid &&
+               : exists(regularSeatPath) &&
+                 existsAfter(regularSeatPath) &&
+                 getAfter(regularSeatPath).data.occupantId == request.auth.uid &&
                  get(regularSeatPath).data.occupantId == '');
     }
 
