@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -64,6 +67,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
     var emailAuthMessage by remember { mutableStateOf<String?>(null) }
+    var emailVerificationPending by remember { mutableStateOf(false) }
     var emailAuthLoading by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -337,6 +341,40 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         Text(it, color = Color(0xFFFDE68A), textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodySmall)
                     }
+                    if (emailVerificationPending) {
+                        Button(
+                            onClick = {
+                                try {
+                                    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+                                    context.startActivity(Intent.createChooser(intent, "Open email app"))
+                                } catch (_: Exception) {
+                                    errorMessage = "No email app found. Open your email app manually."
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4B2A72))
+                        ) { Text("OPEN EMAIL APP", color = Color.White) }
+                        TextButton(
+                            enabled = !emailAuthLoading,
+                            onClick = {
+                                emailAuthLoading = true
+                                AuthHelper.refreshCurrentEmailVerification(
+                                    scope,
+                                    onVerified = {
+                                        emailAuthLoading = false
+                                        emailVerificationPending = false
+                                        showEmailAuthDialog = false
+                                        onAuthSuccess()
+                                    },
+                                    onPending = {
+                                        emailAuthLoading = false
+                                        emailAuthMessage = "Email is not verified yet. Tap the verification link in your inbox, then try again."
+                                    },
+                                    onError = { msg -> emailAuthLoading = false; errorMessage = msg }
+                                )
+                            }
+                        ) { Text("I HAVE VERIFIED — CONTINUE", color = RoyalRose) }
+                    }
                     errorMessage?.let {
                         Text(it, color = Color(0xFFFFA8B5), textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodySmall)
@@ -365,11 +403,13 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                                     onSuccess = { message ->
                                         emailAuthLoading = false
                                         emailAuthMessage = message
+                                        emailVerificationPending = true
                                         isEmailSignUp = false
                                         confirmPassword = ""
                                     },
                                     onError = { msg -> emailAuthLoading = false; errorMessage = msg })
                             } else {
+                                emailVerificationPending = false
                                 AuthHelper.signInWithEmail(email, password, scope,
                                     onSuccess = {
                                         emailAuthLoading = false
