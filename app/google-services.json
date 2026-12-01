@@ -1,6 +1,7 @@
 {
   "project_info": {
     "project_number": "540286759542",
+    "firebase_url": "https://vibeplay-anshu-default-rtdb.firebaseio.com",
     "project_id": "vibeplay-anshu",
     "storage_bucket": "vibeplay-anshu.firebasestorage.app"
   },
@@ -13,6 +14,14 @@
         }
       },
       "oauth_client": [
+        {
+          "client_id": "540286759542-6130go7oihjje57au2ll9q5tph911lf2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.vibeplay.vqrmkx",
+            "certificate_hash": "9e6ad093dca28d4c8dac652e011132f4c613a5e5"
+          }
+        },
         {
           "client_id": "540286759542-eajl8akejpp1vk9msj6rs4bn78mv84gg.apps.googleusercontent.com",
           "client_type": 1,
