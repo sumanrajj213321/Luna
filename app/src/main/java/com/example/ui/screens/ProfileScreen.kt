@@ -307,7 +307,7 @@ fun ProfileScreen(
         // Full, uncropped cover with a compact identity row beneath it.
         item(key = "profile_cover_header") {
             Box(
-                modifier = Modifier.fillMaxWidth().height(300.dp).padding(horizontal = 14.dp)
+                modifier = Modifier.fillMaxWidth().height(390.dp).padding(horizontal = 14.dp)
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth().height(154.dp).background(MaterialTheme.colorScheme.surface)
@@ -358,7 +358,7 @@ fun ProfileScreen(
 
                 Column(
                     modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
-                        .padding(start = 128.dp, end = 58.dp, top = 154.dp),
+                        .padding(start = 8.dp, end = 8.dp, top = 224.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalAlignment = Alignment.Start
                 ) {
