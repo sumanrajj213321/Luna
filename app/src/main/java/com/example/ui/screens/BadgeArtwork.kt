@@ -120,7 +120,7 @@ private fun removeConnectedLightBackground(
         val minimum = minOf(red, green, blue)
         val maximum = maxOf(red, green, blue)
         val isLightMatte = minimum >= 188 && maximum - minimum <= 34
-        val isDarkMatte = maximum <= 64
+        val isDarkMatte = maximum <= 150
         return isLightMatte || isDarkMatte
     }
 
