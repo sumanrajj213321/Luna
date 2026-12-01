@@ -35,6 +35,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.credentials.CredentialManager
 import com.example.data.firebase.AuthHelper
 
@@ -56,6 +60,11 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
     var isEmailSignUp by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var confirmPasswordVisible by remember { mutableStateOf(false) }
+    var emailAuthMessage by remember { mutableStateOf<String?>(null) }
     var emailAuthLoading by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -247,68 +256,146 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
 
 
     if (showEmailAuthDialog) {
-        AlertDialog(
+        Dialog(
             onDismissRequest = { if (!emailAuthLoading) showEmailAuthDialog = false },
-            title = { Text(if (isEmailSignUp) "Create your Yuna account" else "Sign in to Yuna") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(if (isEmailSignUp) "Create an account with your email and password." else "Enter your registered email and password.")
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it.trim() },
-                        label = { Text("Email address") },
-                        singleLine = true,
-                        enabled = !emailAuthLoading,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text("Password") },
-                        singleLine = true,
-                        enabled = !emailAuthLoading,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    TextButton(
-                        onClick = { isEmailSignUp = !isEmailSignUp; errorMessage = null },
-                        enabled = !emailAuthLoading
-                    ) {
-                        Text(if (isEmailSignUp) "Already have an account? Sign in" else "New to Yuna? Create account")
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = !emailAuthLoading && email.contains("@") && password.length >= 6,
-                    onClick = {
-                        emailAuthLoading = true
-                        errorMessage = null
-                        val success = {
-                            emailAuthLoading = false
-                            showEmailAuthDialog = false
-                            password = ""
-                            onAuthSuccess()
-                        }
-                        val failure: (String) -> Unit = { message ->
-                            emailAuthLoading = false
-                            errorMessage = message
-                        }
-                        if (isEmailSignUp) {
-                            AuthHelper.signUpWithEmail(email, password, scope, success, failure)
-                        } else {
-                            AuthHelper.signInWithEmail(email, password, scope, success, failure)
-                        }
-                    }
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(.92f),
+                shape = RoundedCornerShape(34.dp),
+                color = Color(0xFF10071F),
+                border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(RoyalPink, Color(0xFF4B236E), RoyalGold))),
+                shadowElevation = 24.dp
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(13.dp)
                 ) {
-                    if (emailAuthLoading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Text(if (isEmailSignUp) "Sign up" else "Sign in")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEmailAuthDialog = false }, enabled = !emailAuthLoading) {
-                    Text("Cancel")
+                    Box(Modifier.fillMaxWidth()) {
+                        Text(
+                            if (isEmailSignUp) "Create Account" else "Welcome to Yuna",
+                            color = Color.White, style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                        )
+                        Text("×", color = RoyalRose, fontSize = 30.sp,
+                            modifier = Modifier.align(Alignment.CenterEnd).clickable(enabled = !emailAuthLoading) {
+                                showEmailAuthDialog = false
+                            })
+                    }
+                    Text(
+                        if (isEmailSignUp) "Sign up to join the Yuna community." else "Create an account or sign in to continue.",
+                        color = Color(0xFFBFB1CF), textAlign = TextAlign.Center
+                    )
+
+                    @Composable
+                    fun authField(
+                        value: String, onValue: (String) -> Unit, label: String,
+                        passwordField: Boolean = false, visible: Boolean = false, onToggle: () -> Unit = {}
+                    ) {
+                        OutlinedTextField(
+                            value = value, onValueChange = onValue, modifier = Modifier.fillMaxWidth(),
+                            enabled = !emailAuthLoading, singleLine = true,
+                            label = { Text(label) },
+                            visualTransformation = if (passwordField && !visible) PasswordVisualTransformation() else VisualTransformation.None,
+                            trailingIcon = if (passwordField) ({
+                                Text(if (visible) "Hide" else "Show", color = RoyalRose,
+                                    modifier = Modifier.clickable { onToggle() }.padding(8.dp))
+                            }) else null,
+                            shape = CircleShape,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                                focusedBorderColor = RoyalRose, unfocusedBorderColor = Color(0xFF40314F),
+                                focusedLabelColor = RoyalRose, unfocusedLabelColor = Color(0xFFB8A8C8),
+                                cursorColor = RoyalPink
+                            )
+                        )
+                    }
+
+                    if (isEmailSignUp) {
+                        authField(username, { username = it }, "Username")
+                    }
+                    authField(email, { email = it.trim() }, "Email address")
+                    authField(password, { password = it }, "Password", true, passwordVisible) {
+                        passwordVisible = !passwordVisible
+                    }
+                    if (isEmailSignUp) {
+                        authField(confirmPassword, { confirmPassword = it }, "Confirm Password", true, confirmPasswordVisible) {
+                            confirmPasswordVisible = !confirmPasswordVisible
+                        }
+                    } else {
+                        Text(
+                            "Forgot Password?",
+                            color = RoyalRose, textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth().clickable(enabled = !emailAuthLoading && email.contains("@")) {
+                                emailAuthLoading = true
+                                AuthHelper.sendPasswordResetEmail(email, scope,
+                                    onSuccess = { emailAuthLoading = false; emailAuthMessage = "Password reset link sent to your email." },
+                                    onError = { msg -> emailAuthLoading = false; emailAuthMessage = msg })
+                            }.padding(end = 8.dp)
+                        )
+                    }
+
+                    emailAuthMessage?.let {
+                        Text(it, color = Color(0xFFFDE68A), textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    errorMessage?.let {
+                        Text(it, color = Color(0xFFFFA8B5), textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+
+                    Button(
+                        onClick = {
+                            errorMessage = null
+                            emailAuthMessage = null
+                            emailAuthLoading = true
+                            if (isEmailSignUp) {
+                                AuthHelper.signUpWithEmail(email, password, username, scope,
+                                    onSuccess = { message ->
+                                        emailAuthLoading = false
+                                        emailAuthMessage = message
+                                        isEmailSignUp = false
+                                        password = ""
+                                        confirmPassword = ""
+                                    },
+                                    onError = { msg -> emailAuthLoading = false; errorMessage = msg })
+                            } else {
+                                AuthHelper.signInWithEmail(email, password, scope,
+                                    onSuccess = {
+                                        emailAuthLoading = false
+                                        showEmailAuthDialog = false
+                                        password = ""
+                                        onAuthSuccess()
+                                    },
+                                    onError = { msg -> emailAuthLoading = false; errorMessage = msg })
+                            }
+                        },
+                        enabled = !emailAuthLoading && email.contains("@") && password.length >= 6 &&
+                            (!isEmailSignUp || (username.isNotBlank() && confirmPassword == password)),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = RoyalPurple),
+                        modifier = Modifier.fillMaxWidth().height(56.dp)
+                            .background(Brush.horizontalGradient(listOf(RoyalPurple, Color(0xFFB21C83))), CircleShape)
+                    ) {
+                        if (emailAuthLoading) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                        else Text(if (isEmailSignUp) "CREATE ACCOUNT" else "SIGN IN", color = Color.White,
+                            fontWeight = FontWeight.Bold, letterSpacing = .5.sp)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (isEmailSignUp) "Already have an account? " else "New to Yuna? ",
+                            color = Color(0xFFBFB1CF))
+                        Text(if (isEmailSignUp) "Sign in" else "Create account",
+                            color = RoyalRose, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable(enabled = !emailAuthLoading) {
+                                isEmailSignUp = !isEmailSignUp
+                                emailAuthMessage = null
+                                errorMessage = null
+                            })
+                    }
                 }
             }
-        )
+        }
     }
 }
