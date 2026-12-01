@@ -335,7 +335,13 @@ private fun AuthenticatedVibePlayApp(
 
         is UiState.Success -> {
             val currentUser = state.data
-            if (!currentUser.profileSetupComplete) {
+            // Legacy Google accounts may predate the profileSetupComplete flag.
+            // If their saved profile already has a DOB, age, or chosen gender,
+            // keep the existing profile and do not force them through first-time setup.
+            val hasLegacyProfileDetails = currentUser.dateOfBirth.isNotBlank() ||
+                currentUser.age > 0L ||
+                currentUser.gender != "UNSPECIFIED"
+            if (!currentUser.profileSetupComplete && !hasLegacyProfileDetails) {
                 CompleteProfileScreen(
                     initialName = currentUser.username.ifBlank { firebaseUser.displayName.orEmpty() },
                     initialAvatar = currentUser.avatarUrl.ifBlank { firebaseUser.photoUrl?.toString().orEmpty() },
