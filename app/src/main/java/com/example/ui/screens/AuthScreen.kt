@@ -148,8 +148,9 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
             }
 
             val navigationBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val panelMinHeight = (this@BoxWithConstraints.maxHeight - heroHeight + navigationBottomInset).coerceAtLeast(0.dp)
             Column(Modifier.fillMaxWidth()
-                .heightIn(min = (maxHeight - heroHeight + navigationBottomInset).coerceAtLeast(0.dp))
+                .heightIn(min = panelMinHeight)
                 .clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xF21C0C38), Color(0xF70D051D))))
                 .border(BorderStroke(1.dp, RoyalGold.copy(alpha = .32f)), RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
