@@ -152,11 +152,40 @@ object AuthHelper {
                 user.reload().await()
                 if (!user.isEmailVerified) {
                     Firebase.auth.signOut()
-                    throw IllegalStateException("Please verify your email using the link sent to your inbox before signing in.")
+                    throw IllegalStateException("EMAIL_NOT_VERIFIED: Please open the verification link sent to your inbox before signing in.")
                 }
                 onSuccess()
             } catch (e: Exception) {
                 onError(e.localizedMessage ?: "Email sign-in failed.")
+            }
+        }
+    }
+
+
+    fun resendEmailVerification(
+        email: String,
+        password: String,
+        scope: CoroutineScope,
+        onSuccess: (String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        scope.launch {
+            try {
+                val result = Firebase.auth.signInWithEmailAndPassword(email.trim(), password).await()
+                val user = result.user ?: throw IllegalStateException("Could not load your account.")
+                user.reload().await()
+                val refreshed = Firebase.auth.currentUser
+                    ?: throw IllegalStateException("Please try signing in again.")
+                if (refreshed.isEmailVerified) {
+                    Firebase.auth.signOut()
+                    throw IllegalStateException("This email is already verified. You can sign in now.")
+                }
+                refreshed.sendEmailVerification().await()
+                Firebase.auth.signOut()
+                onSuccess("A new verification link has been sent. Check your inbox and spam folder.")
+            } catch (e: Exception) {
+                Firebase.auth.signOut()
+                onError(e.localizedMessage ?: "Could not resend verification email.")
             }
         }
     }
@@ -174,7 +203,7 @@ object AuthHelper {
                 val user = result.user ?: throw IllegalStateException("Account was created but could not be loaded.")
                 user.sendEmailVerification().await()
                 Firebase.auth.signOut()
-                onSuccess("Verification link sent to " + email.trim() + ". Open it, then return here to sign in.")
+                onSuccess("Account created. Verification link sent to " + email.trim() + ". Open the link in your email (also check Spam). You cannot sign in until verification is complete.")
             } catch (e: Exception) {
                 onError(e.localizedMessage ?: "Account creation failed.")
             }
