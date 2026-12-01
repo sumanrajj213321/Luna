@@ -147,7 +147,13 @@ object AuthHelper {
     ) {
         scope.launch {
             try {
-                Firebase.auth.signInWithEmailAndPassword(email.trim(), password).await()
+                val result = Firebase.auth.signInWithEmailAndPassword(email.trim(), password).await()
+                val user = result.user ?: throw IllegalStateException("Could not load your account.")
+                user.reload().await()
+                if (!user.isEmailVerified) {
+                    Firebase.auth.signOut()
+                    throw IllegalStateException("Please verify your email using the link sent to your inbox before signing in.")
+                }
                 onSuccess()
             } catch (e: Exception) {
                 onError(e.localizedMessage ?: "Email sign-in failed.")
@@ -159,14 +165,16 @@ object AuthHelper {
         email: String,
         password: String,
         scope: CoroutineScope,
-        onSuccess: () -> Unit,
+        onSuccess: (String) -> Unit,
         onError: (String) -> Unit
     ) {
         scope.launch {
             try {
-                Firebase.auth.createUserWithEmailAndPassword(email.trim(), password).await()
-                // Email sign-up uses the password chosen by the user; no OTP or email-link step.
-                onSuccess()
+                val result = Firebase.auth.createUserWithEmailAndPassword(email.trim(), password).await()
+                val user = result.user ?: throw IllegalStateException("Account was created but could not be loaded.")
+                user.sendEmailVerification().await()
+                Firebase.auth.signOut()
+                onSuccess("Verification link sent to " + email.trim() + ". Open it, then return here to sign in.")
             } catch (e: Exception) {
                 onError(e.localizedMessage ?: "Account creation failed.")
             }
@@ -185,9 +193,10 @@ object AuthHelper {
                 val user = Firebase.auth.currentUser
                     ?: throw IllegalStateException("Please sign in before linking an email.")
                 val credential = EmailAuthProvider.getCredential(email.trim(), password)
-                user.linkWithCredential(credential).await().user
+                val linkedUser = user.linkWithCredential(credential).await().user
                     ?: throw IllegalStateException("Email linking did not return an account.")
-                onSuccess("Email and password linked to your existing Yuna account.")
+                linkedUser.sendEmailVerification().await()
+                onSuccess("Verification link sent. Verify this email before using it to sign in.")
             } catch (e: Exception) {
                 onError(e.localizedMessage ?: "Unable to link this email. It may already belong to another account.")
             }
