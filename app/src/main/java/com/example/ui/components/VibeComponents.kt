@@ -1497,7 +1497,8 @@ fun VoiceRoomCard(
     room: VoiceRoom,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isLiveHot: Boolean = false
+    isLiveHot: Boolean = false,
+    showAnnouncement: Boolean = true
 ) {
     Card(
         modifier = modifier
@@ -1686,7 +1687,7 @@ fun VoiceRoomCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (room.announcement.isNotBlank()) {
+                    if (showAnnouncement && room.announcement.isNotBlank()) {
                         Text(
                             text = room.announcement,
                             style = MaterialTheme.typography.bodySmall,
