@@ -242,7 +242,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                     if (isLoading && loadingProvider == "google") CircularProgressIndicator(Modifier.size(22.dp), color = RoyalPurple, strokeWidth = 2.dp)
                     else {
                         androidx.compose.foundation.Canvas(Modifier.size(27.dp)) {
-                            val stroke = androidx.compose.ui.graphics.Stroke(width = 4.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                            val stroke = Stroke(width = 4.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                             val inset = 2.5.dp.toPx()
                             val diameter = size.minDimension - inset * 2
                             val arcSize = androidx.compose.ui.geometry.Size(diameter, diameter)
