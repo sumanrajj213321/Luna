@@ -153,7 +153,7 @@ object AuthHelper {
                 user.reload().await()
                 if (!user.isEmailVerified) {
                     Firebase.auth.signOut()
-                    throw IllegalStateException("EMAIL_NOT_VERIFIED: Please open the verification link sent to your inbox before signing in.")
+                    throw IllegalStateException("EMAIL_NOT_VERIFIED: Verify your email with the 6-digit code during sign-up before signing in.")
                 }
                 onSuccess()
             } catch (e: Exception) {
