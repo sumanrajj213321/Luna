@@ -1746,25 +1746,29 @@ fun ProfileBadgeStrip(badgeIds: List<String>, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text("Badges", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-            val badgeRowState = androidx.compose.foundation.lazy.rememberLazyListState()
-            androidx.compose.foundation.lazy.LazyRow(
-                state = badgeRowState,
-                flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(lazyListState = badgeRowState),
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                items(badges, key = { it.id }) { badge ->
-                    Box(
-                        modifier = Modifier.size(width = 90.dp, height = 90.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        BadgeArtwork(
-                            badgeId = badge.id,
-                            badgeSize = 88.dp,
-                            animated = false
-                        )
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                // Four complete badges fit on the profile at rest; extra badges remain swipeable.
+                val itemSize = ((maxWidth - 28.dp) / 4).coerceIn(72.dp, 88.dp)
+                val badgeRowState = androidx.compose.foundation.lazy.rememberLazyListState()
+                androidx.compose.foundation.lazy.LazyRow(
+                    state = badgeRowState,
+                    flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(lazyListState = badgeRowState),
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items(badges, key = { it.id }) { badge ->
+                        Box(
+                            modifier = Modifier.size(itemSize),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            BadgeArtwork(
+                                badgeId = badge.id,
+                                badgeSize = itemSize - 2.dp,
+                                animated = false
+                            )
+                        }
                     }
                 }
             }
