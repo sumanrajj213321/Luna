@@ -108,6 +108,9 @@ class UserRepository(
                     "gender" to "UNSPECIFIED",
                     "genderChangeCount" to 0L,
                     "age" to 0L,
+                    "dateOfBirth" to "",
+                    "location" to "",
+                    "profileSetupComplete" to false,
                     "showAge" to false,
                     "showGender" to true,
                     "showOnlineStatus" to true,
@@ -443,6 +446,58 @@ class UserRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+
+    suspend fun completeProfileSetup(
+        username: String,
+        gender: String,
+        location: String,
+        dateOfBirth: String,
+        avatarUri: String
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Please sign in again."))
+        val path = "users/$uid"
+        return try {
+            val name = username.trim().take(30)
+            require(name.length in 2..30) { "Please enter a name with at least 2 characters." }
+            require(gender in setOf("MALE", "FEMALE", "NON_BINARY")) { "Please select your gender." }
+            require(location.trim().isNotBlank() && location.length <= 80) { "Please select your location." }
+            val dob = java.time.LocalDate.parse(dateOfBirth)
+            val today = java.time.LocalDate.now()
+            require(!dob.isAfter(today) && !dob.isBefore(today.minusYears(120))) { "Please select a valid date of birth." }
+            require(java.time.Period.between(dob, today).years >= 13) { "You must meet the app's minimum age requirement." }
+            val profileRef = db.collection("users").document(uid)
+            val snap = profileRef.get().await()
+            require(snap.exists()) { "Profile not found. Please sign in again." }
+            require((snap.getString("dateOfBirth") ?: "").isBlank()) { "Date of birth has already been saved and cannot be changed." }
+            val savedAvatar = if (avatarUri.startsWith("content://") || avatarUri.startsWith("file://")) {
+                saveAvatarToFirestore(uid, Uri.parse(avatarUri))
+                "firestore-avatar://$uid?updated=${System.currentTimeMillis()}"
+            } else avatarUri
+            val age = java.time.Period.between(dob, today).years.toLong()
+            db.runTransaction { tx ->
+                val current = tx.get(profileRef)
+                require((current.getString("dateOfBirth") ?: "").isBlank()) { "Date of birth has already been saved and cannot be changed." }
+                tx.update(profileRef, mapOf(
+                    "username" to name,
+                    "gender" to gender,
+                    "genderChangeCount" to 1L,
+                    "location" to location.trim().take(80),
+                    "dateOfBirth" to dob.toString(),
+                    "age" to age,
+                    "avatarUrl" to savedAvatar.take(500),
+                    "profileSetupComplete" to true,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+            }.await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
             Result.failure(e)
         }
     }
