@@ -18,6 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -170,25 +172,30 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     val featureCards = listOf(
-                        Triple("🎙", "Explore", "Voice Rooms"),
-                        Triple("👑", "Send Royal", "Gifts"),
-                        Triple("🏅", "Earn VIP", "Status")
+                        Triple(Icons.Filled.Mic, "Explore", "Voice Rooms"),
+                        Triple(Icons.Filled.CardGiftcard, "Send Royal", "Gifts"),
+                        Triple(Icons.Filled.WorkspacePremium, "Earn VIP", "Status")
                     )
-                    featureCards.forEach { (symbol, title, subtitle) ->
+                    featureCards.forEachIndexed { index, (symbol, title, subtitle) ->
                         Surface(
                             modifier = Modifier.weight(1f).height(104.dp),
                             shape = RoundedCornerShape(18.dp),
                             color = Color(0xFFB78BE8).copy(alpha = .13f),
-                            border = BorderStroke(1.dp, RoyalRose.copy(alpha = .38f)),
-                            shadowElevation = 8.dp
+                            border = BorderStroke(1.dp, RoyalRose.copy(alpha = .48f)),
+                            shadowElevation = 10.dp
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                Text(symbol, fontSize = 29.sp)
-                                Spacer(Modifier.height(5.dp))
+                                Icon(
+                                    imageVector = symbol,
+                                    contentDescription = title,
+                                    tint = if (index == 1) RoyalGold else RoyalRose,
+                                    modifier = Modifier.size(34.dp).shadow(8.dp, CircleShape)
+                                )
+                                Spacer(Modifier.height(7.dp))
                                 Text(title, color = Color(0xFFFDE68A), fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1)
                                 Text(subtitle, color = Color.White, fontSize = 12.sp,
