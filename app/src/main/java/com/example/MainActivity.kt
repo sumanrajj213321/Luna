@@ -144,6 +144,11 @@ private sealed class MainTab(
 private const val ROUTE_VOICE_ROOM = "room/{roomId}"
 
 class MainActivity : ComponentActivity() {
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        com.example.data.firebase.FacebookAuthHelper.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
