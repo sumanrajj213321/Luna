@@ -956,60 +956,55 @@ private fun FollowEdgeRow(
 
 
 @Composable
-private fun VibePlayOfficialAnimatedTag() {
-    val transition = rememberInfiniteTransition(label = "vibeplay_official_tag")
-    val shimmerOffset by transition.animateFloat(
-        initialValue = -180f,
-        targetValue = 240f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1850, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "official_tag_shimmer"
-    )
-    val glowAlpha by transition.animateFloat(
-        initialValue = 0.58f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1150, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "official_tag_glow"
-    )
-    val gold = Color(0xFFFFD76A)
-    Surface(
-        shape = RoundedCornerShape(9.dp),
-        color = Color(0xFF080807),
-        border = BorderStroke(
-            1.4.dp,
-            Brush.linearGradient(
-                colors = listOf(
-                    Color(0xFF8A641F).copy(alpha = glowAlpha),
-                    Color(0xFFFFF0B8),
-                    Color(0xFFFFC342).copy(alpha = glowAlpha),
-                    Color(0xFF9C711F)
-                ),
-                start = Offset(shimmerOffset, 0f),
-                end = Offset(shimmerOffset + 190f, 42f)
-            )
-        ),
-        shadowElevation = 5.dp + (glowAlpha * 3f).dp
+fun VerifiedSingerTag() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(
-            "★ VibePlay Official ★",
-            Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelSmall.copy(
-                brush = Brush.linearGradient(
-                    colors = listOf(Color(0xFF9C711F), Color(0xFFFFF2B8), gold, Color(0xFFFFFDF0), Color(0xFFFFC342)),
-                    start = Offset(shimmerOffset, 0f),
-                    end = Offset(shimmerOffset + 190f, 38f)
+        Box(
+            modifier = Modifier.size(20.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                val hex = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * 0.5f, h * 0.04f)
+                    lineTo(w * 0.88f, h * 0.25f)
+                    lineTo(w * 0.88f, h * 0.75f)
+                    lineTo(w * 0.5f, h * 0.96f)
+                    lineTo(w * 0.12f, h * 0.75f)
+                    lineTo(w * 0.12f, h * 0.25f)
+                    close()
+                }
+                drawPath(
+                    path = hex,
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFFE34DFF),
+                            Color(0xFF9B27F5),
+                            Color(0xFF5B21D6)
+                        )
+                    )
                 )
-            ),
-            fontWeight = FontWeight.ExtraBold,
+            }
+            Text(
+                "V",
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Black
+            )
+        }
+        Text(
+            "Verified Singer",
+            color = Color(0xFF7B2CBF),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )
     }
 }
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 private fun formatPublicGiftCount(value: Long): String {
@@ -1342,7 +1337,7 @@ fun PublicProfileSheet(
                     )
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (targetUser.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
-                            VibePlayOfficialAnimatedTag()
+                            VerifiedSingerTag()
                         }
                         BiologicalGenderBadge(gender = targetUser.gender, showGender = targetUser.showGender, compact = true)
                     }
