@@ -680,39 +680,12 @@ fun ProfileScreen(
             }
         }
 
-        // Equipped profile badges appear above the Gift Wall.
+        // Shared badge strip keeps own and public profiles visually identical.
         item {
-            val equippedBadges = com.example.data.model.VibeShopCatalog.badges
-                .filter { it.id in profile.activeBadgeIds }.take(5)
-            if (equippedBadges.isNotEmpty()) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Badges", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        equippedBadges.forEach { badge ->
-                            val accent = Color(badge.colorArgb)
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                BadgeArtwork(badgeId = badge.id, badgeSize = 48.dp, animated = false)
-                                Text(
-                                    badge.title,
-                                    color = if (darkTheme) accent else accent.copy(
-                                        red = (accent.red * 0.72f).coerceIn(0f, 1f),
-                                        green = (accent.green * 0.72f).coerceIn(0f, 1f),
-                                        blue = (accent.blue * 0.72f).coerceIn(0f, 1f)
-                                    ),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            ProfileBadgeStrip(
+                badgeIds = profile.activeBadgeIds,
+                modifier = Modifier.padding(horizontal = 20.dp)
+            )
         }
 
         // Gift Wall: distinct gifts received by this profile with their combined quantities.
