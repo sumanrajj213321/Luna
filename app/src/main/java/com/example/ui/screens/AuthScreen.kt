@@ -1,8 +1,5 @@
 package com.example.ui.screens
 
-import android.content.Intent
-import android.net.Uri
-
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -67,7 +64,8 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
     var emailAuthMessage by remember { mutableStateOf<String?>(null) }
-    var emailVerificationPending by remember { mutableStateOf(false) }
+    var signupOtpSent by remember { mutableStateOf(false) }
+    var signupOtp by remember { mutableStateOf("") }
     var emailAuthLoading by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -288,7 +286,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                             })
                     }
                     Text(
-                        if (isEmailSignUp) "Sign up to join the Yuna community." else "Create an account or sign in to continue.",
+                        if (isEmailSignUp) "Sign up with your email and verify using a 6-digit code." else "Sign in to continue to Yuna.",
                         color = Color(0xFFBFB1CF), textAlign = TextAlign.Center
                     )
 
@@ -341,75 +339,60 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         Text(it, color = Color(0xFFFDE68A), textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodySmall)
                     }
-                    if (emailVerificationPending) {
-                        Button(
-                            onClick = {
-                                try {
-                                    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
-                                    context.startActivity(Intent.createChooser(intent, "Open email app"))
-                                } catch (_: Exception) {
-                                    errorMessage = "No email app found. Open your email app manually."
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4B2A72))
-                        ) { Text("OPEN EMAIL APP", color = Color.White) }
+                    if (isEmailSignUp && signupOtpSent) {
+                        authField(signupOtp, { signupOtp = it.filter(Char::isDigit).take(6) }, "6-digit email code")
+                        Text("The code expires in 10 minutes. You can request another code after 60 seconds.",
+                            color = Color(0xFFBFB1CF), style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center)
                         TextButton(
                             enabled = !emailAuthLoading,
                             onClick = {
                                 emailAuthLoading = true
-                                AuthHelper.refreshCurrentEmailVerification(
-                                    scope,
-                                    onVerified = {
-                                        emailAuthLoading = false
-                                        emailVerificationPending = false
-                                        showEmailAuthDialog = false
-                                        onAuthSuccess()
-                                    },
-                                    onPending = {
-                                        emailAuthLoading = false
-                                        emailAuthMessage = "Email is not verified yet. Tap the verification link in your inbox, then try again."
-                                    },
-                                    onError = { msg -> emailAuthLoading = false; errorMessage = msg }
-                                )
+                                AuthHelper.sendSignupOtp(email, scope,
+                                    onSuccess = { msg -> emailAuthLoading = false; emailAuthMessage = msg },
+                                    onError = { msg -> emailAuthLoading = false; errorMessage = msg })
                             }
-                        ) { Text("I HAVE VERIFIED — CONTINUE", color = RoyalRose) }
+                        ) { Text("Resend code", color = RoyalRose) }
                     }
                     errorMessage?.let {
                         Text(it, color = Color(0xFFFFA8B5), textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodySmall)
                     }
-                    if (errorMessage?.contains("EMAIL_NOT_VERIFIED") == true ||
-                        emailAuthMessage?.contains("Account created") == true) {
-                        TextButton(
-                            enabled = !emailAuthLoading && email.contains("@") && password.length >= 6,
-                            onClick = {
-                                emailAuthLoading = true
-                                errorMessage = null
-                                AuthHelper.resendEmailVerification(email, password, scope,
-                                    onSuccess = { msg -> emailAuthLoading = false; emailAuthMessage = msg },
-                                    onError = { msg -> emailAuthLoading = false; errorMessage = msg })
-                            }
-                        ) { Text("Resend verification email", color = RoyalRose) }
-                    }
-
                     Button(
                         onClick = {
                             errorMessage = null
                             emailAuthMessage = null
                             emailAuthLoading = true
-                            if (isEmailSignUp) {
-                                AuthHelper.signUpWithEmail(email, password, scope,
-                                    onSuccess = { message ->
-                                        emailAuthLoading = false
-                                        emailAuthMessage = message
-                                        emailVerificationPending = true
-                                        isEmailSignUp = false
-                                        confirmPassword = ""
-                                    },
-                                    onError = { msg -> emailAuthLoading = false; errorMessage = msg })
+                            if (isEmailSignUp && !signupOtpSent) {
+                                if (password.length < 8) {
+                                    emailAuthLoading = false
+                                    errorMessage = "Password must be at least 8 characters."
+                                } else {
+                                    AuthHelper.sendSignupOtp(email, scope,
+                                        onSuccess = { message ->
+                                            emailAuthLoading = false
+                                            emailAuthMessage = message
+                                            signupOtpSent = true
+                                        },
+                                        onError = { msg -> emailAuthLoading = false; errorMessage = msg })
+                                }
+                            } else if (isEmailSignUp) {
+                                if (signupOtp.length != 6) {
+                                    emailAuthLoading = false
+                                    errorMessage = "Enter the 6-digit code sent to your email."
+                                } else {
+                                    AuthHelper.verifyOtpAndCreateAccount(email, password, signupOtp, scope,
+                                        onSuccess = {
+                                            emailAuthLoading = false
+                                            showEmailAuthDialog = false
+                                            password = ""
+                                            signupOtp = ""
+                                            signupOtpSent = false
+                                            onAuthSuccess()
+                                        },
+                                        onError = { msg -> emailAuthLoading = false; errorMessage = msg })
+                                }
                             } else {
-                                emailVerificationPending = false
                                 AuthHelper.signInWithEmail(email, password, scope,
                                     onSuccess = {
                                         emailAuthLoading = false
@@ -420,15 +403,15 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                                     onError = { msg -> emailAuthLoading = false; errorMessage = msg })
                             }
                         },
-                        enabled = !emailAuthLoading && email.contains("@") && password.length >= 6 &&
-                            (!isEmailSignUp || confirmPassword == password),
+                        enabled = !emailAuthLoading && email.contains("@") && password.length >= (if (isEmailSignUp) 8 else 6) &&
+                            (!isEmailSignUp || (confirmPassword == password && (!signupOtpSent || signupOtp.length == 6))),
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(containerColor = RoyalPurple),
                         modifier = Modifier.fillMaxWidth().height(56.dp)
                             .background(Brush.horizontalGradient(listOf(RoyalPurple, Color(0xFFB21C83))), CircleShape)
                     ) {
                         if (emailAuthLoading) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
-                        else Text(if (isEmailSignUp) "CREATE ACCOUNT" else "SIGN IN", color = Color.White,
+                        else Text(if (!isEmailSignUp) "SIGN IN" else if (signupOtpSent) "VERIFY CODE" else "SEND OTP", color = Color.White,
                             fontWeight = FontWeight.Bold, letterSpacing = .5.sp)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -438,6 +421,8 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                             color = RoyalRose, fontWeight = FontWeight.Bold,
                             modifier = Modifier.clickable(enabled = !emailAuthLoading) {
                                 isEmailSignUp = !isEmailSignUp
+                                signupOtpSent = false
+                                signupOtp = ""
                                 emailAuthMessage = null
                                 errorMessage = null
                             })
