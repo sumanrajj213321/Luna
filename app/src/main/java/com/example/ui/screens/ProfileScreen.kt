@@ -372,12 +372,7 @@ fun ProfileScreen(
                     }
                     if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
-                        Text(
-                            "★ VibePlay Official ★",
-                            color = if (darkTheme) Color(0xFFFFD76A) else Color(0xFF9B6A16),
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1
-                        )
+                        VerifiedSingerTag()
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
