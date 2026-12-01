@@ -167,6 +167,29 @@ object AuthHelper {
 
 
 
+    private suspend fun otpWorkerRequest(path: String, payload: JSONObject): JSONObject = withContext(Dispatchers.IO) {
+        val connection = URL("https://vibeplay-agora-token.sumanrajj213321.workers.dev/auth/" + path)
+            .openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 15000
+            connection.readTimeout = 20000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val response = if (text.isBlank()) JSONObject() else JSONObject(text)
+            if (status !in 200..299) {
+                throw IllegalStateException(response.optString("error").ifBlank { "Request failed ($status)." })
+            }
+            response
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     fun sendSignupOtp(
         email: String,
         scope: CoroutineScope,
@@ -193,16 +216,22 @@ object AuthHelper {
     ) {
         scope.launch {
             try {
-                val functions = FirebaseFunctions.getInstance("asia-south1")
-                val verified = functions.getHttpsCallable("verifyYunaSignupOtp")
-                    .call(mapOf("email" to email.trim(), "otp" to otp.trim())).await()
-                val token = (verified.data as? Map<*, *>)?.get("verificationToken") as? String
-                    ?: throw IllegalStateException("Could not verify the code. Request a new one.")
-                val completed = functions.getHttpsCallable("completeYunaEmailSignup")
-                    .call(mapOf("email" to email.trim(), "password" to password, "verificationToken" to token)).await()
-                val customToken = (completed.data as? Map<*, *>)?.get("customToken") as? String
-                    ?: throw IllegalStateException("Account was created but sign-in token was missing.")
-                Firebase.auth.signInWithCustomToken(customToken).await()
+                val normalizedEmail = email.trim()
+                val verified = otpWorkerRequest(
+                    "verify-otp",
+                    JSONObject().put("email", normalizedEmail).put("otp", otp.trim())
+                )
+                val verificationToken = verified.optString("verificationToken")
+                if (verificationToken.length != 64) {
+                    throw IllegalStateException("Could not verify the code. Request a new one.")
+                }
+                otpWorkerRequest(
+                    "complete-signup",
+                    JSONObject().put("email", normalizedEmail)
+                        .put("password", password)
+                        .put("verificationToken", verificationToken)
+                )
+                Firebase.auth.signInWithEmailAndPassword(normalizedEmail, password).await()
                 onSuccess()
             } catch (e: Exception) {
                 onError(e.localizedMessage ?: "Could not verify code and create account.")
