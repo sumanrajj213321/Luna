@@ -15,6 +15,7 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
@@ -132,6 +133,64 @@ object AuthHelper {
             } catch (e: Exception) {
                 Log.e(TAG, "Google Sign-In failed", e)
                 onAuthError(e.localizedMessage ?: "Google Sign-In failed")
+            }
+        }
+    }
+
+
+    fun signInWithEmail(
+        email: String,
+        password: String,
+        scope: CoroutineScope,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        scope.launch {
+            try {
+                Firebase.auth.signInWithEmailAndPassword(email.trim(), password).await()
+                onSuccess()
+            } catch (e: Exception) {
+                onError(e.localizedMessage ?: "Email sign-in failed.")
+            }
+        }
+    }
+
+    fun signUpWithEmail(
+        email: String,
+        password: String,
+        scope: CoroutineScope,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        scope.launch {
+            try {
+                val result = Firebase.auth.createUserWithEmailAndPassword(email.trim(), password).await()
+                result.user?.sendEmailVerification()?.await()
+                onSuccess()
+            } catch (e: Exception) {
+                onError(e.localizedMessage ?: "Account creation failed.")
+            }
+        }
+    }
+
+    fun linkEmailToCurrentAccount(
+        email: String,
+        password: String,
+        scope: CoroutineScope,
+        onSuccess: (String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        scope.launch {
+            try {
+                val user = Firebase.auth.currentUser
+                    ?: throw IllegalStateException("Please sign in before linking an email.")
+                val credential = EmailAuthProvider.getCredential(email.trim(), password)
+                val linkedUser = user.linkWithCredential(credential).await().user
+                    ?: throw IllegalStateException("Email linking did not return an account.")
+                linkedUser.sendEmailVerification().await()
+                onSuccess("Email linked. Check your inbox and verify the email address.")
+            } catch (e: Exception) {
+                onError(e.localizedMessage ?: "Unable to link this email. It may already belong to another account.")
             }
         }
     }
