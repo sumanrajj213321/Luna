@@ -372,9 +372,6 @@ fun ProfileScreen(
                         BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true)
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
                     }
-                    if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
-                        VerifiedSingerTag()
-                    }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             "ID: VP-" + profile.vibeId.removePrefix("VP-"),
@@ -389,6 +386,9 @@ fun ProfileScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
+                    }
+                    if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
+                        VerifiedSingerTag()
                     }
                     if (isOwnProfile) {
                         Text(
