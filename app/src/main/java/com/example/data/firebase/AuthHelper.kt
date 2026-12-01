@@ -164,8 +164,8 @@ object AuthHelper {
     ) {
         scope.launch {
             try {
-                val result = Firebase.auth.createUserWithEmailAndPassword(email.trim(), password).await()
-                result.user?.sendEmailVerification()?.await()
+                Firebase.auth.createUserWithEmailAndPassword(email.trim(), password).await()
+                // Email sign-up uses the password chosen by the user; no OTP or email-link step.
                 onSuccess()
             } catch (e: Exception) {
                 onError(e.localizedMessage ?: "Account creation failed.")
@@ -185,10 +185,9 @@ object AuthHelper {
                 val user = Firebase.auth.currentUser
                     ?: throw IllegalStateException("Please sign in before linking an email.")
                 val credential = EmailAuthProvider.getCredential(email.trim(), password)
-                val linkedUser = user.linkWithCredential(credential).await().user
+                user.linkWithCredential(credential).await().user
                     ?: throw IllegalStateException("Email linking did not return an account.")
-                linkedUser.sendEmailVerification().await()
-                onSuccess("Email linked. Check your inbox and verify the email address.")
+                onSuccess("Email and password linked to your existing Yuna account.")
             } catch (e: Exception) {
                 onError(e.localizedMessage ?: "Unable to link this email. It may already belong to another account.")
             }
