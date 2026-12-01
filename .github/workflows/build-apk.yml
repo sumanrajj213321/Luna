@@ -100,27 +100,8 @@ jobs:
             test -s "$DEST/$file"
             install -D "$DEST/$file" "$file"
           done
-          # Only process a newly uploaded resource pack; do not replay stale ZIP contents on unrelated commits.
-          if ! git diff --name-only HEAD^ HEAD | grep -qx "$PACK"; then
-            echo "No launcher pack upload in this commit; keeping current resources."
-            exit 0
-          fi
-          # The uploaded foreground PNG already contains the exact Yuna artwork with transparent exterior.
-          # Preserve its alpha; use white only behind legacy launcher PNG fallbacks.
-          python -m pip install --quiet Pillow
-          python - <<'PY'
-          from PIL import Image
-          from pathlib import Path
-          foreground_path = Path("app/src/main/res/drawable/ic_launcher_foreground.png")
-          logo = Image.open(foreground_path).convert("RGBA")
-          for density, size in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)]:
-              scaled = logo.resize((size, size), Image.Resampling.LANCZOS)
-              canvas = Image.new("RGBA", (size, size), (255, 255, 255, 255))
-              canvas.alpha_composite(scaled)
-              out_dir = Path(f"app/src/main/res/mipmap-{density}")
-              for filename in ("ic_launcher.png", "ic_launcher_round.png"):
-                  canvas.save(out_dir / filename)
-          PY
+          # Preserve the uploaded Yuna foreground PNG exactly; do not crop it into a dark/black tile.
+          # Legacy launcher mipmaps use the pack's white-backed variants.
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           test -s app/src/main/res/drawable/ic_launcher_foreground.png
