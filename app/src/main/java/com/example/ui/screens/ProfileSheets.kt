@@ -1513,31 +1513,7 @@ fun PublicProfileSheet(
                 }
             }
 
-            val equippedPublicBadges = remember(targetUser.activeBadgeIds) {
-                com.example.data.model.VibeShopCatalog.badges
-                    .filter { it.id in targetUser.activeBadgeIds }.take(5)
-            }
-            if (equippedPublicBadges.isNotEmpty()) {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Badges", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        equippedPublicBadges.forEach { badge ->
-                            val accent = Color(badge.colorArgb)
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                BadgeArtwork(badgeId = badge.id, badgeSize = 52.dp, animated = false)
-                                Text(badge.title, color = accent, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
-                            }
-                        }
-                    }
-                }
-            }
+            ProfileBadgeStrip(badgeIds = targetUser.activeBadgeIds)
 
             val publicGiftWall = remember(giftHistory, publicGiftTransactions, targetUser.userId) {
                 publicGiftTransactions
@@ -1770,14 +1746,27 @@ fun PublicProfileSheet(
 fun ProfileBadgeStrip(badgeIds: List<String>, modifier: Modifier = Modifier) {
     val badges = com.example.data.model.VibeShopCatalog.badges.filter { it.id in badgeIds }.take(5)
     if (badges.isNotEmpty()) {
-        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Text("Badges", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                badges.forEach { badge ->
-                    val accent = Color(badge.colorArgb)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        BadgeArtwork(badgeId = badge.id, badgeSize = 52.dp, animated = false)
-                        Text(badge.title, color = accent, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+            androidx.compose.foundation.lazy.LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items(badges, key = { it.id }) { badge ->
+                    Box(
+                        modifier = Modifier.size(width = 76.dp, height = 82.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        BadgeArtwork(
+                            badgeId = badge.id,
+                            badgeSize = 76.dp,
+                            animated = false
+                        )
                     }
                 }
             }
