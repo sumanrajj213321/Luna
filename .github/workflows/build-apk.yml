@@ -100,22 +100,19 @@ jobs:
             test -s "$DEST/$file"
             install -D "$DEST/$file" "$file"
           done
-          # Remove the opaque dark square baked around the logo, keeping only its rounded emblem.
+          # Only process a newly uploaded resource pack; do not replay stale ZIP contents on unrelated commits.
+          if ! git diff --name-only HEAD^ HEAD | grep -qx "$PACK"; then
+            echo "No launcher pack upload in this commit; keeping current resources."
+            exit 0
+          fi
+          # The uploaded foreground PNG already contains the exact Yuna artwork with transparent exterior.
+          # Preserve its alpha; use white only behind legacy launcher PNG fallbacks.
           python -m pip install --quiet Pillow
           python - <<'PY'
-          from PIL import Image, ImageDraw, ImageChops
+          from PIL import Image
           from pathlib import Path
-
           foreground_path = Path("app/src/main/res/drawable/ic_launcher_foreground.png")
           logo = Image.open(foreground_path).convert("RGBA")
-          mask = Image.new("L", logo.size, 0)
-          draw = ImageDraw.Draw(mask)
-          # Keep the luminous rounded-square emblem; make the surrounding dark field transparent.
-          draw.rounded_rectangle((96, 96, 336, 336), radius=52, fill=255)
-          logo.putalpha(ImageChops.multiply(logo.getchannel("A"), mask))
-          logo.save(foreground_path)
-
-          # Legacy launcher icons get a clean white canvas behind the same transparent emblem.
           for density, size in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)]:
               scaled = logo.resize((size, size), Image.Resampling.LANCZOS)
               canvas = Image.new("RGBA", (size, size), (255, 255, 255, 255))
