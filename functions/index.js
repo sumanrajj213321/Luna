@@ -709,3 +709,7 @@ exports.expireRelationshipInvites = onSchedule(
 
 
 
+
+
+// Yuna email OTP signup endpoints (Resend-backed).
+Object.assign(exports, require("./email-otp"));
