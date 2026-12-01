@@ -18,7 +18,6 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.userProfileChangeRequest
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CoroutineScope
@@ -165,7 +164,6 @@ object AuthHelper {
     fun signUpWithEmail(
         email: String,
         password: String,
-        username: String,
         scope: CoroutineScope,
         onSuccess: (String) -> Unit,
         onError: (String) -> Unit
@@ -174,7 +172,6 @@ object AuthHelper {
             try {
                 val result = Firebase.auth.createUserWithEmailAndPassword(email.trim(), password).await()
                 val user = result.user ?: throw IllegalStateException("Account was created but could not be loaded.")
-                user.updateProfile(userProfileChangeRequest { displayName = username.trim() }).await()
                 user.sendEmailVerification().await()
                 Firebase.auth.signOut()
                 onSuccess("Verification link sent to " + email.trim() + ". Open it, then return here to sign in.")
