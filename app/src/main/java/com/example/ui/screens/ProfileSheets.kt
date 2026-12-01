@@ -1393,22 +1393,18 @@ fun PublicProfileSheet(
                 // Keep the username clear of oversized equipped VIP frame artwork.
                 Spacer(Modifier.height(26.dp))
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    VipShiningNameText(
-                        text = targetUser.username,
-                        vipLevel = if (targetUser.isVipActive) targetUser.vipLevel else 0L,
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        if (targetUser.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
-                            VerifiedSingerTag()
-                        }
+                        VipShiningNameText(
+                            text = targetUser.username,
+                            vipLevel = if (targetUser.isVipActive) targetUser.vipLevel else 0L,
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         BiologicalGenderBadge(gender = targetUser.gender, showGender = targetUser.showGender, compact = true)
                         if (targetUser.isVipActive) VipMiniBadge(targetUser.vipLevel)
                     }
@@ -1432,6 +1428,9 @@ fun PublicProfileSheet(
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Start
                     )
+                    if (targetUser.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
+                        VerifiedSingerTag()
+                    }
                     // Keep the compact ID-level badge; hide the large level bar and label.
                     Box(
                         modifier = Modifier.fillMaxWidth(),
