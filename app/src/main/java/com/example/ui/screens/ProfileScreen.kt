@@ -359,7 +359,8 @@ fun ProfileScreen(
                 Column(
                     modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
                         .padding(start = 128.dp, end = 58.dp, top = 154.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = Alignment.Start
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         VipShiningNameText(
@@ -381,7 +382,7 @@ fun ProfileScreen(
                                 clipboardManager.setText(AnnotatedString(profile.vibeId))
                                 onCopyVibeId?.invoke(profile.vibeId)
                             },
-                            color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF6C3AA8),
+                            color = Color(0xFF171717),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
@@ -392,7 +393,7 @@ fun ProfileScreen(
                     if (isOwnProfile) {
                         Text(
                             "✎ Edit Profile",
-                            color = if (darkTheme) Color(0xFFC69AFF) else Color(0xFF9A35C9),
+                            color = Color(0xFF858585),
                             fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier.padding(vertical = 1.dp).clickable { showEditSheet = true }.testTag("edit_profile_action")
                         )
