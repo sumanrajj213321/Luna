@@ -961,7 +961,7 @@ fun VerifiedSingerTag() {
     val brightBrass = Color(0xFFFFD58A)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Box(
             modifier = Modifier.size(width = 32.dp, height = 30.dp),
@@ -1800,7 +1800,12 @@ fun ProfileBadgeStrip(badgeIds: List<String>, modifier: Modifier = Modifier) {
             modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Badges", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+            Text(
+                "Badges",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                 // Four complete badges fit on the profile at rest; extra badges remain swipeable.
                 val itemSize = ((maxWidth - 28.dp) / 4).coerceIn(72.dp, 88.dp)
