@@ -871,6 +871,32 @@ fun ProfileScreen(
             }
         )
     }
+
+    if (showEmailLinkDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!linkingEmail) showEmailLinkDialog = false },
+            title = { Text("Link email to your Yuna account") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Add an email and password to this signed-in account. Your existing Yuna profile stays the same. A verification email will be sent.")
+                    OutlinedTextField(value = linkEmail, onValueChange = { linkEmail = it.trim() }, label = { Text("Email address") }, singleLine = true, enabled = !linkingEmail, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = linkPassword, onValueChange = { linkPassword = it }, label = { Text("New password (at least 6 characters)") }, singleLine = true, enabled = !linkingEmail, modifier = Modifier.fillMaxWidth())
+                    emailLinkMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !linkingEmail && linkEmail.contains("@") && linkPassword.length >= 6, onClick = {
+                    linkingEmail = true
+                    emailLinkMessage = null
+                    AuthHelper.linkEmailToCurrentAccount(linkEmail, linkPassword, authScope,
+                        onSuccess = { message -> linkingEmail = false; linkPassword = ""; emailLinkMessage = message },
+                        onError = { message -> linkingEmail = false; emailLinkMessage = message })
+                }) { if (linkingEmail) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Link email") }
+            },
+            dismissButton = { TextButton(onClick = { showEmailLinkDialog = false }, enabled = !linkingEmail) { Text("Close") } }
+        )
+    }
+
 }
 
 
@@ -973,30 +999,7 @@ private fun compressMomentPhoto(context: android.content.Context, uri: Uri): Byt
     } finally {
         if (!bitmap.isRecycled) bitmap.recycle()
     }
-    if (showEmailLinkDialog) {
-        AlertDialog(
-            onDismissRequest = { if (!linkingEmail) showEmailLinkDialog = false },
-            title = { Text("Link email to your Yuna account") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Add an email and password to this signed-in account. Your existing Yuna profile stays the same. A verification email will be sent.")
-                    OutlinedTextField(value = linkEmail, onValueChange = { linkEmail = it.trim() }, label = { Text("Email address") }, singleLine = true, enabled = !linkingEmail, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = linkPassword, onValueChange = { linkPassword = it }, label = { Text("New password (at least 6 characters)") }, singleLine = true, enabled = !linkingEmail, modifier = Modifier.fillMaxWidth())
-                    emailLinkMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = !linkingEmail && linkEmail.contains("@") && linkPassword.length >= 6, onClick = {
-                    linkingEmail = true
-                    emailLinkMessage = null
-                    AuthHelper.linkEmailToCurrentAccount(linkEmail, linkPassword, authScope,
-                        onSuccess = { message -> linkingEmail = false; linkPassword = ""; emailLinkMessage = message },
-                        onError = { message -> linkingEmail = false; emailLinkMessage = message })
-                }) { if (linkingEmail) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Link email") }
-            },
-            dismissButton = { TextButton(onClick = { showEmailLinkDialog = false }, enabled = !linkingEmail) { Text("Close") } }
-        )
-    }
+
 
 }
 
