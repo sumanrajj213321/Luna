@@ -202,8 +202,7 @@ object AuthHelper {
                 val result = Firebase.auth.createUserWithEmailAndPassword(email.trim(), password).await()
                 val user = result.user ?: throw IllegalStateException("Account was created but could not be loaded.")
                 user.sendEmailVerification().await()
-                Firebase.auth.signOut()
-                onSuccess("Account created. Verification link sent to " + email.trim() + ". Open the link in your email (also check Spam). You cannot sign in until verification is complete.")
+                onSuccess("Verification link sent to " + email.trim() + ". Open your email app and tap Verify email.")
             } catch (e: Exception) {
                 onError(e.localizedMessage ?: "Account creation failed.")
             }
