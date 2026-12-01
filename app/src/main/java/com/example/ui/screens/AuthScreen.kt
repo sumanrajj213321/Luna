@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.credentials.CredentialManager
+import kotlinx.coroutines.delay
 import com.example.data.firebase.AuthHelper
 
 private val RoyalBg = Color(0xFF0B0518)
@@ -65,7 +66,15 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
     var confirmPasswordVisible by remember { mutableStateOf(false) }
     var emailAuthMessage by remember { mutableStateOf<String?>(null) }
     var signupOtpSent by remember { mutableStateOf(false) }
+    var resendCountdown by remember { mutableIntStateOf(0) }
     var signupOtp by remember { mutableStateOf("") }
+
+    LaunchedEffect(resendCountdown) {
+        if (resendCountdown > 0) {
+            delay(1_000)
+            resendCountdown -= 1
+        }
+    }
     var emailAuthLoading by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -345,14 +354,14 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                             color = Color(0xFFBFB1CF), style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center)
                         TextButton(
-                            enabled = !emailAuthLoading,
+                            enabled = !emailAuthLoading && resendCountdown == 0,
                             onClick = {
                                 emailAuthLoading = true
                                 AuthHelper.sendSignupOtp(email, scope,
-                                    onSuccess = { msg -> emailAuthLoading = false; emailAuthMessage = msg },
+                                    onSuccess = { msg -> emailAuthLoading = false; emailAuthMessage = msg; resendCountdown = 60 },
                                     onError = { msg -> emailAuthLoading = false; errorMessage = msg })
                             }
-                        ) { Text("Resend code", color = RoyalRose) }
+                        ) { Text(if (resendCountdown > 0) "Resend code in ${resendCountdown}s" else "Resend code", color = if (resendCountdown > 0) Color(0xFFBFB1CF) else RoyalRose) }
                     }
                     errorMessage?.let {
                         Text(it, color = Color(0xFFFFA8B5), textAlign = TextAlign.Center,
@@ -373,6 +382,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                                             emailAuthLoading = false
                                             emailAuthMessage = message
                                             signupOtpSent = true
+                                            resendCountdown = 60
                                         },
                                         onError = { msg -> emailAuthLoading = false; errorMessage = msg })
                                 }
@@ -422,6 +432,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                             modifier = Modifier.clickable(enabled = !emailAuthLoading) {
                                 isEmailSignUp = !isEmailSignUp
                                 signupOtpSent = false
+                                resendCountdown = 0
                                 signupOtp = ""
                                 emailAuthMessage = null
                                 errorMessage = null
