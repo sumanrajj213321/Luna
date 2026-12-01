@@ -19,6 +19,7 @@ import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -163,73 +164,51 @@ object AuthHelper {
 
 
 
-    fun refreshCurrentEmailVerification(
-        scope: CoroutineScope,
-        onVerified: () -> Unit,
-        onPending: () -> Unit,
-        onError: (String) -> Unit
-    ) {
-        scope.launch {
-            try {
-                val user = Firebase.auth.currentUser
-                    ?: throw IllegalStateException("Signup session expired. Please sign in again.")
-                user.reload().await()
-                val refreshed = Firebase.auth.currentUser
-                    ?: throw IllegalStateException("Signup session expired. Please sign in again.")
-                if (refreshed.isEmailVerified) onVerified() else onPending()
-            } catch (e: Exception) {
-                onError(e.localizedMessage ?: "Could not check email verification.")
-            }
-        }
-    }
-
-    fun resendEmailVerification(
+    fun sendSignupOtp(
         email: String,
-        password: String,
         scope: CoroutineScope,
         onSuccess: (String) -> Unit,
         onError: (String) -> Unit
     ) {
         scope.launch {
             try {
-                val result = Firebase.auth.signInWithEmailAndPassword(email.trim(), password).await()
-                val user = result.user ?: throw IllegalStateException("Could not load your account.")
-                user.reload().await()
-                val refreshed = Firebase.auth.currentUser
-                    ?: throw IllegalStateException("Please try signing in again.")
-                if (refreshed.isEmailVerified) {
-                    Firebase.auth.signOut()
-                    throw IllegalStateException("This email is already verified. You can sign in now.")
-                }
-                refreshed.sendEmailVerification().await()
-                Firebase.auth.signOut()
-                onSuccess("A new verification link has been sent. Check your inbox and spam folder.")
+                val result = FirebaseFunctions.getInstance("asia-south1")
+                    .getHttpsCallable("sendYunaSignupOtp")
+                    .call(mapOf("email" to email.trim())).await()
+                val data = result.data as? Map<*, *>
+                onSuccess(data?.get("message") as? String ?: "Verification code sent. Check your email.")
             } catch (e: Exception) {
-                Firebase.auth.signOut()
-                onError(e.localizedMessage ?: "Could not resend verification email.")
+                onError(e.localizedMessage ?: "Could not send verification code.")
             }
         }
     }
 
-    fun signUpWithEmail(
+    fun verifyOtpAndCreateAccount(
         email: String,
         password: String,
+        otp: String,
         scope: CoroutineScope,
-        onSuccess: (String) -> Unit,
+        onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
         scope.launch {
             try {
-                val result = Firebase.auth.createUserWithEmailAndPassword(email.trim(), password).await()
-                val user = result.user ?: throw IllegalStateException("Account was created but could not be loaded.")
-                user.sendEmailVerification().await()
-                onSuccess("Verification link sent to " + email.trim() + ". Open your email app and tap Verify email.")
+                val functions = FirebaseFunctions.getInstance("asia-south1")
+                val verified = functions.getHttpsCallable("verifyYunaSignupOtp")
+                    .call(mapOf("email" to email.trim(), "otp" to otp.trim())).await()
+                val token = (verified.data as? Map<*, *>)?.get("verificationToken") as? String
+                    ?: throw IllegalStateException("Could not verify the code. Request a new one.")
+                val completed = functions.getHttpsCallable("completeYunaEmailSignup")
+                    .call(mapOf("email" to email.trim(), "password" to password, "verificationToken" to token)).await()
+                val customToken = (completed.data as? Map<*, *>)?.get("customToken") as? String
+                    ?: throw IllegalStateException("Account was created but sign-in token was missing.")
+                Firebase.auth.signInWithCustomToken(customToken).await()
+                onSuccess()
             } catch (e: Exception) {
-                onError(e.localizedMessage ?: "Account creation failed.")
+                onError(e.localizedMessage ?: "Could not verify code and create account.")
             }
         }
     }
-
 
     fun sendPasswordResetEmail(email: String, scope: CoroutineScope, onSuccess: () -> Unit, onError: (String) -> Unit) {
         scope.launch {
@@ -254,10 +233,8 @@ object AuthHelper {
                 val user = Firebase.auth.currentUser
                     ?: throw IllegalStateException("Please sign in before linking an email.")
                 val credential = EmailAuthProvider.getCredential(email.trim(), password)
-                val linkedUser = user.linkWithCredential(credential).await().user
-                    ?: throw IllegalStateException("Email linking did not return an account.")
-                linkedUser.sendEmailVerification().await()
-                onSuccess("Verification link sent. Verify this email before using it to sign in.")
+                user.linkWithCredential(credential).await()
+                onSuccess("Email linked successfully.")
             } catch (e: Exception) {
                 onError(e.localizedMessage ?: "Unable to link this email. It may already belong to another account.")
             }
