@@ -349,7 +349,10 @@ service cloud.firestore {
              (!('showGender' in data) || data.showGender is bool) &&
              (!('showOnlineStatus' in data) || data.showOnlineStatus is bool) &&
              (!('online' in data) || data.online is bool) &&
-             (!('profileTags' in data) || (data.profileTags is list && data.profileTags.size() <= 4));
+             (!('profileTags' in data) || (data.profileTags is list && data.profileTags.size() <= 4)) &&
+             (!('location' in data) || (data.location is string && data.location.size() <= 80)) &&
+             (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() == 10)) &&
+             (!('profileSetupComplete' in data) || data.profileSetupComplete is bool);
     }
 
     function isValidUserProfile(data) {
@@ -858,10 +861,18 @@ service cloud.firestore {
                             incoming().diff(existing()).affectedKeys().hasOnly([
                               'username', 'bio', 'avatarUrl', 'coverUrl', 'gender',
                               'genderChangeCount', 'age', 'ageRange', 'showAge',
-                              'showGender', 'showOnlineStatus', 'profileTags', 'online', 'updatedAt'
+                              'showGender', 'showOnlineStatus', 'profileTags', 'online', 'location', 'dateOfBirth', 'profileSetupComplete', 'updatedAt'
                             ]) &&
                             (!('profileTags' in incoming()) || (incoming().profileTags is list && incoming().profileTags.size() <= 4)) &&
                             isValidProfileEdit(incoming()) &&
+                            (!('dateOfBirth' in incoming()) ||
+                              (incoming().dateOfBirth is string && incoming().dateOfBirth.size() == 10 &&
+                               ((!('dateOfBirth' in existing()) || existing().dateOfBirth == '') ||
+                                incoming().dateOfBirth == existing().dateOfBirth))) &&
+                            (!('profileSetupComplete' in incoming()) ||
+                              (incoming().profileSetupComplete is bool &&
+                               (incoming().profileSetupComplete == (('profileSetupComplete' in existing()) ? existing().profileSetupComplete : false) ||
+                                incoming().profileSetupComplete == true))) &&
                             ((incoming().gender == (('gender' in existing()) ? existing().gender : 'UNSPECIFIED') &&
                               incoming().genderChangeCount == (('genderChangeCount' in existing()) ? existing().genderChangeCount : 0)) ||
                              ((('gender' in existing()) ? existing().gender : 'UNSPECIFIED') == 'UNSPECIFIED' &&
