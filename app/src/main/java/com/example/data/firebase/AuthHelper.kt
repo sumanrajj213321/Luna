@@ -19,7 +19,6 @@ import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -27,6 +26,10 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -172,11 +175,8 @@ object AuthHelper {
     ) {
         scope.launch {
             try {
-                val result = FirebaseFunctions.getInstance("asia-south1")
-                    .getHttpsCallable("sendYunaSignupOtp")
-                    .call(mapOf("email" to email.trim())).await()
-                val data = result.data as? Map<*, *>
-                onSuccess(data?.get("message") as? String ?: "Verification code sent. Check your email.")
+                val result = otpWorkerRequest("send-otp", JSONObject().put("email", email.trim()))
+                onSuccess(result.optString("message", "Verification code sent. Check your email."))
             } catch (e: Exception) {
                 onError(e.localizedMessage ?: "Could not send verification code.")
             }
