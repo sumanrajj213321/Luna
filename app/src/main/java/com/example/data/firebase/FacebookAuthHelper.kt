@@ -43,8 +43,13 @@ object FacebookAuthHelper {
                 onError(error.localizedMessage ?: "Facebook sign-in failed.")
             }
         })
+        val registryOwner = activity as? androidx.activity.result.ActivityResultRegistryOwner
+        if (registryOwner == null) {
+            onError("Facebook sign-in requires a ComponentActivity.")
+            return
+        }
         LoginManager.getInstance().logInWithReadPermissions(
-            activity,
+            registryOwner,
             callbackManager,
             listOf("public_profile", "email")
         )
