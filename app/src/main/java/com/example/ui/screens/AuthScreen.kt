@@ -50,6 +50,11 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showProvidersDialog by remember { mutableStateOf(false) }
+    var showEmailAuthDialog by remember { mutableStateOf(false) }
+    var isEmailSignUp by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var emailAuthLoading by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         AuthHelper.attemptAutoSignIn(
@@ -185,13 +190,13 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         Text("Continue with Google", fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleLarge)
                     }
                 }
-                OutlinedButton(onClick = { showProvidersDialog = true }, shape = CircleShape,
+                OutlinedButton(onClick = { showEmailAuthDialog = true }, shape = CircleShape,
                     border = BorderStroke(1.dp, RoyalRose.copy(alpha = .42f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                     modifier = Modifier.fillMaxWidth().height(54.dp).testTag("other_auth_info_button")) {
                     Icon(Icons.Filled.PhoneAndroid, null, tint = RoyalGold)
                     Spacer(Modifier.width(10.dp))
-                    Text("Continue with Phone / Email OTP", fontWeight = FontWeight.SemiBold)
+                    Text("Continue with Email", fontWeight = FontWeight.SemiBold)
                 }
                 Text("18+ COMMUNITY • SAFE & VERIFIED", color = Color(0xFFB9A3CC),
                     style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
@@ -199,15 +204,70 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
         }
     }
 
-    if (showProvidersDialog) {
-        AlertDialog(onDismissRequest = { showProvidersDialog = false }, title = { Text("Phone / Email OTP Setup") },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Google Sign-In is connected through Firebase Authentication.")
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Filled.PhoneAndroid, null, tint = RoyalGold)
-                    Text("Phone OTP: enable the Phone provider in Firebase Console → Authentication → Sign-in method.")
+
+    if (showEmailAuthDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!emailAuthLoading) showEmailAuthDialog = false },
+            title = { Text(if (isEmailSignUp) "Create your Yuna account" else "Sign in to Yuna") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(if (isEmailSignUp) "Create an account with your email and password." else "Enter your registered email and password.")
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it.trim() },
+                        label = { Text("Email address") },
+                        singleLine = true,
+                        enabled = !emailAuthLoading,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text("Password") },
+                        singleLine = true,
+                        enabled = !emailAuthLoading,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TextButton(
+                        onClick = { isEmailSignUp = !isEmailSignUp; errorMessage = null },
+                        enabled = !emailAuthLoading
+                    ) {
+                        Text(if (isEmailSignUp) "Already have an account? Sign in" else "New to Yuna? Create account")
+                    }
                 }
-                Text("Email sign-in: enable Email/Password in Firebase Console → Authentication → Sign-in method.")
-            } }, confirmButton = { TextButton(onClick = { showProvidersDialog = false }) { Text("Close") } })
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !emailAuthLoading && email.contains("@") && password.length >= 6,
+                    onClick = {
+                        emailAuthLoading = true
+                        errorMessage = null
+                        val success = {
+                            emailAuthLoading = false
+                            showEmailAuthDialog = false
+                            password = ""
+                            onAuthSuccess()
+                        }
+                        val failure: (String) -> Unit = { message ->
+                            emailAuthLoading = false
+                            errorMessage = message
+                        }
+                        if (isEmailSignUp) {
+                            AuthHelper.signUpWithEmail(email, password, scope, success, failure)
+                        } else {
+                            AuthHelper.signInWithEmail(email, password, scope, success, failure)
+                        }
+                    }
+                ) {
+                    if (emailAuthLoading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Text(if (isEmailSignUp) "Sign up" else "Sign in")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEmailAuthDialog = false }, enabled = !emailAuthLoading) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
