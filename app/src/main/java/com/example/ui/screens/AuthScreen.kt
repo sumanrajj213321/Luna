@@ -75,10 +75,10 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
         ).safeDrawingPadding()
     ) {
         val compact = maxHeight < 720.dp
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        Column(Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                modifier = Modifier.fillMaxWidth().heightIn(min = if (compact) 410.dp else 500.dp)
+                modifier = Modifier.fillMaxWidth().height(if (compact) 390.dp else 430.dp)
                     .background(Brush.radialGradient(listOf(Color(0xFF54216F), Color(0xFF210B3C), RoyalBg), radius = 850f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -149,11 +149,11 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 }
             }
 
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
+            Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xF21C0C38), Color(0xF70D051D))))
                 .border(BorderStroke(1.dp, RoyalGold.copy(alpha = .32f)), RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(15.dp)) {
+                .padding(horizontal = 24.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.width(40.dp).height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = .22f)))
                 Text("Welcome to Yuna", color = Color.White, style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
@@ -176,7 +176,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 }, enabled = !isLoading, shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFF8FC), contentColor = Color(0xFF16072B)),
                     border = BorderStroke(1.5.dp, RoyalGold),
-                    modifier = Modifier.fillMaxWidth().height(64.dp).shadow(16.dp, CircleShape, ambientColor = RoyalPink.copy(alpha = .55f))
+                    modifier = Modifier.fillMaxWidth().height(58.dp).shadow(16.dp, CircleShape, ambientColor = RoyalPink.copy(alpha = .55f))
                         .testTag("google_sign_in_button")) {
                     if (isLoading) CircularProgressIndicator(Modifier.size(22.dp), color = RoyalPurple, strokeWidth = 2.dp)
                     else {
@@ -188,7 +188,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 OutlinedButton(onClick = { showProvidersDialog = true }, shape = CircleShape,
                     border = BorderStroke(1.dp, RoyalRose.copy(alpha = .42f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                    modifier = Modifier.fillMaxWidth().height(60.dp).testTag("other_auth_info_button")) {
+                    modifier = Modifier.fillMaxWidth().height(54.dp).testTag("other_auth_info_button")) {
                     Icon(Icons.Filled.PhoneAndroid, null, tint = RoyalGold)
                     Spacer(Modifier.width(10.dp))
                     Text("Continue with Phone / Email OTP", fontWeight = FontWeight.SemiBold)
