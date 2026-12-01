@@ -154,50 +154,7 @@ class MainActivity : ComponentActivity() {
             val currentUser by authFlow.collectAsStateWithLifecycle(
                 initialValue = Firebase.auth.currentUser
             )
-            var verifiedSessionUid by remember { mutableStateOf<String?>(null) }
-            var checkingEmailVerification by remember { mutableStateOf(false) }
-            var verificationRefreshKey by remember { mutableStateOf(0) }
-            val lifecycleOwner = LocalLifecycleOwner.current
-            DisposableEffect(lifecycleOwner) {
-                val observer = LifecycleEventObserver { _, event ->
-                    if (event == Lifecycle.Event.ON_RESUME) verificationRefreshKey++
-                }
-                lifecycleOwner.lifecycle.addObserver(observer)
-                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-            }
-
-            LaunchedEffect(currentUser?.uid, verificationRefreshKey) {
-                val user = currentUser
-                if (user == null) {
-                    verifiedSessionUid = null
-                    checkingEmailVerification = false
-                } else {
-                    checkingEmailVerification = true
-                    verifiedSessionUid = null
-                    val hasEmailPasswordProvider = user.providerData.any { it.providerId == "password" }
-                    if (hasEmailPasswordProvider) {
-                        try {
-                            user.reload().await()
-                            val refreshed = Firebase.auth.currentUser
-                            if (refreshed != null && refreshed.isEmailVerified) {
-                                verifiedSessionUid = refreshed.uid
-                            } else {
-                                // Keep the pending signup session on the verification screen.
-                                verifiedSessionUid = null
-                            }
-                        } catch (_: Exception) {
-                            // Fail closed: keep the user on the verification screen.
-                            verifiedSessionUid = null
-                        }
-                    } else {
-                        verifiedSessionUid = user.uid
-                    }
-                    checkingEmailVerification = false
-                }
-            }
-
-            VibePlayTheme(darkTheme = false) {
-                Surface(
+            VibePlayTheme(darkTheme = false) {                Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
