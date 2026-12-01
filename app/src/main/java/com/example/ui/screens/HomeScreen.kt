@@ -336,7 +336,8 @@ fun HomeScreen(
                                     room = room,
                                     onClick = { handleRoomTap(room) },
                                     modifier = Modifier.weight(1f),
-                                    isLiveHot = room.featured
+                                    isLiveHot = room.featured,
+                                    showAnnouncement = false
                                 )
                             }
                             if (roomRow.size == 1) Spacer(modifier = Modifier.weight(1f))
