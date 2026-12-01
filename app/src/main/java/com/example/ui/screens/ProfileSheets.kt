@@ -957,22 +957,24 @@ private fun FollowEdgeRow(
 
 @Composable
 fun VerifiedSingerTag() {
+    val brass = Color(0xFFC28A3A)
+    val brightBrass = Color(0xFFFFD58A)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(width = 32.dp, height = 30.dp),
             contentAlignment = Alignment.Center
         ) {
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
                 val hex = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(w * 0.5f, h * 0.04f)
+                    moveTo(w * 0.5f, h * 0.035f)
                     lineTo(w * 0.88f, h * 0.25f)
                     lineTo(w * 0.88f, h * 0.75f)
-                    lineTo(w * 0.5f, h * 0.96f)
+                    lineTo(w * 0.5f, h * 0.965f)
                     lineTo(w * 0.12f, h * 0.75f)
                     lineTo(w * 0.12f, h * 0.25f)
                     close()
@@ -980,31 +982,60 @@ fun VerifiedSingerTag() {
                 drawPath(
                     path = hex,
                     brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFFE34DFF),
-                            Color(0xFF9B27F5),
-                            Color(0xFF5B21D6)
-                        )
+                        colors = listOf(Color(0xFF34302B), Color(0xFF050505), Color(0xFF17120D))
                     )
+                )
+                drawPath(
+                    path = hex,
+                    color = brass,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.4.dp.toPx())
+                )
+                drawPath(
+                    path = hex,
+                    color = brightBrass.copy(alpha = 0.92f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.8.dp.toPx())
                 )
             }
             Text(
                 "V",
-                color = Color.White,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Black
+                color = brightBrass,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Black,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    shadow = androidx.compose.ui.graphics.Shadow(
+                        color = Color(0xFFD08A2D),
+                        offset = Offset(0f, 1.5f),
+                        blurRadius = 3f
+                    )
+                )
             )
         }
-        Text(
-            "Verified Singer",
-            color = Color(0xFF7B2CBF),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1
-        )
+        Box(contentAlignment = Alignment.CenterStart) {
+            Text(
+                text = "Verified Singer",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    color = brass,
+                    fontWeight = FontWeight.Bold,
+                    drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.35f)
+                ),
+                maxLines = 1
+            )
+            Text(
+                text = "Verified Singer",
+                color = Color(0xFF080808),
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    shadow = androidx.compose.ui.graphics.Shadow(
+                        color = brass.copy(alpha = 0.78f),
+                        offset = Offset(0f, 0.7f),
+                        blurRadius = 2.2f
+                    )
+                ),
+                maxLines = 1
+            )
+        }
     }
 }
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 private fun formatPublicGiftCount(value: Long): String {
