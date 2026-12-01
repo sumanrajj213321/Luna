@@ -55,6 +55,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
     var isLoading by remember { mutableStateOf(false) }
+    var loadingProvider by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showProvidersDialog by remember { mutableStateOf(false) }
     var showEmailAuthDialog by remember { mutableStateOf(false) }
@@ -226,21 +227,23 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 Button(onClick = {
                     errorMessage = null
                     isLoading = true
+                    loadingProvider = "facebook"
                     val activity = context as? androidx.activity.ComponentActivity
                     if (activity == null) {
                         isLoading = false
+                        loadingProvider = null
                         errorMessage = "Facebook sign-in requires an active screen."
                     } else {
                         com.example.data.firebase.FacebookAuthHelper.signIn(
                             activity = activity,
-                            onSuccess = { isLoading = false; onAuthSuccess() },
-                            onError = { message -> isLoading = false; errorMessage = message }
+                            onSuccess = { isLoading = false; loadingProvider = null; onAuthSuccess() },
+                            onError = { message -> isLoading = false; loadingProvider = null; errorMessage = message }
                         )
                     }
                 }, enabled = !isLoading, shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1877F2), contentColor = Color.White),
                     modifier = Modifier.fillMaxWidth().height(54.dp).testTag("facebook_sign_in_button")) {
-                    if (isLoading) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
+                    if (isLoading && loadingProvider == "facebook") CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
                     else {
                         Text("f", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 25.sp)
                         Spacer(Modifier.width(12.dp))
@@ -250,16 +253,17 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 Button(onClick = {
                     errorMessage = null
                     isLoading = true
+                    loadingProvider = "google"
                     AuthHelper.onGoogleSignInClicked(context = context, credentialManager = credentialManager, scope = scope,
-                        onAuthSuccess = { isLoading = false; onAuthSuccess() },
-                        onAuthError = { msg -> isLoading = false; errorMessage = msg },
-                        onAuthCancelled = { details -> isLoading = false; errorMessage = "Google sign-in cancelled: $details" })
+                        onAuthSuccess = { isLoading = false; loadingProvider = null; onAuthSuccess() },
+                        onAuthError = { msg -> isLoading = false; loadingProvider = null; errorMessage = msg },
+                        onAuthCancelled = { details -> isLoading = false; loadingProvider = null; errorMessage = "Google sign-in cancelled: $details" })
                 }, enabled = !isLoading, shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFF8FC), contentColor = Color(0xFF16072B)),
                     border = BorderStroke(1.5.dp, RoyalGold),
                     modifier = Modifier.fillMaxWidth().height(58.dp).shadow(16.dp, CircleShape, ambientColor = RoyalPink.copy(alpha = .55f))
                         .testTag("google_sign_in_button")) {
-                    if (isLoading) CircularProgressIndicator(Modifier.size(22.dp), color = RoyalPurple, strokeWidth = 2.dp)
+                    if (isLoading && loadingProvider == "google") CircularProgressIndicator(Modifier.size(22.dp), color = RoyalPurple, strokeWidth = 2.dp)
                     else {
                         Text("G", color = Color(0xFF4285F4), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.headlineSmall)
                         Spacer(Modifier.width(12.dp))
