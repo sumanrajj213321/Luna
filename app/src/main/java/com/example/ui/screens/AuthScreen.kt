@@ -70,11 +70,16 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
             Brush.verticalGradient(listOf(Color(0xFF201039), RoyalBg, Color(0xFF05020C)))
         ).safeDrawingPadding()
     ) {
-        val compact = maxHeight < 720.dp
+        val compact = maxHeight < 760.dp
+        val heroHeight = if (compact) 214.dp else 270.dp
+        val orbitSize = if (compact) 164.dp else 210.dp
+        val logoSize = if (compact) 122.dp else 150.dp
+        val badgeSize = if (compact) 30.dp else 36.dp
+        val orbitRadius = orbitSize.value * 0.43f
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                modifier = Modifier.fillMaxWidth().height(if (compact) 270.dp else 320.dp)
+                modifier = Modifier.fillMaxWidth().height(heroHeight)
                     .background(Brush.radialGradient(listOf(Color(0xFF54216F), Color(0xFF210B3C), RoyalBg), radius = 850f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -82,13 +87,13 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                     .background(RoyalPink.copy(alpha = .13f), CircleShape).blur(65.dp))
                 Box(Modifier.align(Alignment.TopEnd).offset(x = 80.dp, y = 90.dp).size(220.dp)
                     .background(Color(0xFF22D3EE).copy(alpha = .12f), CircleShape).blur(70.dp))
-                Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 18.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
                         Surface(color = Color.White.copy(alpha = .08f), shape = CircleShape,
                             border = BorderStroke(1.dp, Color.White.copy(alpha = .12f))) {
-                            Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
+                            Row(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(Modifier.size(8.dp).background(Color(0xFF34D399), CircleShape))
                                 Text("Live Voice Party", color = Color(0xFFF3E8FF), style = MaterialTheme.typography.labelLarge,
@@ -98,22 +103,20 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         Text("YUNA", color = RoyalGold, style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        androidx.compose.foundation.Canvas(Modifier.size(310.dp)) {
+                    Box(Modifier.fillMaxWidth().height(orbitSize), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.Canvas(Modifier.size(orbitSize)) {
                             drawCircle(RoyalPink.copy(alpha = .24f), radius = size.minDimension * .48f,
                                 style = Stroke(width = 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5f, 7f))))
                             drawCircle(RoyalGold.copy(alpha = .30f), radius = size.minDimension * .30f, style = Stroke(width = 1.2.dp.toPx()))
                             drawCircle(RoyalRose.copy(alpha = glowAlpha), radius = size.minDimension * .39f, style = Stroke(width = 1.dp.toPx()))
                         }
-                        Box(Modifier.size(310.dp).graphicsLayer { rotationZ = orbitRotation }) {
+                        Box(Modifier.size(orbitSize).graphicsLayer { rotationZ = orbitRotation }) {
                             val seats = listOf("🎙", "🎸", "🦋", "🎤", "🎧", "👑", "🎶", "＋")
                             seats.forEachIndexed { index, seatIcon ->
                                 val angle = Math.toRadians(index * 45.0 - 90.0)
-                                val radius = 137
-                                val x = (kotlin.math.cos(angle) * radius).dp
-                                val y = (kotlin.math.sin(angle) * radius).dp
-                                Box(Modifier.offset(x = x, y = y).size(40.dp).align(Alignment.Center).clip(CircleShape)
+                                val x = (kotlin.math.cos(angle) * orbitRadius).dp
+                                val y = (kotlin.math.sin(angle) * orbitRadius).dp
+                                Box(Modifier.offset(x = x, y = y).size(badgeSize).align(Alignment.Center).clip(CircleShape)
                                     .background(Color(0xFF1C0B38))
                                     .border(1.dp, if (index % 2 == 0) RoyalRose.copy(alpha = .8f) else RoyalGold.copy(alpha = .55f), CircleShape),
                                     contentAlignment = Alignment.Center) {
@@ -121,43 +124,41 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                                 }
                             }
                         }
-                        Column(Modifier.offset(y = (-emblemFloat).dp).size(190.dp).clip(CircleShape)
+                        Column(Modifier.offset(y = (-emblemFloat).dp).size(logoSize).clip(CircleShape)
                             .background(Brush.radialGradient(listOf(Color(0xFF702A91), Color(0xFF260B43), Color(0xFF170625))))
                             .border(1.5.dp, RoyalPink.copy(alpha = .65f), CircleShape),
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text("♛", color = RoyalGold, style = MaterialTheme.typography.displayMedium)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                                Icon(Icons.Filled.GraphicEq, null, tint = RoyalRose, modifier = Modifier.size(24.dp))
-                                Text("Yuna", color = Color(0xFFFFE7F4), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Light)
-                                Icon(Icons.Filled.GraphicEq, null, tint = RoyalRose, modifier = Modifier.size(24.dp))
+                                Icon(Icons.Filled.GraphicEq, null, tint = RoyalRose, modifier = Modifier.size(if (compact) 18.dp else 22.dp))
+                                Text("Yuna", color = Color(0xFFFFE7F4), fontSize = if (compact) 27.sp else 32.sp, fontWeight = FontWeight.Light)
+                                Icon(Icons.Filled.GraphicEq, null, tint = RoyalRose, modifier = Modifier.size(if (compact) 18.dp else 22.dp))
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 repeat(5) { i -> Box(Modifier.width(3.dp).height((8 + (i % 3) * 5).dp)
                                     .background(if (i % 2 == 0) RoyalGold else RoyalPink, CircleShape)) }
-                                Icon(Icons.Filled.Mic, null, tint = Color(0xFFF5D0FE), modifier = Modifier.size(23.dp))
+                                Icon(Icons.Filled.Mic, null, tint = Color(0xFFF5D0FE), modifier = Modifier.size(if (compact) 18.dp else 21.dp))
                                 repeat(5) { i -> Box(Modifier.width(3.dp).height((8 + ((4-i) % 3) * 5).dp)
                                     .background(if (i % 2 == 0) RoyalPink else RoyalGold, CircleShape)) }
                             }
                         }
                     }
-                    Text("9 SEATS • ONE ROYAL STAGE", color = Color(0xFFFDE68A), style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp,
-                        modifier = Modifier.offset(y = 12.dp))
+
                 }
             }
 
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xF21C0C38), Color(0xF70D051D))))
                 .border(BorderStroke(1.dp, RoyalGold.copy(alpha = .32f)), RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
-                .padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (compact) 7.dp else 9.dp)) {
                 Box(Modifier.width(40.dp).height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = .22f)))
                 Text("Welcome to Yuna", color = Color.White, style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
                 Text("LIVE VOICE ROOMS • REAL CONNECTIONS", color = RoyalGold, style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, letterSpacing = 1.sp)
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 1.dp),
                     horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     val featureCards = listOf(
@@ -167,7 +168,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                     )
                     featureCards.forEachIndexed { index, (symbol, title, subtitle) ->
                         Surface(
-                            modifier = Modifier.weight(1f).height(104.dp),
+                            modifier = Modifier.weight(1f).height(if (compact) 82.dp else 94.dp),
                             shape = RoundedCornerShape(18.dp),
                             color = Color(0xFFB78BE8).copy(alpha = .13f),
                             border = BorderStroke(1.dp, RoyalRose.copy(alpha = .48f)),
@@ -182,12 +183,12 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                                     imageVector = symbol,
                                     contentDescription = title,
                                     tint = if (index == 1) RoyalGold else RoyalRose,
-                                    modifier = Modifier.size(34.dp).shadow(8.dp, CircleShape)
+                                    modifier = Modifier.size(if (compact) 27.dp else 31.dp).shadow(8.dp, CircleShape)
                                 )
-                                Spacer(Modifier.height(7.dp))
-                                Text(title, color = Color(0xFFFDE68A), fontSize = 12.sp,
+                                Spacer(Modifier.height(4.dp))
+                                Text(title, color = Color(0xFFFDE68A), fontSize = if (compact) 10.sp else 11.sp,
                                     fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1)
-                                Text(subtitle, color = Color.White, fontSize = 12.sp,
+                                Text(subtitle, color = Color.White, fontSize = if (compact) 10.sp else 11.sp,
                                     textAlign = TextAlign.Center, maxLines = 1)
                             }
                         }
@@ -196,8 +197,8 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 errorMessage?.let { msg ->
                     Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF881337).copy(alpha = .42f),
                         border = BorderStroke(1.dp, Color(0xFFFDA4AF).copy(alpha = .55f)), modifier = Modifier.fillMaxWidth()) {
-                        Text(msg, color = Color(0xFFFFD1DC), style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(12.dp), textAlign = TextAlign.Center)
+                        Text(msg, color = Color(0xFFFFD1DC), fontSize = 11.sp, maxLines = 2,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), textAlign = TextAlign.Center)
                     }
                 }
                 Button(onClick = {
@@ -218,7 +219,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                     }
                 }, enabled = !isLoading, shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1877F2), contentColor = Color.White),
-                    modifier = Modifier.fillMaxWidth().height(54.dp).testTag("facebook_sign_in_button")) {
+                    modifier = Modifier.fillMaxWidth().height(if (compact) 48.dp else 52.dp).testTag("facebook_sign_in_button")) {
                     if (isLoading && loadingProvider == "facebook") CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
                     else {
                         Text("f", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 25.sp)
@@ -237,7 +238,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 }, enabled = !isLoading, shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFF8FC), contentColor = Color(0xFF16072B)),
                     border = BorderStroke(1.5.dp, RoyalGold),
-                    modifier = Modifier.fillMaxWidth().height(58.dp).shadow(16.dp, CircleShape, ambientColor = RoyalPink.copy(alpha = .55f))
+                    modifier = Modifier.fillMaxWidth().height(if (compact) 50.dp else 54.dp).shadow(16.dp, CircleShape, ambientColor = RoyalPink.copy(alpha = .55f))
                         .testTag("google_sign_in_button")) {
                     if (isLoading && loadingProvider == "google") CircularProgressIndicator(Modifier.size(22.dp), color = RoyalPurple, strokeWidth = 2.dp)
                     else {
@@ -254,10 +255,11 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                             drawLine(Color(0xFF4285F4), androidx.compose.ui.geometry.Offset(size.width * .52f, size.height * .5f), androidx.compose.ui.geometry.Offset(size.width * .96f, size.height * .5f), strokeWidth = 4.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         }
                         Spacer(Modifier.width(12.dp))
-                        Text("Continue with Google", fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleLarge)
+                        Text("Continue with Google", fontWeight = FontWeight.ExtraBold,
+                            fontSize = if (compact) 15.sp else 17.sp)
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(2.dp))
                 Text("18+ COMMUNITY • SAFE & VERIFIED", color = Color(0xFFB9A3CC),
                     style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
             }
