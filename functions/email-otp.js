@@ -97,7 +97,7 @@ exports.sendYunaSignupOtp = onCall(
 );
 
 exports.verifyYunaSignupOtp = onCall(
-  { region: REGION },
+  { region: REGION, secrets: [resendApiKey] },
   async (request) => {
     const email = normalizeEmail(request.data && request.data.email);
     const otp = request.data && request.data.otp;
