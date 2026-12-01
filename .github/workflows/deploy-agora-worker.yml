@@ -2,6 +2,11 @@ name: Deploy Agora Token Worker
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'cloudflare/vibeplay-agora-token/**'
+      - '.github/workflows/deploy-agora-worker.yml'
 
 permissions:
   contents: read
