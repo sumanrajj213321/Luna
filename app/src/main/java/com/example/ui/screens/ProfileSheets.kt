@@ -1381,7 +1381,7 @@ fun PublicProfileSheet(
                     )
                 }
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 VibeAvatar(
                     avatarUrl = targetUser.avatarUrl,
                     username = targetUser.username,
@@ -1390,7 +1390,7 @@ fun PublicProfileSheet(
                     online = targetUser.online && targetUser.showOnlineStatus,
                     frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == targetUser.activeFrameId && targetUser.isFrameActive(it.id) }?.colorArgb
                 )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     VipShiningNameText(
                         text = targetUser.username,
                         vipLevel = if (targetUser.isVipActive) targetUser.vipLevel else 0L,
