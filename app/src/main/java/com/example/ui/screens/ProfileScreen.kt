@@ -136,6 +136,7 @@ import com.example.ui.theme.VibeCyan
 import com.example.ui.theme.VibeGold
 import com.example.ui.theme.VibePink
 import com.example.ui.theme.VibeViolet
+import com.example.data.firebase.AuthHelper
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.DocumentSnapshot
@@ -170,10 +171,16 @@ fun ProfileScreen(
     onOpenCharmLevels: () -> Unit = {}
 ) {
     val clipboardManager = LocalClipboardManager.current
+    val authScope = rememberCoroutineScope()
     val isOwnProfile = FirebaseAuth.getInstance().currentUser?.uid == profile.userId
     val isMusicPurgeAdmin = isOwnProfile && profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1"
     var showEditSheet by remember { mutableStateOf(false) }
     var showProfileOptions by remember { mutableStateOf(false) }
+    var showEmailLinkDialog by remember { mutableStateOf(false) }
+    var linkEmail by remember { mutableStateOf("") }
+    var linkPassword by remember { mutableStateOf("") }
+    var linkingEmail by remember { mutableStateOf(false) }
+    var emailLinkMessage by remember { mutableStateOf<String?>(null) }
     var showVipSheet by remember { mutableStateOf(false) }
     var showGiftHistory by remember { mutableStateOf(false) }
     var showLevelInfo by remember { mutableStateOf(false) }
@@ -452,6 +459,7 @@ fun ProfileScreen(
                                 leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibePink) },
                                 trailingIcon = { Switch(checked = roomEffectsEnabled, onCheckedChange = onToggleRoomEffects) }
                             )
+                            DropdownMenuItem(text = { Text("Link Email to this account") }, onClick = { showProfileOptions = false; showEmailLinkDialog = true }, leadingIcon = { Icon(Icons.Filled.Send, contentDescription = null, tint = VibeCyan) })
                             DropdownMenuItem(text = { Text("Secure Logout", color = VibeCoral, fontWeight = FontWeight.Bold) }, onClick = { showProfileOptions = false; onSignOut() }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = VibeCoral) }, modifier = Modifier.testTag("logout_button"))
                         }
                     }
@@ -965,6 +973,31 @@ private fun compressMomentPhoto(context: android.content.Context, uri: Uri): Byt
     } finally {
         if (!bitmap.isRecycled) bitmap.recycle()
     }
+    if (showEmailLinkDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!linkingEmail) showEmailLinkDialog = false },
+            title = { Text("Link email to your Yuna account") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Add an email and password to this signed-in account. Your existing Yuna profile stays the same. A verification email will be sent.")
+                    OutlinedTextField(value = linkEmail, onValueChange = { linkEmail = it.trim() }, label = { Text("Email address") }, singleLine = true, enabled = !linkingEmail, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = linkPassword, onValueChange = { linkPassword = it }, label = { Text("New password (at least 6 characters)") }, singleLine = true, enabled = !linkingEmail, modifier = Modifier.fillMaxWidth())
+                    emailLinkMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !linkingEmail && linkEmail.contains("@") && linkPassword.length >= 6, onClick = {
+                    linkingEmail = true
+                    emailLinkMessage = null
+                    AuthHelper.linkEmailToCurrentAccount(linkEmail, linkPassword, authScope,
+                        onSuccess = { message -> linkingEmail = false; linkPassword = ""; emailLinkMessage = message },
+                        onError = { message -> linkingEmail = false; emailLinkMessage = message })
+                }) { if (linkingEmail) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Link email") }
+            },
+            dismissButton = { TextButton(onClick = { showEmailLinkDialog = false }, enabled = !linkingEmail) { Text("Close") } }
+        )
+    }
+
 }
 
 private fun formatGiftCount(value: Long): String {
