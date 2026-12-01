@@ -247,7 +247,7 @@ export class SignupOtpStore {
     return json({ success: true, message: "Verification code sent. Check your email." });
   }
   async verifyOtp(email, otp) {
-    if (typeof otp !== "string" || !/^\\d{6}$/.test(otp)) return json({ error: "Enter the 6-digit verification code." }, 400);
+    if (typeof otp !== "string" || !/^[0-9]{6}$/.test(otp)) return json({ error: "Enter the 6-digit verification code." }, 400);
     const challenge = await this.state.storage.get("challenge");
     if (!challenge || challenge.email !== email) return json({ error: "Request a new verification code." }, 404);
     if (challenge.expiresAt <= Date.now()) { await this.state.storage.delete("challenge"); return json({ error: "The code expired. Request a new one." }, 410); }
