@@ -1398,7 +1398,11 @@ fun PublicProfileSheet(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         if (targetUser.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
                             VerifiedSingerTag()
                         }
@@ -1415,28 +1419,16 @@ fun PublicProfileSheet(
                     }
                     if (targetUser.isVipActive) VipMiniBadge(targetUser.vipLevel)
                     val ageSuffix = if (targetUser.showAge && targetUser.formattedAge != null) " · ${targetUser.formattedAge}" else ""
-                    Surface(
-                        Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = VibeCyan.copy(alpha = 0.09f),
-                        border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.42f))
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                "ID: VP-${targetUser.vibeId.removePrefix("VP-")}$ageSuffix",
-                                Modifier.weight(1f).testTag("public_profile_id_age"),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
+                    Text(
+                        "ID: VP-${targetUser.vibeId.removePrefix("VP-")}$ageSuffix",
+                        Modifier.fillMaxWidth().testTag("public_profile_id_age"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color(0xFF171717),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Start
+                    )
                     // Keep the compact ID-level badge; hide the large level bar and label.
                     Box(
                         modifier = Modifier.fillMaxWidth(),
