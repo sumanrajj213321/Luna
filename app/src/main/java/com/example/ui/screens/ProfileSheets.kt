@@ -1390,6 +1390,8 @@ fun PublicProfileSheet(
                     online = targetUser.online && targetUser.showOnlineStatus,
                     frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == targetUser.activeFrameId && targetUser.isFrameActive(it.id) }?.colorArgb
                 )
+                // Keep the username clear of oversized equipped VIP frame artwork.
+                Spacer(Modifier.height(26.dp))
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     VipShiningNameText(
                         text = targetUser.username,
@@ -1408,6 +1410,7 @@ fun PublicProfileSheet(
                             VerifiedSingerTag()
                         }
                         BiologicalGenderBadge(gender = targetUser.gender, showGender = targetUser.showGender, compact = true)
+                        if (targetUser.isVipActive) VipMiniBadge(targetUser.vipLevel)
                     }
                     if (targetUser.profileTags.isNotEmpty()) {
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -1418,7 +1421,6 @@ fun PublicProfileSheet(
                             }
                         }
                     }
-                    if (targetUser.isVipActive) VipMiniBadge(targetUser.vipLevel)
                     val ageSuffix = if (targetUser.showAge && targetUser.formattedAge != null) " · ${targetUser.formattedAge}" else ""
                     Text(
                         "ID: VP-${targetUser.vibeId.removePrefix("VP-")}$ageSuffix",
