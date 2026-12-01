@@ -246,17 +246,25 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         .testTag("google_sign_in_button")) {
                     if (isLoading && loadingProvider == "google") CircularProgressIndicator(Modifier.size(22.dp), color = RoyalPurple, strokeWidth = 2.dp)
                     else {
-                        androidx.compose.foundation.Canvas(Modifier.size(27.dp)) {
-                            val stroke = Stroke(width = 4.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                            val inset = 2.5.dp.toPx()
+                        androidx.compose.foundation.Canvas(Modifier.size(34.dp)) {
+                            val strokeWidth = 6.2.dp.toPx()
+                            val stroke = Stroke(width = strokeWidth, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                            val inset = strokeWidth / 2f + 0.5.dp.toPx()
                             val diameter = size.minDimension - inset * 2
                             val arcSize = androidx.compose.ui.geometry.Size(diameter, diameter)
                             val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
-                            drawArc(Color(0xFF4285F4), -45f, 90f, false, topLeft, arcSize, style = stroke)
-                            drawArc(Color(0xFF34A853), 45f, 90f, false, topLeft, arcSize, style = stroke)
-                            drawArc(Color(0xFFFBBC05), 135f, 90f, false, topLeft, arcSize, style = stroke)
-                            drawArc(Color(0xFFEA4335), 225f, 90f, false, topLeft, arcSize, style = stroke)
-                            drawLine(Color(0xFF4285F4), androidx.compose.ui.geometry.Offset(size.width * .52f, size.height * .5f), androidx.compose.ui.geometry.Offset(size.width * .96f, size.height * .5f), strokeWidth = 4.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                            // Four continuous, thick color segments form the familiar Google G.
+                            drawArc(Color(0xFF4285F4), -45f, 92f, false, topLeft, arcSize, style = stroke)
+                            drawArc(Color(0xFF34A853), 45f, 92f, false, topLeft, arcSize, style = stroke)
+                            drawArc(Color(0xFFFBBC05), 135f, 92f, false, topLeft, arcSize, style = stroke)
+                            drawArc(Color(0xFFEA4335), 225f, 92f, false, topLeft, arcSize, style = stroke)
+                            drawLine(
+                                color = Color(0xFF4285F4),
+                                start = androidx.compose.ui.geometry.Offset(size.width * .50f, size.height * .5f),
+                                end = androidx.compose.ui.geometry.Offset(size.width * .98f, size.height * .5f),
+                                strokeWidth = strokeWidth,
+                                cap = androidx.compose.ui.graphics.StrokeCap.Round
+                            )
                         }
                         Spacer(Modifier.width(12.dp))
                         Text("Continue with Google", fontWeight = FontWeight.ExtraBold,
