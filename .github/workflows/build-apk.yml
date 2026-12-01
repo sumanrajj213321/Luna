@@ -101,7 +101,9 @@ jobs:
           done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Keep the existing XML layer-list foreground resource; a same-named PNG collides with it.\n          rm -f app/src/main/res/drawable/ic_launcher_foreground.png\n          git add -A app/src/main/res/drawable/ic_launcher_foreground.png app/src/main/res/drawable/ic_launcher_art.jpg app/src/main/res/mipmap-*/ic_launcher.png app/src/main/res/mipmap-*/ic_launcher_round.png
+          # Keep the existing XML layer-list foreground resource; a same-named PNG collides with it.
+          rm -f app/src/main/res/drawable/ic_launcher_foreground.png
+          git add -A app/src/main/res/drawable/ic_launcher_foreground.png app/src/main/res/drawable/ic_launcher_art.jpg app/src/main/res/mipmap-*/ic_launcher.png app/src/main/res/mipmap-*/ic_launcher_round.png
           if ! git diff --cached --quiet; then
             git commit -m "Fix duplicate Yuna launcher foreground resource"
             git push origin HEAD:main
