@@ -60,7 +60,6 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
     var isEmailSignUp by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var username by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
@@ -313,9 +312,6 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         )
                     }
 
-                    if (isEmailSignUp) {
-                        authField(username, { username = it }, "Username")
-                    }
                     authField(email, { email = it.trim() }, "Email address")
                     authField(password, { password = it }, "Password", true, passwordVisible) {
                         passwordVisible = !passwordVisible
@@ -352,7 +348,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                             emailAuthMessage = null
                             emailAuthLoading = true
                             if (isEmailSignUp) {
-                                AuthHelper.signUpWithEmail(email, password, username, scope,
+                                AuthHelper.signUpWithEmail(email, password, scope,
                                     onSuccess = { message ->
                                         emailAuthLoading = false
                                         emailAuthMessage = message
@@ -373,7 +369,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                             }
                         },
                         enabled = !emailAuthLoading && email.contains("@") && password.length >= 6 &&
-                            (!isEmailSignUp || (username.isNotBlank() && confirmPassword == password)),
+                            (!isEmailSignUp || confirmPassword == password),
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(containerColor = RoyalPurple),
                         modifier = Modifier.fillMaxWidth().height(56.dp)
