@@ -156,8 +156,17 @@ class MainActivity : ComponentActivity() {
             )
             var verifiedSessionUid by remember { mutableStateOf<String?>(null) }
             var checkingEmailVerification by remember { mutableStateOf(false) }
+            var verificationRefreshKey by remember { mutableStateOf(0) }
+            val lifecycleOwner = LocalLifecycleOwner.current
+            DisposableEffect(lifecycleOwner) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) verificationRefreshKey++
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
 
-            LaunchedEffect(currentUser?.uid) {
+            LaunchedEffect(currentUser?.uid, verificationRefreshKey) {
                 val user = currentUser
                 if (user == null) {
                     verifiedSessionUid = null
@@ -170,15 +179,15 @@ class MainActivity : ComponentActivity() {
                         try {
                             user.reload().await()
                             val refreshed = Firebase.auth.currentUser
-                            if (refreshed == null || !refreshed.isEmailVerified) {
-                                Firebase.auth.signOut()
-                            } else {
+                            if (refreshed != null && refreshed.isEmailVerified) {
                                 verifiedSessionUid = refreshed.uid
+                            } else {
+                                // Keep the pending signup session on the verification screen.
+                                verifiedSessionUid = null
                             }
                         } catch (_: Exception) {
-                            // Fail closed: a password-based session must not enter the app
-                            // if its verification status cannot be confirmed.
-                            Firebase.auth.signOut()
+                            // Fail closed: keep the user on the verification screen.
+                            verifiedSessionUid = null
                         }
                     } else {
                         verifiedSessionUid = user.uid
@@ -193,7 +202,7 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     if (currentUser == null || checkingEmailVerification || verifiedSessionUid != currentUser?.uid) {
-                        AuthScreen(onAuthSuccess = {})
+                        AuthScreen(onAuthSuccess = { verificationRefreshKey++ })
                     } else {
                         val user = currentUser!!
                         key(user.uid) {
