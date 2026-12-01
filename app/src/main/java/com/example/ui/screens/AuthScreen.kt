@@ -233,6 +233,30 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 Button(onClick = {
                     errorMessage = null
                     isLoading = true
+                    val activity = context as? androidx.activity.ComponentActivity
+                    if (activity == null) {
+                        isLoading = false
+                        errorMessage = "Facebook sign-in requires an active screen."
+                    } else {
+                        com.example.data.firebase.FacebookAuthHelper.signIn(
+                            activity = activity,
+                            onSuccess = { isLoading = false; onAuthSuccess() },
+                            onError = { message -> isLoading = false; errorMessage = message }
+                        )
+                    }
+                }, enabled = !isLoading, shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1877F2), contentColor = Color.White),
+                    modifier = Modifier.fillMaxWidth().height(54.dp).testTag("facebook_sign_in_button")) {
+                    if (isLoading) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
+                    else {
+                        Text("f", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 25.sp)
+                        Spacer(Modifier.width(12.dp))
+                        Text("Continue with Facebook", fontWeight = FontWeight.Bold)
+                    }
+                }
+                Button(onClick = {
+                    errorMessage = null
+                    isLoading = true
                     AuthHelper.onGoogleSignInClicked(context = context, credentialManager = credentialManager, scope = scope,
                         onAuthSuccess = { isLoading = false; onAuthSuccess() },
                         onAuthError = { msg -> isLoading = false; errorMessage = msg },
