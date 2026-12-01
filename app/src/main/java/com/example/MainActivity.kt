@@ -103,6 +103,7 @@ import com.example.data.repository.NotificationRepository
 import com.example.data.repository.RoomRepository
 import com.example.data.repository.UserRepository
 import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.CompleteProfileScreen
 import com.example.ui.screens.ExploreScreen
 import com.example.ui.screens.GiftRankingScreen
 import com.example.ui.screens.HomeScreen
@@ -330,6 +331,17 @@ private fun AuthenticatedVibePlayApp(
 
         is UiState.Success -> {
             val currentUser = state.data
+            if (!currentUser.profileSetupComplete) {
+                CompleteProfileScreen(
+                    initialName = currentUser.username.ifBlank { firebaseUser.displayName.orEmpty() },
+                    initialAvatar = currentUser.avatarUrl.ifBlank { firebaseUser.photoUrl?.toString().orEmpty() },
+                    onSubmit = { name, gender, location, dob, avatar, callback ->
+                        viewModel.completeProfileSetup(name, gender, location, dob, avatar, callback)
+                    }
+                )
+                return
+            }
+
             if (currentUser.accountStatus == "BANNED" || currentUser.accountStatus == "SUSPENDED") {
                 AccountRestrictedScreen(
                     status = currentUser.accountStatus,
