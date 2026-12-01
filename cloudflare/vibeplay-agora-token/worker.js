@@ -70,7 +70,7 @@ export default {
       let payload;
       try { payload = await request.json(); } catch { return json({ error: "Expected JSON body" }, 400); }
       const email = typeof payload?.email === "string" ? payload.email.trim().toLowerCase() : "";
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return json({ error: "Enter a valid email address." }, 400);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({ error: "Enter a valid email address." }, 400);
       const id = env.OTP_STORE.idFromName(email);
       const stub = env.OTP_STORE.get(id);
       return stub.fetch("https://otp.internal" + url.pathname, {
