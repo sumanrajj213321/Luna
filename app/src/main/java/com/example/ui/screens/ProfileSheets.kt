@@ -962,7 +962,7 @@ fun VerifiedSingerTag() {
     val brightBrass = Color(0xFFFFD58A)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Box(
             modifier = Modifier.size(width = 32.dp, height = 30.dp),
