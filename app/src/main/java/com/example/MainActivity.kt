@@ -158,7 +158,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    if (currentUser == null || checkingEmailVerification || verifiedSessionUid != currentUser?.uid) {
+                    if (currentUser == null) {
                         AuthScreen(onAuthSuccess = { verificationRefreshKey++ })
                     } else {
                         val user = currentUser!!
