@@ -341,6 +341,19 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         Text(it, color = Color(0xFFFFA8B5), textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodySmall)
                     }
+                    if (errorMessage?.contains("EMAIL_NOT_VERIFIED") == true ||
+                        emailAuthMessage?.contains("Account created") == true) {
+                        TextButton(
+                            enabled = !emailAuthLoading && email.contains("@") && password.length >= 6,
+                            onClick = {
+                                emailAuthLoading = true
+                                errorMessage = null
+                                AuthHelper.resendEmailVerification(email, password, scope,
+                                    onSuccess = { msg -> emailAuthLoading = false; emailAuthMessage = msg },
+                                    onError = { msg -> emailAuthLoading = false; errorMessage = msg })
+                            }
+                        ) { Text("Resend verification email", color = RoyalRose) }
+                    }
 
                     Button(
                         onClick = {
@@ -353,7 +366,6 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                                         emailAuthLoading = false
                                         emailAuthMessage = message
                                         isEmailSignUp = false
-                                        password = ""
                                         confirmPassword = ""
                                     },
                                     onError = { msg -> emailAuthLoading = false; errorMessage = msg })
