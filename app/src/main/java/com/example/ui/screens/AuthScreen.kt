@@ -6,76 +6,46 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
-import com.example.R
 import com.example.data.firebase.AuthHelper
-import com.example.ui.theme.VibeCyan
-import com.example.ui.theme.VibePink
-import com.example.ui.theme.VibeViolet
+
+private val RoyalBg = Color(0xFF0B0518)
+private val RoyalPurple = Color(0xFF7C3AED)
+private val RoyalPink = Color(0xFFD946EF)
+private val RoyalRose = Color(0xFFF472B6)
+private val RoyalGold = Color(0xFFFBBF24)
 
 @Composable
-fun AuthScreen(
-    onAuthSuccess: () -> Unit
-) {
+fun AuthScreen(onAuthSuccess: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
-
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showProvidersDialog by remember { mutableStateOf(false) }
@@ -90,267 +60,153 @@ fun AuthScreen(
         )
     }
 
-    val infinite = rememberInfiniteTransition(label = "auth_wave")
-    val waveAlpha by infinite.animateFloat(
-        initialValue = 0.55f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
-        label = "wave_alpha"
-    )
+    val transition = rememberInfiniteTransition(label = "yuna_auth_motion")
+    val orbitRotation by transition.animateFloat(0f, 360f,
+        animationSpec = infiniteRepeatable(tween(38000), RepeatMode.Restart), label = "orbit_rotation")
+    val emblemFloat by transition.animateFloat(0f, 8f,
+        animationSpec = infiniteRepeatable(tween(2200), RepeatMode.Reverse), label = "emblem_float")
+    val glowAlpha by transition.animateFloat(.35f, .75f,
+        animationSpec = infiniteRepeatable(tween(2600), RepeatMode.Reverse), label = "glow_alpha")
 
     BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.background,
-                        VibeViolet.copy(alpha = 0.22f),
-                        MaterialTheme.colorScheme.background
-                    )
-                )
-            )
-            .safeDrawingPadding(),
-        contentAlignment = Alignment.TopCenter
+        modifier = Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF201039), RoyalBg, Color(0xFF05020C)))
+        ).safeDrawingPadding()
     ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 520.dp)
-                .fillMaxWidth()
-                .heightIn(min = maxHeight)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+        val compact = maxHeight < 720.dp
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier.fillMaxWidth().heightIn(min = if (compact) 410.dp else 500.dp)
+                    .background(Brush.radialGradient(listOf(Color(0xFF54216F), Color(0xFF210B3C), RoyalBg), radius = 850f)),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(190.dp)
-                        .clip(RoundedCornerShape(28.dp))
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_hero_party_stage),
-                        contentDescription = "VibePlay party stage illustration",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))
-                                )
-                            )
-                    )
-                    Row(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(Brush.linearGradient(listOf(VibeViolet, VibePink))),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.GraphicEq,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.alpha(waveAlpha)
-                            )
+                Box(Modifier.align(Alignment.TopStart).offset(x = (-70).dp, y = 30.dp).size(230.dp)
+                    .background(RoyalPink.copy(alpha = .13f), CircleShape).blur(65.dp))
+                Box(Modifier.align(Alignment.TopEnd).offset(x = 80.dp, y = 90.dp).size(220.dp)
+                    .background(Color(0xFF22D3EE).copy(alpha = .12f), CircleShape).blur(70.dp))
+                Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Surface(color = Color.White.copy(alpha = .08f), shape = CircleShape,
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = .12f))) {
+                            Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(Modifier.size(8.dp).background(Color(0xFF34D399), CircleShape))
+                                Text("Live Voice Party", color = Color(0xFFF3E8FF), style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold)
+                            }
                         }
-                        Column {
-                            Text(
-                                text = "VibePlay",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "9-Seat Live Voice Party Rooms",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = VibeCyan
-                            )
+                        Text("YUNA", color = RoyalGold, style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.Canvas(Modifier.size(310.dp)) {
+                            drawCircle(RoyalPink.copy(alpha = .24f), radius = size.minDimension * .48f,
+                                style = Stroke(width = 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5f, 7f))))
+                            drawCircle(RoyalGold.copy(alpha = .30f), radius = size.minDimension * .30f, style = Stroke(width = 1.2.dp.toPx()))
+                            drawCircle(RoyalRose.copy(alpha = glowAlpha), radius = size.minDimension * .39f, style = Stroke(width = 1.dp.toPx()))
+                        }
+                        Box(Modifier.size(310.dp).graphicsLayer { rotationZ = orbitRotation }) {
+                            val seats = listOf("🎙", "🎸", "🦋", "🎤", "🎧", "👑", "🎶", "＋")
+                            seats.forEachIndexed { index, seatIcon ->
+                                val angle = Math.toRadians(index * 45.0 - 90.0)
+                                val radius = 137
+                                val x = (kotlin.math.cos(angle) * radius).dp
+                                val y = (kotlin.math.sin(angle) * radius).dp
+                                Box(Modifier.offset(x = x, y = y).size(40.dp).align(Alignment.Center).clip(CircleShape)
+                                    .background(Color(0xFF1C0B38))
+                                    .border(1.dp, if (index % 2 == 0) RoyalRose.copy(alpha = .8f) else RoyalGold.copy(alpha = .55f), CircleShape),
+                                    contentAlignment = Alignment.Center) {
+                                    Text(seatIcon, color = RoyalGold, style = MaterialTheme.typography.titleMedium)
+                                }
+                            }
+                        }
+                        Column(Modifier.offset(y = (-emblemFloat).dp).size(190.dp).clip(CircleShape)
+                            .background(Brush.radialGradient(listOf(Color(0xFF702A91), Color(0xFF260B43), Color(0xFF170625))))
+                            .border(1.5.dp, RoyalPink.copy(alpha = .65f), CircleShape),
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Text("♛", color = RoyalGold, style = MaterialTheme.typography.displayMedium)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                                Icon(Icons.Filled.GraphicEq, null, tint = RoyalRose, modifier = Modifier.size(24.dp))
+                                Text("Yuna", color = Color(0xFFFFE7F4), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Light)
+                                Icon(Icons.Filled.GraphicEq, null, tint = RoyalRose, modifier = Modifier.size(24.dp))
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                repeat(5) { i -> Box(Modifier.width(3.dp).height((8 + (i % 3) * 5).dp)
+                                    .background(if (i % 2 == 0) RoyalGold else RoyalPink, CircleShape)) }
+                                Icon(Icons.Filled.Mic, null, tint = Color(0xFFF5D0FE), modifier = Modifier.size(23.dp))
+                                repeat(5) { i -> Box(Modifier.width(3.dp).height((8 + ((4-i) % 3) * 5).dp)
+                                    .background(if (i % 2 == 0) RoyalPink else RoyalGold, CircleShape)) }
+                            }
                         }
                     }
-                }
-
-                Text(
-                    text = "Meet friends, host 9-seat voice stages, send animated gifts, and vibe together in real time.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
-                        FeatureHighlight("9-Seat Stage", "1 Host + 8 Mics")
-                        FeatureHighlight("Live Gifts", "500 Free Coins")
-                        FeatureHighlight("Private Inbox", "Text & Photos")
-                    }
+                    Text("9 SEATS • ONE ROYAL STAGE", color = Color(0xFFFDE68A), style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp)
                 }
             }
 
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xF21C0C38), Color(0xF70D051D))))
+                .border(BorderStroke(1.dp, RoyalGold.copy(alpha = .32f)), RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(15.dp)) {
+                Box(Modifier.width(40.dp).height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = .22f)))
+                Text("Welcome to Yuna", color = Color.White, style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                Text("LIVE VOICE ROOMS • REAL CONNECTIONS", color = RoyalGold, style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, letterSpacing = 1.sp)
                 errorMessage?.let { msg ->
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = msg,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(12.dp)
-                        )
+                    Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF881337).copy(alpha = .42f),
+                        border = BorderStroke(1.dp, Color(0xFFFDA4AF).copy(alpha = .55f)), modifier = Modifier.fillMaxWidth()) {
+                        Text(msg, color = Color(0xFFFFD1DC), style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(12.dp), textAlign = TextAlign.Center)
                     }
                 }
-
-                Button(
-                    onClick = {
-                        errorMessage = null
-                        isLoading = true
-                        AuthHelper.onGoogleSignInClicked(
-                            context = context,
-                            credentialManager = credentialManager,
-                            scope = scope,
-                            onAuthSuccess = {
-                                isLoading = false
-                                onAuthSuccess()
-                            },
-                            onAuthError = { msg ->
-                                isLoading = false
-                                errorMessage = msg
-                            },
-                            onAuthCancelled = { details ->
-                                isLoading = false
-                                errorMessage = "Google sign-in cancelled: $details"
-                            }
-                        )
-                    },
-                    enabled = !isLoading,
-                    shape = RoundedCornerShape(18.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = VibeViolet),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp)
-                        .testTag("google_sign_in_button")
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Filled.VerifiedUser,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.size(10.dp))
-                        Text(
-                            text = "Continue with Google",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
+                Button(onClick = {
+                    errorMessage = null
+                    isLoading = true
+                    AuthHelper.onGoogleSignInClicked(context = context, credentialManager = credentialManager, scope = scope,
+                        onAuthSuccess = { isLoading = false; onAuthSuccess() },
+                        onAuthError = { msg -> isLoading = false; errorMessage = msg },
+                        onAuthCancelled = { details -> isLoading = false; errorMessage = "Google sign-in cancelled: $details" })
+                }, enabled = !isLoading, shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFF8FC), contentColor = Color(0xFF16072B)),
+                    border = BorderStroke(1.5.dp, RoyalGold),
+                    modifier = Modifier.fillMaxWidth().height(64.dp).shadow(16.dp, CircleShape, ambientColor = RoyalPink.copy(alpha = .55f))
+                        .testTag("google_sign_in_button")) {
+                    if (isLoading) CircularProgressIndicator(Modifier.size(22.dp), color = RoyalPurple, strokeWidth = 2.dp)
+                    else {
+                        Text("G", color = Color(0xFF4285F4), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.headlineSmall)
+                        Spacer(Modifier.width(12.dp))
+                        Text("Continue with Google", fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleLarge)
                     }
                 }
-
-                OutlinedButton(
-                    onClick = { showProvidersDialog = true },
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("other_auth_info_button")
-                ) {
-                    Text("Email & Phone OTP Setup Info")
+                OutlinedButton(onClick = { showProvidersDialog = true }, shape = CircleShape,
+                    border = BorderStroke(1.dp, RoyalRose.copy(alpha = .42f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                    modifier = Modifier.fillMaxWidth().height(60.dp).testTag("other_auth_info_button")) {
+                    Icon(Icons.Filled.PhoneAndroid, null, tint = RoyalGold)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Continue with Phone / Email OTP", fontWeight = FontWeight.SemiBold)
                 }
-
-                Text(
-                    text = "Safe community (18+) · Privacy controls & instant reporting built in",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
+                Text("18+ COMMUNITY • SAFE & VERIFIED", color = Color(0xFFB9A3CC),
+                    style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
             }
         }
     }
 
     if (showProvidersDialog) {
-        AlertDialog(
-            onDismissRequest = { showProvidersDialog = false },
-            title = { Text("Authentication Providers") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "Google Sign-In is pre-provisioned and ready to use immediately via Jetpack Credential Manager.",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Email, contentDescription = null, tint = VibeCyan, modifier = Modifier.size(18.dp))
-                        Text(
-                            text = "Email/Password & Recovery: Enable Email/Password in Firebase Console → Authentication → Sign-in method.",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.PhoneAndroid, contentDescription = null, tint = VibePink, modifier = Modifier.size(18.dp))
-                        Text(
-                            text = "Phone OTP Login: Enable Phone provider and Play Integrity in Firebase Console.",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
+        AlertDialog(onDismissRequest = { showProvidersDialog = false }, title = { Text("Phone / Email OTP Setup") },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Google Sign-In is connected through Firebase Authentication.")
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Filled.PhoneAndroid, null, tint = RoyalGold)
+                    Text("Phone OTP: enable the Phone provider in Firebase Console → Authentication → Sign-in method.")
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showProvidersDialog = false }) { Text("Close") }
-            }
-        )
-    }
-}
-
-@Composable
-private fun FeatureHighlight(title: String, subtitle: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.labelSmall,
-            color = VibeCyan
-        )
+                Text("Email sign-in: enable Email/Password in Firebase Console → Authentication → Sign-in method.")
+            } }, confirmButton = { TextButton(onClick = { showProvidersDialog = false }) { Text("Close") } })
     }
 }
