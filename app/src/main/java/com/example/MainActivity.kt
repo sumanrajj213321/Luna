@@ -93,6 +93,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.tasks.await
 import androidx.navigation.navArgument
 import com.example.data.firebase.AuthHelper
 import com.example.data.firebase.PreferencesRepository
@@ -153,13 +154,45 @@ class MainActivity : ComponentActivity() {
             val currentUser by authFlow.collectAsStateWithLifecycle(
                 initialValue = Firebase.auth.currentUser
             )
+            var verifiedSessionUid by remember { mutableStateOf<String?>(null) }
+            var checkingEmailVerification by remember { mutableStateOf(false) }
+
+            LaunchedEffect(currentUser?.uid) {
+                val user = currentUser
+                if (user == null) {
+                    verifiedSessionUid = null
+                    checkingEmailVerification = false
+                } else {
+                    checkingEmailVerification = true
+                    verifiedSessionUid = null
+                    val hasEmailPasswordProvider = user.providerData.any { it.providerId == "password" }
+                    if (hasEmailPasswordProvider) {
+                        try {
+                            user.reload().await()
+                            val refreshed = Firebase.auth.currentUser
+                            if (refreshed == null || !refreshed.isEmailVerified) {
+                                Firebase.auth.signOut()
+                            } else {
+                                verifiedSessionUid = refreshed.uid
+                            }
+                        } catch (_: Exception) {
+                            // Fail closed: a password-based session must not enter the app
+                            // if its verification status cannot be confirmed.
+                            Firebase.auth.signOut()
+                        }
+                    } else {
+                        verifiedSessionUid = user.uid
+                    }
+                    checkingEmailVerification = false
+                }
+            }
 
             VibePlayTheme(darkTheme = false) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    if (currentUser == null) {
+                    if (currentUser == null || checkingEmailVerification || verifiedSessionUid != currentUser?.uid) {
                         AuthScreen(onAuthSuccess = {})
                     } else {
                         val user = currentUser!!
