@@ -17,7 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -196,7 +196,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                     border = BorderStroke(1.dp, RoyalRose.copy(alpha = .42f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                     modifier = Modifier.fillMaxWidth().height(54.dp).testTag("other_auth_info_button")) {
-                    Icon(Icons.Filled.PhoneAndroid, null, tint = RoyalGold)
+                    Icon(Icons.Filled.Email, null, tint = RoyalGold)
                     Spacer(Modifier.width(10.dp))
                     Text("Continue with Email", fontWeight = FontWeight.SemiBold)
                 }
