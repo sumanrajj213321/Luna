@@ -361,6 +361,23 @@ class VibePlayViewModel(
         }
     }
 
+
+    fun completeProfileSetup(
+        username: String,
+        gender: String,
+        location: String,
+        dateOfBirth: String,
+        avatarUri: String,
+        onComplete: (Result<Unit>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val result = userRepository.completeProfileSetup(username, gender, location, dateOfBirth, avatarUri)
+            result.onSuccess { retryProfileInit() }
+                .onFailure { _statusMessage.value = it.localizedMessage ?: "Profile setup failed." }
+            onComplete(result)
+        }
+    }
+
     fun inspectUser(
         userId: String,
         fallback: UserProfile? = null,
