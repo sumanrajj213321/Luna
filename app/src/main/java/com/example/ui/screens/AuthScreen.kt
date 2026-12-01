@@ -71,9 +71,9 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
         ).safeDrawingPadding()
     ) {
         val compact = maxHeight < 760.dp
-        val heroHeight = if (compact) 214.dp else 270.dp
+        val heroHeight = if (compact) 240.dp else 290.dp
         val orbitSize = if (compact) 164.dp else 210.dp
-        val logoSize = if (compact) 122.dp else 150.dp
+        val logoSize = if (compact) 150.dp else 180.dp
         val badgeSize = if (compact) 30.dp else 36.dp
         val orbitRadius = orbitSize.value * 0.43f
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
