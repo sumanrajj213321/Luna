@@ -165,6 +165,38 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                     fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
                 Text("LIVE VOICE ROOMS • REAL CONNECTIONS", color = RoyalGold, style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, letterSpacing = 1.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    val featureCards = listOf(
+                        Triple("🎙", "Explore", "Voice Rooms"),
+                        Triple("👑", "Send Royal", "Gifts"),
+                        Triple("🏅", "Earn VIP", "Status")
+                    )
+                    featureCards.forEach { (symbol, title, subtitle) ->
+                        Surface(
+                            modifier = Modifier.weight(1f).height(104.dp),
+                            shape = RoundedCornerShape(18.dp),
+                            color = Color(0xFFB78BE8).copy(alpha = .13f),
+                            border = BorderStroke(1.dp, RoyalRose.copy(alpha = .38f)),
+                            shadowElevation = 8.dp
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(symbol, fontSize = 29.sp)
+                                Spacer(Modifier.height(5.dp))
+                                Text(title, color = Color(0xFFFDE68A), fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1)
+                                Text(subtitle, color = Color.White, fontSize = 12.sp,
+                                    textAlign = TextAlign.Center, maxLines = 1)
+                            }
+                        }
+                    }
+                }
                 errorMessage?.let { msg ->
                     Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF881337).copy(alpha = .42f),
                         border = BorderStroke(1.dp, Color(0xFFFDA4AF).copy(alpha = .55f)), modifier = Modifier.fillMaxWidth()) {
@@ -172,7 +204,6 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                             modifier = Modifier.padding(12.dp), textAlign = TextAlign.Center)
                     }
                 }
-                Spacer(Modifier.weight(1f))
                 Button(onClick = {
                     errorMessage = null
                     isLoading = true
@@ -200,6 +231,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                     Spacer(Modifier.width(10.dp))
                     Text("Continue with Email", fontWeight = FontWeight.SemiBold)
                 }
+                Spacer(Modifier.weight(1f))
                 Text("18+ COMMUNITY • SAFE & VERIFIED", color = Color(0xFFB9A3CC),
                     style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
             }
