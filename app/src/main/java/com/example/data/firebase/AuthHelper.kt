@@ -11,7 +11,6 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
@@ -108,15 +107,16 @@ object AuthHelper {
                     return@launch
                 }
 
-                // This function is called only after the user taps the
-                // "Continue with Google" button. Use Google's dedicated button
-                // flow here: unlike GetGoogleIdOption's bottom sheet, this flow
-                // supports account re-authentication when Google requires it.
-                val signInOption = GetSignInWithGoogleOption.Builder(
-                    serverClientId = clientId
-                ).build()
+                // Always show the Google account chooser. Include accounts that
+                // have not previously authorized this app so the user can select
+                // the exact Google account that owns their existing Yuna profile.
+                val googleIdOption = GetGoogleIdOption.Builder()
+                    .setFilterByAuthorizedAccounts(false)
+                    .setAutoSelectEnabled(false)
+                    .setServerClientId(clientId)
+                    .build()
                 val signInRequest = GetCredentialRequest.Builder()
-                    .addCredentialOption(signInOption)
+                    .addCredentialOption(googleIdOption)
                     .build()
 
                 val cred = credentialManager.getCredential(
