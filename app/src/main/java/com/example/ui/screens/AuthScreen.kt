@@ -150,14 +150,15 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         }
                     }
                     Text("9 SEATS • ONE ROYAL STAGE", color = Color(0xFFFDE68A), style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp)
+                        fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp,
+                        modifier = Modifier.offset(y = 12.dp))
                 }
             }
 
             Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xF21C0C38), Color(0xF70D051D))))
                 .border(BorderStroke(1.dp, RoyalGold.copy(alpha = .32f)), RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
-                .padding(horizontal = 24.dp, vertical = 10.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.width(40.dp).height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = .22f)))
                 Text("Welcome to Yuna", color = Color.White, style = MaterialTheme.typography.headlineMedium,
@@ -171,6 +172,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                             modifier = Modifier.padding(12.dp), textAlign = TextAlign.Center)
                     }
                 }
+                Spacer(Modifier.weight(1f))
                 Button(onClick = {
                     errorMessage = null
                     isLoading = true
