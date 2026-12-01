@@ -86,6 +86,7 @@ jobs:
           unzip -oq "$PACK" -d "$DEST"
           for file in \
             app/src/main/res/drawable/ic_launcher_art.jpg \
+            app/src/main/res/drawable/ic_launcher_foreground.png \
             app/src/main/res/mipmap-mdpi/ic_launcher.png \
             app/src/main/res/mipmap-mdpi/ic_launcher_round.png \
             app/src/main/res/mipmap-hdpi/ic_launcher.png \
