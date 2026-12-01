@@ -65,6 +65,19 @@ export default {
       return json({ ok: true, service: "vibeplay-agora-token", version: 1 });
     }
     if (request.method === "OPTIONS") return json({ ok: true });
+    if (url.pathname.startsWith("/auth/")) {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      let payload;
+      try { payload = await request.json(); } catch { return json({ error: "Expected JSON body" }, 400); }
+      const email = typeof payload?.email === "string" ? payload.email.trim().toLowerCase() : "";
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return json({ error: "Enter a valid email address." }, 400);
+      const id = env.OTP_STORE.idFromName(email);
+      const stub = env.OTP_STORE.get(id);
+      return stub.fetch("https://otp.internal" + url.pathname, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...payload, email })
+      });
+    }
     if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
     try {
       if (!env.AGORA_APP_ID || !env.AGORA_APP_CERTIFICATE) {
@@ -149,3 +162,121 @@ export default {
     }
   }
 };
+
+
+const OTP_TTL_MS = 10 * 60 * 1000;
+const RESEND_WAIT_MS = 60 * 1000;
+const VERIFIED_TTL_MS = 10 * 60 * 1000;
+const MAX_OTP_ATTEMPTS = 5;
+
+function randomHex(bytes = 32) {
+  const value = new Uint8Array(bytes);
+  crypto.getRandomValues(value);
+  return Array.from(value, b => b.toString(16).padStart(2, "0")).join("");
+}
+async function hmacHex(secretHex, value) {
+  const raw = Uint8Array.from(secretHex.match(/.{2}/g), x => parseInt(x, 16));
+  const key = await crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
+  return Array.from(sig, b => b.toString(16).padStart(2, "0")).join("");
+}
+function constantTimeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+export class SignupOtpStore {
+  constructor(state, env) { this.state = state; this.env = env; }
+  async secret() {
+    let secret = await this.state.storage.get("hmacSecret");
+    if (!secret) { secret = randomHex(32); await this.state.storage.put("hmacSecret", secret); }
+    return secret;
+  }
+  async fetch(request) {
+    const path = new URL(request.url).pathname;
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "Expected JSON body" }, 400); }
+    const email = body.email;
+    if (typeof email !== "string" || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ error: "Invalid email." }, 400);
+    if (path === "/auth/send-otp") return this.sendOtp(email);
+    if (path === "/auth/verify-otp") return this.verifyOtp(email, body.otp);
+    if (path === "/auth/complete-signup") return this.completeSignup(email, body.password, body.verificationToken);
+    return json({ error: "Not found" }, 404);
+  }
+  async sendOtp(email) {
+    const now = Date.now();
+    const previous = await this.state.storage.get("challenge");
+    if (previous && now - previous.lastSentAt < RESEND_WAIT_MS) {
+      return json({ error: "Please wait one minute before requesting another code." }, 429);
+    }
+    const otp = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+    const salt = randomHex(16);
+    const secret = await this.secret();
+    const challenge = { email, otpHash: await hmacHex(secret, email + ":" + otp + ":" + salt), salt,
+      attempts: 0, verified: false, expiresAt: now + OTP_TTL_MS, lastSentAt: now };
+    await this.state.storage.put("challenge", challenge);
+    const response = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ service_id: this.env.EMAILJS_SERVICE_ID, template_id: this.env.EMAILJS_TEMPLATE_ID,
+        user_id: this.env.EMAILJS_PUBLIC_KEY, template_params: { email, passcode: otp, time: "10 minutes" } })
+    });
+    if (!response.ok) {
+      await this.state.storage.delete("challenge");
+      console.error("EmailJS send failed", response.status);
+      return json({ error: "We could not send the email right now. Please try again later." }, 502);
+    }
+    return json({ success: true, message: "Verification code sent. Check your email." });
+  }
+  async verifyOtp(email, otp) {
+    if (typeof otp !== "string" || !/^\\d{6}$/.test(otp)) return json({ error: "Enter the 6-digit verification code." }, 400);
+    const challenge = await this.state.storage.get("challenge");
+    if (!challenge || challenge.email !== email) return json({ error: "Request a new verification code." }, 404);
+    if (challenge.expiresAt <= Date.now()) { await this.state.storage.delete("challenge"); return json({ error: "The code expired. Request a new one." }, 410); }
+    if (challenge.attempts >= MAX_OTP_ATTEMPTS) { await this.state.storage.delete("challenge"); return json({ error: "Too many attempts. Request a new code." }, 429); }
+    const expected = await hmacHex(await this.secret(), email + ":" + otp + ":" + challenge.salt);
+    if (!constantTimeEqual(challenge.otpHash, expected)) {
+      challenge.attempts += 1; await this.state.storage.put("challenge", challenge);
+      return json({ error: "Incorrect code. Please try again." }, 400);
+    }
+    const verificationToken = randomHex(32);
+    challenge.verified = true;
+    challenge.verificationTokenHash = await hmacHex(await this.secret(), verificationToken);
+    challenge.verifiedExpiresAt = Date.now() + VERIFIED_TTL_MS;
+    delete challenge.otpHash; delete challenge.salt;
+    await this.state.storage.put("challenge", challenge);
+    return json({ success: true, verificationToken });
+  }
+  async completeSignup(email, password, verificationToken) {
+    if (typeof password !== "string" || password.length < 8 || password.length > 128) return json({ error: "Password must be at least 8 characters." }, 400);
+    if (typeof verificationToken !== "string" || verificationToken.length !== 64) return json({ error: "Verify your email before creating an account." }, 403);
+    const challenge = await this.state.storage.get("challenge");
+    const suppliedHash = await hmacHex(await this.secret(), verificationToken);
+    if (!challenge || challenge.email !== email || challenge.verified !== true ||
+        challenge.verifiedExpiresAt <= Date.now() || !constantTimeEqual(challenge.verificationTokenHash, suppliedHash)) {
+      return json({ error: "Email verification expired. Verify again." }, 403);
+    }
+    const signup = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + encodeURIComponent(this.env.FIREBASE_WEB_API_KEY), {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, password, returnSecureToken: true })
+    });
+    const signupData = await signup.json().catch(() => ({}));
+    if (!signup.ok) {
+      const code = signupData?.error?.message || "";
+      if (code.includes("EMAIL_EXISTS")) return json({ error: "An account already exists for this email. Please sign in instead." }, 409);
+      console.error("Firebase signup failed", code);
+      return json({ error: "Account creation failed. Please try again." }, 502);
+    }
+    const verified = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:update?key=" + encodeURIComponent(this.env.FIREBASE_WEB_API_KEY), {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ idToken: signupData.idToken, emailVerified: true, returnSecureToken: false })
+    });
+    if (!verified.ok) {
+      console.error("Firebase email verification flag update failed", verified.status);
+      return json({ error: "Account was created but email verification could not be completed. Please contact support." }, 502);
+    }
+    await this.state.storage.delete("challenge");
+    return json({ success: true, uid: signupData.localId });
+  }
+}
