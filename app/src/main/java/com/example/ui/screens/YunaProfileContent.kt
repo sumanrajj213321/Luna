@@ -221,9 +221,9 @@ fun YunaProfileContent(
                     }
                 }
                 Box(Modifier.width(1.dp).height(47.dp).background(Color(0xFFAAA6B1)))
-                ProfileStatBlock(state.followersCount ?: 0L, "Followers", onFollowers)
+                ProfileStatBlock(state.followersCount ?: 0L, "Followers", Modifier.weight(1f), onFollowers)
                 Box(Modifier.width(1.dp).height(47.dp).background(Color(0xFFAAA6B1)))
-                ProfileStatBlock(state.followingCount ?: 0L, "Following", onFollowing)
+                ProfileStatBlock(state.followingCount ?: 0L, "Following", Modifier.weight(1f), onFollowing)
             }
         }
 
@@ -306,8 +306,8 @@ private fun ProfileQuickAction(icon: androidx.compose.ui.graphics.vector.ImageVe
 }
 
 @Composable
-private fun ProfileStatBlock(value: Long, label: String, onClick: () -> Unit) {
-    Column(Modifier.weight(1f).clickable(onClick = onClick).padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun ProfileStatBlock(value: Long, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier.clickable(onClick = onClick).padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value.toString(), color = ProfileInk, fontSize = 21.sp, fontWeight = FontWeight.Medium)
         Text(label, color = ProfileInk, fontSize = 11.sp)
     }
