@@ -98,9 +98,9 @@ fun BadgeArtwork(badgeId: String, badgeSize: Dp, animated: Boolean = false) {
 
 
 /**
- * Removes the pale checkerboard/white matte that was baked into older badge
- * sprite sheets. Only neutral light pixels connected to each cell's edge are
- * cleared, so white lettering and highlights inside the badge remain intact.
+ * Removes baked light or dark matte backgrounds from each badge sprite cell.
+ * Only background-colored pixels connected to that cell's outer edge are
+ * cleared, preserving interior lettering, shadows, and highlights.
  */
 private fun removeConnectedLightBackground(
     source: Bitmap,
@@ -119,7 +119,9 @@ private fun removeConnectedLightBackground(
         val blue = pixel and 0xFF
         val minimum = minOf(red, green, blue)
         val maximum = maxOf(red, green, blue)
-        return minimum >= 188 && maximum - minimum <= 34
+        val isLightMatte = minimum >= 188 && maximum - minimum <= 34
+        val isDarkMatte = maximum <= 64
+        return isLightMatte || isDarkMatte
     }
 
     val cellWidth = output.width / columns
