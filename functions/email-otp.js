@@ -4,8 +4,10 @@ const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, Timestamp, FieldValue } = require("firebase-admin/firestore");
 const { randomInt, randomBytes, createHmac, timingSafeEqual } = require("node:crypto");
 
-const resendApiKey = defineSecret("RESEND_API_KEY");
-const emailFrom = defineSecret("EMAIL_FROM");
+const emailJsServiceId = defineSecret("EMAILJS_SERVICE_ID");
+const emailJsTemplateId = defineSecret("EMAILJS_TEMPLATE_ID");
+const emailJsPublicKey = defineSecret("EMAILJS_PUBLIC_KEY");
+const otpHmacSecret = defineSecret("OTP_HMAC_SECRET");
 const db = getFirestore();
 
 const REGION = "asia-south1";
@@ -22,37 +24,40 @@ function normalizeEmail(value) {
   }
   return email;
 }
+function keyed(value) {
+  return createHmac("sha256", otpHmacSecret.value()).update(value).digest("hex");
+}
 function otpHash(email, otp, salt) {
-  return createHmac("sha256", salt).update(email + ":" + otp).digest("hex");
+  return keyed(email + ":" + otp + ":" + salt);
 }
 function safeEqualHex(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
   return timingSafeEqual(Buffer.from(a, "hex"), Buffer.from(b, "hex"));
 }
 async function sendOtpEmail(email, otp) {
-  const response = await fetch("https://api.resend.com/emails", {
+  const response = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
     method: "POST",
-    headers: {
-      Authorization: "Bearer " + resendApiKey.value(),
-      "Content-Type": "application/json"
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: emailFrom.value(),
-      to: [email],
-      subject: "Your Yuna verification code",
-      text: "Your Yuna verification code is " + otp + ". It expires in 10 minutes. If you did not request this code, ignore this email.",
-      html: "<div style=\"font-family:Arial,sans-serif;background:#10071f;color:#fff;padding:28px;border-radius:18px\"><h2 style=\"color:#f0abfc\">Yuna email verification</h2><p>Use this code to verify your email address:</p><div style=\"font-size:32px;font-weight:700;letter-spacing:8px;color:#fbbf24;padding:18px 0\">" + otp + "</div><p>This code expires in 10 minutes. If you did not request it, ignore this email.</p></div>"
+      service_id: emailJsServiceId.value(),
+      template_id: emailJsTemplateId.value(),
+      user_id: emailJsPublicKey.value(),
+      template_params: {
+        email,
+        passcode: otp,
+        time: "10 minutes"
+      }
     })
   });
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
-    console.error("Resend rejected OTP email", response.status, detail.slice(0, 500));
+    console.error("EmailJS rejected Yuna OTP email", response.status, detail.slice(0, 300));
     throw new HttpsError("unavailable", "We could not send the email right now. Please try again later.");
   }
 }
 
 exports.sendYunaSignupOtp = onCall(
-  { region: REGION, secrets: [resendApiKey, emailFrom], enforceAppCheck: false },
+  { region: REGION, secrets: [emailJsServiceId, emailJsTemplateId, emailJsPublicKey, otpHmacSecret], enforceAppCheck: false },
   async (request) => {
     const email = normalizeEmail(request.data && request.data.email);
     try {
@@ -63,7 +68,7 @@ exports.sendYunaSignupOtp = onCall(
       if (error.code !== "auth/user-not-found") throw new HttpsError("internal", "Could not check this email. Try again.");
     }
 
-    const docId = createHmac("sha256", resendApiKey.value()).update(email).digest("hex");
+    const docId = keyed(email);
     const ref = db.collection("yuna_email_signup_otps").doc(docId);
     const now = Date.now();
     const previous = await ref.get();
@@ -97,15 +102,14 @@ exports.sendYunaSignupOtp = onCall(
 );
 
 exports.verifyYunaSignupOtp = onCall(
-  { region: REGION, secrets: [resendApiKey] },
+  { region: REGION, secrets: [otpHmacSecret] },
   async (request) => {
     const email = normalizeEmail(request.data && request.data.email);
     const otp = request.data && request.data.otp;
     if (typeof otp !== "string" || !/^\d{6}$/.test(otp)) {
       throw new HttpsError("invalid-argument", "Enter the 6-digit verification code.");
     }
-    const docId = createHmac("sha256", resendApiKey.value()).update(email).digest("hex");
-    const ref = db.collection("yuna_email_signup_otps").doc(docId);
+    const ref = db.collection("yuna_email_signup_otps").doc(keyed(email));
     const snap = await ref.get();
     if (!snap.exists) throw new HttpsError("not-found", "Request a new verification code.");
     const data = snap.data();
@@ -117,15 +121,14 @@ exports.verifyYunaSignupOtp = onCall(
       await ref.delete();
       throw new HttpsError("resource-exhausted", "Too many attempts. Request a new code.");
     }
-    const matches = safeEqualHex(data.otpHash, otpHash(email, otp, data.salt));
-    if (!matches) {
+    if (!safeEqualHex(data.otpHash, otpHash(email, otp, data.salt))) {
       await ref.update({ attempts: FieldValue.increment(1) });
       throw new HttpsError("permission-denied", "Incorrect code. Please try again.");
     }
     const verificationToken = randomBytes(32).toString("hex");
     await ref.update({
       verified: true,
-      verificationTokenHash: createHmac("sha256", resendApiKey.value()).update(verificationToken).digest("hex"),
+      verificationTokenHash: keyed(verificationToken),
       verifiedAt: FieldValue.serverTimestamp(),
       verifiedExpiresAt: Timestamp.fromMillis(Date.now() + VERIFIED_TTL_MS),
       otpHash: FieldValue.delete(),
@@ -136,15 +139,11 @@ exports.verifyYunaSignupOtp = onCall(
 );
 
 exports.completeYunaEmailSignup = onCall(
-  { region: REGION, secrets: [resendApiKey] },
+  { region: REGION, secrets: [otpHmacSecret] },
   async (request) => {
     const email = normalizeEmail(request.data && request.data.email);
-    const username = typeof request.data.username === "string" ? request.data.username.trim() : "";
     const password = request.data && request.data.password;
     const verificationToken = request.data && request.data.verificationToken;
-    if (!username || username.length < 3 || username.length > 24) {
-      throw new HttpsError("invalid-argument", "Username must be 3 to 24 characters.");
-    }
     if (typeof password !== "string" || password.length < 8 || password.length > 128) {
       throw new HttpsError("invalid-argument", "Password must be at least 8 characters.");
     }
@@ -152,21 +151,19 @@ exports.completeYunaEmailSignup = onCall(
       throw new HttpsError("permission-denied", "Verify your email before creating an account.");
     }
 
-    const docId = createHmac("sha256", resendApiKey.value()).update(email).digest("hex");
-    const ref = db.collection("yuna_email_signup_otps").doc(docId);
+    const ref = db.collection("yuna_email_signup_otps").doc(keyed(email));
     const snap = await ref.get();
     if (!snap.exists) throw new HttpsError("permission-denied", "Email verification expired. Verify again.");
     const data = snap.data();
-    const suppliedHash = createHmac("sha256", resendApiKey.value()).update(verificationToken).digest("hex");
     if (data.email !== email || data.verified !== true ||
         !data.verifiedExpiresAt || data.verifiedExpiresAt.toMillis() <= Date.now() ||
-        !safeEqualHex(data.verificationTokenHash, suppliedHash)) {
+        !safeEqualHex(data.verificationTokenHash, keyed(verificationToken))) {
       throw new HttpsError("permission-denied", "Email verification expired. Verify again.");
     }
 
     try {
-      const existing = await getAuth().getUserByEmail(email);
-      if (existing) throw new HttpsError("already-exists", "An account already exists for this email.");
+      await getAuth().getUserByEmail(email);
+      throw new HttpsError("already-exists", "An account already exists for this email.");
     } catch (error) {
       if (error instanceof HttpsError) throw error;
       if (error.code !== "auth/user-not-found") throw new HttpsError("internal", "Could not create your account.");
@@ -174,7 +171,7 @@ exports.completeYunaEmailSignup = onCall(
 
     let user;
     try {
-      user = await getAuth().createUser({ email, password, displayName: username, emailVerified: true });
+      user = await getAuth().createUser({ email, password, emailVerified: true });
     } catch (error) {
       if (error.code === "auth/email-already-exists") throw new HttpsError("already-exists", "An account already exists for this email.");
       throw new HttpsError("internal", "Account creation failed. Please try again.");
