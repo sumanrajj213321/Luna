@@ -162,6 +162,27 @@ object AuthHelper {
     }
 
 
+
+    fun refreshCurrentEmailVerification(
+        scope: CoroutineScope,
+        onVerified: () -> Unit,
+        onPending: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        scope.launch {
+            try {
+                val user = Firebase.auth.currentUser
+                    ?: throw IllegalStateException("Signup session expired. Please sign in again.")
+                user.reload().await()
+                val refreshed = Firebase.auth.currentUser
+                    ?: throw IllegalStateException("Signup session expired. Please sign in again.")
+                if (refreshed.isEmailVerified) onVerified() else onPending()
+            } catch (e: Exception) {
+                onError(e.localizedMessage ?: "Could not check email verification.")
+            }
+        }
+    }
+
     fun resendEmailVerification(
         email: String,
         password: String,
