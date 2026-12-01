@@ -77,15 +77,8 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
     }
     var emailAuthLoading by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        AuthHelper.attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            scope = scope,
-            onAuthSuccess = onAuthSuccess,
-            onUnauthenticated = {}
-        )
-    }
+    // Do not silently auto-select a previously authorized Google account.
+    // Let the user explicitly choose the old Google account from the sign-in button.
 
     val transition = rememberInfiniteTransition(label = "yuna_auth_motion")
     val orbitRotation by transition.animateFloat(0f, 360f,
