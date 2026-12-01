@@ -465,10 +465,14 @@ class UserRepository(
             require(name.length in 2..30) { "Please enter a name with at least 2 characters." }
             require(gender in setOf("MALE", "FEMALE", "NON_BINARY")) { "Please select your gender." }
             require(location.trim().isNotBlank() && location.length <= 80) { "Please select your location." }
-            val dob = java.time.LocalDate.parse(dateOfBirth)
-            val today = java.time.LocalDate.now()
-            require(!dob.isAfter(today) && !dob.isBefore(today.minusYears(120))) { "Please select a valid date of birth." }
-            require(java.time.Period.between(dob, today).years >= 13) { "You must meet the app's minimum age requirement." }
+            val dobFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
+            val dobDate = dobFormat.parse(dateOfBirth) ?: throw IllegalArgumentException("Please select a valid date of birth.")
+            val todayCalendar = java.util.Calendar.getInstance()
+            val dobCalendar = java.util.Calendar.getInstance().apply { time = dobDate }
+            require(dobDate.before(Date()) && dobCalendar.get(java.util.Calendar.YEAR) >= todayCalendar.get(java.util.Calendar.YEAR) - 120) { "Please select a valid date of birth." }
+            var calculatedAge = todayCalendar.get(java.util.Calendar.YEAR) - dobCalendar.get(java.util.Calendar.YEAR)
+            if (todayCalendar.get(java.util.Calendar.DAY_OF_YEAR) < dobCalendar.get(java.util.Calendar.DAY_OF_YEAR)) calculatedAge--
+            require(calculatedAge >= 13) { "You must meet the app's minimum age requirement." }
             val profileRef = db.collection("users").document(uid)
             val snap = profileRef.get().await()
             require(snap.exists()) { "Profile not found. Please sign in again." }
@@ -477,7 +481,7 @@ class UserRepository(
                 saveAvatarToFirestore(uid, Uri.parse(avatarUri))
                 "firestore-avatar://$uid?updated=${System.currentTimeMillis()}"
             } else avatarUri
-            val age = java.time.Period.between(dob, today).years.toLong()
+            val age = calculatedAge.toLong()
             db.runTransaction { tx ->
                 val current = tx.get(profileRef)
                 require((current.getString("dateOfBirth") ?: "").isBlank()) { "Date of birth has already been saved and cannot be changed." }
@@ -486,7 +490,7 @@ class UserRepository(
                     "gender" to gender,
                     "genderChangeCount" to 1L,
                     "location" to location.trim().take(80),
-                    "dateOfBirth" to dob.toString(),
+                    "dateOfBirth" to dateOfBirth,
                     "age" to age,
                     "avatarUrl" to savedAvatar.take(500),
                     "profileSetupComplete" to true,
