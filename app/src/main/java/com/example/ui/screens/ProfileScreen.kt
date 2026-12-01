@@ -307,7 +307,7 @@ fun ProfileScreen(
         // Full, uncropped cover with a compact identity row beneath it.
         item(key = "profile_cover_header") {
             Box(
-                modifier = Modifier.fillMaxWidth().height(390.dp).padding(horizontal = 14.dp)
+                modifier = Modifier.fillMaxWidth().height(430.dp).padding(horizontal = 14.dp)
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth().height(154.dp).background(MaterialTheme.colorScheme.surface)
@@ -358,7 +358,7 @@ fun ProfileScreen(
 
                 Column(
                     modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
-                        .padding(start = 8.dp, end = 8.dp, top = 224.dp),
+                        .padding(start = 8.dp, end = 8.dp, top = 260.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalAlignment = Alignment.Start
                 ) {
@@ -370,8 +370,8 @@ fun ProfileScreen(
                             maxLines = 1
                         )
                         BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true)
+                        if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
                     }
-                    if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
                         VerifiedSingerTag()
                     }
