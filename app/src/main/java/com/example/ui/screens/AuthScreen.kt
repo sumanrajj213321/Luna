@@ -147,7 +147,10 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 }
             }
 
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
+            val navigationBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            Column(Modifier.fillMaxWidth()
+                .heightIn(min = (maxHeight - heroHeight + navigationBottomInset).coerceAtLeast(0.dp))
+                .clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xF21C0C38), Color(0xF70D051D))))
                 .border(BorderStroke(1.dp, RoyalGold.copy(alpha = .32f)), RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
                 .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 8.dp),
