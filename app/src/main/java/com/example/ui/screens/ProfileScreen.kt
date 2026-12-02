@@ -399,6 +399,55 @@ fun ProfileScreen(
                         )
                         LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
                     }
+                    if (profile.profileTags.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            profile.profileTags.take(4).forEach { tag ->
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFE8F3),
+                                    border = BorderStroke(1.dp, if (darkTheme) Color(0xFFB45CFF).copy(alpha = 0.55f) else Color(0xFFCC5B98).copy(alpha = 0.9f))
+                                ) {
+                                    Text(tag, modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp), style = MaterialTheme.typography.bodyMedium, color = if (darkTheme) Color(0xFFF4E9FF) else Color(0xFF57213F), fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
+                    }
+                    run {
+                        val charms = CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
+                        val charmLevel = CharmProgression.levelFor(charms)
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().testTag("profile_stats_panel"),
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFFCF7),
+                            border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color(0xFF35DCD2), Color(0xFF9B82E8), Color(0xFFEF91C4))))
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1.25f).clickable(onClick = onOpenCharmLevels).testTag("profile_charms_card"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    CharmEmblem(level = charmLevel.toInt().coerceAtLeast(1), size = 20.dp)
+                                    Spacer(Modifier.width(5.dp))
+                                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Text("CHARMS", style = MaterialTheme.typography.labelSmall, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF71318F), fontWeight = FontWeight.Black, letterSpacing = 0.6.sp)
+                                        Text(charms.toString(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Black, maxLines = 1)
+                                        Text("Lv.${charmLevel.coerceAtLeast(1)} · ${CharmProgression.nameForLevel(charmLevel.coerceAtLeast(1))}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                    }
+                                }
+                                Box(Modifier.width(1.dp).height(46.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
+                                ProfileStat(value = profile.followersCount.toString(), label = "Followers", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 0; showSocialSheet = true }.testTag("profile_followers_stat"))
+                                Box(Modifier.width(1.dp).height(46.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
+                                ProfileStat(value = profile.followingCount.toString(), label = "Following", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 1; showSocialSheet = true }.testTag("profile_following_stat"))
+                            }
+                        }
+                    }
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
                         VerifiedSingerTag()
                     }
@@ -586,65 +635,6 @@ fun ProfileScreen(
             }
         }
 
-
-        // Profile tags.
-        item {
-            if (profile.profileTags.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    profile.profileTags.take(4).forEach { tag ->
-                        Surface(shape = RoundedCornerShape(50), color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFE8F3), border = BorderStroke(1.dp, if (darkTheme) Color(0xFFB45CFF).copy(alpha = 0.55f) else Color(0xFFCC5B98).copy(alpha = 0.9f))) {
-                            Text(tag, modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp), style = MaterialTheme.typography.bodyMedium, color = if (darkTheme) Color(0xFFF4E9FF) else Color(0xFF57213F), fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-            }
-        }
-
-        // Charms and social stats share one horizontal outlined panel.
-        item {
-            val charms = CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
-            val charmLevel = CharmProgression.levelFor(charms)
-            Surface(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).testTag("profile_stats_panel"),
-                shape = RoundedCornerShape(18.dp),
-                color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFFCF7),
-                border = BorderStroke(
-                    1.5.dp,
-                    Brush.linearGradient(listOf(Color(0xFF35DCD2), Color(0xFF9B82E8), Color(0xFFEF91C4)))
-                )
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1.25f).clickable(onClick = onOpenCharmLevels).testTag("profile_charms_card"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        CharmEmblem(level = charmLevel.toInt().coerceAtLeast(1), size = 20.dp)
-                        Spacer(Modifier.width(5.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text("CHARMS", style = MaterialTheme.typography.labelSmall, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF71318F), fontWeight = FontWeight.Black, letterSpacing = 0.6.sp)
-                            Text(charms.toString(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Black, maxLines = 1)
-                            Text("Lv.${charmLevel.coerceAtLeast(1)} · ${CharmProgression.nameForLevel(charmLevel.coerceAtLeast(1))}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                        }
-                    }
-                    Box(Modifier.width(1.dp).height(46.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
-                    ProfileStat(
-                        value = profile.followersCount.toString(),
-                        label = "Followers",
-                        modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 0; showSocialSheet = true }.testTag("profile_followers_stat")
-                    )
-                    Box(Modifier.width(1.dp).height(46.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
-                    ProfileStat(
-                        value = profile.followingCount.toString(),
-                        label = "Following",
-                        modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 1; showSocialSheet = true }.testTag("profile_following_stat")
-                    )
-                }
-            }
-        }
 
         item(key = "profile_quick_actions") {
             Row(
