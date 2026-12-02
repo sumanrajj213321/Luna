@@ -414,12 +414,17 @@ fun ProfileScreen(
                 if (isOwnProfile) {
                     Box(Modifier.align(Alignment.TopEnd).padding(end = 8.dp, top = 6.dp)) {
                         Box(
-                            modifier = Modifier.size(48.dp)
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(15.dp))
+                                .background(Color(0xB3221238))
+                                .then(Modifier)
                                 .testTag("profile_options_chevron")
                                 .clickable { showProfileOptions = !showProfileOptions },
                             contentAlignment = Alignment.Center
                         ) {
-                            Canvas(modifier = Modifier.size(34.dp)) {
+                            // Keep the hexagon control legible over both light and dark cover photos.
+                            Canvas(modifier = Modifier.size(31.dp)) {
                                 val inset = size.width * 0.08f
                                 val path = Path().apply {
                                     moveTo(size.width * 0.5f, inset)
