@@ -174,21 +174,16 @@ fun CharmLevelsScreen(
                                     val badgeLevel = row * 7 + column + 1
                                     Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         CharmEmblem(level = badgeLevel, size = 38.dp)
-                                        Surface(
-                                            modifier = Modifier.width(38.dp).height(43.dp),
-                                            shape = RoundedCornerShape(20.dp),
-                                            color = Color(0xFF21152F),
-                                            border = androidx.compose.foundation.BorderStroke(1.2.dp, Color(0xFFB98B66))
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.fillMaxSize().padding(horizontal = 1.dp, vertical = 5.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Text("Lv.$badgeLevel", color = Color(0xFFFFF4E4), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                                                Text(CharmProgression.nameForLevel(badgeLevel.toLong()).replace(" ", ""), color = Color(0xFFFFDDA8), fontSize = 7.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                            }
-                                        }
+                                        Text(
+                                            CharmProgression.nameForLevel(badgeLevel.toLong()),
+                                            modifier = Modifier.fillMaxWidth().padding(top = 3.dp),
+                                            color = Color(0xFFFFDDA8),
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                        )
                                     }
                                 }
                             }
