@@ -22,13 +22,10 @@ object CharmProgression {
         3_000_000_000L, 4_000_000_000L, 5_000_000_000L
     )
     val levelNames = listOf(
-        "Star 1", "Star 2", "Star 3",
-        "Diamond 1", "Diamond 2", "Diamond 3",
-        "Crown 1", "Crown 2", "Crown 3",
-        "Royal 1", "Royal 2", "Royal 3",
-        "Legend 1", "Legend 2", "Legend 3",
-        "Mythic 1", "Mythic 2", "Mythic 3",
-        "Divine 1", "Divine 2", "Divine 3"
+        "Star 1", "Star 2", "Star 3", "Star 4", "Star 5", "Star 6", "Star 7",
+        "Diamond 1", "Diamond 2", "Diamond 3", "Diamond 4", "Diamond 5", "Diamond 6", "Diamond 7",
+        "Crown 1", "Crown 2", "Crown 3", "Crown 4", "Crown 5",
+        "Divine 1", "Divine 2"
     )
 
     fun nameForLevel(level: Long): String =
