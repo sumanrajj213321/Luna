@@ -244,9 +244,32 @@ fun EditProfileSheet(
                     }
                     Text(
                         "Edit Profile & Privacy",
+                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
+                    Button(
+                        enabled = !isSaving,
+                        onClick = {
+                            val parsedAge = if (ageText.isBlank()) 0L else ageText.toLongOrNull() ?: -1L
+                            if (parsedAge != 0L && parsedAge !in 13L..120L) {
+                                ageError = "Enter an exact age between 13 and 120, or clear the field."
+                            } else if (!isSaving) {
+                                isSaving = true
+                                saveError = null
+                                onSave(username, bio, avatarUrl, coverUrl, gender, parsedAge, showAge, showGender, showOnline, selectedProfileTags) { result ->
+                                    isSaving = false
+                                    result.onSuccess { onDismiss() }
+                                        .onFailure { error -> saveError = error.localizedMessage ?: "Profile update failed. Please try again." }
+                                }
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = VibeViolet),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.height(40.dp).testTag("save_profile_button")
+                    ) {
+                        Text(if (isSaving) "Saving..." else "Save")
+                    }
                 }
                 Column(
                     modifier = Modifier
@@ -409,49 +432,7 @@ fun EditProfileSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
                 }
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 3.dp,
-                    shadowElevation = 8.dp
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = 20.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        saveError?.let { message ->
-                            Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                        }
-                        Button(
-                            enabled = !isSaving,
-                            onClick = {
-                                val parsedAge = if (ageText.isBlank()) 0L else ageText.toLongOrNull() ?: -1L
-                                if (parsedAge != 0L && parsedAge !in 13L..120L) {
-                                    ageError = "Enter an exact age between 13 and 120, or clear the field."
-                                } else if (!isSaving) {
-                                    isSaving = true
-                                    saveError = null
-                                    onSave(username, bio, avatarUrl, coverUrl, gender, parsedAge, showAge, showGender, showOnline, selectedProfileTags) { result ->
-                                        isSaving = false
-                                        result.onSuccess { onDismiss() }
-                                            .onFailure { error ->
-                                                saveError = error.localizedMessage ?: "Profile update failed. Please try again."
-                                            }
-                                    }
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = VibeViolet),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp)
-                                .testTag("save_profile_button")
-                        ) {
-                            Text(if (isSaving) "Saving..." else "Save Profile", fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
+
             }
         }
     }
