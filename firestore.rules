@@ -1290,6 +1290,8 @@ service cloud.firestore {
          (incoming().status == existing().status || (incoming().status == 'ENDED' && (!('ownerOnline' in existing()) || existing().ownerOnline == false))) &&
          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt', 'passcodeHash', 'listenerCount', 'activeSpeakersCount', 'activeAdminIds', 'bannedUserIds', 'bannedUserProfiles', 'status', 'updatedAt'])) ||
         (existing().status == 'LIVE' &&
+         // Skip cross-document seat checks for normal owner/admin room updates.
+         incoming().diff(existing()).affectedKeys().hasAny(['lastSpeakerSeatJoinUserId', 'lastSpeakerSeatJoinSeatIndex']) &&
          isDirectSpeakerSeatJoin(roomId, incoming()) &&
          incoming().status == existing().status &&
          incoming().hostId == existing().hostId &&
