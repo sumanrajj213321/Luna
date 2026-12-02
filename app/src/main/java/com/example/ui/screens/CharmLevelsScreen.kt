@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -150,32 +151,35 @@ fun CharmLevelsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
-                    Text("How to Increase Charm", fontSize = 21.sp, color = Color.Black, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(12.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(64.dp).clip(CircleShape).background(Color(0xFFF1E9FF)), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.CardGiftcard, contentDescription = null, tint = CharmPurple, modifier = Modifier.size(31.dp))
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column {
-                            Text("Receive Gifts", fontSize = 18.sp, color = Color.Black, fontWeight = FontWeight.Bold)
-                            Text("10 Gold Coins worth of gifts = 1 Charm", color = CharmMuted, fontSize = 14.sp)
-                        }
-                    }
-                    Spacer(Modifier.height(22.dp))
-                    Row(Modifier.fillMaxWidth().background(Color(0xFFF5F3F8), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)).padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        Text("Charm", color = Color.Black, fontWeight = FontWeight.SemiBold)
-                        Text("Charm Icon", color = Color.Black, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                itemsIndexed(CharmProgression.milestones) { index, milestone ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFF0EEF4), RoundedCornerShape(12.dp)).padding(horizontal = 22.dp, vertical = 15.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                    Column(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFF171024), Color(0xFF26143C), Color(0xFF120B1D))))
+                            .border(1.dp, Color(0xFF7545A0), RoundedCornerShape(18.dp))
+                            .padding(horizontal = 8.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(CharmProgression.nameForLevel(index + 1L) + "  ·  " + formatCharmGoal(milestone), color = CharmMuted, fontSize = 18.sp)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.dp)) { CharmEmblem(level = index + 1, size = 38.dp, showLevel = false) }
+                        Text("Yuna – Charm Level Badges", color = Color(0xFFFFE6B0), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("Star  ✦  Diamond  ✦  Crown  ✦  Divine", color = Color(0xFFC18BFF), fontSize = 11.sp)
+                        Spacer(Modifier.height(10.dp))
+                        for (row in 0 until 3) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp)
+                                    .clip(RoundedCornerShape(13.dp)).background(Color(0xFF21152F))
+                                    .border(1.dp, Color(0xFF593875), RoundedCornerShape(13.dp))
+                                    .padding(vertical = 6.dp, horizontal = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                for (column in 0 until 7) {
+                                    val badgeLevel = row * 7 + column + 1
+                                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        CharmEmblem(level = badgeLevel, size = 31.dp)
+                                        Text("Lv.$badgeLevel", color = Color(0xFFF5EFFF), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                        Text(CharmProgression.nameForLevel(badgeLevel.toLong()), color = Color(0xFFFFE7B8), fontSize = 8.sp, maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
