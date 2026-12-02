@@ -435,7 +435,6 @@ fun ProfileScreen(
                                 )
                             }
                         }
-}
                     }
                 }
             }
