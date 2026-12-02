@@ -407,18 +407,18 @@ fun ProfileScreen(
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = Color(0xFFFFF0D6),
-                            border = BorderStroke(0.7.dp, Color(0xFFF3D8A4))
+                            border = BorderStroke(0.6.dp, Color(0xFFF3D8A4))
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Verified,
                                     contentDescription = "Verified Singer",
                                     tint = Color(0xFFB88718),
-                                    modifier = Modifier.size(26.dp)
+                                    modifier = Modifier.size(21.dp)
                                 )
                                 Text(
                                     "Verified Singer",
@@ -426,18 +426,18 @@ fun ProfileScreen(
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     softWrap = false,
-                                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp, lineHeight = 22.sp)
+                                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 17.sp)
                                 )
                                 Icon(
                                     imageVector = Icons.Filled.Mic,
                                     contentDescription = "Singer",
-                                    tint = Color(0xFF8B2BE2),
-                                    modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = -35f }
+                                    tint = Color(0xFF5B168A),
+                                    modifier = Modifier.size(17.dp).graphicsLayer { rotationZ = -45f }
                                 )
                                 Icon(
                                     imageVector = Icons.Filled.GraphicEq,
                                     contentDescription = "Audio waveform",
-                                    tint = Color(0xFF8B2BE2),
+                                    tint = Color(0xFF5B168A),
                                     modifier = Modifier.size(19.dp)
                                 )
                             }
@@ -488,7 +488,7 @@ fun ProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                         if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
-                            Spacer(Modifier.height(2.dp))
+                            Spacer(Modifier.height(0.dp))
                         }
                         if (profile.profileTags.isNotEmpty()) {
                             Row(
