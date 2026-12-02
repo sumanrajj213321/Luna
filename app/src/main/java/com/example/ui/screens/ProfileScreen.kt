@@ -403,16 +403,17 @@ fun ProfileScreen(
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            horizontalArrangement = Arrangement.spacedBy(0.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Verified,
                                 contentDescription = "Verified Singer",
                                 tint = Color(0xFFB88718),
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(21.dp)
                             )
                             Text(
                                 "Verified Singer",
+                                modifier = Modifier.offset(x = (-2).dp),
                                 color = Color(0xFF5B3A08),
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleSmall.copy(lineHeight = 27.sp)
