@@ -441,19 +441,6 @@ fun ProfileScreen(
             }
         }
 
-        item(key = "profile_quick_actions") {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ProfileQuickAction(Icons.Filled.AccountBalanceWallet, "Wallet", Color(0xFFB96D58)) { showProfileOptions = true }
-                ProfileQuickAction(Icons.Filled.Storefront, "Store", Color(0xFFE08B75), onOpenShop)
-                ProfileQuickAction(Icons.Filled.WorkspacePremium, "VIP Center", Color(0xFFD6A23A)) { showVipSheet = true }
-                ProfileQuickAction(Icons.Filled.Backpack, "Backpack", Color(0xFFB98567)) { showProfileOptions = true }
-            }
-        }
-
         if (linkedPartnerId.isNotBlank()) {
             item {
                 Surface(
@@ -656,6 +643,19 @@ fun ProfileScreen(
                         modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 1; showSocialSheet = true }.testTag("profile_following_stat")
                     )
                 }
+            }
+        }
+
+        item(key = "profile_quick_actions") {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ProfileQuickAction(Icons.Filled.AccountBalanceWallet, "Wallet", Color(0xFFB96D58)) { showProfileOptions = true }
+                ProfileQuickAction(Icons.Filled.Storefront, "Store", Color(0xFFE08B75), onOpenShop)
+                ProfileQuickAction(Icons.Filled.WorkspacePremium, "VIP Center", Color(0xFFD6A23A)) { showVipSheet = true }
+                ProfileQuickAction(Icons.Filled.Backpack, "Backpack", Color(0xFFB98567)) { showProfileOptions = true }
             }
         }
 
