@@ -487,84 +487,6 @@ fun ImageCropDialog(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Keep the actions in a fixed header so they never scroll off-screen while zooming.
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        title,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 1
-                    )
-                    TextButton(onClick = onCancel, enabled = !saving) {
-                        Text("Cancel", color = Color.White)
-                    }
-                    Button(
-                        onClick = {
-                            val original = sourceBitmap ?: return@Button
-                            if (previewSize.width <= 0 || previewSize.height <= 0 || saving) return@Button
-                            saving = true
-                            saveError = null
-                            val z = zoom
-                            val dx = offsetX
-                            val dy = offsetY
-                            val size = previewSize
-                            scope.launch {
-                                try {
-                                    val croppedUri = withContext(Dispatchers.IO) {
-                                        val outputWidth = 1200
-                                        val outputHeight = (outputWidth / aspectRatio).toInt().coerceAtLeast(1)
-                                        val result = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
-                                        val canvas = AndroidCanvas(result)
-                                        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-                                        canvas.drawColor(android.graphics.Color.BLACK)
-                                        val fitScale = min(outputWidth.toFloat() / original.width, outputHeight.toFloat() / original.height) * z
-                                        val drawW = original.width * fitScale
-                                        val drawH = original.height * fitScale
-                                        val scaleToOutputX = outputWidth.toFloat() / size.width
-                                        val scaleToOutputY = outputHeight.toFloat() / size.height
-                                        val centerX = outputWidth / 2f + dx * scaleToOutputX
-                                        val centerY = outputHeight / 2f + dy * scaleToOutputY
-                                        val photoRect = RectF(
-                                            centerX - drawW / 2f, centerY - drawH / 2f,
-                                            centerX + drawW / 2f, centerY + drawH / 2f
-                                        )
-                                        canvas.drawBitmap(original, null, photoRect, paint)
-                                        val prefix = if (aspectRatio == 1f) "profile_avatar_" else "profile_cover_"
-                                        val outputFile = File(context.filesDir, prefix + System.currentTimeMillis() + ".jpg")
-                                        val compressed = try {
-                                            FileOutputStream(outputFile).use { output ->
-                                                result.compress(Bitmap.CompressFormat.JPEG, 88, output).also { output.flush() }
-                                            }
-                                        } finally {
-                                            result.recycle()
-                                        }
-                                        check(compressed && outputFile.exists() && outputFile.length() > 0L) {
-                                            "Could not prepare the photo. Please try again."
-                                        }
-                                        Uri.fromFile(outputFile)
-                                    }
-                                    onApply(croppedUri)
-                                } catch (error: Exception) {
-                                    saveError = error.localizedMessage ?: "Could not prepare this photo. Please try again."
-                                } finally {
-                                    saving = false
-                                }
-                            }
-                        },
-                        enabled = sourceBitmap != null && loadError == null && !saving,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED), contentColor = Color.White),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Text(if (saving) "Saving…" else "Choose")
-                    }
-                }
-
                 Text(
                     "Pinch to zoom in or out. Drag the photo to position it.",
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -605,6 +527,86 @@ fun ImageCropDialog(
                                 translationY = offsetY
                             }
                         )
+                        // Fixed action overlay stays on top of the photo while pinch-zooming.
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .align(Alignment.TopCenter)
+                                .background(Color.Black.copy(alpha = 0.72f))
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                title,
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                            TextButton(onClick = onCancel, enabled = !saving) {
+                                Text("Cancel", color = Color.White)
+                            }
+                            Button(
+                                onClick = {
+                                    val original = sourceBitmap ?: return@Button
+                                    if (previewSize.width <= 0 || previewSize.height <= 0 || saving) return@Button
+                                    saving = true
+                                    saveError = null
+                                    val z = zoom
+                                    val dx = offsetX
+                                    val dy = offsetY
+                                    val size = previewSize
+                                    scope.launch {
+                                        try {
+                                            val croppedUri = withContext(Dispatchers.IO) {
+                                                val outputWidth = 1200
+                                                val outputHeight = (outputWidth / aspectRatio).toInt().coerceAtLeast(1)
+                                                val result = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
+                                                val canvas = AndroidCanvas(result)
+                                                val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                                                canvas.drawColor(android.graphics.Color.BLACK)
+                                                val fitScale = min(outputWidth.toFloat() / original.width, outputHeight.toFloat() / original.height) * z
+                                                val drawW = original.width * fitScale
+                                                val drawH = original.height * fitScale
+                                                val scaleToOutputX = outputWidth.toFloat() / size.width
+                                                val scaleToOutputY = outputHeight.toFloat() / size.height
+                                                val centerX = outputWidth / 2f + dx * scaleToOutputX
+                                                val centerY = outputHeight / 2f + dy * scaleToOutputY
+                                                val photoRect = RectF(
+                                                    centerX - drawW / 2f, centerY - drawH / 2f,
+                                                    centerX + drawW / 2f, centerY + drawH / 2f
+                                                )
+                                                canvas.drawBitmap(original, null, photoRect, paint)
+                                                val prefix = if (aspectRatio == 1f) "profile_avatar_" else "profile_cover_"
+                                                val outputFile = File(context.filesDir, prefix + System.currentTimeMillis() + ".jpg")
+                                                val compressed = try {
+                                                    FileOutputStream(outputFile).use { output ->
+                                                        result.compress(Bitmap.CompressFormat.JPEG, 88, output).also { output.flush() }
+                                                    }
+                                                } finally {
+                                                    result.recycle()
+                                                }
+                                                check(compressed && outputFile.exists() && outputFile.length() > 0L) {
+                                                    "Could not prepare the photo. Please try again."
+                                                }
+                                                Uri.fromFile(outputFile)
+                                            }
+                                            onApply(croppedUri)
+                                        } catch (error: Exception) {
+                                            saveError = error.localizedMessage ?: "Could not prepare this photo. Please try again."
+                                        } finally {
+                                            saving = false
+                                        }
+                                    }
+                                },
+                                enabled = sourceBitmap != null && loadError == null && !saving,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED), contentColor = Color.White),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Text(if (saving) "Saving…" else "Choose")
+                            }
+                        }
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
