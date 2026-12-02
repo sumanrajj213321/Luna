@@ -427,49 +427,51 @@ fun ProfileScreen(
                                     softWrap = false,
                                     style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 17.sp)
                                 )
-                                Canvas(modifier = Modifier.size(width = 23.dp, height = 23.dp)) {
+                                Canvas(modifier = Modifier.size(width = 25.dp, height = 25.dp)) {
                                     val purple = Color(0xFF4B087F)
-                                    val ivory = Color(0xFFFFF0D6)
-                                    // Diagonal handheld microphone: rounded capsule, grille slash,
-                                    // short handle and the curved cable/stand from the reference.
-                                    rotate(degrees = -43f, pivot = Offset(size.width * 0.52f, size.height * 0.48f)) {
-                                        drawRoundRect(
-                                            color = purple,
-                                            topLeft = Offset(size.width * 0.37f, size.height * 0.06f),
-                                            size = Size(size.width * 0.27f, size.height * 0.48f),
-                                            cornerRadius = CornerRadius(size.width * 0.14f)
-                                        )
-                                        drawLine(
-                                            color = ivory,
-                                            start = Offset(size.width * 0.37f, size.height * 0.30f),
-                                            end = Offset(size.width * 0.64f, size.height * 0.30f),
-                                            strokeWidth = 1.7.dp.toPx(),
-                                            cap = androidx.compose.ui.graphics.StrokeCap.Round
-                                        )
-                                        drawRoundRect(
-                                            color = purple,
-                                            topLeft = Offset(size.width * 0.45f, size.height * 0.49f),
-                                            size = Size(size.width * 0.11f, size.height * 0.34f),
-                                            cornerRadius = CornerRadius(size.width * 0.055f)
-                                        )
-                                    }
+                                    val cream = Color(0xFFFFF0D6)
+
+                                    // Reference-style handheld microphone: round grille at upper-right,
+                                    // diagonal handle toward lower-left, slash across grille and cable loop.
+                                    drawCircle(
+                                        color = purple,
+                                        radius = size.minDimension * 0.235f,
+                                        center = Offset(size.width * 0.67f, size.height * 0.27f)
+                                    )
+                                    drawLine(
+                                        color = purple,
+                                        start = Offset(size.width * 0.55f, size.height * 0.43f),
+                                        end = Offset(size.width * 0.29f, size.height * 0.72f),
+                                        strokeWidth = size.width * 0.19f,
+                                        cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                    )
+                                    drawLine(
+                                        color = cream,
+                                        start = Offset(size.width * 0.51f, size.height * 0.12f),
+                                        end = Offset(size.width * 0.81f, size.height * 0.42f),
+                                        strokeWidth = size.width * 0.055f,
+                                        cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                    )
                                     val cable = Path().apply {
-                                        moveTo(size.width * 0.24f, size.height * 0.70f)
+                                        moveTo(size.width * 0.30f, size.height * 0.67f)
                                         cubicTo(
-                                            size.width * 0.04f, size.height * 0.88f,
-                                            size.width * 0.20f, size.height * 1.02f,
-                                            size.width * 0.43f, size.height * 0.88f
+                                            size.width * 0.10f, size.height * 0.79f,
+                                            size.width * 0.12f, size.height * 0.98f,
+                                            size.width * 0.38f, size.height * 0.91f
                                         )
                                         cubicTo(
-                                            size.width * 0.51f, size.height * 0.83f,
-                                            size.width * 0.55f, size.height * 0.77f,
-                                            size.width * 0.57f, size.height * 0.73f
+                                            size.width * 0.49f, size.height * 0.88f,
+                                            size.width * 0.53f, size.height * 0.78f,
+                                            size.width * 0.57f, size.height * 0.70f
                                         )
                                     }
                                     drawPath(
-                                        cable,
-                                        purple,
-                                        style = Stroke(width = 1.8.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                                        path = cable,
+                                        color = purple,
+                                        style = Stroke(
+                                            width = size.width * 0.065f,
+                                            cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                        )
                                     )
                                 }
                                 Canvas(modifier = Modifier.size(width = 21.dp, height = 20.dp)) {
@@ -531,7 +533,7 @@ fun ProfileScreen(
 
         item(key = "profile_tags_and_stats") {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                         
