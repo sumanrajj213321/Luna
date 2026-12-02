@@ -1,6 +1,13 @@
 package com.example
 
 import android.os.Bundle
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -264,6 +271,9 @@ private fun AuthenticatedVibePlayApp(
     LaunchedEffect(statusMessage) {
         statusMessage?.let { msg ->
             snackbarHostState.showSnackbar(msg)
+            if (msg.contains("daily login coins claimed", ignoreCase = true)) {
+                playRewardClaimSound(context)
+            }
             viewModel.clearStatusMessage()
         }
     }
@@ -1146,5 +1156,61 @@ private fun AccountRestrictedScreen(
                 }
             }
         }
+    }
+}
+
+
+/**
+ * A short, original four-note rising bell chime for a successful daily reward claim.
+ * Synthesized locally so the app does not depend on a network sound or a missing asset.
+ */
+private suspend fun playRewardClaimSound(context: Context) {
+    val sampleRate = 44_100
+    val noteFrequencies = doubleArrayOf(784.0, 988.0, 1_174.0, 1_568.0)
+    val noteDurationSeconds = 0.14
+    val gapSeconds = 0.025
+    val noteSamples = (sampleRate * noteDurationSeconds).toInt()
+    val gapSamples = (sampleRate * gapSeconds).toInt()
+    val pcm = ShortArray(noteFrequencies.size * (noteSamples + gapSamples))
+
+    noteFrequencies.forEachIndexed { noteIndex, frequency ->
+        val start = noteIndex * (noteSamples + gapSamples)
+        for (sampleIndex in 0 until noteSamples) {
+            val time = sampleIndex.toDouble() / sampleRate
+            val envelope = exp(-5.5 * sampleIndex / noteSamples.toDouble())
+            val fundamental = sin(2.0 * PI * frequency * time)
+            val harmonic = sin(4.0 * PI * frequency * time)
+            val value = (fundamental * 0.72 + harmonic * 0.28) * envelope * 0.48
+            pcm[start + sampleIndex] = (value * Short.MAX_VALUE)
+                .toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+        }
+    }
+
+    val audioTrack = AudioTrack.Builder()
+        .setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        )
+        .setAudioFormat(
+            AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(sampleRate)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                .build()
+        )
+        .setTransferMode(AudioTrack.MODE_STATIC)
+        .setBufferSizeInBytes(pcm.size * 2)
+        .build()
+
+    try {
+        val written = audioTrack.write(pcm, 0, pcm.size, AudioTrack.WRITE_BLOCKING)
+        if (written > 0) {
+            audioTrack.play()
+            kotlinx.coroutines.delay((pcm.size * 1_000L / sampleRate) + 80L)
+        }
+    } finally {
+        audioTrack.release()
     }
 }
