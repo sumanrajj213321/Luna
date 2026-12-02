@@ -74,6 +74,8 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
@@ -402,25 +404,43 @@ fun ProfileScreen(
                         LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
                     }
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color(0xFFFFF0D6),
+                            border = BorderStroke(1.dp, Color(0xFFF3D8A4))
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Verified,
-                                contentDescription = "Verified Singer",
-                                tint = Color(0xFFB88718),
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Text(
-                                "Verified Singer",
-                                modifier = Modifier.offset(x = (-2).dp).padding(bottom = 3.dp),
-                                color = Color(0xFF5B3A08),
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                softWrap = false,
-                                style = MaterialTheme.typography.titleSmall.copy(lineHeight = 27.sp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Verified,
+                                    contentDescription = "Verified Singer",
+                                    tint = Color(0xFFB88718),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    "Verified Singer",
+                                    color = Color(0xFF171717),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    style = MaterialTheme.typography.titleSmall.copy(lineHeight = 20.sp)
+                                )
+                                Icon(
+                                    imageVector = Icons.Filled.Mic,
+                                    contentDescription = "Singer",
+                                    tint = Color(0xFF8B2BE2),
+                                    modifier = Modifier.size(19.dp)
+                                )
+                                Icon(
+                                    imageVector = Icons.Filled.GraphicEq,
+                                    contentDescription = "Audio waveform",
+                                    tint = Color(0xFF8B2BE2),
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
                         }
                     }
                 }
