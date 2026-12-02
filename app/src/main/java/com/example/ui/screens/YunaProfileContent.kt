@@ -162,7 +162,7 @@ fun YunaProfileContent(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(state.userName.orEmpty(), color = ProfilePink, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 when (state.gender?.uppercase()) {
-                    "FEMALE", "GIRL" -> Icon(Icons.Default.Female, null, tint = Color(0xFF9333EA), modifier = Modifier.size(19.dp))
+                    "FEMALE", "GIRL" -> Icon(Icons.Default.Female, null, tint = Color(0xFFE84393), modifier = Modifier.size(19.dp))
                     "MALE", "BOY" -> Icon(Icons.Default.Male, null, tint = Color(0xFF2563EB), modifier = Modifier.size(19.dp))
                 }
                 if ((state.vipLevel ?: 0) > 0) {
