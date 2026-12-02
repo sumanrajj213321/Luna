@@ -25,7 +25,7 @@ object CharmProgression {
         "Star 1", "Star 2", "Star 3", "Star 4", "Star 5", "Star 6", "Star 7",
         "Diamond 1", "Diamond 2", "Diamond 3", "Diamond 4", "Diamond 5", "Diamond 6", "Diamond 7",
         "Crown 1", "Crown 2", "Crown 3", "Crown 4", "Crown 5",
-        "Divine 1", "Divine 2"
+        "Divine 1", "Divine 2", "Divine 3"
     )
 
     fun nameForLevel(level: Long): String =
