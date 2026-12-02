@@ -331,7 +331,7 @@ fun ProfileScreen(
                                     bitmap = firestoreCoverBitmap!!.asImageBitmap(),
                                     contentDescription = "Profile cover photo",
                                     modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Fit
+                                    contentScale = ContentScale.Crop
                                 )
                             } else {
                                 Box(
@@ -348,7 +348,7 @@ fun ProfileScreen(
                                 model = profile.coverUrl,
                                 contentDescription = "Profile cover photo",
                                 modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Fit
+                                contentScale = ContentScale.Crop
                             )
                         }
                     } else {
