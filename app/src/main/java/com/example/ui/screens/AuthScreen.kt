@@ -6,6 +6,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -71,9 +73,9 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
         ).safeDrawingPadding()
     ) {
         val compact = maxHeight < 760.dp
-        val heroHeight = if (compact) 240.dp else 290.dp
-        val orbitSize = if (compact) 164.dp else 210.dp
-        val logoSize = if (compact) 150.dp else 180.dp
+        val heroHeight = if (compact) 258.dp else 310.dp
+        val orbitSize = if (compact) 184.dp else 230.dp
+        val logoSize = if (compact) 166.dp else 202.dp
         val badgeSize = if (compact) 30.dp else 36.dp
         val orbitRadius = orbitSize.value * 0.43f
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -128,7 +130,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                             .background(Brush.radialGradient(listOf(Color(0xFF702A91), Color(0xFF260B43), Color(0xFF170625))))
                             .border(1.5.dp, RoyalPink.copy(alpha = .65f), CircleShape),
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                            Text("♛", color = RoyalGold, style = MaterialTheme.typography.displayMedium)
+                            Text("♛", color = RoyalGold, style = MaterialTheme.typography.displayLarge)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                                 Icon(Icons.Filled.GraphicEq, null, tint = RoyalRose, modifier = Modifier.size(if (compact) 18.dp else 22.dp))
                                 Text("Yuna", color = Color(0xFFFFE7F4), fontSize = if (compact) 27.sp else 32.sp, fontWeight = FontWeight.Light)
@@ -246,26 +248,11 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         .testTag("google_sign_in_button")) {
                     if (isLoading && loadingProvider == "google") CircularProgressIndicator(Modifier.size(22.dp), color = RoyalPurple, strokeWidth = 2.dp)
                     else {
-                        androidx.compose.foundation.Canvas(Modifier.size(34.dp)) {
-                            val strokeWidth = 6.2.dp.toPx()
-                            val stroke = Stroke(width = strokeWidth, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                            val inset = strokeWidth / 2f + 0.5.dp.toPx()
-                            val diameter = size.minDimension - inset * 2
-                            val arcSize = androidx.compose.ui.geometry.Size(diameter, diameter)
-                            val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
-                            // Four continuous, thick color segments form the familiar Google G.
-                            drawArc(Color(0xFF4285F4), -45f, 92f, false, topLeft, arcSize, style = stroke)
-                            drawArc(Color(0xFF34A853), 45f, 92f, false, topLeft, arcSize, style = stroke)
-                            drawArc(Color(0xFFFBBC05), 135f, 92f, false, topLeft, arcSize, style = stroke)
-                            drawArc(Color(0xFFEA4335), 225f, 92f, false, topLeft, arcSize, style = stroke)
-                            drawLine(
-                                color = Color(0xFF4285F4),
-                                start = androidx.compose.ui.geometry.Offset(size.width * .50f, size.height * .5f),
-                                end = androidx.compose.ui.geometry.Offset(size.width * .98f, size.height * .5f),
-                                strokeWidth = strokeWidth,
-                                cap = androidx.compose.ui.graphics.StrokeCap.Round
-                            )
-                        }
+                        Image(
+                            painter = painterResource(id = com.example.R.drawable.ic_google_g),
+                            contentDescription = "Google",
+                            modifier = Modifier.size(34.dp)
+                        )
                         Spacer(Modifier.width(12.dp))
                         Text("Continue with Google", fontWeight = FontWeight.ExtraBold,
                             fontSize = if (compact) 15.sp else 17.sp)
