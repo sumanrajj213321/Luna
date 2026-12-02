@@ -1063,6 +1063,7 @@ fun VerifiedSingerTag() {
             Text(
                 text = "Verified Singer",
                 style = MaterialTheme.typography.titleSmall.copy(
+                    lineHeight = 25.sp,
                     color = brass,
                     fontWeight = FontWeight.Bold,
                     drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.35f)
@@ -1073,6 +1074,7 @@ fun VerifiedSingerTag() {
                 text = "Verified Singer",
                 color = Color(0xFF080808),
                 style = MaterialTheme.typography.titleSmall.copy(
+                    lineHeight = 25.sp,
                     fontWeight = FontWeight.Bold,
                     shadow = androidx.compose.ui.graphics.Shadow(
                         color = brass.copy(alpha = 0.78f),
