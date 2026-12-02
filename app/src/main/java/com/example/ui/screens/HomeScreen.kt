@@ -212,7 +212,7 @@ fun HomeScreen(
             ) {
                 Column {
                     Text(
-                        text = "VibePlay",
+                        text = "Yuna",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold
                     )
