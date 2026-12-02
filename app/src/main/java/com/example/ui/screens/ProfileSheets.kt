@@ -884,8 +884,8 @@ fun SocialGraphSheet(
                             modifier = Modifier.weight(1f).clickable { selectedTab = index }.padding(vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(label, color = if (selectedTab == index) Color(0xFF252525) else Color(0xFF777777),
-                                fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
+                            Text(label, color = Color(0xFF252525),
+                                fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp, maxLines = 1)
                             Spacer(Modifier.height(4.dp))
                             Box(Modifier.width(if (selectedTab == index) 28.dp else 0.dp).height(4.dp)
