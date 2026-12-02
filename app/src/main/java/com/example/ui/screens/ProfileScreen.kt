@@ -403,7 +403,7 @@ fun ProfileScreen(
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Verified,
@@ -415,7 +415,7 @@ fun ProfileScreen(
                                 "Verified Singer",
                                 color = Color(0xFF5B3A08),
                                 fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleSmall
+                                style = MaterialTheme.typography.titleSmall.copy(lineHeight = 27.sp)
                             )
                         }
                     }
