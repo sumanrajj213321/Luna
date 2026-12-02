@@ -1432,3 +1432,4 @@ private suspend fun <T> awaitMomentTask(task: Task<T>): T =
         }
     }
 // Profile singer badge sizing refined to match supplied reference.
+// Keep profile content compact directly below the singer badge.
