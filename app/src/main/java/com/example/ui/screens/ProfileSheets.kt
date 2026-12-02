@@ -499,7 +499,8 @@ fun ImageCropDialog(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f)
+                            .weight(1f, fill = false)
+                            .heightIn(max = 480.dp)
                             .onSizeChanged { previewSize = it }
                             .pointerInput(bitmap, previewSize) {
                                 detectTransformGestures { _, pan, gestureZoom, _ ->
