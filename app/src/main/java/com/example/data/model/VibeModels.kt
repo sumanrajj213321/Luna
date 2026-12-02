@@ -143,6 +143,8 @@ data class UserProfile(
     val role: String = "USER",
     val lastDailyClaimDay: String = "",
     val lastDailyClaimAt: Timestamp? = null,
+    val loginRewardStreakDay: Long = 0L,
+    val loginRewardLastDay: String = "",
     val hasCreatedRoom: Boolean = false,
     val createdRoomId: String = "",
     val createdAt: Timestamp? = null,
