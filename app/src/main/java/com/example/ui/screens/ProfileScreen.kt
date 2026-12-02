@@ -317,7 +317,6 @@ fun ProfileScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(Color(0xFFFAF8F6)),
         contentPadding = PaddingValues(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
 
         // Full, uncropped cover with a compact identity row beneath it.
