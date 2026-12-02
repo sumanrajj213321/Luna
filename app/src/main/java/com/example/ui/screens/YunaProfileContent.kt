@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.data.model.UserProfile
+import com.example.data.model.CharmProgression
+import com.example.ui.components.CharmEmblem
 
 private val ProfileInk = Color(0xFF2D2438)
 private val ProfileMuted = Color(0xFF6E657A)
@@ -211,12 +213,12 @@ fun YunaProfileContent(
             Row(Modifier.background(Brush.horizontalGradient(listOf(Color(0xFFD8D6DC), Color(0xFFF1EFF4), Color(0xFFB8B5C0)))).padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1.2f).clickable { }, horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Diamond, null, tint = Color(0xFF4F83D8), modifier = Modifier.size(23.dp))
-                        Spacer(Modifier.width(5.dp))
+                        val charmLevel = CharmProgression.levelFor(state.charmsCount ?: 0L).toInt().coerceAtLeast(1)
+                        CharmEmblem(level = charmLevel, size = 39.dp, showRankLabel = true)
+                        Spacer(Modifier.width(7.dp))
                         Column {
                             Text("CHARMS", color = Color(0xFF6E3B9E), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            Text((state.charmsCount ?: 0L).toString(), color = ProfileInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                            Text(state.charmRank.orEmpty(), color = ProfileMuted, fontSize = 10.sp)
+                            Text((state.charmsCount ?: 0L).toString(), color = ProfileInk, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
