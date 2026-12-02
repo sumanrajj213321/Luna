@@ -385,7 +385,7 @@ fun ProfileScreen(
                             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
                             maxLines = 1
                         )
-                        BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true)
+                        BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -407,10 +407,10 @@ fun ProfileScreen(
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = Color(0xFFFFF0D6),
-                            border = BorderStroke(1.dp, Color(0xFFF3D8A4))
+                            border = BorderStroke(0.7.dp, Color(0xFFF3D8A4))
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
@@ -432,7 +432,7 @@ fun ProfileScreen(
                                     imageVector = Icons.Filled.Mic,
                                     contentDescription = "Singer",
                                     tint = Color(0xFF8B2BE2),
-                                    modifier = Modifier.size(19.dp)
+                                    modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = -35f }
                                 )
                                 Icon(
                                     imageVector = Icons.Filled.GraphicEq,
@@ -488,7 +488,7 @@ fun ProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                         if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
-                            Spacer(Modifier.height(5.dp))
+                            Spacer(Modifier.height(2.dp))
                         }
                         if (profile.profileTags.isNotEmpty()) {
                             Row(
