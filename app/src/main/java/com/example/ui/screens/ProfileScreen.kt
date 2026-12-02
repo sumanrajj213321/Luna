@@ -317,13 +317,13 @@ fun ProfileScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(Color(0xFFFAF8F6)),
         contentPadding = PaddingValues(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        .verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
 
         // Full, uncropped cover with a compact identity row beneath it.
         item(key = "profile_cover_header") {
             Box(
-                modifier = Modifier.fillMaxWidth().height(334.dp).padding(horizontal = 14.dp)
+                modifier = Modifier.fillMaxWidth().height(310.dp).padding(horizontal = 14.dp)
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth().height(142.dp).background(Color.White)
@@ -428,42 +428,55 @@ fun ProfileScreen(
                                     softWrap = false,
                                     style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 17.sp)
                                 )
-                                Canvas(modifier = Modifier.size(width = 19.dp, height = 19.dp)) {
+                                Canvas(modifier = Modifier.size(width = 21.dp, height = 21.dp)) {
                                     val purple = Color(0xFF4B087F)
-                                    val stroke = 2.5.dp.toPx()
-                                    drawLine(
-                                        color = purple,
-                                        start = Offset(size.width * 0.72f, size.height * 0.16f),
-                                        end = Offset(size.width * 0.34f, size.height * 0.55f),
-                                        strokeWidth = 6.dp.toPx(),
-                                        cap = androidx.compose.ui.graphics.StrokeCap.Round
-                                    )
+                                    val micHead = Path().apply {
+                                        moveTo(size.width * 0.62f, size.height * 0.04f)
+                                        cubicTo(size.width * 0.70f, -size.height * 0.01f, size.width * 0.81f, size.height * 0.03f, size.width * 0.88f, size.height * 0.11f)
+                                        lineTo(size.width * 0.96f, size.height * 0.20f)
+                                        cubicTo(size.width * 1.02f, size.height * 0.28f, size.width * 0.98f, size.height * 0.39f, size.width * 0.90f, size.height * 0.46f)
+                                        lineTo(size.width * 0.82f, size.height * 0.53f)
+                                        cubicTo(size.width * 0.74f, size.height * 0.60f, size.width * 0.64f, size.height * 0.57f, size.width * 0.57f, size.height * 0.49f)
+                                        lineTo(size.width * 0.50f, size.height * 0.41f)
+                                        cubicTo(size.width * 0.43f, size.height * 0.33f, size.width * 0.47f, size.height * 0.23f, size.width * 0.55f, size.height * 0.16f)
+                                        close()
+                                    }
+                                    drawPath(micHead, purple)
                                     drawLine(
                                         color = Color(0xFFFFF0D6),
-                                        start = Offset(size.width * 0.68f, size.height * 0.12f),
-                                        end = Offset(size.width * 0.50f, size.height * 0.31f),
-                                        strokeWidth = 1.1.dp.toPx(),
+                                        start = Offset(size.width * 0.55f, size.height * 0.19f),
+                                        end = Offset(size.width * 0.83f, size.height * 0.47f),
+                                        strokeWidth = 1.4.dp.toPx(),
                                         cap = androidx.compose.ui.graphics.StrokeCap.Round
                                     )
                                     drawLine(
                                         color = purple,
-                                        start = Offset(size.width * 0.35f, size.height * 0.55f),
-                                        end = Offset(size.width * 0.17f, size.height * 0.76f),
-                                        strokeWidth = stroke,
+                                        start = Offset(size.width * 0.57f, size.height * 0.49f),
+                                        end = Offset(size.width * 0.29f, size.height * 0.77f),
+                                        strokeWidth = 4.0.dp.toPx(),
                                         cap = androidx.compose.ui.graphics.StrokeCap.Round
                                     )
-                                    val base = Path().apply {
-                                        moveTo(size.width * 0.10f, size.height * 0.62f)
-                                        cubicTo(size.width * 0.02f, size.height * 0.92f, size.width * 0.40f, size.height * 1.02f, size.width * 0.58f, size.height * 0.78f)
+                                    val cradle = Path().apply {
+                                        moveTo(size.width * 0.15f, size.height * 0.65f)
+                                        cubicTo(size.width * 0.05f, size.height * 0.89f, size.width * 0.29f, size.height * 1.00f, size.width * 0.49f, size.height * 0.82f)
                                     }
-                                    drawPath(path = base, color = purple, style = Stroke(width = 1.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                                    drawPath(cradle, purple, style = Stroke(width = 1.8.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
                                 }
-                                Icon(
-                                    imageVector = Icons.Filled.GraphicEq,
-                                    contentDescription = "Audio waveform",
-                                    tint = Color(0xFF4B087F),
-                                    modifier = Modifier.size(19.dp)
-                                )
+                                Canvas(modifier = Modifier.size(width = 21.dp, height = 20.dp)) {
+                                    val purple = Color(0xFF4B087F)
+                                    val bars = listOf(0.30f, 0.52f, 0.76f, 1.00f, 0.76f, 0.52f, 0.30f)
+                                    bars.forEachIndexed { index, factor ->
+                                        val x = size.width * (0.08f + index * 0.14f)
+                                        val half = size.height * 0.42f * factor
+                                        drawLine(
+                                            color = purple,
+                                            start = Offset(x, size.height * 0.5f - half),
+                                            end = Offset(x, size.height * 0.5f + half),
+                                            strokeWidth = 2.0.dp.toPx(),
+                                            cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -509,7 +522,7 @@ fun ProfileScreen(
         item(key = "profile_tags_and_stats") {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                         
                         if (profile.profileTags.isNotEmpty()) {
@@ -538,7 +551,7 @@ fun ProfileScreen(
                                 border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color(0xFF35DCD2), Color(0xFF9B82E8), Color(0xFFEF91C4))))
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Row(
@@ -713,7 +726,7 @@ fun ProfileScreen(
 
         item(key = "profile_quick_actions") {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 2.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 0.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -726,7 +739,7 @@ fun ProfileScreen(
 
         // Signature uses the user-editable Bio field.
         item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 0.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("❝", color = if (darkTheme) Color(0xFFFF75C8) else Color(0xFFEF4B9A), fontSize = 30.sp, fontWeight = FontWeight.Black)
                     Text("Signature", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
