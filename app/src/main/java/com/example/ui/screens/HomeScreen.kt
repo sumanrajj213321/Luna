@@ -104,12 +104,6 @@ import com.example.ui.theme.VibeEmerald
 import com.example.ui.theme.VibeGold
 import com.example.ui.theme.VibePink
 import com.example.ui.theme.VibeViolet
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
-import kotlinx.coroutines.delay
 
 @Composable
 fun HomeScreen(
@@ -136,30 +130,6 @@ fun HomeScreen(
     var passwordPromptRoom by remember { mutableStateOf<VoiceRoom?>(null) }
     var enteredPin by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf<String?>(null) }
-
-    val istTimeZone = remember { TimeZone.getTimeZone("Asia/Kolkata") }
-    var todayStr by remember {
-        mutableStateOf(
-            SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = istTimeZone }.format(Date())
-        )
-    }
-    LaunchedEffect(istTimeZone) {
-        while (true) {
-            val nextMidnight = Calendar.getInstance(istTimeZone).apply {
-                add(Calendar.DAY_OF_YEAR, 1)
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }.timeInMillis
-            delay((nextMidnight - System.currentTimeMillis()).coerceAtLeast(1_000L))
-            todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-                .apply { timeZone = istTimeZone }
-                .format(Date())
-        }
-    }
-    val hasClaimedDaily = currentUser.lastDailyClaimDay == todayStr
-    val canClaimDaily = !hasClaimedDaily
 
     val onlineUsers = remember(activeUsers, currentUser.userId, blockedUserIds, followingIds) {
         activeUsers.filter {
@@ -429,100 +399,7 @@ fun HomeScreen(
             }
         }
 
-        // Daily Login Reward Card
-        if (canClaimDaily) {
-            item {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    color = Color(0xFF3A3026),
-                    border = BorderStroke(1.dp, Color(0xFFFFC66D).copy(alpha = 0.8f))
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.CardGiftcard,
-                                contentDescription = null,
-                                tint = VibeGold,
-                                modifier = Modifier.size(28.dp)
-                            )
-                            Column {
-                                Text(
-                                    text = "Daily Coins & XP Reward!",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = "Claim +100,000 Coins & +100 XP",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Button(
-                            onClick = onClaimDailyReward,
-                            colors = ButtonDefaults.buttonColors(containerColor = VibeGold, contentColor = Color.Black),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.testTag("claim_daily_reward_button")
-                        ) {
-                            Text("Claim", fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-        } else {
-            item {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    color = Color(0xFF3A3026),
-                    border = BorderStroke(1.dp, Color(0xFFFFC66D).copy(alpha = 0.8f))
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.CardGiftcard,
-                            contentDescription = null,
-                            tint = VibeGold,
-                            modifier = Modifier.size(26.dp)
-                        )
-                        Column {
-                            Text(
-                                text = "Daily Coins Claimed!",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Your next reward unlocks at 12:00 AM IST.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        item(key = "home_public_moments_feed") {
+            item(key = "home_public_moments_feed") {
             HomeMomentsFeed(currentUser.userId)
         }
 
