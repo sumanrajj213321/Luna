@@ -868,7 +868,8 @@ fun ProfileScreen(
             following = followingList,
             followers = followersList,
             blockedUsers = blockedUsers,
-            showBlockedTab = true,
+            showBlockedTab = false,
+            showFriendsTab = true,
             onInspectUserById = onInspectUserById,
             onUnblockUser = onUnblockUser,
             onDismiss = { showSocialSheet = false }
