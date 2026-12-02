@@ -1396,3 +1396,4 @@ private suspend fun <T> awaitMomentTask(task: Task<T>): T =
             continuation.cancel()
         }
     }
+// Profile singer badge sizing refined to match supplied reference.
