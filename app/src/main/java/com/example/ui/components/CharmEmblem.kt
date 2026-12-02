@@ -1,18 +1,11 @@
 package com.example.ui.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -20,104 +13,175 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.CharmProgression
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
-/** Original VibePlay luxury Charm crest: animated faceted crystal and halo, no emoji. */
+/**
+ * Distinct 21-step royal charm insignias.
+ * Levels 1-7: jeweled stars; 8-14: diamond shields; 15-19: royal crowns;
+ * 20-21: divine winged crowns. Every level receives its own palette and trim.
+ */
 @Composable
-fun CharmEmblem(level: Int = 1, modifier: Modifier = Modifier, size: Dp = 24.dp, showLevel: Boolean = false, showRankLabel: Boolean = false) {
-    val tier = when {
-        level >= 16 -> listOf(Color(0xFFFFB5F1), Color(0xFF9B62FF), Color(0xFFFFD88A))
-        level >= 7 -> listOf(Color(0xFFFFE18A), Color(0xFFFF963F), Color(0xFFFFF0B5))
-        level >= 4 -> listOf(Color(0xFF9AF3FF), Color(0xFF397DFF), Color(0xFFE8FDFF))
-        else -> listOf(Color(0xFF9BFFF1), Color(0xFF557CFF), Color(0xFFF1FFFF))
-    }
-    val transition = rememberInfiniteTransition(label = "charm_luxury")
-    val pulse by transition.animateFloat(
-        initialValue = 0.94f, targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "charm_pulse"
-    )
-    val shimmer by transition.animateFloat(
-        initialValue = 0.22f, targetValue = 0.92f,
-        animationSpec = infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "charm_shimmer"
-    )
-    val orbit by transition.animateFloat(
-        initialValue = 0f, targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(7200, easing = androidx.compose.animation.core.LinearEasing)),
-        label = "charm_orbit"
-    )
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
-      Box(modifier = Modifier.size(size * 1.28f), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(size)) {
-            drawContext.transform.scale(pulse, pulse, pivot = center)
+fun CharmEmblem(
+    level: Int = 1,
+    modifier: Modifier = Modifier,
+    size: Dp = 24.dp,
+    showLevel: Boolean = false,
+    showRankLabel: Boolean = false
+) {
+    val safeLevel = level.coerceIn(1, 21)
+    val palettes = listOf(
+        listOf(Color(0xFFF5F7FF), Color(0xFF7886B8), Color(0xFF282E50)),
+        listOf(Color(0xFFB9F2FF), Color(0xFF348DFF), Color(0xFF102D75)),
+        listOf(Color(0xFFFFE4A0), Color(0xFFFF9A25), Color(0xFF71310E)),
+        listOf(Color(0xFFE7C2FF), Color(0xFF9A42FF), Color(0xFF39105F)),
+        listOf(Color(0xFFFFC4E8), Color(0xFFFF3D9B), Color(0xFF741044)),
+        listOf(Color(0xFFFFE9A6), Color(0xFFFFB21D), Color(0xFF77400A)),
+        listOf(Color(0xFFE8B8FF), Color(0xFF9A42F5), Color(0xFF35105E)),
+        listOf(Color(0xFFB7F4FF), Color(0xFF249CFF), Color(0xFF102D72)),
+        listOf(Color(0xFFE4F5FF), Color(0xFF5C9FEF), Color(0xFF1D3B73)),
+        listOf(Color(0xFFE5C2FF), Color(0xFF9A53FF), Color(0xFF42116C)),
+        listOf(Color(0xFFFFE3A5), Color(0xFFFFA22A), Color(0xFF73310E)),
+        listOf(Color(0xFFFFC3EF), Color(0xFFE63AAE), Color(0xFF68134F)),
+        listOf(Color(0xFFB5F3FF), Color(0xFF20A7E8), Color(0xFF123E75)),
+        listOf(Color(0xFFFFD0FF), Color(0xFFAA4EFF), Color(0xFF43106E)),
+        listOf(Color(0xFFFFE7A2), Color(0xFFFFB62E), Color(0xFF70400D)),
+        listOf(Color(0xFFFFC2D3), Color(0xFFE83B64), Color(0xFF6F1634)),
+        listOf(Color(0xFFE9C2FF), Color(0xFF9A43E8), Color(0xFF45105E)),
+        listOf(Color(0xFFFFD59C), Color(0xFFE45A35), Color(0xFF6B1C22)),
+        listOf(Color(0xFFC9E5FF), Color(0xFF588DEB), Color(0xFF1C2F68)),
+        listOf(Color(0xFFFFD5A0), Color(0xFFFF8D28), Color(0xFF54204E)),
+        listOf(Color(0xFFF5C7FF), Color(0xFF9C43FF), Color(0xFF311052))
+    )[safeLevel - 1]
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Canvas(Modifier.size(size * 1.28f)) {
             val w = this.size.width
             val h = this.size.height
-            val c = Offset(w / 2f, h / 2f)
-            val radius = w * .45f
-            drawCircle(
-                brush = Brush.radialGradient(listOf(tier[0].copy(alpha = .34f * shimmer), tier[1].copy(alpha = .13f), Color.Transparent), center = c, radius = radius * 1.8f),
-                radius = radius * 1.8f, center = c
-            )
-            drawCircle(Brush.sweepGradient(listOf(tier[2], tier[0], Color.White, tier[1], tier[2])), radius * .91f, c, style = Stroke(w * .055f))
-            drawCircle(Color.White.copy(alpha = .76f), radius * .77f, c, style = Stroke(w * .022f))
-            rotate(orbit, pivot = c) {
-                drawOval(
-                    color = tier[2].copy(alpha = .82f * shimmer),
-                    topLeft = Offset(w * .08f, h * .34f),
-                    size = androidx.compose.ui.geometry.Size(w * .84f, h * .32f),
-                    style = Stroke(w * .025f)
-                )
-                drawCircle(Color.White.copy(alpha = shimmer), radius = w * .045f, center = Offset(w * .91f, h * .50f))
+            val cx = w / 2f
+            val cy = h / 2f
+            val glow = palettes[1].copy(alpha = .24f)
+            drawCircle(Brush.radialGradient(listOf(glow, Color.Transparent), center = Offset(cx, cy), radius = w * .62f), w * .62f, Offset(cx, cy))
+
+            // Metallic outer halo and fine inner ring.
+            drawCircle(Brush.sweepGradient(listOf(palettes[0], Color.White, palettes[1], palettes[2], palettes[0])), w * .43f, Offset(cx, cy), style = Stroke(w * .035f))
+            drawCircle(Color.White.copy(alpha = .78f), w * .37f, Offset(cx, cy), style = Stroke(w * .012f))
+
+            val tier = when (safeLevel) {
+                in 1..7 -> 0
+                in 8..14 -> 1
+                in 15..19 -> 2
+                else -> 3
             }
-            val crown = Path().apply {
-                moveTo(w * .50f, h * .07f); lineTo(w * .61f, h * .25f); lineTo(w * .83f, h * .20f)
-                lineTo(w * .76f, h * .43f); lineTo(w * .91f, h * .57f); lineTo(w * .67f, h * .65f)
-                lineTo(w * .50f, h * .93f); lineTo(w * .33f, h * .65f); lineTo(w * .09f, h * .57f)
-                lineTo(w * .24f, h * .43f); lineTo(w * .17f, h * .20f); lineTo(w * .39f, h * .25f); close()
-            }
-            drawPath(crown, Brush.linearGradient(listOf(Color.White.copy(alpha = .92f), tier[0], tier[1], tier[2]), start = Offset(w * .15f, h * .08f), end = Offset(w * .82f, h * .94f)))
-            val crystal = Path().apply {
-                moveTo(w * .50f, h * .19f); lineTo(w * .73f, h * .37f); lineTo(w * .64f, h * .70f)
-                lineTo(w * .50f, h * .83f); lineTo(w * .36f, h * .70f); lineTo(w * .27f, h * .37f); close()
-            }
-            drawPath(crystal, Brush.linearGradient(tier, start = Offset(w * .18f, h * .08f), end = Offset(w * .82f, h * .92f)))
-            val leftFacet = Path().apply {
-                moveTo(w * .20f, h * .34f); lineTo(w * .50f, h * .43f); lineTo(w * .50f, h * .91f)
-                lineTo(w * .32f, h * .76f); close()
-            }
-            drawPath(leftFacet, Color.White.copy(alpha = .34f))
-            val rightFacet = Path().apply {
-                moveTo(w * .50f, h * .43f); lineTo(w * .80f, h * .34f); lineTo(w * .68f, h * .76f)
-                lineTo(w * .50f, h * .91f); close()
-            }
-            drawPath(rightFacet, Color(0xFF17204A).copy(alpha = .18f))
-            drawLine(Color.White.copy(alpha = shimmer), Offset(w * .31f, h * .35f), Offset(w * .48f, h * .22f), strokeWidth = w * .045f)
-            drawLine(Color.White.copy(alpha = .55f * shimmer), Offset(w * .50f, h * .25f), Offset(w * .50f, h * .78f), strokeWidth = w * .018f)
-            drawCircle(Color.White.copy(alpha = shimmer), radius = w * .055f, center = Offset(w * .78f, h * .19f))
-            drawCircle(tier[2].copy(alpha = .85f * shimmer), radius = w * .035f, center = Offset(w * .22f, h * .78f))
-            drawCircle(tier[2].copy(alpha = shimmer), radius = w * .035f, center = Offset(w * .13f, h * .65f))
-            drawLine(tier[2].copy(alpha = shimmer), Offset(w * .87f, h * .56f), Offset(w * .97f, h * .56f), strokeWidth = w * .035f)
-            drawLine(tier[2].copy(alpha = shimmer), Offset(w * .92f, h * .51f), Offset(w * .92f, h * .61f), strokeWidth = w * .035f)
-        }
-        if (showLevel) {
-            Box(Modifier.align(Alignment.BottomEnd).size(size * .42f), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(size * .42f)) {
-                    drawCircle(Brush.linearGradient(listOf(tier[2], tier[1])))
-                    drawCircle(Color.White.copy(alpha = .95f), style = Stroke(width = size.toPx() * .025f))
+
+            // Feathered side wings become wider at the upper ranks.
+            if (safeLevel in 4..7 || safeLevel in 9..14 || safeLevel >= 16) {
+                val wingSpan = if (safeLevel >= 20) .43f else .34f
+                for (side in listOf(-1f, 1f)) {
+                    val wing = Path().apply {
+                        moveTo(cx + side * w * .17f, cy + w * .04f)
+                        cubicTo(cx + side * w * .30f, cy - w * .24f, cx + side * w * wingSpan, cy - w * .28f, cx + side * w * .43f, cy - w * .08f)
+                        cubicTo(cx + side * w * .31f, cy - w * .10f, cx + side * w * .27f, cy + w * .02f, cx + side * w * .17f, cy + w * .12f)
+                        close()
+                    }
+                    drawPath(wing, Brush.linearGradient(listOf(Color.White, palettes[0], palettes[1], palettes[2])))
+                    for (i in 0..2) {
+                        val yy = cy - w * (.12f - i * .065f)
+                        drawLine(Color.White.copy(alpha = .8f), Offset(cx + side * w * (.22f + i * .025f), yy), Offset(cx + side * w * (.38f - i * .025f), yy + w * .055f), w * .012f)
+                    }
                 }
-                Text(level.toString(), color = Color(0xFF18213B), fontSize = (size.value * .22f).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
             }
+
+            when (tier) {
+                0 -> {
+                    // Seven individually rotated star crests with level-specific rays.
+                    val points = 5 + (safeLevel % 3)
+                    val star = Path()
+                    for (i in 0 until points * 2) {
+                        val radius = if (i % 2 == 0) w * (.34f - (safeLevel % 3) * .012f) else w * .16f
+                        val a = -PI / 2.0 + i * PI / points
+                        val p = Offset(cx + cos(a).toFloat() * radius, cy + sin(a).toFloat() * radius)
+                        if (i == 0) star.moveTo(p.x, p.y) else star.lineTo(p.x, p.y)
+                    }
+                    star.close()
+                    drawPath(star, Brush.linearGradient(listOf(Color.White, palettes[0], palettes[1], palettes[2])))
+                    drawPath(star, Color.White.copy(alpha = .9f), style = Stroke(w * .018f))
+                    drawLine(Color.White.copy(alpha = .8f), Offset(cx, cy - w * .27f), Offset(cx, cy + w * .27f), w * .012f)
+                    drawLine(Color.White.copy(alpha = .65f), Offset(cx - w * .25f, cy), Offset(cx + w * .25f, cy), w * .012f)
+                }
+                1 -> {
+                    // Faceted diamond inside a shield; cut facets vary per level.
+                    val shield = Path().apply {
+                        moveTo(cx, cy - w * .39f); lineTo(cx + w * .32f, cy - w * .20f)
+                        lineTo(cx + w * .28f, cy + w * .20f); lineTo(cx, cy + w * .39f)
+                        lineTo(cx - w * .28f, cy + w * .20f); lineTo(cx - w * .32f, cy - w * .20f); close()
+                    }
+                    drawPath(shield, Brush.linearGradient(listOf(Color.White, palettes[0], palettes[1], palettes[2])))
+                    drawPath(shield, Color.White.copy(alpha = .9f), style = Stroke(w * .025f))
+                    val gem = Path().apply {
+                        moveTo(cx - w * .22f, cy - w * .10f); lineTo(cx - w * .10f, cy - w * .22f)
+                        lineTo(cx + w * .12f, cy - w * .22f); lineTo(cx + w * .23f, cy - w * .08f)
+                        lineTo(cx, cy + w * .25f); close()
+                    }
+                    drawPath(gem, Brush.linearGradient(listOf(Color.White, palettes[0], palettes[1])))
+                    drawLine(Color.White, Offset(cx, cy - w * .2f), Offset(cx, cy + w * .23f), w * .014f)
+                }
+                else -> {
+                    // Crown silhouette with different number of jewels and a raised divine crest.
+                    val crown = Path().apply {
+                        moveTo(cx - w * .34f, cy - w * .15f)
+                        lineTo(cx - w * .27f, cy + w * .17f)
+                        lineTo(cx + w * .27f, cy + w * .17f)
+                        lineTo(cx + w * .34f, cy - w * .15f)
+                        lineTo(cx + w * .14f, cy - w * .02f)
+                        lineTo(cx, cy - w * .34f)
+                        lineTo(cx - w * .14f, cy - w * .02f)
+                        close()
+                    }
+                    drawPath(crown, Brush.linearGradient(listOf(Color.White, palettes[0], palettes[1], palettes[2])))
+                    drawPath(crown, Color.White.copy(alpha = .9f), style = Stroke(w * .018f))
+                    drawRoundRect(palettes[2], Offset(cx - w * .29f, cy + w * .15f), androidx.compose.ui.geometry.Size(w * .58f, w * .10f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * .025f))
+                    val jewels = if (safeLevel >= 20) 5 else if (safeLevel >= 17) 4 else 3
+                    for (i in 0 until jewels) {
+                        val x = cx - w * .22f + i * (w * .44f / (jewels - 1).coerceAtLeast(1))
+                        drawCircle(Color.White, w * .025f, Offset(x, cy + w * .19f))
+                    }
+                    if (safeLevel >= 20) {
+                        drawCircle(Color.White.copy(alpha = .95f), w * .055f, Offset(cx, cy - w * .39f))
+                        drawLine(palettes[0], Offset(cx, cy - w * .34f), Offset(cx, cy - w * .47f), w * .035f)
+                    }
+                }
+            }
+
+            // Gem studs and bright glints make each numbered rank read as a separate crest.
+            val studCount = 2 + (safeLevel % 5)
+            for (i in 0 until studCount) {
+                val angle = -PI / 2.0 + (2.0 * PI * i / studCount)
+                val radius = w * if (safeLevel >= 20) .47f else .40f
+                val p = Offset(cx + cos(angle).toFloat() * radius, cy + sin(angle).toFloat() * radius)
+                drawCircle(palettes[0], w * .025f, p)
+                drawCircle(Color.White, w * .010f, p)
+            }
+            drawLine(Color.White, Offset(w * .82f, h * .17f), Offset(w * .92f, h * .17f), w * .012f)
+            drawLine(Color.White, Offset(w * .87f, h * .12f), Offset(w * .87f, h * .22f), w * .012f)
         }
-      }
-      if (showRankLabel) {
-          Text("Level $level", color = Color(0xFF51405F), fontSize = (size.value * .25f).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-          Text(CharmProgression.nameForLevel(level.toLong()), color = Color(0xFF8B5A9E), fontSize = (size.value * .23f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
-      }
+
+        if (showLevel) {
+            Text("Lv.$safeLevel", color = Color(0xFFFFE6B0), fontSize = (size.value * .28f).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        }
+        if (showRankLabel) {
+            Text("Lv.$safeLevel", color = Color(0xFF51405F), fontSize = (size.value * .25f).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text(CharmProgression.nameForLevel(safeLevel.toLong()), color = Color(0xFF8B5A9E), fontSize = (size.value * .23f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
     }
 }
