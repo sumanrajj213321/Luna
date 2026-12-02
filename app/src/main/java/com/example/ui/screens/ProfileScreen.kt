@@ -400,7 +400,23 @@ fun ProfileScreen(
                         LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
                     }
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
-                        VerifiedSingerTag()
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Verified,
+                                contentDescription = "Verified Singer",
+                                tint = Color(0xFFB88718),
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Text(
+                                "Verified Singer",
+                                color = Color(0xFF5B3A08),
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                        }
                     }
                 }
 
@@ -446,6 +462,9 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                        if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
+                            Spacer(Modifier.height(5.dp))
+                        }
                         if (profile.profileTags.isNotEmpty()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
