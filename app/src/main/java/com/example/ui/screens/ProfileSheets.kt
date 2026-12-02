@@ -494,6 +494,74 @@ fun ImageCropDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.LightGray
                 )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = onCancel, enabled = !saving, modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) {
+                        Text("Cancel")
+                    }
+                    Button(
+                        onClick = {
+                            val original = sourceBitmap ?: return@Button
+                            if (previewSize.width <= 0 || previewSize.height <= 0 || saving) return@Button
+                            saving = true
+                            saveError = null
+                            val z = zoom
+                            val dx = offsetX
+                            val dy = offsetY
+                            val size = previewSize
+                            scope.launch {
+                                try {
+                                    val croppedUri = withContext(Dispatchers.IO) {
+                                        val outputWidth = 1200
+                                        val outputHeight = (outputWidth / aspectRatio).toInt().coerceAtLeast(1)
+                                        val result = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
+                                        val canvas = AndroidCanvas(result)
+                                        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                                        // Keep one complete photo visible; use a plain dark
+                                        // background for unused aspect-ratio space.
+                                        canvas.drawColor(android.graphics.Color.BLACK)
+                                        val fitScale = min(outputWidth.toFloat() / original.width, outputHeight.toFloat() / original.height) * z
+                                        val drawW = original.width * fitScale
+                                        val drawH = original.height * fitScale
+                                        val scaleToOutputX = outputWidth.toFloat() / size.width
+                                        val scaleToOutputY = outputHeight.toFloat() / size.height
+                                        val centerX = outputWidth / 2f + dx * scaleToOutputX
+                                        val centerY = outputHeight / 2f + dy * scaleToOutputY
+                                        val photoRect = RectF(
+                                            centerX - drawW / 2f, centerY - drawH / 2f,
+                                            centerX + drawW / 2f, centerY + drawH / 2f
+                                        )
+                                        canvas.drawBitmap(original, null, photoRect, paint)
+                                        // Keep the cropped image in app-private persistent storage while the
+                                        // asynchronous Firebase upload is running. Cache files may be evicted.
+                                        val prefix = if (aspectRatio == 1f) "profile_avatar_" else "profile_cover_"
+                                        val file = File(context.filesDir, prefix + System.currentTimeMillis() + ".jpg")
+                                        val compressed = try {
+                                            FileOutputStream(file).use { output ->
+                                                result.compress(Bitmap.CompressFormat.JPEG, 88, output).also {
+                                                    output.flush()
+                                                }
+                                            }
+                                        } finally {
+                                            result.recycle()
+                                        }
+                                        check(compressed && file.exists() && file.length() > 0L) {
+                                            "Could not prepare the cropped photo. Please try another image."
+                                        }
+                                        Uri.fromFile(file)
+                                    }
+                                    onApply(croppedUri)
+                                } catch (error: Exception) {
+                                    saveError = error.localizedMessage ?: "Could not prepare this photo. Please try again."
+                                } finally {
+                                    saving = false
+                                }
+                            }
+                        },
+                        enabled = sourceBitmap != null && loadError == null && !saving,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED), contentColor = Color.White)
+                    ) { Text(if (saving) "Applying…" else "Choose Photo") }
+                }
                 val bitmap = sourceBitmap
                 if (bitmap != null) {
                     Box(
@@ -572,74 +640,7 @@ fun ImageCropDialog(
                 saveError?.let { message ->
                     Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = onCancel, enabled = !saving, modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) {
-                        Text("Cancel")
-                    }
-                    Button(
-                        onClick = {
-                            val original = sourceBitmap ?: return@Button
-                            if (previewSize.width <= 0 || previewSize.height <= 0 || saving) return@Button
-                            saving = true
-                            saveError = null
-                            val z = zoom
-                            val dx = offsetX
-                            val dy = offsetY
-                            val size = previewSize
-                            scope.launch {
-                                try {
-                                    val croppedUri = withContext(Dispatchers.IO) {
-                                        val outputWidth = 1200
-                                        val outputHeight = (outputWidth / aspectRatio).toInt().coerceAtLeast(1)
-                                        val result = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
-                                        val canvas = AndroidCanvas(result)
-                                        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-                                        // Keep one complete photo visible; use a plain dark
-                                        // background for unused aspect-ratio space.
-                                        canvas.drawColor(android.graphics.Color.BLACK)
-                                        val fitScale = min(outputWidth.toFloat() / original.width, outputHeight.toFloat() / original.height) * z
-                                        val drawW = original.width * fitScale
-                                        val drawH = original.height * fitScale
-                                        val scaleToOutputX = outputWidth.toFloat() / size.width
-                                        val scaleToOutputY = outputHeight.toFloat() / size.height
-                                        val centerX = outputWidth / 2f + dx * scaleToOutputX
-                                        val centerY = outputHeight / 2f + dy * scaleToOutputY
-                                        val photoRect = RectF(
-                                            centerX - drawW / 2f, centerY - drawH / 2f,
-                                            centerX + drawW / 2f, centerY + drawH / 2f
-                                        )
-                                        canvas.drawBitmap(original, null, photoRect, paint)
-                                        // Keep the cropped image in app-private persistent storage while the
-                                        // asynchronous Firebase upload is running. Cache files may be evicted.
-                                        val prefix = if (aspectRatio == 1f) "profile_avatar_" else "profile_cover_"
-                                        val file = File(context.filesDir, prefix + System.currentTimeMillis() + ".jpg")
-                                        val compressed = try {
-                                            FileOutputStream(file).use { output ->
-                                                result.compress(Bitmap.CompressFormat.JPEG, 88, output).also {
-                                                    output.flush()
-                                                }
-                                            }
-                                        } finally {
-                                            result.recycle()
-                                        }
-                                        check(compressed && file.exists() && file.length() > 0L) {
-                                            "Could not prepare the cropped photo. Please try another image."
-                                        }
-                                        Uri.fromFile(file)
-                                    }
-                                    onApply(croppedUri)
-                                } catch (error: Exception) {
-                                    saveError = error.localizedMessage ?: "Could not prepare this photo. Please try again."
-                                } finally {
-                                    saving = false
-                                }
-                            }
-                        },
-                        enabled = sourceBitmap != null && loadError == null && !saving,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED), contentColor = Color.White)
-                    ) { Text(if (saving) "Applying…" else "Choose Photo") }
-                }
+
             }
         }
     }
