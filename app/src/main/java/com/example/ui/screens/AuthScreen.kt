@@ -73,9 +73,9 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
         ).safeDrawingPadding()
     ) {
         val compact = maxHeight < 760.dp
-        val heroHeight = if (compact) 258.dp else 310.dp
-        val orbitSize = if (compact) 184.dp else 230.dp
-        val logoSize = if (compact) 166.dp else 202.dp
+        val heroHeight = if (compact) 276.dp else 330.dp
+        val orbitSize = if (compact) 198.dp else 248.dp
+        val logoSize = if (compact) 182.dp else 220.dp
         val badgeSize = if (compact) 30.dp else 36.dp
         val orbitRadius = orbitSize.value * 0.43f
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -156,7 +156,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 .clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xF21C0C38), Color(0xF70D051D))))
                 .border(BorderStroke(1.dp, RoyalGold.copy(alpha = .32f)), RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
-                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 8.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (compact) 7.dp else 9.dp)) {
                 Box(Modifier.width(40.dp).height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = .22f)))
                 Text("Welcome to Yuna", color = Color.White, style = MaterialTheme.typography.headlineMedium,
