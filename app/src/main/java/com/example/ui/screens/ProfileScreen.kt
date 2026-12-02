@@ -414,7 +414,7 @@ fun ProfileScreen(
                             )
                             Text(
                                 "Verified Singer",
-                                modifier = Modifier.offset(x = (-2).dp),
+                                modifier = Modifier.offset(x = (-2).dp).padding(bottom = 3.dp),
                                 color = Color(0xFF5B3A08),
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
