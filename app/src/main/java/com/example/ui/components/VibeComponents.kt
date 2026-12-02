@@ -40,6 +40,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Female
+import androidx.compose.material.icons.filled.Male
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
@@ -1395,44 +1398,44 @@ fun BiologicalGenderBadge(
 ) {
     if (!showGender) return
     val normalized = gender.trim().uppercase()
-    val symbol: String
     val tint: Color
     val desc: String
+    val genderIcon: ImageVector
     when (normalized) {
         "MALE" -> {
-            symbol = "\u2642\uFE0F"
-            tint = VibeMaleBlue
+            genderIcon = Icons.Filled.Male
+            tint = Color(0xFF2563EB)
             desc = "Male"
         }
         "FEMALE" -> {
-            symbol = "\u2640\uFE0F"
-            tint = VibePink
+            genderIcon = Icons.Filled.Female
+            tint = Color(0xFFE84393)
             desc = "Female"
         }
         else -> return
     }
     if (compact) {
-        Text(
-            text = symbol,
-            color = tint,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = modifier.testTag("gender_badge_${normalized.lowercase()}")
+        Icon(
+            imageVector = genderIcon,
+            contentDescription = desc,
+            tint = tint,
+            modifier = modifier.size(19.dp).testTag("gender_badge_${normalized.lowercase()}")
         )
     } else {
         Surface(
             modifier = modifier.testTag("gender_badge_${normalized.lowercase()}"),
             shape = RoundedCornerShape(50),
-            color = tint.copy(alpha = 0.16f),
+            color = tint.copy(alpha = 0.12f),
             border = BorderStroke(1.dp, tint.copy(alpha = 0.6f))
         ) {
-            Text(
-                text = "$symbol $desc",
-                style = MaterialTheme.typography.labelSmall,
-                color = tint,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-            )
+            Row(
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(imageVector = genderIcon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+                Text(desc, style = MaterialTheme.typography.labelSmall, color = tint, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
