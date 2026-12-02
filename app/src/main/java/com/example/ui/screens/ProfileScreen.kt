@@ -1155,7 +1155,11 @@ private fun ProfileStat(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
         modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 4.dp, vertical = 6.dp)
     ) {
         Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
