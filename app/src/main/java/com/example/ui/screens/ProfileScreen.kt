@@ -671,7 +671,7 @@ fun ProfileScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Text("CHARMS", style = MaterialTheme.typography.labelSmall, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF71318F), fontWeight = FontWeight.Black, letterSpacing = 0.6.sp)
                             Text(charms.toString(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Black, maxLines = 1)
-                            Text(CharmProgression.nameForLevel(charmLevel), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Text("Lv.${charmLevel.coerceAtLeast(1)} · ${CharmProgression.nameForLevel(charmLevel.coerceAtLeast(1))}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                         }
                     }
                     Box(Modifier.width(1.dp).height(46.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
