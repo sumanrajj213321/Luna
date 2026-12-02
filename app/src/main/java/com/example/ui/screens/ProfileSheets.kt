@@ -54,6 +54,8 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Female
+import androidx.compose.material.icons.filled.Male
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
@@ -386,17 +388,24 @@ fun EditProfileSheet(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("UNSPECIFIED", "FEMALE", "MALE", "NON_BINARY").forEach { g ->
-                    val label = when (g) {
-                        "MALE" -> "\u2642\uFE0F Male"
-                        "FEMALE" -> "\u2640\uFE0F Female"
-                        "NON_BINARY" -> "Non-binary"
-                        else -> "Unspecified"
-                    }
                     FilterChip(
                         selected = gender == g,
                         enabled = !genderLocked,
                         onClick = { gender = g },
-                        label = { Text(label, style = MaterialTheme.typography.labelSmall) }
+                        label = {
+                            when (g) {
+                                "FEMALE" -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Icon(Icons.Filled.Female, contentDescription = null, tint = Color(0xFFE84393), modifier = Modifier.size(16.dp))
+                                    Text("Female", style = MaterialTheme.typography.labelSmall)
+                                }
+                                "MALE" -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Icon(Icons.Filled.Male, contentDescription = null, tint = Color(0xFF2563EB), modifier = Modifier.size(16.dp))
+                                    Text("Male", style = MaterialTheme.typography.labelSmall)
+                                }
+                                "NON_BINARY" -> Text("Non-binary", style = MaterialTheme.typography.labelSmall)
+                                else -> Text("Unspecified", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
                     )
                 }
             }
