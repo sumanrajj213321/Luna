@@ -476,12 +476,15 @@ fun ImageCropDialog(
 
     Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface
+            modifier = Modifier.fillMaxSize(),
+            color = Color.Black
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -494,7 +497,9 @@ fun ImageCropDialog(
                 val bitmap = sourceBitmap
                 if (bitmap != null) {
                     Box(
-                        modifier = Modifier.fillMaxWidth().height(if (aspectRatio >= 1f) (320f / aspectRatio).dp else 280.dp).clip(if (aspectRatio == 1f) CircleShape else RoundedCornerShape(16.dp))
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
                             .onSizeChanged { previewSize = it }
                             .pointerInput(bitmap, previewSize) {
                                 detectTransformGestures { _, pan, gestureZoom, _ ->
