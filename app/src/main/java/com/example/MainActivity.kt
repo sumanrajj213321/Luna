@@ -280,26 +280,13 @@ private fun AuthenticatedVibePlayApp(
 
     when (val state = profileState) {
         is UiState.Loading -> {
+            // Keep the authenticated transition quiet: no loading copy or
+            // account-switch/sign-out prompt while the profile is resolving.
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CircularProgressIndicator()
-                    Text("Loading your VibePlay stage...", style = MaterialTheme.typography.bodyMedium)
-                    TextButton(
-                        onClick = signOutAction,
-                        modifier = Modifier.testTag("loading_sign_out_button")
-                    ) {
-                        Text("Switch Account / Sign Out")
-                    }
-                }
-            }
+                    .background(MaterialTheme.colorScheme.background)
+            )
         }
 
         is UiState.Error -> {
