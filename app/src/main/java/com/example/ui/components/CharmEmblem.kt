@@ -24,10 +24,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.model.CharmProgression
 
 /** Original VibePlay luxury Charm crest: animated faceted crystal and halo, no emoji. */
 @Composable
-fun CharmEmblem(level: Int = 1, modifier: Modifier = Modifier, size: Dp = 24.dp, showLevel: Boolean = false) {
+fun CharmEmblem(level: Int = 1, modifier: Modifier = Modifier, size: Dp = 24.dp, showLevel: Boolean = false, showRankLabel: Boolean = false) {
     val tier = when {
         level >= 16 -> listOf(Color(0xFFFFB5F1), Color(0xFF9B62FF), Color(0xFFFFD88A))
         level >= 7 -> listOf(Color(0xFFFFE18A), Color(0xFFFF963F), Color(0xFFFFF0B5))
@@ -50,7 +51,8 @@ fun CharmEmblem(level: Int = 1, modifier: Modifier = Modifier, size: Dp = 24.dp,
         animationSpec = infiniteRepeatable(tween(7200, easing = androidx.compose.animation.core.LinearEasing)),
         label = "charm_orbit"
     )
-    Box(modifier = modifier.size(size * 1.28f), contentAlignment = Alignment.Center) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+      Box(modifier = Modifier.size(size * 1.28f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
             drawContext.transform.scale(pulse, pulse, pivot = center)
             val w = this.size.width
@@ -111,5 +113,10 @@ fun CharmEmblem(level: Int = 1, modifier: Modifier = Modifier, size: Dp = 24.dp,
                 Text(level.toString(), color = Color(0xFF18213B), fontSize = (size.value * .22f).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
             }
         }
+      }
+      if (showRankLabel) {
+          Text("Level $level", color = Color(0xFF51405F), fontSize = (size.value * .25f).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+          Text(CharmProgression.nameForLevel(level.toLong()), color = Color(0xFF8B5A9E), fontSize = (size.value * .23f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+      }
     }
 }
