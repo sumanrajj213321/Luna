@@ -1102,6 +1102,27 @@ fun PublicProfileSheet(
     var showProfileMenu by remember { mutableStateOf(false) }
     var selectedGiftPrice by remember { mutableStateOf<GiftCatalogItem?>(null) }
     var followSheetTab by remember { mutableStateOf<Int?>(null) }
+    var targetFollowsCurrent by remember(currentUserId, targetUser.userId) { mutableStateOf(false) }
+    DisposableEffect(currentUserId, targetUser.userId) {
+        if (currentUserId.isBlank() || targetUser.userId.isBlank() || currentUserId == targetUser.userId) {
+            targetFollowsCurrent = false
+            onDispose { }
+        } else {
+            val registration = FirebaseFirestore.getInstance()
+                .collection("users").document(targetUser.userId)
+                .collection("following").document(currentUserId)
+                .addSnapshotListener { snapshot, _ ->
+                    targetFollowsCurrent = snapshot?.exists() == true
+                }
+            onDispose { registration.remove() }
+        }
+    }
+    val isFriend = isFollowing && targetFollowsCurrent
+    val followButtonLabel = when {
+        isFriend -> "Friend"
+        isFollowing -> "Following"
+        else -> "Follow"
+    }
     val publicRelationshipTags = remember(targetUser.userId) {
         mutableStateListOf<Map<String, String>>()
     }
@@ -1673,7 +1694,7 @@ fun PublicProfileSheet(
                             .weight(1f)
                             .testTag("public_profile_follow_button")
                     ) {
-                        Text(if (isFollowing) "Unfollow" else "Follow")
+                        Text(followButtonLabel)
                     }
                     OutlinedButton(
                         onClick = onStartChat,
