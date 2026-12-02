@@ -1,6 +1,11 @@
 package com.example
 
 import android.os.Bundle
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
@@ -111,6 +116,7 @@ import com.example.data.repository.NotificationRepository
 import com.example.data.repository.RoomRepository
 import com.example.data.repository.UserRepository
 import com.example.ui.screens.AuthScreen
+import com.example.ui.components.DailyLoginRewardDialog
 import com.example.ui.screens.CompleteProfileScreen
 import com.example.ui.screens.ExploreScreen
 import com.example.ui.screens.GiftRankingScreen
@@ -421,6 +427,30 @@ private fun AuthenticatedVibePlayApp(
             }
             val showTopLevelNav = (currentRoute ?: MainTab.Home.route) in mainTabs.map { it.route } || activeRoomId != null
             val isVoiceRoomScreen = currentRoute == ROUTE_VOICE_ROOM || currentRoute?.startsWith("room/") == true
+
+            var todayIst by remember(uid) { mutableStateOf(currentIstDateKey()) }
+            var showDailyRewardDialog by remember(uid) { mutableStateOf(false) }
+
+            LaunchedEffect(uid) {
+                val ist = TimeZone.getTimeZone("Asia/Kolkata")
+                while (true) {
+                    val nextMidnight = Calendar.getInstance(ist).apply {
+                        add(Calendar.DAY_OF_YEAR, 1)
+                        set(Calendar.HOUR_OF_DAY, 0)
+                        set(Calendar.MINUTE, 0)
+                        set(Calendar.SECOND, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }.timeInMillis
+                    delay((nextMidnight - System.currentTimeMillis()).coerceAtLeast(1_000L))
+                    todayIst = currentIstDateKey()
+                }
+            }
+
+            LaunchedEffect(currentUser.lastDailyClaimDay, todayIst, isVoiceRoomScreen) {
+                if (currentUser.lastDailyClaimDay != todayIst && !isVoiceRoomScreen) {
+                    showDailyRewardDialog = true
+                }
+            }
 
             val switchTab: (MainTab) -> Unit = { tab ->
                 if (tab != MainTab.Inbox) {
@@ -980,6 +1010,15 @@ private fun AuthenticatedVibePlayApp(
                 )
             }
 
+            if (showDailyRewardDialog && !isVoiceRoomScreen) {
+                DailyLoginRewardDialog(
+                    onClaim = { onResult ->
+                        viewModel.claimDailyReward(currentUser, onResult)
+                    },
+                    onClaimed = { showDailyRewardDialog = false }
+                )
+            }
+
             passwordPromptRoom?.let { targetRoom ->
                 AlertDialog(
                     onDismissRequest = { passwordPromptRoom = null },
@@ -1164,6 +1203,11 @@ private fun AccountRestrictedScreen(
  * A short, original four-note rising bell chime for a successful daily reward claim.
  * Synthesized locally so the app does not depend on a network sound or a missing asset.
  */
+private fun currentIstDateKey(): String =
+    SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        .apply { timeZone = TimeZone.getTimeZone("Asia/Kolkata") }
+        .format(Date())
+
 private suspend fun playRewardClaimSound(context: Context) {
     val sampleRate = 44_100
     val noteFrequencies = doubleArrayOf(784.0, 988.0, 1_174.0, 1_568.0)
