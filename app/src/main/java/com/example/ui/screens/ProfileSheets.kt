@@ -501,7 +501,7 @@ fun ImageCropDialog(
                                     val w = previewSize.width.toFloat()
                                     val h = previewSize.height.toFloat()
                                     if (w > 0f && h > 0f) {
-                                        val base = max(w / bitmap.width, h / bitmap.height)
+                                        val base = min(w / bitmap.width, h / bitmap.height)
                                         val maxX = ((bitmap.width * base * nextZoom - w) / 2f).coerceAtLeast(0f)
                                         val maxY = ((bitmap.height * base * nextZoom - h) / 2f).coerceAtLeast(0f)
                                         offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
@@ -512,8 +512,14 @@ fun ImageCropDialog(
                     ) {
                         Image(
                             bitmap = bitmap.asImageBitmap(),
-                            contentDescription = "Profile photo crop preview",
+                            contentDescription = "Photo background preview",
                             contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = "Full photo preview",
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize().graphicsLayer {
                                 scaleX = zoom
                                 scaleY = zoom
@@ -581,25 +587,34 @@ fun ImageCropDialog(
                             scope.launch {
                                 try {
                                     val croppedUri = withContext(Dispatchers.IO) {
-                                        val base = max(size.width.toFloat() / original.width, size.height.toFloat() / original.height)
-                                        val cropWidth = (size.width / (base * z)).coerceAtMost(original.width.toFloat())
-                                        val cropHeight = (size.height / (base * z)).coerceAtMost(original.height.toFloat())
-                                        val centerX = original.width / 2f - dx / (base * z)
-                                        val centerY = original.height / 2f - dy / (base * z)
-                                        val left = (centerX - cropWidth / 2f).coerceIn(0f, original.width - cropWidth)
-                                        val top = (centerY - cropHeight / 2f).coerceIn(0f, original.height - cropHeight)
-                                        val src = Rect(
-                                            left.toInt(), top.toInt(),
-                                            (left + cropWidth).toInt().coerceAtMost(original.width),
-                                            (top + cropHeight).toInt().coerceAtMost(original.height)
-                                        )
                                         val outputWidth = 1200
                                         val outputHeight = (outputWidth / aspectRatio).toInt().coerceAtLeast(1)
                                         val result = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
-                                        AndroidCanvas(result).drawBitmap(
-                                            original, src, Rect(0, 0, outputWidth, outputHeight),
-                                            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                                        val canvas = AndroidCanvas(result)
+                                        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                                        // Fill the banner/avatar canvas edge-to-edge with a soft version
+                                        // of the photo, then place the complete original photo on top.
+                                        // At 1x the entire source image remains visible (no default crop).
+                                        val coverScale = max(outputWidth.toFloat() / original.width, outputHeight.toFloat() / original.height)
+                                        val bgW = original.width * coverScale
+                                        val bgH = original.height * coverScale
+                                        val bgRect = RectF(
+                                            (outputWidth - bgW) / 2f, (outputHeight - bgH) / 2f,
+                                            (outputWidth + bgW) / 2f, (outputHeight + bgH) / 2f
                                         )
+                                        canvas.drawBitmap(original, null, bgRect, paint)
+                                        val fitScale = min(outputWidth.toFloat() / original.width, outputHeight.toFloat() / original.height) * z
+                                        val drawW = original.width * fitScale
+                                        val drawH = original.height * fitScale
+                                        val scaleToOutputX = outputWidth.toFloat() / size.width
+                                        val scaleToOutputY = outputHeight.toFloat() / size.height
+                                        val centerX = outputWidth / 2f + dx * scaleToOutputX
+                                        val centerY = outputHeight / 2f + dy * scaleToOutputY
+                                        val photoRect = RectF(
+                                            centerX - drawW / 2f, centerY - drawH / 2f,
+                                            centerX + drawW / 2f, centerY + drawH / 2f
+                                        )
+                                        canvas.drawBitmap(original, null, photoRect, paint)
                                         // Keep the cropped image in app-private persistent storage while the
                                         // asynchronous Firebase upload is running. Cache files may be evicted.
                                         val prefix = if (aspectRatio == 1f) "profile_avatar_" else "profile_cover_"
