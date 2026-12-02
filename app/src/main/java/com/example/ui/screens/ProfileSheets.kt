@@ -204,7 +204,7 @@ fun EditProfileSheet(
         ImageCropDialog(
             imageUri = selectedUri,
             title = "Adjust Cover Photo",
-            aspectRatio = 16f / 9f,
+            aspectRatio = 2.55f,
             onCancel = { pendingCoverUri = null },
             onApply = { croppedUri ->
                 coverUrl = croppedUri.toString()
@@ -492,7 +492,7 @@ fun ImageCropDialog(
                 val bitmap = sourceBitmap
                 if (bitmap != null) {
                     Box(
-                        modifier = Modifier.width(280.dp).height(if (aspectRatio >= 1f) (280f / aspectRatio).dp else 280.dp).clip(if (aspectRatio == 1f) CircleShape else RoundedCornerShape(16.dp))
+                        modifier = Modifier.fillMaxWidth().height(if (aspectRatio >= 1f) (320f / aspectRatio).dp else 280.dp).clip(if (aspectRatio == 1f) CircleShape else RoundedCornerShape(16.dp))
                             .onSizeChanged { previewSize = it }
                             .pointerInput(bitmap, previewSize) {
                                 detectTransformGestures { _, pan, gestureZoom, _ ->
