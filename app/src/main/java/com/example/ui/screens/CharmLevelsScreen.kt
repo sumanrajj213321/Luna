@@ -172,10 +172,22 @@ fun CharmLevelsScreen(
                             ) {
                                 for (column in 0 until 7) {
                                     val badgeLevel = row * 7 + column + 1
-                                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                        CharmEmblem(level = badgeLevel, size = 31.dp)
-                                        Text("Lv.$badgeLevel", color = Color(0xFFF5EFFF), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                        Text(CharmProgression.nameForLevel(badgeLevel.toLong()), color = Color(0xFFFFE7B8), fontSize = 8.sp, maxLines = 1)
+                                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        CharmEmblem(level = badgeLevel, size = 35.dp)
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = Color(0xFF21152F),
+                                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB98B66))
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(0.dp)
+                                            ) {
+                                                Text("Lv.$badgeLevel", color = Color(0xFFFFF4E4), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                                Text(CharmProgression.nameForLevel(badgeLevel.toLong()), color = Color(0xFFFFDDA8), fontSize = 7.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                            }
+                                        }
                                     }
                                 }
                             }
