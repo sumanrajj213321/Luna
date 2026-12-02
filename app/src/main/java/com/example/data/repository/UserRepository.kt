@@ -526,37 +526,24 @@ class UserRepository(
         }
     }
 
-    suspend fun claimDailyLoginReward(profile: UserProfile): Result<Long> {
+    suspend fun claimDailyLoginReward(profile: UserProfile): Result<Pair<Int, Long>> {
         val docPath = "users/${profile.userId}"
         return try {
             val uid = requireUserId()
             check(uid == profile.userId)
-            val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata") }.format(Date())
-            val userRef = db.collection("users").document(uid)
-
-            db.runTransaction { tx ->
-                val snap = tx.get(userRef)
-                val lastClaim = snap.getString("lastDailyClaimDay") ?: ""
-                if (lastClaim == today) {
-                    throw IllegalStateException("Today's daily reward has already been claimed.")
-                }
-                val currentCoins = snap.getLong("coinBalance") ?: profile.coinBalance
-                val currentXp = snap.getLong("xp") ?: profile.xp
-                val newXp = currentXp + 100L
-                val newLevel = com.example.data.model.LevelProgression.levelForXp(newXp)
-                tx.update(
-                    userRef,
-                    mapOf(
-                        "coinBalance" to currentCoins + 100_000L,
-                        "lastDailyClaimDay" to today,
-                        "lastDailyClaimAt" to FieldValue.serverTimestamp(),
-                        "xp" to newXp,
-                        "level" to newLevel,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                )
-            }.await()
-            Result.success(100_000L)
+            val response = com.google.firebase.functions.FirebaseFunctions
+                .getInstance("asia-south1")
+                .getHttpsCallable("claimDailyLoginReward")
+                .call(emptyMap<String, Any>())
+                .await()
+            val data = response.data as? Map<*, *>
+                ?: throw IllegalStateException("Invalid daily reward response.")
+            val day = (data["day"] as? Number)?.toInt()
+                ?: throw IllegalStateException("Reward day was missing.")
+            val coins = (data["coins"] as? Number)?.toLong()
+                ?: throw IllegalStateException("Reward amount was missing.")
+            require(day in 1..7 && coins in 1L..500L) { "Invalid reward amount." }
+            Result.success(day to coins)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
