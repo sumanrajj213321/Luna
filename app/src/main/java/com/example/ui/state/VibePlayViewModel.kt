@@ -429,11 +429,19 @@ class VibePlayViewModel(
                 emit(emptyList())
             }
 
-    fun claimDailyReward(profile: UserProfile) {
+    fun claimDailyReward(
+        profile: UserProfile,
+        onResult: (Result<Pair<Int, Long>>) -> Unit = {}
+    ) {
         viewModelScope.launch {
-            userRepository.claimDailyLoginReward(profile)
-                .onSuccess { coins -> _statusMessage.value = "+$coins daily login coins claimed!" }
-                .onFailure { _statusMessage.value = it.localizedMessage ?: "Already claimed today" }
+            val result = userRepository.claimDailyLoginReward(profile)
+            result.onSuccess { (day, coins) ->
+                _statusMessage.value = "+$coins daily login coins claimed!"
+                onResult(Result.success(day to coins))
+            }.onFailure { error ->
+                _statusMessage.value = error.localizedMessage ?: "Already claimed today"
+                onResult(Result.failure(error))
+            }
         }
     }
 
