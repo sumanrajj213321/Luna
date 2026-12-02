@@ -10,6 +10,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Backpack
+import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import android.net.Uri
@@ -306,7 +310,7 @@ fun ProfileScreen(
         }
     } else {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().background(Color(0xFFFAF8F6)),
         contentPadding = PaddingValues(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
@@ -314,10 +318,10 @@ fun ProfileScreen(
         // Full, uncropped cover with a compact identity row beneath it.
         item(key = "profile_cover_header") {
             Box(
-                modifier = Modifier.fillMaxWidth().height(430.dp).padding(horizontal = 14.dp)
+                modifier = Modifier.fillMaxWidth().height(360.dp).padding(horizontal = 14.dp)
             ) {
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(154.dp).background(MaterialTheme.colorScheme.surface)
+                    modifier = Modifier.fillMaxWidth().height(142.dp).background(Color.White)
                 ) {
                     if (profile.coverUrl.isNotBlank()) {
                         if (isFirestoreCover) {
@@ -356,16 +360,16 @@ fun ProfileScreen(
                 VibeAvatar(
                     avatarUrl = profile.avatarUrl,
                     username = profile.username,
-                    size = 108.dp,
+                    size = 124.dp,
                     vipLevel = if (profile.isVipActive) profile.vipLevel else 0L,
                     online = profile.online && profile.showOnlineStatus,
                     frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == profile.activeFrameId && profile.isFrameActive(it.id) }?.colorArgb,
-                    modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 108.dp)
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 96.dp)
                 )
 
                 Column(
                     modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
-                        .padding(start = 8.dp, end = 8.dp, top = 260.dp),
+                        .padding(start = 8.dp, end = 8.dp, top = 232.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalAlignment = Alignment.Start
                 ) {
@@ -464,6 +468,20 @@ fun ProfileScreen(
                         }
                     }
                 }
+            }
+        }
+
+
+        item(key = "profile_quick_actions") {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ProfileQuickAction(Icons.Filled.AccountBalanceWallet, "Wallet", Color(0xFFB96D58)) { showProfileOptions = true }
+                ProfileQuickAction(Icons.Filled.Storefront, "Store", Color(0xFFE08B75), onOpenShop)
+                ProfileQuickAction(Icons.Filled.WorkspacePremium, "VIP Center", Color(0xFFD6A23A)) { showVipSheet = true }
+                ProfileQuickAction(Icons.Filled.Backpack, "Backpack", Color(0xFFB98567)) { showProfileOptions = true }
             }
         }
 
@@ -1012,6 +1030,25 @@ private fun formatGiftCount(value: Long): String {
     val suffix = if (value >= 1_000_000L) "M" else "K"
     val digits = if (scaled >= 100.0 || scaled % 1.0 == 0.0) 0 else 1
     return "%.${digits}f%s".format(java.util.Locale.US, scaled, suffix)
+}
+
+
+@Composable
+private fun ProfileQuickAction(
+    icon: ImageVector,
+    label: String,
+    tint: Color,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier.width(76.dp).clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick).padding(vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(32.dp))
+        Text(label, color = Color(0xFF28232D), fontSize = 12.sp, maxLines = 1)
+    }
 }
 
 @Composable
