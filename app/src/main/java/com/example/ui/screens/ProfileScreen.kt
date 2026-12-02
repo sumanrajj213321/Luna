@@ -441,104 +441,6 @@ fun ProfileScreen(
             }
         }
 
-        item(key = "profile_settings_dialog") {
-            if (showProfileOptions && isOwnProfile) {
-            Dialog(
-                onDismissRequest = { showProfileOptions = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-            ) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    shape = RoundedCornerShape(0.dp),
-                    color = Color(0xFFF8F4FA)
-                ) {
-                    Column(Modifier.fillMaxSize()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().background(Color(0xFF24152F)).padding(horizontal = 18.dp, vertical = 18.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            IconButton(onClick = { showProfileOptions = false }) {
-                                Icon(Icons.Filled.Close, contentDescription = "Close settings", tint = Color.White)
-                            }
-                            Column(Modifier.weight(1f)) {
-                                Text("Settings", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                Text("Account, profile and preferences", color = Color(0xFFD7C7E8), style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Surface(shape = RoundedCornerShape(18.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    VibeCoinIcon(modifier = Modifier.size(30.dp))
-                                    Column {
-                                        Text("Coins Balance", fontWeight = FontWeight.Bold, color = Color(0xFF21172B))
-                                        Text("${profile.coinBalance} coins", style = MaterialTheme.typography.bodySmall, color = Color(0xFF817889))
-                                    }
-                                }
-                            }
-                            ProfileSettingsRow(Icons.Filled.Edit, "Edit Profile", "Update photo, cover, signature and privacy", VibeViolet) {
-                                showProfileOptions = false
-                                showEditSheet = true
-                            }
-                            ProfileSettingsRow(Icons.Filled.Star, if (profile.isVipActive) "VIP ${profile.vipLevel.coerceAtMost(8L)} Active" else "Unlock VIP", "Manage your VIP membership", VibePink) {
-                                showProfileOptions = false
-                                showVipSheet = true
-                            }
-                            ProfileSettingsRow(Icons.Filled.AutoAwesome, "VibePlay Shop", "Frames, badges and profile items", VibeGold) {
-                                showProfileOptions = false
-                                onOpenShop()
-                            }
-                            ProfileSettingsRow(Icons.Filled.Group, "Relationships", "Manage your relationship connections", VibePink) {
-                                showProfileOptions = false
-                                onOpenRelationships()
-                            }
-                            ProfileSettingsRow(Icons.Filled.Group, "Followers, Following & Blocked", "View your social connections", VibeViolet) {
-                                showProfileOptions = false
-                                socialInitialTab = 0
-                                showSocialSheet = true
-                            }
-                            ProfileSettingsRow(Icons.Filled.CardGiftcard, "Gift History", "See gifts sent and received", VibeCoral) {
-                                showProfileOptions = false
-                                showGiftHistory = true
-                            }
-                            ProfileSettingsRow(Icons.Filled.Notifications, "Notifications Center", "View your notifications", VibeCyan) {
-                                showProfileOptions = false
-                                onOpenNotifications()
-                            }
-                            Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                                Row(
-                                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibePink)
-                                    Column(Modifier.weight(1f)) {
-                                        Text("Stage Gift & VIP Animations", fontWeight = FontWeight.SemiBold, color = Color(0xFF21172B))
-                                        Text("Show animated effects in voice rooms", style = MaterialTheme.typography.bodySmall, color = Color(0xFF817889))
-                                    }
-                                    Switch(checked = roomEffectsEnabled, onCheckedChange = onToggleRoomEffects)
-                                }
-                            }
-                            ProfileSettingsRow(Icons.Filled.Send, "Link Email to this account", "Add an email sign-in method", VibeCyan) {
-                                showProfileOptions = false
-                                showEmailLinkDialog = true
-                            }
-                            ProfileSettingsRow(Icons.AutoMirrored.Filled.Logout, "Secure Logout", "Sign out of this account", VibeCoral, destructive = true) {
-                                showProfileOptions = false
-                                onSignOut()
-                            }
-                            Spacer(Modifier.height(20.dp))
-                        }
-                    }
-                }
-            }
-        }
-        }
-
-
         item(key = "profile_quick_actions") {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 2.dp),
@@ -862,6 +764,101 @@ fun ProfileScreen(
     }
 
     }
+
+        if (showProfileOptions && isOwnProfile) {
+            Dialog(
+                onDismissRequest = { showProfileOptions = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    shape = RoundedCornerShape(0.dp),
+                    color = Color(0xFFF8F4FA)
+                ) {
+                    Column(Modifier.fillMaxSize()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().background(Color(0xFF24152F)).padding(horizontal = 18.dp, vertical = 18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            IconButton(onClick = { showProfileOptions = false }) {
+                                Icon(Icons.Filled.Close, contentDescription = "Close settings", tint = Color.White)
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text("Settings", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                Text("Account, profile and preferences", color = Color(0xFFD7C7E8), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        Column(
+                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(shape = RoundedCornerShape(18.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    VibeCoinIcon(modifier = Modifier.size(30.dp))
+                                    Column {
+                                        Text("Coins Balance", fontWeight = FontWeight.Bold, color = Color(0xFF21172B))
+                                        Text("${profile.coinBalance} coins", style = MaterialTheme.typography.bodySmall, color = Color(0xFF817889))
+                                    }
+                                }
+                            }
+                            ProfileSettingsRow(Icons.Filled.Edit, "Edit Profile", "Update photo, cover, signature and privacy", VibeViolet) {
+                                showProfileOptions = false
+                                showEditSheet = true
+                            }
+                            ProfileSettingsRow(Icons.Filled.Star, if (profile.isVipActive) "VIP ${profile.vipLevel.coerceAtMost(8L)} Active" else "Unlock VIP", "Manage your VIP membership", VibePink) {
+                                showProfileOptions = false
+                                showVipSheet = true
+                            }
+                            ProfileSettingsRow(Icons.Filled.AutoAwesome, "VibePlay Shop", "Frames, badges and profile items", VibeGold) {
+                                showProfileOptions = false
+                                onOpenShop()
+                            }
+                            ProfileSettingsRow(Icons.Filled.Group, "Relationships", "Manage your relationship connections", VibePink) {
+                                showProfileOptions = false
+                                onOpenRelationships()
+                            }
+                            ProfileSettingsRow(Icons.Filled.Group, "Followers, Following & Blocked", "View your social connections", VibeViolet) {
+                                showProfileOptions = false
+                                socialInitialTab = 0
+                                showSocialSheet = true
+                            }
+                            ProfileSettingsRow(Icons.Filled.CardGiftcard, "Gift History", "See gifts sent and received", VibeCoral) {
+                                showProfileOptions = false
+                                showGiftHistory = true
+                            }
+                            ProfileSettingsRow(Icons.Filled.Notifications, "Notifications Center", "View your notifications", VibeCyan) {
+                                showProfileOptions = false
+                                onOpenNotifications()
+                            }
+                            Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibePink)
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Stage Gift & VIP Animations", fontWeight = FontWeight.SemiBold, color = Color(0xFF21172B))
+                                        Text("Show animated effects in voice rooms", style = MaterialTheme.typography.bodySmall, color = Color(0xFF817889))
+                                    }
+                                    Switch(checked = roomEffectsEnabled, onCheckedChange = onToggleRoomEffects)
+                                }
+                            }
+                            ProfileSettingsRow(Icons.Filled.Send, "Link Email to this account", "Add an email sign-in method", VibeCyan) {
+                                showProfileOptions = false
+                                showEmailLinkDialog = true
+                            }
+                            ProfileSettingsRow(Icons.AutoMirrored.Filled.Logout, "Secure Logout", "Sign out of this account", VibeCoral, destructive = true) {
+                                showProfileOptions = false
+                                onSignOut()
+                            }
+                            Spacer(Modifier.height(20.dp))
+                        }
+                    }
+                }
+            }
+        }
 
     if (showLevelInfo) {
         val currentLevel = LevelProgression.levelForXp(profile.xp)
