@@ -323,7 +323,7 @@ fun ProfileScreen(
         // Full, uncropped cover with a compact identity row beneath it.
         item(key = "profile_cover_header") {
             Box(
-                modifier = Modifier.fillMaxWidth().height(340.dp).padding(horizontal = 14.dp)
+                modifier = Modifier.fillMaxWidth().height(360.dp).padding(horizontal = 14.dp)
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth().height(142.dp).background(Color.White)
@@ -410,7 +410,7 @@ fun ProfileScreen(
                             border = BorderStroke(1.dp, Color(0xFFF3D8A4))
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
@@ -418,7 +418,7 @@ fun ProfileScreen(
                                     imageVector = Icons.Filled.Verified,
                                     contentDescription = "Verified Singer",
                                     tint = Color(0xFFB88718),
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(26.dp)
                                 )
                                 Text(
                                     "Verified Singer",
@@ -426,7 +426,7 @@ fun ProfileScreen(
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     softWrap = false,
-                                    style = MaterialTheme.typography.titleSmall.copy(lineHeight = 20.sp)
+                                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp, lineHeight = 22.sp)
                                 )
                                 Icon(
                                     imageVector = Icons.Filled.Mic,
