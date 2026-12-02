@@ -475,29 +475,34 @@ fun ImageCropDialog(
         else sourceBitmap = decoded
     }
 
-    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Color.Black
-        ) {
+    Dialog(
+        onDismissRequest = onCancel,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Surface(modifier = Modifier.fillMaxSize(), color = Color.Black) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
+                modifier = Modifier.fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
-                Text(
-                    "Pinch to zoom in or out. Drag the photo to position it.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.LightGray
-                )
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = onCancel, enabled = !saving, modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) {
-                        Text("Cancel")
+                // Keep the actions in a fixed header so they never scroll off-screen while zooming.
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        title,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1
+                    )
+                    TextButton(onClick = onCancel, enabled = !saving) {
+                        Text("Cancel", color = Color.White)
                     }
                     Button(
                         onClick = {
@@ -517,8 +522,6 @@ fun ImageCropDialog(
                                         val result = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
                                         val canvas = AndroidCanvas(result)
                                         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-                                        // Keep one complete photo visible; use a plain dark
-                                        // background for unused aspect-ratio space.
                                         canvas.drawColor(android.graphics.Color.BLACK)
                                         val fitScale = min(outputWidth.toFloat() / original.width, outputHeight.toFloat() / original.height) * z
                                         val drawW = original.width * fitScale
@@ -532,23 +535,19 @@ fun ImageCropDialog(
                                             centerX + drawW / 2f, centerY + drawH / 2f
                                         )
                                         canvas.drawBitmap(original, null, photoRect, paint)
-                                        // Keep the cropped image in app-private persistent storage while the
-                                        // asynchronous Firebase upload is running. Cache files may be evicted.
                                         val prefix = if (aspectRatio == 1f) "profile_avatar_" else "profile_cover_"
-                                        val file = File(context.filesDir, prefix + System.currentTimeMillis() + ".jpg")
+                                        val outputFile = File(context.filesDir, prefix + System.currentTimeMillis() + ".jpg")
                                         val compressed = try {
-                                            FileOutputStream(file).use { output ->
-                                                result.compress(Bitmap.CompressFormat.JPEG, 88, output).also {
-                                                    output.flush()
-                                                }
+                                            FileOutputStream(outputFile).use { output ->
+                                                result.compress(Bitmap.CompressFormat.JPEG, 88, output).also { output.flush() }
                                             }
                                         } finally {
                                             result.recycle()
                                         }
-                                        check(compressed && file.exists() && file.length() > 0L) {
-                                            "Could not prepare the cropped photo. Please try another image."
+                                        check(compressed && outputFile.exists() && outputFile.length() > 0L) {
+                                            "Could not prepare the photo. Please try again."
                                         }
-                                        Uri.fromFile(file)
+                                        Uri.fromFile(outputFile)
                                     }
                                     onApply(croppedUri)
                                 } catch (error: Exception) {
@@ -559,18 +558,25 @@ fun ImageCropDialog(
                             }
                         },
                         enabled = sourceBitmap != null && loadError == null && !saving,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED), contentColor = Color.White)
-                    ) { Text(if (saving) "Applying…" else "Choose Photo") }
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED), contentColor = Color.White),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Text(if (saving) "Saving…" else "Choose")
+                    }
                 }
+
+                Text(
+                    "Pinch to zoom in or out. Drag the photo to position it.",
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.LightGray,
+                    textAlign = TextAlign.Center
+                )
+
                 val bitmap = sourceBitmap
                 if (bitmap != null) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f, fill = false)
-                            .heightIn(max = 480.dp)
-                            .onSizeChanged { previewSize = it }
+                        modifier = Modifier.fillMaxWidth().weight(1f).onSizeChanged { previewSize = it }
                             .pointerInput(bitmap, previewSize) {
                                 detectTransformGestures { _, pan, gestureZoom, _ ->
                                     val nextZoom = (zoom * gestureZoom).coerceIn(1f, 5f)
@@ -585,7 +591,8 @@ fun ImageCropDialog(
                                         offsetY = (offsetY + pan.y).coerceIn(-maxY, maxY)
                                     }
                                 }
-                            }
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
                         Image(
                             bitmap = bitmap.asImageBitmap(),
@@ -600,48 +607,37 @@ fun ImageCropDialog(
                         )
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(
-                            onClick = { zoom = (zoom - 0.25f).coerceIn(1f, 5f) },
-                            enabled = zoom > 1f
-                        ) { Text("− Zoom", color = Color.White) }
-                        TextButton(
-                            onClick = { zoom = (zoom + 0.25f).coerceIn(1f, 5f) },
-                            enabled = zoom < 5f
-                        ) { Text("+ Zoom", color = Color(0xFFB47CFF)) }
-                        TextButton(onClick = {
-                            zoom = 1f
-                            offsetX = 0f
-                            offsetY = 0f
-                        }) { Text("Reset", color = Color(0xFFB47CFF)) }
+                        TextButton(onClick = { zoom = (zoom - 0.25f).coerceIn(1f, 5f) }, enabled = zoom > 1f) {
+                            Text("− Zoom", color = Color.White)
+                        }
+                        TextButton(onClick = { zoom = (zoom + 0.25f).coerceIn(1f, 5f) }, enabled = zoom < 5f) {
+                            Text("+ Zoom", color = Color(0xFFB47CFF))
+                        }
+                        TextButton(onClick = { zoom = 1f; offsetX = 0f; offsetY = 0f }) {
+                            Text("Reset", color = Color(0xFFB47CFF))
+                        }
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text("1×", style = MaterialTheme.typography.labelSmall, color = Color.LightGray)
-                        Slider(
-                            value = zoom,
-                            onValueChange = { zoom = it.coerceIn(1f, 5f) },
-                            valueRange = 1f..5f,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Slider(value = zoom, onValueChange = { zoom = it.coerceIn(1f, 5f) },
+                            valueRange = 1f..5f, modifier = Modifier.weight(1f))
                         Text("5×", style = MaterialTheme.typography.labelSmall, color = Color.LightGray)
                     }
                 } else {
-                    Text(
-                        loadError ?: "Loading photo…",
-                        color = if (loadError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                saveError?.let { message ->
-                    Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text(loadError ?: "Loading photo…", color = Color.White)
+                    }
                 }
 
+                saveError?.let { Text(it, color = Color(0xFFFF8A80), style = MaterialTheme.typography.bodySmall) }
             }
         }
     }
