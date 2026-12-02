@@ -54,6 +54,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -440,7 +441,8 @@ fun ProfileScreen(
             }
         }
 
-        if (showProfileOptions && isOwnProfile) {
+        item(key = "profile_settings_dialog") {
+            if (showProfileOptions && isOwnProfile) {
             Dialog(
                 onDismissRequest = { showProfileOptions = false },
                 properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
@@ -534,7 +536,7 @@ fun ProfileScreen(
                 }
             }
         }
-
+        }
 
 
         item(key = "profile_quick_actions") {
