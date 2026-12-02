@@ -323,7 +323,7 @@ fun ProfileScreen(
         // Full, uncropped cover with a compact identity row beneath it.
         item(key = "profile_cover_header") {
             Box(
-                modifier = Modifier.fillMaxWidth().height(310.dp).padding(horizontal = 14.dp)
+                modifier = Modifier.fillMaxWidth().height(340.dp).padding(horizontal = 14.dp)
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth().height(142.dp).background(Color.White)
@@ -418,7 +418,7 @@ fun ProfileScreen(
                                     imageVector = Icons.Filled.Verified,
                                     contentDescription = "Verified Singer",
                                     tint = Color(0xFFB88718),
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(22.dp)
                                 )
                                 Text(
                                     "Verified Singer",
