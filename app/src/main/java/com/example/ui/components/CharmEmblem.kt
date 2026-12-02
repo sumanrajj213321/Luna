@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -15,8 +16,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.sp
 import com.example.data.model.CharmProgression
 import kotlin.math.PI
@@ -223,8 +226,20 @@ fun CharmEmblem(
             Text("Lv.$rank", color = Color(0xFFFFE6B0), fontSize = (size.value * .28f).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         }
         if (showRankLabel) {
-            Text("Lv.$rank", color = Color(0xFF51405F), fontSize = (size.value * .25f).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            Text(CharmProgression.nameForLevel(rank.toLong()), color = Color(0xFF8B5A9E), fontSize = (size.value * .23f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color(0xFF21152F),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB98B66))
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
+                ) {
+                    Text("Lv.$rank", color = Color(0xFFFFF4E4), fontSize = (size.value * .25f).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    Text(CharmProgression.nameForLevel(rank.toLong()), color = Color(0xFFFFDDA8), fontSize = (size.value * .23f).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+            }
         }
     }
 }
