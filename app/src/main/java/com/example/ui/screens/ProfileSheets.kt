@@ -488,11 +488,11 @@ fun ImageCropDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
                 Text(
                     "Pinch to zoom in or out. Drag the photo to position it.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color.LightGray
                 )
                 val bitmap = sourceBitmap
                 if (bitmap != null) {
@@ -519,13 +519,7 @@ fun ImageCropDialog(
                     ) {
                         Image(
                             bitmap = bitmap.asImageBitmap(),
-                            contentDescription = "Photo background preview",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        Image(
-                            bitmap = bitmap.asImageBitmap(),
-                            contentDescription = "Full photo preview",
+                            contentDescription = "Photo preview",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize().graphicsLayer {
                                 scaleX = zoom
@@ -543,30 +537,30 @@ fun ImageCropDialog(
                         TextButton(
                             onClick = { zoom = (zoom - 0.25f).coerceIn(1f, 5f) },
                             enabled = zoom > 1f
-                        ) { Text("− Zoom") }
+                        ) { Text("− Zoom", color = Color.White) }
                         TextButton(
                             onClick = { zoom = (zoom + 0.25f).coerceIn(1f, 5f) },
                             enabled = zoom < 5f
-                        ) { Text("+ Zoom") }
+                        ) { Text("+ Zoom", color = Color(0xFFB47CFF)) }
                         TextButton(onClick = {
                             zoom = 1f
                             offsetX = 0f
                             offsetY = 0f
-                        }) { Text("Reset") }
+                        }) { Text("Reset", color = Color(0xFFB47CFF)) }
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("1×", style = MaterialTheme.typography.labelSmall)
+                        Text("1×", style = MaterialTheme.typography.labelSmall, color = Color.LightGray)
                         Slider(
                             value = zoom,
                             onValueChange = { zoom = it.coerceIn(1f, 5f) },
                             valueRange = 1f..5f,
                             modifier = Modifier.weight(1f)
                         )
-                        Text("5×", style = MaterialTheme.typography.labelSmall)
+                        Text("5×", style = MaterialTheme.typography.labelSmall, color = Color.LightGray)
                     }
                 } else {
                     Text(
@@ -578,7 +572,7 @@ fun ImageCropDialog(
                     Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = onCancel, enabled = !saving, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(onClick = onCancel, enabled = !saving, modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) {
                         Text("Cancel")
                     }
                     Button(
@@ -599,17 +593,9 @@ fun ImageCropDialog(
                                         val result = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
                                         val canvas = AndroidCanvas(result)
                                         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-                                        // Fill the banner/avatar canvas edge-to-edge with a soft version
-                                        // of the photo, then place the complete original photo on top.
-                                        // At 1x the entire source image remains visible (no default crop).
-                                        val coverScale = max(outputWidth.toFloat() / original.width, outputHeight.toFloat() / original.height)
-                                        val bgW = original.width * coverScale
-                                        val bgH = original.height * coverScale
-                                        val bgRect = RectF(
-                                            (outputWidth - bgW) / 2f, (outputHeight - bgH) / 2f,
-                                            (outputWidth + bgW) / 2f, (outputHeight + bgH) / 2f
-                                        )
-                                        canvas.drawBitmap(original, null, bgRect, paint)
+                                        // Keep one complete photo visible; use a plain dark
+                                        // background for unused aspect-ratio space.
+                                        canvas.drawColor(android.graphics.Color.BLACK)
                                         val fitScale = min(outputWidth.toFloat() / original.width, outputHeight.toFloat() / original.height) * z
                                         val drawW = original.width * fitScale
                                         val drawH = original.height * fitScale
@@ -649,8 +635,9 @@ fun ImageCropDialog(
                             }
                         },
                         enabled = sourceBitmap != null && loadError == null && !saving,
-                        modifier = Modifier.weight(1f)
-                    ) { Text(if (saving) "Applying…" else "Apply") }
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED), contentColor = Color.White)
+                    ) { Text(if (saving) "Applying…" else "Choose Photo") }
                 }
             }
         }
