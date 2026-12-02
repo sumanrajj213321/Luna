@@ -534,7 +534,7 @@ fun ProfileScreen(
         item(key = "profile_tags_and_stats") {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                         
                         if (profile.profileTags.isNotEmpty()) {
