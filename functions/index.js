@@ -14,6 +14,7 @@ const db = getFirestore();
 // Frame purchases are executed with Admin SDK so client profile rules cannot
 // accidentally block a valid purchase or allow a client to alter coin balances.
 const { validateShopFramePurchase, SHOP_FRAME_PRICES } = require("./frame-purchase-validation");
+const { calculateDailyReward, istDateKey } = require("./daily-reward");
 
 exports.equipShopFrame = onCall({ region: "asia-south1" }, async (request) => {
   if (!request.auth || !request.auth.uid) {
@@ -713,3 +714,44 @@ exports.expireRelationshipInvites = onSchedule(
 
 // Yuna email OTP signup endpoints (EmailJS-backed).
 Object.assign(exports, require("./email-otp"));
+
+
+exports.claimDailyLoginReward = onCall({ region: "asia-south1" }, async (request) => {
+  if (!request.auth || !request.auth.uid) {
+    throw new HttpsError("unauthenticated", "Please sign in to claim your login reward.");
+  }
+  const uid = request.auth.uid;
+  const userRef = db.collection("users").doc(uid);
+  const today = istDateKey();
+  let result;
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(userRef);
+    if (!snap.exists) throw new HttpsError("not-found", "Profile not found.");
+    const profile = snap.data();
+    if (profile.accountStatus !== "ACTIVE") {
+      throw new HttpsError("permission-denied", "This account cannot claim rewards.");
+    }
+    try {
+      result = calculateDailyReward(
+        profile.lastDailyClaimDay || "",
+        profile.loginRewardStreakDay || 0,
+        today
+      );
+    } catch (error) {
+      throw new HttpsError(error.code || "already-exists", error.message);
+    }
+    const balance = profile.coinBalance;
+    if (!Number.isSafeInteger(balance) || balance < 0) {
+      throw new HttpsError("failed-precondition", "Coin balance is invalid.");
+    }
+    tx.update(userRef, {
+      coinBalance: balance + result.coins,
+      lastDailyClaimDay: today,
+      lastDailyClaimAt: FieldValue.serverTimestamp(),
+      loginRewardStreakDay: result.day,
+      loginRewardLastDay: today,
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  });
+  return { success: true, day: result.day, coins: result.coins, date: today };
+});
