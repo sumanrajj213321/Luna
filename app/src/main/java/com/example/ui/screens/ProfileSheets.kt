@@ -789,7 +789,6 @@ fun GiftHistorySheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SocialGraphSheet(
     title: String = "Followers & Following",
@@ -798,128 +797,102 @@ fun SocialGraphSheet(
     followers: List<FollowEdge>,
     blockedUsers: List<UserProfile> = emptyList(),
     showBlockedTab: Boolean = true,
+    showFriendsTab: Boolean = false,
     onInspectUserById: ((String) -> Unit)? = null,
     onUnblockUser: (String) -> Unit = {},
     onDismiss: () -> Unit
 ) {
-    val maxTab = if (showBlockedTab) 2 else 1
-    var selectedTab by remember(initialTab, showBlockedTab) {
-        mutableIntStateOf(initialTab.coerceIn(0, maxTab))
+    val friends = remember(following, followers) {
+        val followerIds = followers.map { it.peerId }.toSet()
+        following.filter { it.peerId in followerIds }
     }
-
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
-            )
-            TabRow(selectedTabIndex = selectedTab) {
-                Tab(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    text = { Text("Followers (${followers.size})") }
-                )
-                Tab(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    text = { Text("Following (${following.size})") }
-                )
-                if (showBlockedTab) {
-                    Tab(
-                        selected = selectedTab == 2,
-                        onClick = { selectedTab = 2 },
-                        text = { Text("Blocked (${blockedUsers.size})") }
-                    )
+    val tabCount = (if (showFriendsTab) 1 else 0) + 2 + (if (showBlockedTab) 1 else 0)
+    val initialIndex = (initialTab + if (showFriendsTab) 1 else 0).coerceIn(0, tabCount - 1)
+    var selectedTab by remember(initialTab, showBlockedTab, showFriendsTab) { mutableIntStateOf(initialIndex) }
+    var searchQuery by remember { mutableStateOf("") }
+    val tabLabels = buildList {
+        if (showFriendsTab) add("Friend")
+        add("Followers")
+        add("Following")
+        if (showBlockedTab) add("Blocked")
+    }
+    val selectedEdges = when (tabLabels.getOrNull(selectedTab)) {
+        "Friend" -> friends
+        "Followers" -> followers
+        "Following" -> following
+        else -> emptyList()
+    }
+    val filteredEdges = remember(selectedEdges, searchQuery) {
+        if (searchQuery.isBlank()) selectedEdges
+        else selectedEdges.filter { it.peerName.contains(searchQuery, ignoreCase = true) || it.peerId.contains(searchQuery, ignoreCase = true) }
+    }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFFFFFFFF)) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                Row(
+                    Modifier.fillMaxWidth().height(54.dp).padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color(0xFF333333))
+                    }
+                    tabLabels.forEachIndexed { index, label ->
+                        Column(
+                            modifier = Modifier.weight(1f).clickable { selectedTab = index }.padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(label, color = if (selectedTab == index) Color(0xFF252525) else Color(0xFF777777),
+                                fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = 16.sp, maxLines = 1)
+                            Spacer(Modifier.height(4.dp))
+                            Box(Modifier.width(if (selectedTab == index) 28.dp else 0.dp).height(4.dp)
+                                .clip(RoundedCornerShape(4.dp)).background(Color(0xFFFF4D83)))
+                        }
+                    }
                 }
-            }
-
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                when (selectedTab) {
-                    0 -> {
-                        if (followers.isEmpty()) {
-                            item {
-                                Text(
-                                    text = "No followers yet.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        } else {
-                            items(followers, key = { "fwer_${it.peerId}" }) { edge ->
-                                FollowEdgeRow(
-                                    edge = edge,
-                                    onClick = if (onInspectUserById != null) {
-                                        {
-                                            onDismiss()
-                                            onInspectUserById(edge.peerId)
-                                        }
-                                    } else {
-                                        null
-                                    }
-                                )
-                            }
-                        }
-                    }
-
-                    1 -> {
-                        if (following.isEmpty()) {
-                            item {
-                                Text(
-                                    text = "Not following anyone yet.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        } else {
-                            items(following, key = { "fwing_${it.peerId}" }) { edge ->
-                                FollowEdgeRow(
-                                    edge = edge,
-                                    onClick = if (onInspectUserById != null) {
-                                        {
-                                            onDismiss()
-                                            onInspectUserById(edge.peerId)
-                                        }
-                                    } else {
-                                        null
-                                    }
-                                )
-                            }
-                        }
-                    }
-
-                    else -> {
-                        if (blockedUsers.isEmpty()) {
-                            item {
-                                Text(
-                                    text = "No blocked users.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        } else {
-                            items(blockedUsers, key = { "blk_${it.userId}" }) { blk ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        VibeAvatar(blk.avatarUrl, blk.username, size = 38.dp)
-                                        Text(blk.username, style = MaterialTheme.typography.bodyMedium)
-                                    }
-                                    TextButton(onClick = { onUnblockUser(blk.userId) }) { Text("Unblock") }
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
+                    placeholder = { Text("Please enter name or ID", color = Color(0xFF9AA0AA)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(28.dp)
+                )
+                if (tabLabels.getOrNull(selectedTab) == "Blocked") {
+                    LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 20.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+                        val filtered = blockedUsers.filter { searchQuery.isBlank() || it.username.contains(searchQuery, true) || it.userId.contains(searchQuery, true) }
+                        items(filtered, key = { "blk_${it.userId}" }) { user ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    VibeAvatar(user.avatarUrl, user.username, size = 48.dp)
+                                    Text(user.username, color = Color(0xFF333333), fontWeight = FontWeight.Medium)
                                 }
+                                TextButton(onClick = { onUnblockUser(user.userId) }) { Text("Unblock") }
+                            }
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 18.dp),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (filteredEdges.isEmpty()) {
+                            item {
+                                Text(
+                                    when (tabLabels.getOrNull(selectedTab)) {
+                                        "Friend" -> "No friends yet."
+                                        "Followers" -> "No followers yet."
+                                        else -> "Not following anyone yet."
+                                    },
+                                    color = Color(0xFF8B8F98), modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                        } else {
+                            items(filteredEdges, key = { "edge_${tabLabels.getOrNull(selectedTab)}_${it.peerId}" }) { edge ->
+                                FollowEdgeRow(edge = edge, onClick = if (onInspectUserById != null) {
+                                    { onDismiss(); onInspectUserById(edge.peerId) }
+                                } else null)
                             }
                         }
                     }
