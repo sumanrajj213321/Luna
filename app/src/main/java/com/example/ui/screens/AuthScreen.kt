@@ -73,9 +73,9 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
         ).safeDrawingPadding()
     ) {
         val compact = maxHeight < 760.dp
-        val heroHeight = if (compact) 276.dp else 330.dp
-        val orbitSize = if (compact) 198.dp else 248.dp
-        val logoSize = if (compact) 182.dp else 220.dp
+        val heroHeight = (maxHeight * 0.49f).coerceIn(300.dp, 430.dp)
+        val orbitSize = (heroHeight * 0.68f).coerceIn(205.dp, 292.dp)
+        val logoSize = (orbitSize * 0.76f).coerceIn(166.dp, 222.dp)
         val badgeSize = if (compact) 30.dp else 36.dp
         val orbitRadius = orbitSize.value * 0.43f
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -105,7 +105,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         Text("YUNA", color = RoyalGold, style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     }
-                    Box(Modifier.fillMaxWidth().height(orbitSize), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().height(orbitSize + 34.dp), contentAlignment = Alignment.Center) {
                         androidx.compose.foundation.Canvas(Modifier.size(orbitSize)) {
                             drawCircle(RoyalPink.copy(alpha = .24f), radius = size.minDimension * .48f,
                                 style = Stroke(width = 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5f, 7f))))
@@ -156,7 +156,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 .clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xF21C0C38), Color(0xF70D051D))))
                 .border(BorderStroke(1.dp, RoyalGold.copy(alpha = .32f)), RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
-                .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (compact) 7.dp else 9.dp)) {
                 Box(Modifier.width(40.dp).height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = .22f)))
                 Text("Welcome to Yuna", color = Color.White, style = MaterialTheme.typography.headlineMedium,
@@ -210,6 +210,31 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 Button(onClick = {
                     errorMessage = null
                     isLoading = true
+                    loadingProvider = "google"
+                    AuthHelper.onGoogleSignInClicked(context = context, credentialManager = credentialManager, scope = scope,
+                        onAuthSuccess = { isLoading = false; loadingProvider = null; onAuthSuccess() },
+                        onAuthError = { msg -> isLoading = false; loadingProvider = null; errorMessage = msg },
+                        onAuthCancelled = { details -> isLoading = false; loadingProvider = null; errorMessage = "Google sign-in cancelled: $details" })
+                }, enabled = !isLoading, shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFF8FC), contentColor = Color(0xFF16072B)),
+                    border = BorderStroke(1.5.dp, RoyalGold),
+                    modifier = Modifier.fillMaxWidth().height(if (compact) 50.dp else 54.dp).shadow(16.dp, CircleShape, ambientColor = RoyalPink.copy(alpha = .55f))
+                        .testTag("google_sign_in_button")) {
+                    if (isLoading && loadingProvider == "google") CircularProgressIndicator(Modifier.size(22.dp), color = RoyalPurple, strokeWidth = 2.dp)
+                    else {
+                        Image(
+                            painter = painterResource(id = com.example.R.drawable.ic_google_g),
+                            contentDescription = "Google",
+                            modifier = Modifier.size(34.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text("Continue with Google", fontWeight = FontWeight.ExtraBold,
+                            fontSize = if (compact) 15.sp else 17.sp)
+                    }
+                }
+                Button(onClick = {
+                    errorMessage = null
+                    isLoading = true
                     loadingProvider = "facebook"
                     val activity = context as? androidx.activity.ComponentActivity
                     if (activity == null) {
@@ -231,31 +256,6 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         Text("f", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 25.sp)
                         Spacer(Modifier.width(12.dp))
                         Text("Continue with Facebook", fontWeight = FontWeight.Bold)
-                    }
-                }
-                Button(onClick = {
-                    errorMessage = null
-                    isLoading = true
-                    loadingProvider = "google"
-                    AuthHelper.onGoogleSignInClicked(context = context, credentialManager = credentialManager, scope = scope,
-                        onAuthSuccess = { isLoading = false; loadingProvider = null; onAuthSuccess() },
-                        onAuthError = { msg -> isLoading = false; loadingProvider = null; errorMessage = msg },
-                        onAuthCancelled = { details -> isLoading = false; loadingProvider = null; errorMessage = "Google sign-in cancelled: $details" })
-                }, enabled = !isLoading, shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFF8FC), contentColor = Color(0xFF16072B)),
-                    border = BorderStroke(1.5.dp, RoyalGold),
-                    modifier = Modifier.fillMaxWidth().height(if (compact) 50.dp else 54.dp).shadow(16.dp, CircleShape, ambientColor = RoyalPink.copy(alpha = .55f))
-                        .testTag("google_sign_in_button")) {
-                    if (isLoading && loadingProvider == "google") CircularProgressIndicator(Modifier.size(22.dp), color = RoyalPurple, strokeWidth = 2.dp)
-                    else {
-                        Image(
-                            painter = painterResource(id = com.example.R.drawable.ic_google_g),
-                            contentDescription = "Google",
-                            modifier = Modifier.size(34.dp)
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Text("Continue with Google", fontWeight = FontWeight.ExtraBold,
-                            fontSize = if (compact) 15.sp else 17.sp)
                     }
                 }
                 Spacer(Modifier.height(2.dp))
