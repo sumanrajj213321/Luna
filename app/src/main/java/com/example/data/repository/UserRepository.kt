@@ -563,7 +563,7 @@ class UserRepository(
                     4 -> 150L
                     5 -> 200L
                     6 -> 250L
-                    else -> (400..500).random().toLong()
+                    else -> (400..1_000).random().toLong()
                 }
                 val balance = snapshot.getLong("coinBalance") ?: 0L
                 check(balance >= 0L && balance <= Long.MAX_VALUE - reward) {
