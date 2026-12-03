@@ -760,11 +760,24 @@ exports.claimDailyLoginReward = onCall({ region: "asia-south1" }, async (request
 // VibePlay Official Super Admin. This allowlist is enforced only on trusted server code.
 const SUPER_ADMIN_UID = "u1FN0fPZ23TNt3wC8Yfed8tQ6tH3";
 
-function requireSuperAdmin(request) {
-  if (!request.auth || request.auth.uid !== SUPER_ADMIN_UID) {
-    throw new HttpsError("permission-denied", "Only the VibePlay Official account can manage events.");
+async function requireSuperAdmin(request) {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in with the VibePlay Official account.");
   }
-  return request.auth.uid;
+
+  const uid = request.auth.uid;
+  if (uid === SUPER_ADMIN_UID) return uid;
+
+  // Also authorize the official Vibe ID after verifying it against the
+  // authenticated user's own Firestore document (never trust a client payload).
+  const userSnapshot = await db.collection("users").doc(uid).get();
+  const storedVibeId = String(userSnapshot.get("vibeId") || "")
+    .trim()
+    .toUpperCase()
+    .replace(/^VP-/, "");
+  if (userSnapshot.exists && storedVibeId === "102033") return uid;
+
+  throw new HttpsError("permission-denied", "Only the VibePlay Official account can manage events.");
 }
 
 function safeEventText(value, maxLength) {
@@ -777,7 +790,7 @@ function eventMillis(value) {
 
 // Admin-only event management. Event writes never come directly from Android clients.
 exports.adminManageEvent = onCall({ region: "asia-south1" }, async (request) => {
-  const adminUid = requireSuperAdmin(request);
+  const adminUid = await requireSuperAdmin(request);
   const data = request.data || {};
   const action = safeEventText(data.action, 24);
   const eventId = safeEventText(data.eventId, 128);
