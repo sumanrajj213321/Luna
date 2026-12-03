@@ -98,6 +98,8 @@ class RoomViewModel(
 
     private val _giftBurst = MutableStateFlow<GiftBurstEvent?>(null)
     val giftBurst: StateFlow<GiftBurstEvent?> = _giftBurst.asStateFlow()
+    // Keep rapid gift events in order instead of overwriting the currently playing overlay.
+    private val pendingGiftBursts = mutableListOf<GiftBurstEvent>()
     private val seenGiftMessageIds = mutableSetOf<String>()
 
     private val _vipEntrance = MutableStateFlow<UserProfile?>(null)
@@ -250,6 +252,7 @@ class RoomViewModel(
         roomJoinInProgress = true
         _messages.value = emptyList()
         _giftBurst.value = null
+        pendingGiftBursts.clear()
         seenGiftMessageIds.clear()
         roomMessagesJob?.cancel()
         roomMessagesJob = null
@@ -323,7 +326,7 @@ class RoomViewModel(
                                         it.type == "GIFT" && it.id.isNotBlank() &&
                                             seenGiftMessageIds.add(it.id) && it.senderId != currentUserId
                                     }.forEach { giftMessage ->
-                                        _giftBurst.value = GiftBurstEvent(
+                                        enqueueGiftBurst(GiftBurstEvent(
                                             id = giftMessage.id,
                                             senderName = giftMessage.senderName,
                                             recipientName = giftMessage.recipientName,
@@ -331,7 +334,7 @@ class RoomViewModel(
                                             coinCost = giftMessage.giftCoins,
                                             giftId = giftMessage.giftId,
                                             quantity = giftMessage.giftQuantity.coerceIn(1L, 999L)
-                                        )
+                                        ))
                                     }
                                 }
                                 _messages.value = incoming
@@ -353,8 +356,23 @@ class RoomViewModel(
         _roomError.value = null
     }
 
+    private fun enqueueGiftBurst(event: GiftBurstEvent) {
+        if (_giftBurst.value == null) _giftBurst.value = event
+        else pendingGiftBursts.add(event)
+    }
+
+    private fun removeGiftBurst(eventId: String) {
+        if (_giftBurst.value?.id == eventId) {
+            _giftBurst.value = pendingGiftBursts.firstOrNull()
+            if (pendingGiftBursts.isNotEmpty()) pendingGiftBursts.removeAt(0)
+        } else {
+            pendingGiftBursts.removeAll { it.id == eventId }
+        }
+    }
+
     fun clearGiftBurst() {
-        _giftBurst.value = null
+        _giftBurst.value = pendingGiftBursts.firstOrNull()
+        if (pendingGiftBursts.isNotEmpty()) pendingGiftBursts.removeAt(0)
     }
 
     fun clearVipEntrance() {
@@ -561,7 +579,7 @@ class RoomViewModel(
         // Start the sender's animation immediately; do not wait for the Firestore
         // transaction and room-message listener round trip.
         val safeQuantity = quantity.coerceIn(1L, 999L)
-        _giftBurst.value = GiftBurstEvent(
+        val localGiftEvent = GiftBurstEvent(
             id = "local-${System.nanoTime()}",
             senderName = sender.username,
             recipientName = recipientName,
@@ -570,10 +588,11 @@ class RoomViewModel(
             giftId = gift.id,
             quantity = safeQuantity
         )
+        enqueueGiftBurst(localGiftEvent)
         viewModelScope.launch {
             roomRepository.sendVirtualGift(roomId, sender, recipientId, recipientName, gift, safeQuantity)
                 .onFailure {
-                    _giftBurst.value = null
+                    removeGiftBurst(localGiftEvent.id)
                     _roomError.value = it.localizedMessage ?: "Gift send failed"
                 }
         }
