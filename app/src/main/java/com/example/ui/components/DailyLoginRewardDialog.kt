@@ -412,3 +412,45 @@ private fun AnimatedRewardCoinIcon(modifier: Modifier = Modifier) {
         }
     }
 }
+
+@Composable
+fun DailyRewardClaimedDialog(
+    coins: Int,
+    onDismiss: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
+            shape = RoundedCornerShape(22.dp),
+            color = Color.White,
+            shadowElevation = 20.dp
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color(0xFFFF6B0A),
+                    shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
+                ) {
+                    Text("You got", modifier = Modifier.padding(vertical = 12.dp), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Surface(color = Color(0xFFFFF5D9), shape = RoundedCornerShape(14.dp)) {
+                        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            VibeCoinIcon(modifier = Modifier.size(66.dp))
+                            Text("x$coins", color = Color(0xFF8D8D8D), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Text("Gold", color = Color(0xFF4A4A4A), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
+                Text("Get up to 3,000 coins during the first month", color = Color(0xFF22C55E), fontSize = 14.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
+                Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF8700), contentColor = Color.White)) {
+                    Text("OK", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
