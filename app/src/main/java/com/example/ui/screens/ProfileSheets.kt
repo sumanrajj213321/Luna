@@ -145,6 +145,8 @@ import com.example.ui.theme.VibeEmerald
 import com.example.ui.theme.VibeGold
 import com.example.ui.theme.VibePink
 import com.example.ui.theme.VibeViolet
+import com.example.util.countryOptions
+import com.example.util.countryOptionForName
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -162,6 +164,7 @@ fun EditProfileSheet(
         showGender: Boolean,
         showOnlineStatus: Boolean,
         profileTags: List<String>,
+        country: String,
         onComplete: (Result<Unit>) -> Unit
     ) -> Unit
 ) {
@@ -179,6 +182,10 @@ fun EditProfileSheet(
     var showAge by remember(profile.showAge) { mutableStateOf(profile.showAge) }
     var showGender by remember(profile.showGender) { mutableStateOf(profile.showGender) }
     var showOnline by remember(profile.showOnlineStatus) { mutableStateOf(profile.showOnlineStatus) }
+    var selectedCountry by remember(profile.location) { mutableStateOf(countryOptionForName(profile.location)?.name.orEmpty()) }
+    var showCountryPicker by remember { mutableStateOf(false) }
+    val countryLocked = profile.countryLastChangedAt?.toDate()?.time?.let { System.currentTimeMillis() < it + 30L * 24 * 60 * 60 * 1000 } == true
+    val countryUnlockDate = profile.countryLastChangedAt?.toDate()?.time?.plus(30L * 24 * 60 * 60 * 1000L)
     var selectedProfileTags by remember(profile.userId) { mutableStateOf(profile.profileTags.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(4)) }
     var customProfileTag by remember { mutableStateOf("") }
     val recommendedProfileTags = listOf("Diva", "Social", "Detective", "Lucky", "2000's Kid", "Music Lover", "Traveller", "Gamer", "Introvert", "Extrovert", "Foodie", "Dreamer", "Fashionista", "Bookworm", "Anime Lover", "Artist", "Nature Lover", "Funny")
@@ -261,7 +268,7 @@ fun EditProfileSheet(
                             } else if (!isSaving) {
                                 isSaving = true
                                 saveError = null
-                                onSave(username, bio, avatarUrl, coverUrl, gender, parsedAge, showAge, showGender, showOnline, selectedProfileTags) { result ->
+                                onSave(username, bio, avatarUrl, coverUrl, gender, parsedAge, showAge, showGender, showOnline, selectedProfileTags, selectedCountry) { result ->
                                     isSaving = false
                                     result.onSuccess { onDismiss() }
                                         .onFailure { error -> saveError = error.localizedMessage ?: "Profile update failed. Please try again." }
@@ -284,6 +291,30 @@ fun EditProfileSheet(
                         .padding(horizontal = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+            Text("Country", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            OutlinedButton(onClick = { if (!countryLocked) showCountryPicker = true }, enabled = !countryLocked, modifier = Modifier.fillMaxWidth().testTag("edit_profile_country")) {
+                Text(if (selectedCountry.isBlank()) "🌐  Select your country" else "${countryOptionForName(selectedCountry)?.flag.orEmpty()}  $selectedCountry")
+            }
+            if (countryLocked && countryUnlockDate != null) {
+                Text("Country can be changed again after " + java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(countryUnlockDate)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else Text("You can change your country once every 30 days.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (showCountryPicker) {
+                var countryQuery by remember { mutableStateOf("") }
+                AlertDialog(onDismissRequest = { showCountryPicker = false }, title = { Text("Select country") },
+                    text = {
+                        Column {
+                            OutlinedTextField(value = countryQuery, onValueChange = { countryQuery = it }, label = { Text("Search country") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                                items(countryOptions.filter { it.name.contains(countryQuery, ignoreCase = true) }) { option ->
+                                    TextButton(onClick = { selectedCountry = option.name; showCountryPicker = false }, modifier = Modifier.fillMaxWidth()) {
+                                        Text("${option.flag}  ${option.name}", modifier = Modifier.fillMaxWidth())
+                                    }
+                                }
+                            }
+                        }
+                    }, confirmButton = { TextButton(onClick = { showCountryPicker = false }) { Text("Close") } })
+            }
+
             Text("Profile Tags · Choose up to 4", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("Recommended tags", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
