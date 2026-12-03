@@ -1,6 +1,11 @@
 name: Deploy VibePlay Firebase Functions
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "functions/**"
+      - ".github/workflows/deploy-firebase-functions.yml"
   workflow_dispatch:
 
 permissions:
@@ -21,8 +26,8 @@ jobs:
       - name: Validate Cloud Functions
         run: node --check functions/index.js
 
-      - name: Test frame purchase validation
-        run: node --test functions/frame-purchase-validation.test.js
+      - name: Test daily reward and frame purchase validation
+        run: node --test functions/daily-reward.test.js functions/frame-purchase-validation.test.js
 
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
@@ -48,12 +53,10 @@ jobs:
           printf '%s' "$EMAILJS_SERVICE_ID_VALUE" > "$RUNNER_TEMP/emailjs-service-id"
           printf '%s' "$EMAILJS_TEMPLATE_ID_VALUE" > "$RUNNER_TEMP/emailjs-template-id"
           printf '%s' "$EMAILJS_PUBLIC_KEY_VALUE" > "$RUNNER_TEMP/emailjs-public-key"
-          openssl rand -hex 32 > "$RUNNER_TEMP/otp-hmac-secret"
           firebase functions:secrets:set EMAILJS_SERVICE_ID --data-file "$RUNNER_TEMP/emailjs-service-id" --project vibeplay-anshu --force
           firebase functions:secrets:set EMAILJS_TEMPLATE_ID --data-file "$RUNNER_TEMP/emailjs-template-id" --project vibeplay-anshu --force
           firebase functions:secrets:set EMAILJS_PUBLIC_KEY --data-file "$RUNNER_TEMP/emailjs-public-key" --project vibeplay-anshu --force
-          firebase functions:secrets:set OTP_HMAC_SECRET --data-file "$RUNNER_TEMP/otp-hmac-secret" --project vibeplay-anshu --force
-          rm -f "$RUNNER_TEMP/emailjs-service-id" "$RUNNER_TEMP/emailjs-template-id" "$RUNNER_TEMP/emailjs-public-key" "$RUNNER_TEMP/otp-hmac-secret"
+          rm -f "$RUNNER_TEMP/emailjs-service-id" "$RUNNER_TEMP/emailjs-template-id" "$RUNNER_TEMP/emailjs-public-key"
 
       - name: Deploy Cloud Functions
         run: firebase deploy --only functions --project vibeplay-anshu --non-interactive

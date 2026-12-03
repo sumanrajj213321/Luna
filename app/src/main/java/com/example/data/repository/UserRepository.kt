@@ -548,7 +548,16 @@ class UserRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.UPDATE, docPath)
-            Result.failure(e)
+            val displayError = if (
+                e is com.google.firebase.functions.FirebaseFunctionsException &&
+                e.code == com.google.firebase.functions.FirebaseFunctionsException.Code.NOT_FOUND
+            ) {
+                IllegalStateException(
+                    "Daily reward service is unavailable or the user profile is missing. Please try again after the reward service is deployed.",
+                    e
+                )
+            } else e
+            Result.failure(displayError)
         }
     }
 
