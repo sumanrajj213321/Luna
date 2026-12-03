@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.R
+
 import android.Manifest
 import android.net.Uri
 import android.content.Intent
