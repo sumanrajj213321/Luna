@@ -573,12 +573,14 @@ service cloud.firestore {
              (!('senderVipLevel' in data) || (data.senderVipLevel is int && data.senderVipLevel >= 0 && data.senderVipLevel <= 30)) &&
              (!('senderGender' in data) || (data.senderGender is string && data.senderGender.size() <= 24)) &&
              data.text is string && data.text.size() >= 1 && data.text.size() <= 400 &&
-             data.type in ['TEXT', 'GIFT', 'SYSTEM'] &&
+             data.type in ['TEXT', 'GIFT', 'SYSTEM', 'EMOJI'] &&
              (!('giftId' in data) || (data.giftId is string && data.giftId.size() <= 128)) &&
              (!('giftName' in data) || (data.giftName is string && data.giftName.size() <= 60)) &&
              (!('giftCoins' in data) || (data.giftCoins is int && data.giftCoins >= 0)) &&
              (!('giftQuantity' in data) || (data.giftQuantity is int && data.giftQuantity >= 1 && data.giftQuantity <= 999)) &&
-             (!('recipientName' in data) || (data.recipientName is string && data.recipientName.size() <= 60));
+             (!('recipientName' in data) || (data.recipientName is string && data.recipientName.size() <= 60)) &&
+             (!('targetSeatUserId' in data) || (data.targetSeatUserId is string && data.targetSeatUserId.size() <= 128)) &&
+             (!('emojiId' in data) || (data.emojiId is string && data.emojiId in ['laugh', 'cry', 'sing', 'sleep', 'eat', 'angry', 'love', 'hug', 'party', 'dizzy']));
     }
 
     function isValidRoomListener(data) {
@@ -1616,7 +1618,7 @@ service cloud.firestore {
         // joinedAt cutoff: that made the same room show different chat histories.
         allow get: if isSignedIn() && isValidId(messageId) &&
                       exists(/databases/$(database)/documents/rooms/$(roomId)/room_sessions/$(request.auth.uid)) &&
-                      existing().type in ['TEXT', 'GIFT', 'SYSTEM'];
+                      existing().type in ['TEXT', 'GIFT', 'SYSTEM', 'EMOJI'];
         // The client filters displayable message types after reading the last 50
         // room events. Restrict the query by active room membership here so it
         // does not need a type+createdAt composite index on every project.
