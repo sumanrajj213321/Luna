@@ -155,7 +155,7 @@ fun DailyLoginRewardDialog(
                 }
 
                 Text(
-                    "Get up to 3,000 coins during the first month",
+                    "Get up to 3,000 coins",
                     color = Color(0xFF22B95A),
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
@@ -446,7 +446,7 @@ fun DailyRewardClaimedDialog(
                     }
                     Text("Gold", color = Color(0xFF4A4A4A), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
-                Text("Get up to 3,000 coins during the first month", color = Color(0xFF22C55E), fontSize = 14.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
+                Text("Get up to 3,000 coins", color = Color(0xFF22C55E), fontSize = 14.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
                 Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF8700), contentColor = Color.White)) {
                     Text("OK", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
