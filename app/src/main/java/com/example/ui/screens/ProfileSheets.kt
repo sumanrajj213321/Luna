@@ -222,7 +222,7 @@ fun EditProfileSheet(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
+            decorFitsSystemWindows = true
         )
     ) {
         Surface(
@@ -276,9 +276,10 @@ fun EditProfileSheet(
                 }
                 Column(
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(1f, fill = true)
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollState(), enabled = true)
+                        .imePadding()
                         .padding(horizontal = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
