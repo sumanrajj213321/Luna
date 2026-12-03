@@ -1522,7 +1522,7 @@ internal fun VoiceRoomStageContent(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    MascotReactionGraphic(id, Modifier.size(76.dp), animated = true)
+                                    MascotReactionGraphic(id, Modifier.size(76.dp))
 
                                     Text(label, fontSize = 11.sp, color = Color.White, maxLines = 1)
                                 }
