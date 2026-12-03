@@ -244,11 +244,6 @@ fun HomeScreen(
                         }
                     }
 
-                    if (isOfficialAdmin) {
-                        IconButton(onClick = onOpenAdmin, modifier = Modifier.testTag("home_admin_button")) {
-                            Icon(Icons.Filled.Star, contentDescription = "Admin Panel", tint = VibeViolet)
-                        }
-                    }
                     IconButton(
                         onClick = onOpenNotifications,
                         modifier = Modifier.testTag("home_notifications_button")
@@ -275,7 +270,7 @@ fun HomeScreen(
             item(key = "home_managed_event_banner") {
                 val title = event["title"] as? String ?: "Featured event"
                 val bannerUrl = event["bannerImageUrl"] as? String ?: ""
-                val formUrl = event["registrationUrl"] as? String ?: ""
+                val formUrl = "https://docs.google.com/forms/d/e/1FAIpQLSf3VwNwf67OgS3CHkSVEX2SwgADooQcg7DFE-3Nbyy1fTVI1Q/viewform"
                 val validFormUrl = formUrl.trim().takeIf {
                     it.startsWith("https://", ignoreCase = true) &&
                         android.util.Patterns.WEB_URL.matcher(it).matches()
