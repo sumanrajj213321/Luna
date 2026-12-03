@@ -1460,7 +1460,8 @@ fun PublicProfileSheet(
                     size = 62.dp,
                     vipLevel = if (targetUser.isVipActive) targetUser.vipLevel else 0L,
                     online = targetUser.online && targetUser.showOnlineStatus,
-                    frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == targetUser.activeFrameId && targetUser.isFrameActive(it.id) }?.colorArgb
+                    frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == targetUser.activeFrameId && targetUser.isFrameActive(it.id) }?.colorArgb,
+                    userId = targetUser.userId
                 )
                 // Keep the username clear of oversized equipped VIP frame artwork.
                 Spacer(Modifier.height(26.dp))
