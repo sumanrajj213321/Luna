@@ -39,4 +39,4 @@ jobs:
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
 
       - name: Deploy event management and event gift leaderboard
-        run: firebase deploy --only functions:adminManageEvent,functions:recordEventGiftCoins --project vibeplay-anshu --non-interactive
+        run: firebase deploy --only functions:claimDailyLoginReward,functions:adminManageEvent,functions:recordEventGiftCoins --project vibeplay-anshu --non-interactive
