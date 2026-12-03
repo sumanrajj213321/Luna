@@ -530,34 +530,65 @@ class UserRepository(
         val docPath = "users/${profile.userId}"
         return try {
             val uid = requireUserId()
-            check(uid == profile.userId)
-            val response = com.google.firebase.functions.FirebaseFunctions
-                .getInstance("asia-south1")
-                .getHttpsCallable("claimDailyLoginReward")
-                .call(emptyMap<String, Any>())
-                .await()
-            val data = response.data as? Map<*, *>
-                ?: throw IllegalStateException("Invalid daily reward response.")
-            val day = (data["day"] as? Number)?.toInt()
-                ?: throw IllegalStateException("Reward day was missing.")
-            val coins = (data["coins"] as? Number)?.toLong()
-                ?: throw IllegalStateException("Reward amount was missing.")
-            require(day in 1..7 && coins in 1L..500L) { "Invalid reward amount." }
-            Result.success(day to coins)
+            check(uid == profile.userId) { "You can claim only your own daily reward." }
+
+            // Keep daily rewards on Firebase's free Firestore client path. The old
+            // callable required Cloud Build billing/API permissions and returned NOT_FOUND
+            // until a paid Cloud Functions deployment was available.
+            val ist = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = ist }
+            val todayCalendar = java.util.Calendar.getInstance(ist)
+            val today = dateFormat.format(todayCalendar.time)
+            todayCalendar.add(java.util.Calendar.DAY_OF_YEAR, -1)
+            val yesterday = dateFormat.format(todayCalendar.time)
+
+            val userRef = db.collection("users").document(uid)
+            var claimedDay = 0
+            var claimedCoins = 0L
+            db.runTransaction { transaction ->
+                val snapshot = transaction.get(userRef)
+                check(snapshot.exists()) { "Your profile could not be found. Please reopen the app." }
+                check(snapshot.getString("accountStatus") == "ACTIVE") {
+                    "This account cannot claim daily rewards."
+                }
+
+                val lastClaimDay = snapshot.getString("lastDailyClaimDay").orEmpty()
+                check(lastClaimDay != today) { "Today's login reward has already been claimed." }
+                val previousStreak = (snapshot.getLong("loginRewardStreakDay") ?: 0L).coerceAtLeast(0L)
+                val day = if (lastClaimDay == yesterday) ((previousStreak % 7L) + 1L).toInt() else 1
+                val reward = when (day) {
+                    1 -> 40L
+                    2 -> 80L
+                    3 -> 100L
+                    4 -> 150L
+                    5 -> 200L
+                    6 -> 250L
+                    else -> (400..500).random().toLong()
+                }
+                val balance = snapshot.getLong("coinBalance") ?: 0L
+                check(balance >= 0L && balance <= Long.MAX_VALUE - reward) {
+                    "Your coin balance is invalid. Please contact support."
+                }
+
+                transaction.update(userRef, mapOf(
+                    "coinBalance" to (balance + reward),
+                    "lastDailyClaimDay" to today,
+                    "lastDailyClaimAt" to FieldValue.serverTimestamp(),
+                    "loginRewardStreakDay" to day.toLong(),
+                    "loginRewardLastDay" to today,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                claimedDay = day
+                claimedCoins = reward
+                null
+            }.await()
+
+            Result.success(claimedDay to claimedCoins)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.UPDATE, docPath)
-            val displayError = if (
-                e is com.google.firebase.functions.FirebaseFunctionsException &&
-                e.code == com.google.firebase.functions.FirebaseFunctionsException.Code.NOT_FOUND
-            ) {
-                IllegalStateException(
-                    "Daily reward service is unavailable or the user profile is missing. Please try again after the reward service is deployed.",
-                    e
-                )
-            } else e
-            Result.failure(displayError)
+            Result.failure(e)
         }
     }
 
