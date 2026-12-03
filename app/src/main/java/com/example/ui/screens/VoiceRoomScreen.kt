@@ -2686,50 +2686,74 @@ private fun MascotReactionGraphic(
 private fun AnimatedSeatEmoji(emojiId: String, eventId: String, modifier: Modifier = Modifier) {
     var visible by remember(eventId) { mutableStateOf(true) }
     LaunchedEffect(eventId) {
-        delay(2800L)
+        delay(3200L)
         visible = false
     }
-    val transition = rememberInfiniteTransition(label = "seat-mascot-expression")
-    val glowAlpha by transition.animateFloat(
-        initialValue = 0.42f,
-        targetValue = 0.9f,
+    val motion = rememberInfiniteTransition(label = "seat-reaction-effects")
+    val phase by motion.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            tween(760, easing = FastOutSlowInEasing),
-            RepeatMode.Reverse
+            tween(1050, easing = LinearEasing),
+            RepeatMode.Restart
         ),
-        label = "seat-mascot-glow"
+        label = "reaction-effect-phase"
     )
-    val sparkleRotation by transition.animateFloat(
-        initialValue = -8f,
-        targetValue = 8f,
+    val sparkleAlpha by motion.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            tween(1100, easing = FastOutSlowInEasing),
+            tween(520, easing = FastOutSlowInEasing),
             RepeatMode.Reverse
         ),
-        label = "seat-mascot-sparkle"
+        label = "reaction-sparkle-alpha"
     )
     if (visible) {
         Box(
             modifier = modifier.size(92.dp),
             contentAlignment = Alignment.Center
         ) {
+            // The mascot itself stays anchored: only its reaction props/effects move.
             MascotReactionGraphic(emojiId, Modifier.fillMaxSize(), animated = false)
-            Text(
-                text = "✦",
-                color = Color(0xFFFFD36E).copy(alpha = glowAlpha),
-                fontSize = 17.sp,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .graphicsLayer { rotationZ = sparkleRotation }
-            )
-            Text(
-                text = "✧",
-                color = Color(0xFFFF8FC5).copy(alpha = glowAlpha),
-                fontSize = 13.sp,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .graphicsLayer { rotationZ = -sparkleRotation }
-            )
+            when (emojiId) {
+                "cry" -> {
+                    Text("💧", fontSize = 19.sp, modifier = Modifier.align(Alignment.TopStart).offset(x = (18 + phase * 7).dp, y = (31 + phase * 32).dp))
+                    Text("💧", fontSize = 16.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = (-17 - phase * 5).dp, y = (37 + ((phase + .45f) % 1f) * 30).dp))
+                }
+                "angry" -> {
+                    Text("🔥", fontSize = 23.sp, modifier = Modifier.align(Alignment.TopStart).offset(x = (-1).dp, y = (-phase * 12).dp))
+                    Text("🔥", fontSize = 23.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = 1.dp, y = (-((phase + .5f) % 1f) * 12).dp))
+                    Text("💢", fontSize = 17.sp, modifier = Modifier.align(Alignment.TopCenter).offset(y = (-5 - phase * 5).dp))
+                }
+                "hype" -> {
+                    Text("🏹", fontSize = 25.sp, modifier = Modifier.align(Alignment.TopStart).offset(x = (phase * 49).dp, y = (phase * 34).dp).graphicsLayer { rotationZ = -28f })
+                    Text("💘", fontSize = 17.sp, modifier = Modifier.align(Alignment.CenterEnd).offset(x = (-phase * 30).dp, y = (phase * 13).dp))
+                    Text("✦", color = Color(0xFFFFD36E), fontSize = 16.sp, modifier = Modifier.align(Alignment.TopEnd).alpha(sparkleAlpha))
+                }
+                "love", "hug" -> {
+                    Text("💗", fontSize = 18.sp, modifier = Modifier.align(Alignment.TopStart).offset(x = (-phase * 9).dp, y = (-phase * 15).dp))
+                    Text("💗", fontSize = 15.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = (phase * 7).dp, y = (-((phase + .4f) % 1f) * 18).dp))
+                }
+                "sing" -> {
+                    Text("♪", color = Color(0xFFFF75C3), fontSize = 23.sp, modifier = Modifier.align(Alignment.TopStart).offset(x = (-phase * 8).dp, y = (-phase * 16).dp))
+                    Text("♫", color = Color(0xFFFFD36E), fontSize = 21.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = (phase * 8).dp, y = (-((phase + .5f) % 1f) * 18).dp))
+                }
+                "party", "celebrate" -> {
+                    Text("🎉", fontSize = 19.sp, modifier = Modifier.align(Alignment.TopStart).offset(x = (-phase * 9).dp, y = (-phase * 17).dp).graphicsLayer { rotationZ = phase * 35f })
+                    Text("✨", fontSize = 18.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = (phase * 8).dp, y = (-((phase + .5f) % 1f) * 15).dp).alpha(sparkleAlpha))
+                }
+                "sleep" -> {
+                    Text("Z", color = Color(0xFFFFD36E), fontSize = 18.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = (phase * 5).dp, y = (-phase * 17).dp).alpha(1f - phase * .35f))
+                }
+                "dizzy" -> {
+                    Text("✦", color = Color(0xFFFFD36E), fontSize = 16.sp, modifier = Modifier.align(Alignment.TopStart).offset(x = (-phase * 5).dp, y = (-phase * 12).dp).graphicsLayer { rotationZ = phase * 360f })
+                    Text("✧", color = Color(0xFFFF8FC5), fontSize = 18.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = (phase * 5).dp, y = (-phase * 10).dp).graphicsLayer { rotationZ = -phase * 360f })
+                }
+                else -> {
+                    Text("✦", color = Color(0xFFFFD36E).copy(alpha = sparkleAlpha), fontSize = 17.sp, modifier = Modifier.align(Alignment.TopEnd))
+                    Text("✧", color = Color(0xFFFF8FC5).copy(alpha = sparkleAlpha), fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterStart))
+                }
+            }
         }
     }
 }
