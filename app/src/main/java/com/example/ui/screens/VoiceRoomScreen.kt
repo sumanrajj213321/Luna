@@ -1459,18 +1459,18 @@ internal fun VoiceRoomStageContent(
 
     if (showEmojiPicker) {
         val emojiOptions = listOf(
-            "laugh" to ("😂" to "Laugh"),
-            "cry" to ("😭" to "Cry"),
-            "sing" to ("🎤" to "Sing"),
-            "sleep" to ("😴" to "Sleep"),
-            "eat" to ("🍔" to "Eat"),
-            "angry" to ("😡" to "Angry"),
-            "love" to ("😍" to "Love"),
-            "hug" to ("🫂" to "Hug"),
-            "party" to ("✨" to "Party"),
-            "dizzy" to ("✨" to "Dizzy"),
-            "hype" to ("✨" to "Hype"),
-            "celebrate" to ("✨" to "Celebrate")
+            "laugh" to "Laugh",
+            "cry" to "Cry",
+            "sing" to "Sing",
+            "sleep" to "Sleep",
+            "eat" to "Eat",
+            "angry" to "Angry",
+            "love" to "Love",
+            "hug" to "Hug",
+            "party" to "Party",
+            "dizzy" to "Dizzy",
+            "hype" to "Hype",
+            "celebrate" to "Celebrate"
         )
         ModalBottomSheet(
             onDismissRequest = { showEmojiPicker = false },
@@ -1494,8 +1494,7 @@ internal fun VoiceRoomStageContent(
                 }
                 emojiOptions.chunked(4).forEach { rowOptions ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        rowOptions.forEach { (id, pair) ->
-                            val (glyph, label) = pair
+                        rowOptions.forEach { (id, label) ->
                             Surface(
                                 modifier = Modifier.weight(1f).clickable {
                                     val target = mySeat?.occupantId
@@ -1521,7 +1520,7 @@ internal fun VoiceRoomStageContent(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    MascotReactionGraphic(id, Modifier.size(66.dp))
+                                    MascotReactionGraphic(id, Modifier.size(76.dp))
 
                                     Text(label, fontSize = 11.sp, color = Color.White, maxLines = 1)
                                 }
@@ -2534,152 +2533,27 @@ private fun MascotReactionGraphic(
     modifier: Modifier = Modifier,
     animated: Boolean = false
 ) {
-    val transition = rememberInfiniteTransition(label = "mascot-reaction")
-    val pulse by transition.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(tween(520, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "mascot-pulse"
+    val imageRes = when (emojiId) {
+        "laugh" -> R.drawable.emoji_laugh
+        "cry" -> R.drawable.emoji_cry
+        "sing" -> R.drawable.emoji_sing
+        "sleep" -> R.drawable.emoji_sleep
+        "eat" -> R.drawable.emoji_eat
+        "angry" -> R.drawable.emoji_angry
+        "love" -> R.drawable.emoji_love
+        "hug" -> R.drawable.emoji_hug
+        "party" -> R.drawable.emoji_party
+        "dizzy" -> R.drawable.emoji_dizzy
+        "hype" -> R.drawable.emoji_hype
+        "celebrate" -> R.drawable.emoji_celebrate
+        else -> R.drawable.emoji_laugh
+    }
+    Image(
+        painter = painterResource(id = imageRes),
+        contentDescription = "$emojiId reaction",
+        modifier = modifier,
+        contentScale = ContentScale.Fit
     )
-    val bob by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = -5f,
-        animationSpec = infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "mascot-bob"
-    )
-    val blush = Color(0xFFFF8DB8)
-    val outline = Color(0xFF7D285F)
-    val furTop = when (emojiId) {
-        "angry" -> Color(0xFFFFB36A)
-        "dizzy" -> Color(0xFFE3B7FF)
-        "sing" -> Color(0xFFFFD1E9)
-        else -> Color(0xFFFFE5F1)
-    }
-    val furBottom = when (emojiId) {
-        "angry" -> Color(0xFFFF6F83)
-        "dizzy" -> Color(0xFFB98BEF)
-        else -> Color(0xFFFFA6D0)
-    }
-    Canvas(
-        modifier = modifier.graphicsLayer {
-            val amount = if (animated) pulse else 1f
-            scaleX = amount
-            scaleY = amount
-            translationY = if (animated) bob else 0f
-        }
-    ) {
-        val w = size.width
-        val h = size.height
-        val cx = w * 0.5f
-        val cy = h * 0.52f
-        val unit = w / 100f
-        fun p(x: Float, y: Float) = Offset(x * unit, y * unit)
-        // Soft aura and reaction-specific sparkles.
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(Color(0x99FF72C5), Color(0x22B77AFF), Color.Transparent),
-                center = p(50f, 52f),
-                radius = w * 0.53f
-            ),
-            radius = w * 0.49f,
-            center = p(50f, 52f)
-        )
-        val sparkle = if (emojiId == "love" || emojiId == "hug") Color(0xFFFF6FAE) else Color(0xFFFFD36E)
-        listOf(p(16f, 30f), p(83f, 27f), p(20f, 72f), p(82f, 75f)).forEachIndexed { index, point ->
-            val radius = (if (index % 2 == 0) 2.8f else 1.9f) * unit
-            drawCircle(sparkle, radius, point)
-        }
-        // Ears.
-        val leftEar = Path().apply {
-            moveTo(w * .19f, h * .38f)
-            quadraticTo(w * .13f, h * .02f, w * .42f, h * .20f)
-            quadraticTo(w * .47f, h * .33f, w * .39f, h * .43f)
-            close()
-        }
-        val rightEar = Path().apply {
-            moveTo(w * .61f, h * .43f)
-            quadraticTo(w * .55f, h * .20f, w * .87f, h * .03f)
-            quadraticTo(w * .88f, h * .36f, w * .75f, h * .44f)
-            close()
-        }
-        drawPath(leftEar, outline)
-        drawPath(rightEar, outline)
-        drawPath(leftEar, furBottom, style = Stroke(width = 1.5f * unit))
-        drawPath(rightEar, furBottom, style = Stroke(width = 1.5f * unit))
-        drawPath(leftEar, Color(0xFFFFA8D3))
-        drawPath(rightEar, Color(0xFFFFA8D3))
-        // Rounded chibi face with glossy shading.
-        drawCircle(outline, w * .365f, p(50f, 52f))
-        drawCircle(
-            brush = Brush.linearGradient(listOf(Color.White, furTop, furBottom), start = p(35f, 20f), end = p(68f, 88f)),
-            radius = w * .34f,
-            center = p(50f, 52f)
-        )
-        drawCircle(Color.White.copy(alpha = .65f), w * .095f, p(37f, 34f))
-        // Cheeks.
-        drawCircle(blush.copy(alpha = .78f), w * .065f, p(29f, 61f))
-        drawCircle(blush.copy(alpha = .78f), w * .065f, p(71f, 61f))
-        // Expressions.
-        when (emojiId) {
-            "sleep" -> {
-                drawLine(outline, p(32f, 49f), p(43f, 49f), 2.6f * unit, StrokeCap.Round)
-                drawLine(outline, p(57f, 49f), p(68f, 49f), 2.6f * unit, StrokeCap.Round)
-            }
-            "angry" -> {
-                drawLine(outline, p(30f, 43f), p(43f, 48f), 3f * unit, StrokeCap.Round)
-                drawLine(outline, p(70f, 43f), p(57f, 48f), 3f * unit, StrokeCap.Round)
-                drawCircle(Color(0xFF7D285F), 2.8f * unit, p(38f, 54f))
-                drawCircle(Color(0xFF7D285F), 2.8f * unit, p(62f, 54f))
-            }
-            "dizzy" -> {
-                drawCircle(Color(0xFF7D285F), 5.5f * unit, p(38f, 51f), style = Stroke(2.2f * unit))
-                drawCircle(Color(0xFF7D285F), 5.5f * unit, p(62f, 51f), style = Stroke(2.2f * unit))
-            }
-            else -> {
-                drawCircle(Color(0xFF49234D), 3.4f * unit, p(38f, 51f))
-                drawCircle(Color(0xFF49234D), 3.4f * unit, p(62f, 51f))
-                drawCircle(Color.White, 1.2f * unit, p(39f, 50f))
-                drawCircle(Color.White, 1.2f * unit, p(63f, 50f))
-            }
-        }
-        // Tiny nose and smile.
-        drawCircle(Color(0xFFB94D86), 2.1f * unit, p(50f, 59f))
-        val smile = Path().apply {
-            moveTo(w * .43f, h * .64f)
-            quadraticTo(w * .50f, h * .73f, w * .57f, h * .64f)
-        }
-        drawPath(smile, outline, style = Stroke(width = 2f * unit, cap = StrokeCap.Round))
-        // Reaction props: heart, mic, burger, party hat, sleep Zs and hug arms.
-        when (emojiId) {
-            "love", "hug" -> {
-                val heart = Path().apply {
-                    moveTo(w * .5f, h * .91f)
-                    cubicTo(w * .18f, h * .72f, w * .34f, h * .61f, w * .5f, h * .75f)
-                    cubicTo(w * .66f, h * .61f, w * .82f, h * .72f, w * .5f, h * .91f)
-                }
-                drawPath(heart, Color(0xFFFF4F91))
-                drawPath(heart, Color(0xFFFFC1D9), style = Stroke(1.2f * unit))
-            }
-            "sing" -> {
-                drawCircle(Color(0xFF6B4C7D), 7f * unit, p(78f, 72f))
-                drawLine(Color(0xFFFFD36E), p(78f, 66f), p(86f, 48f), 3f * unit, StrokeCap.Round)
-                drawLine(Color(0xFFFFD36E), p(86f, 48f), p(91f, 51f), 2f * unit, StrokeCap.Round)
-            }
-            "eat" -> {
-                drawRoundRect(Color(0xFFFFB23F), topLeft = p(37f, 72f), size = androidx.compose.ui.geometry.Size(w * .27f, h * .10f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(5f * unit))
-                drawRoundRect(Color(0xFF7B3B2C), topLeft = p(38f, 69f), size = androidx.compose.ui.geometry.Size(w * .25f, h * .045f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f * unit))
-            }
-            "party" -> {
-                val hat = Path().apply { moveTo(w * .34f, h * .31f); lineTo(w * .53f, h * .04f); lineTo(w * .66f, h * .34f); close() }
-                drawPath(hat, Color(0xFFFFC44F))
-                drawCircle(Color(0xFFFF6FAE), 3f * unit, p(52f, 12f))
-            }
-            "sleep" -> {
-                drawCircle(Color(0xFFFFD36E), 4f * unit, p(79f, 24f))
-                drawCircle(Color(0xFF211D35), 4f * unit, p(82f, 22f))
-            }
-        }
-    }
 }
 
 @Composable
