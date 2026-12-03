@@ -23,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.util.countryOptions
+import com.example.util.countryOptionForName
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -38,6 +40,8 @@ fun CompleteProfileScreen(
     var name by remember { mutableStateOf(initialName.take(30)) }
     var gender by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("India") }
+    var locationMenuExpanded by remember { mutableStateOf(false) }
+    val selectedCountry = countryOptionForName(location)
     var dob by remember { mutableStateOf("") }
     var avatarUri by remember { mutableStateOf(initialAvatar) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -98,7 +102,45 @@ fun CompleteProfileScreen(
         }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Location", fontWeight = FontWeight.SemiBold, color = Color(0xFF333333))
-            OutlinedTextField(location, { location = it.take(80) }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Country / location") }, shape = RoundedCornerShape(28.dp))
+            ExposedDropdownMenuBox(
+                expanded = locationMenuExpanded,
+                onExpandedChange = { locationMenuExpanded = it },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedTextField(
+                    value = location,
+                    onValueChange = {},
+                    readOnly = true,
+                    modifier = Modifier.fillMaxWidth().menuAnchor(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(28.dp),
+                    leadingIcon = {
+                        Text(selectedCountry?.flag ?: "🌐", style = MaterialTheme.typography.titleLarge)
+                    },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = locationMenuExpanded) },
+                    placeholder = { Text("Select country") }
+                )
+                ExposedDropdownMenu(
+                    expanded = locationMenuExpanded,
+                    onDismissRequest = { locationMenuExpanded = false },
+                    modifier = Modifier.heightIn(max = 320.dp)
+                ) {
+                    countryOptions.forEach { country ->
+                        DropdownMenuItem(
+                            text = {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text(country.flag, style = MaterialTheme.typography.titleLarge)
+                                    Text(country.name)
+                                }
+                            },
+                            onClick = {
+                                location = country.name
+                                locationMenuExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
         }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Date of birth", fontWeight = FontWeight.SemiBold, color = Color(0xFF333333))
