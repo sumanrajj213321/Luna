@@ -12,6 +12,39 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Spark-plan event administration: only the fixed official account or
+    // the account whose server-stored Vibe ID is 102033 may edit event cards.
+    function isOfficialEventAdmin() {
+      return isSignedIn() && (
+        request.auth.uid == 'u1FN0fPZ23TNt3wC8Yfed8tQ6tH3' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.vibeId == '102033')
+      );
+    }
+
+    function validEventDocument() {
+      return request.resource.data.keys().hasOnly([
+        'title', 'subtitle', 'description', 'bannerImageUrl', 'registrationUrl',
+        'startsAt', 'endsAt', 'status', 'leaderboardFrozen', 'createdBy',
+        'createdAt', 'updatedAt', 'totalGiftCoins', 'giftTransactionCount',
+        'participantCount', 'endedAt', 'cancelledAt'
+      ]) &&
+      request.resource.data.title is string && request.resource.data.title.size() >= 3 &&
+      request.resource.data.title.size() <= 70 &&
+      request.resource.data.subtitle is string && request.resource.data.subtitle.size() <= 100 &&
+      request.resource.data.description is string && request.resource.data.description.size() <= 1200 &&
+      request.resource.data.bannerImageUrl is string && request.resource.data.bannerImageUrl.size() <= 1000 &&
+      request.resource.data.registrationUrl is string && request.resource.data.registrationUrl.size() <= 1000 &&
+      request.resource.data.startsAt is timestamp && request.resource.data.endsAt is timestamp &&
+      request.resource.data.endsAt > request.resource.data.startsAt &&
+      request.resource.data.status in ['SCHEDULED', 'ACTIVE', 'PAUSED', 'CANCELLED', 'ENDED'] &&
+      request.resource.data.leaderboardFrozen is bool &&
+      request.resource.data.createdBy == request.auth.uid &&
+      request.resource.data.totalGiftCoins is int && request.resource.data.totalGiftCoins >= 0 &&
+      request.resource.data.giftTransactionCount is int && request.resource.data.giftTransactionCount >= 0 &&
+      request.resource.data.participantCount is int && request.resource.data.participantCount >= 0;
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -1870,7 +1903,16 @@ service cloud.firestore {
     // Event cards are public to signed-in users; only trusted Functions can mutate them.
     match /events/{eventId} {
       allow get, list: if isSignedIn();
-      allow create, update, delete: if false;
+      allow create: if isOfficialEventAdmin() && validEventDocument() &&
+        request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      allow update: if isOfficialEventAdmin() && validEventDocument() &&
+        request.resource.data.createdBy == resource.data.createdBy &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'title', 'subtitle', 'description', 'bannerImageUrl', 'registrationUrl',
+          'startsAt', 'endsAt', 'status', 'leaderboardFrozen', 'updatedAt', 'endedAt', 'cancelledAt'
+        ]) && request.resource.data.updatedAt == request.time;
+      allow delete: if isOfficialEventAdmin();
 
       // Event leaderboard is readable by signed-in users and written only by Admin SDK.
       match /leaderboard/{userId} {
