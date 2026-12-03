@@ -3,6 +3,7 @@ package com.example.ui.screens
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import coil.compose.AsyncImage
 import com.google.firebase.firestore.FieldValue
@@ -39,7 +40,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RectangleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -262,7 +262,7 @@ fun HomeScreen(
                 border = BorderStroke(1.dp, Color(0xFFB98BFF).copy(alpha = 0.75f))
             ) {
                 AsyncImage(
-                    model = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/app/src/main/res/drawable-nodpi/verified_singer_banner_square_corners-1.png",
+                    model = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/app/src/main/res/drawable-nodpi/verified_singer_home_banner.png",
                     contentDescription = "Verified Singer campaign. Tap to apply.",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit
