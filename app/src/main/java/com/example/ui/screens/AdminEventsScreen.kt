@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
@@ -315,7 +316,7 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = { openEditor(event) }) { Text("Edit") }
                                 if (event.status != "CANCELLED" && event.status != "ENDED") {
-                                    TextButton(onClick = { runAdminAction(functions, event.id, "cancel", saving = { saving = it }, onMessage = { message = it }) }) {
+                                    TextButton(onClick = { runAdminAction(db, event.id, "cancel", saving = { saving = it }, onMessage = { message = it }) }) {
                                         Text("Cancel event")
                                     }
                                 }
@@ -370,23 +371,57 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
                         message = "Enter a valid name and ISO start/end date."
                     } else {
                         saving = true
-                        val payload = hashMapOf<String, Any>(
-                            "action" to "upsert", "title" to title.trim(), "subtitle" to subtitle.trim(),
-                            "description" to description.trim(), "bannerImageUrl" to bannerUrl.trim(),
-                            "registrationUrl" to registrationUrl.trim(), "startsAtMillis" to startMs,
-                            "endsAtMillis" to endMs
-                        )
-                        if (editingId.isNotBlank()) payload["eventId"] = editingId
-                        functions.getHttpsCallable("adminManageEvent").call(payload)
-                            .addOnSuccessListener {
-                                saving = false
-                                showEditor = false
-                                message = "Event saved."
-                            }
-                            .addOnFailureListener { error ->
-                                saving = false
-                                message = error.localizedMessage ?: "Unable to save event."
-                            }
+                        val eventRef = if (editingId.isNotBlank()) {
+                            db.collection("events").document(editingId)
+                        } else {
+                            db.collection("events").document()
+                        }
+                        val uid = FirebaseAuth.getInstance().currentUser?.uid
+                        if (uid.isNullOrBlank()) {
+                            saving = false
+                            message = "Please sign in again."
+                        } else {
+                            eventRef.get()
+                                .addOnSuccessListener { existing ->
+                                    val now = System.currentTimeMillis()
+                                    val oldStatus = existing.getString("status").orEmpty()
+                                    val computedStatus = if (startMs > now) "SCHEDULED" else if (endMs > now) "ACTIVE" else "ENDED"
+                                    val status = if (oldStatus in listOf("PAUSED", "CANCELLED", "ENDED")) oldStatus else computedStatus
+                                    val payload = hashMapOf<String, Any>(
+                                        "title" to title.trim(),
+                                        "subtitle" to subtitle.trim(),
+                                        "description" to description.trim(),
+                                        "bannerImageUrl" to bannerUrl.trim(),
+                                        "registrationUrl" to registrationUrl.trim(),
+                                        "startsAt" to Timestamp(java.util.Date(startMs)),
+                                        "endsAt" to Timestamp(java.util.Date(endMs)),
+                                        "status" to status,
+                                        "leaderboardFrozen" to (status == "ENDED" || status == "CANCELLED"),
+                                        "createdBy" to (existing.getString("createdBy") ?: uid),
+                                        "updatedAt" to FieldValue.serverTimestamp()
+                                    )
+                                    if (!existing.exists()) {
+                                        payload["createdAt"] = FieldValue.serverTimestamp()
+                                        payload["totalGiftCoins"] = 0L
+                                        payload["giftTransactionCount"] = 0L
+                                        payload["participantCount"] = 0L
+                                    }
+                                    eventRef.set(payload, com.google.firebase.firestore.SetOptions.merge())
+                                        .addOnSuccessListener {
+                                            saving = false
+                                            showEditor = false
+                                            message = "Event saved successfully."
+                                        }
+                                        .addOnFailureListener { error ->
+                                            saving = false
+                                            message = error.localizedMessage ?: "Unable to save event."
+                                        }
+                                }
+                                .addOnFailureListener { error ->
+                                    saving = false
+                                    message = error.localizedMessage ?: "Unable to verify event access."
+                                }
+                        }
                     }
                 }) { Text(if (saving) "Saving…" else "Save event") }
             },
@@ -444,14 +479,60 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
 }
 
 private fun runAdminAction(
-    functions: FirebaseFunctions,
+    db: FirebaseFirestore,
     eventId: String,
     action: String,
     saving: (Boolean) -> Unit,
     onMessage: (String) -> Unit
 ) {
     saving(true)
-    functions.getHttpsCallable("adminManageEvent").call(mapOf("action" to action, "eventId" to eventId))
-        .addOnSuccessListener { saving(false); onMessage("Event updated.") }
-        .addOnFailureListener { error -> saving(false); onMessage(error.localizedMessage ?: "Unable to update event.") }
+    val ref = db.collection("events").document(eventId)
+    ref.get()
+        .addOnSuccessListener { snapshot ->
+            if (!snapshot.exists()) {
+                saving(false)
+                onMessage("Event not found.")
+                return@addOnSuccessListener
+            }
+            val status = when (action) {
+                "cancel" -> "CANCELLED"
+                "end" -> "ENDED"
+                "pause" -> "PAUSED"
+                "resume" -> {
+                    val start = snapshot.getTimestamp("startsAt")?.toDate()?.time ?: 0L
+                    val end = snapshot.getTimestamp("endsAt")?.toDate()?.time ?: 0L
+                    if (end <= System.currentTimeMillis() || start <= 0L) {
+                        saving(false)
+                        onMessage("This event has ended. Create a new event instead.")
+                        return@addOnSuccessListener
+                    }
+                    if (start > System.currentTimeMillis()) "SCHEDULED" else "ACTIVE"
+                }
+                else -> {
+                    saving(false)
+                    onMessage("Unsupported event action.")
+                    return@addOnSuccessListener
+                }
+            }
+            val updates = hashMapOf<String, Any>(
+                "status" to status,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (action == "cancel" || action == "end") {
+                updates["leaderboardFrozen"] = true
+                updates[if (action == "cancel") "cancelledAt" else "endedAt"] = FieldValue.serverTimestamp()
+            } else if (action == "resume") {
+                updates["leaderboardFrozen"] = false
+            }
+            ref.update(updates)
+                .addOnSuccessListener { saving(false); onMessage("Event updated successfully.") }
+                .addOnFailureListener { error ->
+                    saving(false)
+                    onMessage(error.localizedMessage ?: "Unable to update event.")
+                }
+        }
+        .addOnFailureListener { error ->
+            saving(false)
+            onMessage(error.localizedMessage ?: "Unable to load event.")
+        }
 }
