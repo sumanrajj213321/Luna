@@ -262,7 +262,7 @@ fun HomeScreen(
                 border = BorderStroke(1.dp, Color(0xFFB98BFF).copy(alpha = 0.75f))
             ) {
                 AsyncImage(
-                    model = R.drawable.verified_singer_banner_square_corners_1,
+                    model = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/app/src/main/res/drawable-nodpi/verified_singer_banner_square_corners-1.png",
                     contentDescription = "Verified Singer campaign. Tap to apply.",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit
