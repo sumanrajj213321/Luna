@@ -14,6 +14,7 @@ import com.example.data.model.PrivateAccount
 import com.example.data.model.RoomCreationLock
 import com.example.data.model.UserProfile
 import com.example.data.model.VibeCatalogDefaults
+import com.example.util.countryOptionForName
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
@@ -383,7 +384,8 @@ class UserRepository(
         showAge: Boolean,
         showGender: Boolean,
         showOnlineStatus: Boolean,
-        profileTags: List<String>
+        profileTags: List<String>,
+        country: String
     ): Result<Unit> {
         val uid = auth.currentUser?.uid ?: "unauthenticated"
         val docPath = "users/$uid"
@@ -395,6 +397,8 @@ class UserRepository(
             val cleanBio = bio.trim().take(200)
             val cleanTags = profileTags.map { it.trim().replace(Regex("\\s+"), " ").take(24) }
                 .filter { it.isNotBlank() }.distinct().take(4)
+            val cleanCountry = countryOptionForName(country)?.name.orEmpty()
+            require(cleanCountry.isNotBlank()) { "Please select a valid country." }
             val savedAvatarUrl = if (avatarUrl.startsWith("content://") || avatarUrl.startsWith("file://")) {
                 saveAvatarToFirestore(currentUid, Uri.parse(avatarUrl))
                 "firestore-avatar://$currentUid?updated=${System.currentTimeMillis()}"
@@ -412,6 +416,13 @@ class UserRepository(
                 val snapshot = transaction.get(profileRef)
                 require(snapshot.exists()) { "Profile not found." }
                 val oldGender = snapshot.getString("gender") ?: "UNSPECIFIED"
+                val oldCountry = countryOptionForName(snapshot.getString("location").orEmpty())?.name.orEmpty()
+                val oldCountryChangedAt = snapshot.getTimestamp("countryLastChangedAt")
+                val countryChanged = oldCountry != cleanCountry
+                if (countryChanged && oldCountryChangedAt != null) {
+                    val unlockAt = oldCountryChangedAt.toDate().time + 30L * 24L * 60L * 60L * 1000L
+                    require(System.currentTimeMillis() >= unlockAt) { "You can change your country only once every 30 days." }
+                }
                 val genderChanges = snapshot.getLong("genderChangeCount") ?: 0L
                 require(gender in setOf("UNSPECIFIED", "FEMALE", "MALE", "NON_BINARY")) {
                     "Please select a valid gender."
@@ -427,6 +438,7 @@ class UserRepository(
                     "username" to cleanName,
                     "bio" to cleanBio,
                     "profileTags" to cleanTags,
+                    "location" to cleanCountry,
                     "avatarUrl" to savedAvatarUrl.take(500),
                     "coverUrl" to savedCoverUrl.take(500),
                     "age" to age,
@@ -437,6 +449,7 @@ class UserRepository(
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
                 if (showOnlineStatus) updates["online"] = true
+                if (countryChanged) updates["countryLastChangedAt"] = FieldValue.serverTimestamp()
                 // Always include gender so legacy profiles missing this field can pass profile validation.
                 updates["gender"] = gender
                 transaction.update(profileRef, updates)
