@@ -321,14 +321,14 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
                                     }
                                 }
                                 if (event.status == "ACTIVE" || event.status == "SCHEDULED") {
-                                    TextButton(onClick = { runAdminAction(functions, event.id, "pause", saving = { saving = it }, onMessage = { message = it }) }) {
+                                    TextButton(onClick = { runAdminAction(db, event.id, "pause", saving = { saving = it }, onMessage = { message = it }) }) {
                                         Icon(Icons.Filled.Pause, null); Text(" Pause")
                                     }
-                                    TextButton(onClick = { runAdminAction(functions, event.id, "end", saving = { saving = it }, onMessage = { message = it }) }) {
+                                    TextButton(onClick = { runAdminAction(db, event.id, "end", saving = { saving = it }, onMessage = { message = it }) }) {
                                         Icon(Icons.Filled.Stop, null); Text(" End")
                                     }
                                 } else if (event.status == "PAUSED") {
-                                    TextButton(onClick = { runAdminAction(functions, event.id, "resume", saving = { saving = it }, onMessage = { message = it }) }) {
+                                    TextButton(onClick = { runAdminAction(db, event.id, "resume", saving = { saving = it }, onMessage = { message = it }) }) {
                                         Icon(Icons.Filled.PlayArrow, null); Text(" Resume")
                                     }
                                 }
