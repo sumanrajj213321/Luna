@@ -32,31 +32,5 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
-      - name: Configure Firebase service account
-        env:
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-        run: |
-          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
-            echo "Missing repository secret FIREBASE_SERVICE_ACCOUNT_JSON."
-            exit 1
-          fi
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-service-account.json"
-          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
-
-      - name: Configure EmailJS OTP secrets
-        env:
-          EMAILJS_SERVICE_ID_VALUE: service_yv0v3kk
-          EMAILJS_TEMPLATE_ID_VALUE: template_9l9jfmi
-          EMAILJS_PUBLIC_KEY_VALUE: xr-Qu-NtrgY5uCEoX
-        run: |
-          set -euo pipefail
-          printf '%s' "$EMAILJS_SERVICE_ID_VALUE" > "$RUNNER_TEMP/emailjs-service-id"
-          printf '%s' "$EMAILJS_TEMPLATE_ID_VALUE" > "$RUNNER_TEMP/emailjs-template-id"
-          printf '%s' "$EMAILJS_PUBLIC_KEY_VALUE" > "$RUNNER_TEMP/emailjs-public-key"
-          firebase functions:secrets:set EMAILJS_SERVICE_ID --data-file "$RUNNER_TEMP/emailjs-service-id" --project vibeplay-anshu --force
-          firebase functions:secrets:set EMAILJS_TEMPLATE_ID --data-file "$RUNNER_TEMP/emailjs-template-id" --project vibeplay-anshu --force
-          firebase functions:secrets:set EMAILJS_PUBLIC_KEY --data-file "$RUNNER_TEMP/emailjs-public-key" --project vibeplay-anshu --force
-          rm -f "$RUNNER_TEMP/emailjs-service-id" "$RUNNER_TEMP/emailjs-template-id" "$RUNNER_TEMP/emailjs-public-key"
-
-      - name: Deploy Cloud Functions
-        run: firebase deploy --only functions --project vibeplay-anshu --non-interactive
+      - name: Deploy daily login reward callable
+        run: firebase deploy --only functions:claimDailyLoginReward --project vibeplay-anshu --non-interactive
