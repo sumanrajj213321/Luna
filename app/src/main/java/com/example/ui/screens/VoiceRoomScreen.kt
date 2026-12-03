@@ -921,7 +921,7 @@ internal fun VoiceRoomStageContent(
                             verticalAlignment = Alignment.Top
                         ) {
                             HostSeatTile(
-                                modifier = Modifier.width(96.dp),
+                                modifier = Modifier.width(108.dp),
                                 seat = currentStage.hostSeat,
                                 ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
                                 isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
@@ -931,7 +931,7 @@ internal fun VoiceRoomStageContent(
                                 onClick = { activeSeatDialog = currentStage.hostSeat }
                             )
                             if (currentRoom.partnerSeatEnabled) {
-                                DedicatedPartnerSeatVein(modifier = Modifier.width(54.dp).height(96.dp))
+                                DedicatedPartnerSeatVein(modifier = Modifier.width(54.dp).height(108.dp))
                                 PartnerSeatTile(
                                     partnerSeat = displayedPartnerSeat,
                                     isSpeaking = partnerSeat?.let {
@@ -2295,7 +2295,7 @@ private fun PartnerSeatTile(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Box(
-                modifier = Modifier.size(96.dp),
+                modifier = Modifier.size(108.dp),
                 contentAlignment = Alignment.Center
             ) {
                 val isMusicPlayingHere = partnerSeat?.isOccupied == true &&
@@ -2311,7 +2311,7 @@ private fun PartnerSeatTile(
                     VibeAvatar(
                         avatarUrl = partnerSeat.occupantAvatarUrl,
                         username = partnerSeat.occupantName,
-                        size = 76.dp,
+                        size = 88.dp,
                         vipLevel = partnerSeat.occupantVipLevel,
                         speaking = isSpeaking
                     )
@@ -2396,7 +2396,7 @@ private fun HostSeatTile(
             .clickable(onClick = onClick)
             .testTag("host_seat_0")
     ) {
-        Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(108.dp), contentAlignment = Alignment.Center) {
             val isMusicPlayingHere = roomMusic?.status == "PLAYING" && roomMusic.updatedBy == seat.occupantId
             if ((ownerOnline && isSpeaking) || isMusicPlayingHere) {
                 VoiceActivityRings(modifier = Modifier.size(96.dp))
@@ -2408,7 +2408,7 @@ private fun HostSeatTile(
                 VibeAvatar(
                     avatarUrl = seat.occupantAvatarUrl,
                     username = seat.occupantName,
-                    size = 76.dp,
+                    size = 88.dp,
                     vipLevel = seat.occupantVipLevel,
                     speaking = ownerOnline && isSpeaking,
                     frameColorArgb = seat.occupantFrameColorArgb
@@ -2472,7 +2472,7 @@ private fun SpeakerSeatTile(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (seat.isOccupied) {
-            Box(modifier = Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
                 val isMusicPlayingHere = roomMusic?.status == "PLAYING" &&
                     roomMusic?.updatedBy == seat.occupantId
                 if (isSpeaking || isMusicPlayingHere) {
@@ -2485,7 +2485,7 @@ private fun SpeakerSeatTile(
                     VibeAvatar(
                         avatarUrl = seat.occupantAvatarUrl,
                         username = seat.occupantName,
-                        size = 56.dp,
+                        size = 76.dp,
                         vipLevel = seat.occupantVipLevel,
                         speaking = isSpeaking,
                         frameColorArgb = seat.occupantFrameColorArgb
@@ -2556,7 +2556,7 @@ private fun SpeakerSeatTile(
             }
         } else {
             Surface(
-                modifier = Modifier.size(54.dp),
+                modifier = Modifier.size(76.dp),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
                 border = BorderStroke(
