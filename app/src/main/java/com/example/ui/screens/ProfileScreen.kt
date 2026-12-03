@@ -363,7 +363,7 @@ fun ProfileScreen(
                 val countryFlag = countryFlagEmoji(profile.location)
                 if (countryFlag.isNotBlank()) {
                     Surface(
-                        modifier = Modifier.align(Alignment.TopEnd).padding(top = 108.dp, end = 0.dp),
+                        modifier = Modifier.align(Alignment.TopEnd).padding(top = 136.dp, end = 0.dp),
                         shape = RoundedCornerShape(10.dp),
                         color = Color.White.copy(alpha = 0.96f),
                         border = BorderStroke(1.dp, Color(0xFFE8DDEB)),
