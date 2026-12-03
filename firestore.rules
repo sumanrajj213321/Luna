@@ -929,10 +929,20 @@ service cloud.firestore {
                             incoming().diff(existing()).affectedKeys().hasOnly([
                               'username', 'bio', 'avatarUrl', 'coverUrl', 'gender',
                               'genderChangeCount', 'age', 'ageRange', 'showAge',
-                              'showGender', 'showOnlineStatus', 'profileTags', 'online', 'location', 'dateOfBirth', 'profileSetupComplete', 'updatedAt'
+                              'showGender', 'showOnlineStatus', 'profileTags', 'online', 'location', 'countryLastChangedAt', 'dateOfBirth', 'profileSetupComplete', 'updatedAt'
                             ]) &&
                             (!('profileTags' in incoming()) || (incoming().profileTags is list && incoming().profileTags.size() <= 4)) &&
                             isValidProfileEdit(incoming()) &&
+                            (!('location' in incoming()) || (incoming().location is string && incoming().location.size() <= 80)) &&
+                            (
+                              !('location' in incoming()) ||
+                              incoming().location == (('location' in existing()) ? existing().location : '') ||
+                              (
+                                incoming().countryLastChangedAt == request.time &&
+                                (!('countryLastChangedAt' in existing()) ||
+                                  request.time >= existing().countryLastChangedAt + duration.value(30, 'd'))
+                              )
+                            ) &&
                             (!('dateOfBirth' in incoming()) ||
                               (incoming().dateOfBirth is string && incoming().dateOfBirth.size() == 10 &&
                                ((!('dateOfBirth' in existing()) || existing().dateOfBirth == '') ||
