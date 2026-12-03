@@ -536,8 +536,8 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
-                        // Exact 2dp separation from the Verified Singer row above.
-                        Spacer(modifier = Modifier.height(2.dp))
+                        // 6dp gap between the Verified Singer tag and the first profile tag.
+                        Spacer(modifier = Modifier.height(6.dp))
                         if (profile.profileTags.isNotEmpty()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -553,8 +553,8 @@ fun ProfileScreen(
                                     }
                                 }
                             }
-                            // Exact 2dp gap between the profile tags and the charms/stats card.
-                            Spacer(modifier = Modifier.height(2.dp))
+                            // 6dp gap between the profile tags and the charms/stats card.
+                            Spacer(modifier = Modifier.height(6.dp))
                         }
                         run {
                             val charms = CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
