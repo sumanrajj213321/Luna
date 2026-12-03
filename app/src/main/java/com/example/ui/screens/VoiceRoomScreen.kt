@@ -2721,6 +2721,83 @@ private fun AnimatedSeatEmoji(emojiId: String, eventId: String, modifier: Modifi
                         drawCircle(Color(0xFFFF8FC5).copy(alpha = sparkleAlpha), w * .018f, point(.17f, .42f))
                     }
                 }
+
+                // Animate the kitten's face itself: brief eyelid closures plus
+                // reaction-specific mouth shapes. The original mascot art remains underneath.
+                val blink = if (phase < 0.10f || phase > 0.91f) 1f else 0f
+                val mouthMotion = when (emojiId) {
+                    "laugh", "eat", "sing", "party", "celebrate", "hype" ->
+                        0.5f + 0.5f * kotlin.math.sin(phase * Math.PI * 2.0).toFloat()
+                    "cry", "angry", "dizzy" ->
+                        0.5f + 0.5f * kotlin.math.sin(phase * Math.PI * 2.0 + Math.PI / 2.0).toFloat()
+                    "sleep" -> 0.5f + 0.5f * kotlin.math.sin(phase * Math.PI * 2.0).toFloat() * 0.25f
+                    else -> 0.35f + 0.25f * kotlin.math.sin(phase * Math.PI * 2.0).toFloat()
+                }
+                // Soft white masks cover the still artwork's eyes only during a blink.
+                if (blink > 0f) {
+                    listOf(.365f, .635f).forEach { x ->
+                        drawOval(
+                            color = Color(0xFFFFF9FC),
+                            topLeft = Offset(w * (x - .085f), h * .365f),
+                            size = androidx.compose.ui.geometry.Size(w * .17f, h * .105f)
+                        )
+                        val lid = Path().apply {
+                            moveTo(w * (x - .075f), h * .415f)
+                            quadraticTo(w * x, h * .455f, w * (x + .075f), h * .415f)
+                        }
+                        drawPath(lid, Color(0xFF5A3548), style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * .018f, cap = StrokeCap.Round))
+                    }
+                }
+                // Cover the static mouth and redraw a moving mouth for the selected action.
+                drawOval(
+                    color = Color(0xFFFFF9FC),
+                    topLeft = Offset(w * .445f, h * .525f),
+                    size = androidx.compose.ui.geometry.Size(w * .11f, h * .085f)
+                )
+                when (emojiId) {
+                    "sleep" -> {
+                        val y = .57f + mouthMotion * .012f
+                        drawArc(Color(0xFF704458), 15f, 150f, false,
+                            Offset(w * .455f, h * (y - .018f)), androidx.compose.ui.geometry.Size(w * .09f, h * .035f),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * .014f, cap = StrokeCap.Round))
+                    }
+                    "laugh", "party", "celebrate", "hype" -> {
+                        drawOval(Color(0xFF633347),
+                            Offset(w * .468f, h * (.55f - mouthMotion * .012f)),
+                            androidx.compose.ui.geometry.Size(w * (.064f + mouthMotion * .025f), h * (.025f + mouthMotion * .045f)))
+                        drawOval(Color(0xFFFF8EAA),
+                            Offset(w * .482f, h * .588f),
+                            androidx.compose.ui.geometry.Size(w * .04f, h * .014f))
+                    }
+                    "eat" -> {
+                        val chew = if (mouthMotion > .5f) 1f else .35f
+                        drawOval(Color(0xFF633347), Offset(w * .47f, h * .558f),
+                            androidx.compose.ui.geometry.Size(w * .06f, h * (.025f + chew * .035f)))
+                        drawCircle(Color(0xFFFFD36E), w * .018f, Offset(w * .56f, h * .565f), alpha = .9f)
+                    }
+                    "sing" -> {
+                        drawOval(Color(0xFF633347), Offset(w * .465f, h * .548f),
+                            androidx.compose.ui.geometry.Size(w * .07f, h * (.035f + mouthMotion * .05f)))
+                        drawOval(Color(0xFFFF8EAA), Offset(w * .48f, h * .59f),
+                            androidx.compose.ui.geometry.Size(w * .04f, h * .018f))
+                    }
+                    "cry", "angry", "dizzy" -> {
+                        val mouth = Path().apply {
+                            moveTo(w * .455f, h * .585f)
+                            quadraticTo(w * .5f, h * (.545f - mouthMotion * .018f), w * .545f, h * .585f)
+                        }
+                        drawPath(mouth, Color(0xFF633347),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * .018f, cap = StrokeCap.Round))
+                    }
+                    else -> {
+                        val smile = Path().apply {
+                            moveTo(w * .455f, h * .565f)
+                            quadraticTo(w * .5f, h * (.60f + mouthMotion * .012f), w * .545f, h * .565f)
+                        }
+                        drawPath(smile, Color(0xFF633347),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * .016f, cap = StrokeCap.Round))
+                    }
+                }
             }
         }
     }
