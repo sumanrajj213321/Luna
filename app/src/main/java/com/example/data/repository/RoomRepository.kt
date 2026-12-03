@@ -2330,7 +2330,7 @@ class RoomRepository(
             val uid = requireUserId()
             require(uid == sender.userId) { "Emoji sender does not match the signed-in user." }
             require(targetSeatUserId.isNotBlank() && targetSeatUserId.length <= 128) { "Select an occupied seat." }
-            val allowedEmojis = setOf("laugh", "cry", "sing", "sleep", "eat", "angry", "love", "hug", "party", "dizzy")
+            val allowedEmojis = setOf("laugh", "cry", "sing", "sleep", "eat", "angry", "love", "hug", "party", "dizzy", "hype", "celebrate")
             require(emojiId in allowedEmojis) { "Invalid room emoji." }
             db.collection("rooms").document(roomId).collection("messages").document().set(
                 mapOf(
