@@ -39,6 +39,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RectangleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -253,16 +254,15 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .aspectRatio(1005f / 338f)
-                    .clip(RoundedCornerShape(20.dp))
+                    .aspectRatio(1080f / 292f)
                     .clickable { runCatching { uriHandler.openUri(applicationFormUrl) } }
                     .testTag("home_verified_singer_banner"),
-                shape = RoundedCornerShape(20.dp),
+                shape = RectangleShape,
                 color = Color(0xFF21102F),
                 border = BorderStroke(1.dp, Color(0xFFB98BFF).copy(alpha = 0.75f))
             ) {
                 AsyncImage(
-                    model = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/app/src/main/res/drawable-nodpi/verified_singer_home_banner.webp",
+                    model = R.drawable.verified_singer_banner_square_corners_1,
                     contentDescription = "Verified Singer campaign. Tap to apply.",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit
