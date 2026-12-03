@@ -282,6 +282,7 @@ class RoomViewModel(
                                 roomGiftTransactionsJob?.cancel()
                                 _messages.value = emptyList()
                                 _giftBurst.value = null
+                                pendingGiftBursts.clear()
                                 _roomGiftTransactions.value = emptyList()
                             }
                         }
@@ -646,6 +647,7 @@ class RoomViewModel(
         _roomGiftTransactions.value = emptyList()
         _messages.value = emptyList()
         _giftBurst.value = null
+        pendingGiftBursts.clear()
 
         // Disconnect audio and clean presence off the UI thread. The screen exits
         // immediately; cleanup remains best-effort even if the screen is disposed.
