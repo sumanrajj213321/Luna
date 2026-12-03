@@ -18,7 +18,7 @@ service cloud.firestore {
       return isSignedIn() && (
         request.auth.uid == 'u1FN0fPZ23TNt3wC8Yfed8tQ6tH3' ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.vibeId == '102033')
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.vibeId in ['102033', 'VP-102033'])
       );
     }
 
