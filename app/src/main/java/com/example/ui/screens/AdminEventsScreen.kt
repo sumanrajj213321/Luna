@@ -293,6 +293,11 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
                                 Icon(Icons.Filled.EmojiEvents, null, tint = Color(0xFFE0A52D))
                                 Text(" ${event.totalGiftCoins} event gift coins", fontWeight = FontWeight.Bold)
                             }
+                            Text(
+                                "${event.participantCount} participants · Event gift leaderboard",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = { openEditor(event) }) { Text("Edit") }
                                 if (event.status != "CANCELLED" && event.status != "ENDED") {
