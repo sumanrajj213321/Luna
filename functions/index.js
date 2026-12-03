@@ -755,3 +755,213 @@ exports.claimDailyLoginReward = onCall({ region: "asia-south1" }, async (request
   });
   return { success: true, day: result.day, coins: result.coins, date: today };
 });
+
+
+// VibePlay Official Super Admin. This allowlist is enforced only on trusted server code.
+const SUPER_ADMIN_UID = "1fLIHgOyAJV6LNbHBXNeVg9JR6v1";
+
+function requireSuperAdmin(request) {
+  if (!request.auth || request.auth.uid !== SUPER_ADMIN_UID) {
+    throw new HttpsError("permission-denied", "Only the VibePlay Official account can manage events.");
+  }
+  return request.auth.uid;
+}
+
+function safeEventText(value, maxLength) {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+function eventMillis(value) {
+  return Number.isSafeInteger(value) && value > 0 ? value : 0;
+}
+
+// Admin-only event management. Event writes never come directly from Android clients.
+exports.adminManageEvent = onCall({ region: "asia-south1" }, async (request) => {
+  const adminUid = requireSuperAdmin(request);
+  const data = request.data || {};
+  const action = safeEventText(data.action, 24);
+  const eventId = safeEventText(data.eventId, 128);
+
+  if (action === "upsert") {
+    const title = safeEventText(data.title, 70);
+    const subtitle = safeEventText(data.subtitle, 100);
+    const description = safeEventText(data.description, 1200);
+    const bannerImageUrl = safeEventText(data.bannerImageUrl, 1000);
+    const registrationUrl = safeEventText(data.registrationUrl, 1000);
+    const startsAtMs = eventMillis(data.startsAtMillis);
+    const endsAtMs = eventMillis(data.endsAtMillis);
+
+    if (title.length < 3 || !startsAtMs || !endsAtMs || endsAtMs <= startsAtMs) {
+      throw new HttpsError("invalid-argument", "Enter an event name and a valid start/end time.");
+    }
+    if (bannerImageUrl && !/^https:\/\/\S+$/i.test(bannerImageUrl)) {
+      throw new HttpsError("invalid-argument", "Banner image must use an HTTPS URL.");
+    }
+    if (registrationUrl && !/^https:\/\/\S+$/i.test(registrationUrl)) {
+      throw new HttpsError("invalid-argument", "Registration link must use an HTTPS URL.");
+    }
+
+    const ref = eventId ? db.collection("events").doc(eventId) : db.collection("events").doc();
+    if (eventId) {
+      const existing = await ref.get();
+      if (!existing.exists) throw new HttpsError("not-found", "Event not found.");
+    }
+    const now = Date.now();
+    const status = startsAtMs > now ? "SCHEDULED" : (endsAtMs > now ? "ACTIVE" : "ENDED");
+    await ref.set({
+      title,
+      subtitle,
+      description,
+      bannerImageUrl,
+      registrationUrl,
+      startsAt: Timestamp.fromMillis(startsAtMs),
+      endsAt: Timestamp.fromMillis(endsAtMs),
+      status,
+      leaderboardFrozen: status === "ENDED",
+      createdBy: adminUid,
+      updatedAt: FieldValue.serverTimestamp(),
+      ...(eventId ? {} : { createdAt: FieldValue.serverTimestamp(), totalGiftCoins: 0, giftTransactionCount: 0, participantCount: 0 })
+    }, { merge: true });
+    return { success: true, eventId: ref.id, status };
+  }
+
+  if (!eventId) throw new HttpsError("invalid-argument", "Event ID is required.");
+  const ref = db.collection("events").doc(eventId);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "Event not found.");
+
+  if (action === "end") {
+    await ref.update({
+      status: "ENDED",
+      leaderboardFrozen: true,
+      endedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return { success: true, eventId, status: "ENDED" };
+  }
+  if (action === "pause") {
+    await ref.update({ status: "PAUSED", updatedAt: FieldValue.serverTimestamp() });
+    return { success: true, eventId, status: "PAUSED" };
+  }
+  if (action === "resume") {
+    const event = snap.data();
+    const now = Date.now();
+    const start = event.startsAt && event.startsAt.toMillis ? event.startsAt.toMillis() : 0;
+    const end = event.endsAt && event.endsAt.toMillis ? event.endsAt.toMillis() : 0;
+    if (!start || !end || end <= now) {
+      throw new HttpsError("failed-precondition", "This event has already ended. Create a new event instead.");
+    }
+    const status = start > now ? "SCHEDULED" : "ACTIVE";
+    await ref.update({ status, leaderboardFrozen: false, updatedAt: FieldValue.serverTimestamp() });
+    return { success: true, eventId, status };
+  }
+  if (action === "cancel") {
+    await ref.update({
+      status: "CANCELLED",
+      leaderboardFrozen: true,
+      cancelledAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return { success: true, eventId, status: "CANCELLED" };
+  }
+  throw new HttpsError("invalid-argument", "Unsupported event action.");
+});
+
+// Count only verified gift_transactions created inside an active event window.
+// coinCost is the transaction's already-aggregated total (including gift quantity).
+exports.recordEventGiftCoins = onDocumentCreated(
+  { document: "gift_transactions/{giftId}", region: "asia-south1", retry: true },
+  async (event) => {
+    const gift = event.data && event.data.data();
+    if (!gift) return;
+    const senderId = gift.senderId;
+    const coinCost = gift.coinCost;
+    const createdAt = gift.createdAt;
+    if (typeof senderId !== "string" || !senderId ||
+        !Number.isSafeInteger(coinCost) || coinCost <= 0 ||
+        !createdAt || typeof createdAt.toMillis !== "function") return;
+
+    const createdAtMs = createdAt.toMillis();
+    const events = await db.collection("events").where("status", "==", "ACTIVE").get();
+    for (const eventDoc of events.docs) {
+      const eventData = eventDoc.data();
+      const startsAtMs = eventData.startsAt && eventData.startsAt.toMillis ? eventData.startsAt.toMillis() : 0;
+      const endsAtMs = eventData.endsAt && eventData.endsAt.toMillis ? eventData.endsAt.toMillis() : 0;
+      if (!startsAtMs || !endsAtMs || createdAtMs < startsAtMs || createdAtMs >= endsAtMs ||
+          eventData.leaderboardFrozen === true) continue;
+
+      const entryRef = eventDoc.ref.collection("gift_entries").doc(event.params.giftId);
+      const leaderboardRef = eventDoc.ref.collection("leaderboard").doc(senderId);
+      await db.runTransaction(async (tx) => {
+        const [entrySnap, leaderboardSnap, freshEventSnap] = await Promise.all([
+          tx.get(entryRef), tx.get(leaderboardRef), tx.get(eventDoc.ref)
+        ]);
+        if (entrySnap.exists || !freshEventSnap.exists) return;
+        const freshEvent = freshEventSnap.data();
+        const freshStart = freshEvent.startsAt && freshEvent.startsAt.toMillis ? freshEvent.startsAt.toMillis() : 0;
+        const freshEnd = freshEvent.endsAt && freshEvent.endsAt.toMillis ? freshEvent.endsAt.toMillis() : 0;
+        if (freshEvent.status !== "ACTIVE" || freshEvent.leaderboardFrozen === true ||
+            createdAtMs < freshStart || createdAtMs >= freshEnd) return;
+
+        const oldCoins = leaderboardSnap.exists ? Number(leaderboardSnap.get("eventGiftCoins") || 0) : 0;
+        const oldGiftCount = leaderboardSnap.exists ? Number(leaderboardSnap.get("giftCount") || 0) : 0;
+        const quantity = Number.isSafeInteger(gift.quantity) && gift.quantity > 0 ? gift.quantity : 1;
+        tx.create(entryRef, {
+          giftTransactionId: event.params.giftId,
+          senderId,
+          coinCost,
+          quantity,
+          createdAt
+        });
+        tx.set(leaderboardRef, {
+          userId: senderId,
+          username: safeEventText(gift.senderName, 60) || "VibePlay user",
+          eventGiftCoins: oldCoins + coinCost,
+          giftCount: oldGiftCount + quantity,
+          transactionCount: (leaderboardSnap.exists ? Number(leaderboardSnap.get("transactionCount") || 0) : 0) + 1,
+          updatedAt: FieldValue.serverTimestamp()
+        }, { merge: true });
+        tx.update(eventDoc.ref, {
+          totalGiftCoins: FieldValue.increment(coinCost),
+          giftTransactionCount: FieldValue.increment(1),
+          participantCount: FieldValue.increment(leaderboardSnap.exists ? 0 : 1),
+          updatedAt: FieldValue.serverTimestamp()
+        });
+      });
+    }
+  }
+);
+
+// Start scheduled events and freeze their leaderboard automatically after the end time.
+exports.syncEventLifecycle = onSchedule(
+  { schedule: "every 5 minutes", timeZone: "Asia/Kolkata", region: "asia-south1", retryCount: 2 },
+  async () => {
+    const now = Date.now();
+    const snapshot = await db.collection("events").get();
+    let batch = db.batch();
+    let writes = 0;
+    for (const doc of snapshot.docs) {
+      const eventData = doc.data();
+      if (!["SCHEDULED", "ACTIVE"].includes(eventData.status)) continue;
+      const start = eventData.startsAt && eventData.startsAt.toMillis ? eventData.startsAt.toMillis() : 0;
+      const end = eventData.endsAt && eventData.endsAt.toMillis ? eventData.endsAt.toMillis() : 0;
+      if (!start || !end) continue;
+      const nextStatus = now >= end ? "ENDED" : (now >= start ? "ACTIVE" : "SCHEDULED");
+      const frozen = nextStatus === "ENDED";
+      if (nextStatus === eventData.status && (eventData.leaderboardFrozen === true) === frozen) continue;
+      batch.update(doc.ref, {
+        status: nextStatus,
+        leaderboardFrozen: frozen,
+        ...(frozen ? { endedAt: FieldValue.serverTimestamp() } : {}),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      writes += 1;
+      if (writes === 450) {
+        await batch.commit();
+        batch = db.batch();
+        writes = 0;
+      }
+    }
+    if (writes) await batch.commit();
+  }
+);
