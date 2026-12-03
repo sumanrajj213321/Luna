@@ -1467,8 +1467,10 @@ internal fun VoiceRoomStageContent(
             "angry" to ("😡" to "Angry"),
             "love" to ("😍" to "Love"),
             "hug" to ("🫂" to "Hug"),
-            "party" to ("🥳" to "Party"),
-            "dizzy" to ("✨" to "Dizzy")
+            "party" to ("✨" to "Party"),
+            "dizzy" to ("✨" to "Dizzy"),
+            "hype" to ("✨" to "Hype"),
+            "celebrate" to ("✨" to "Celebrate")
         )
         ModalBottomSheet(
             onDismissRequest = { showEmojiPicker = false },
@@ -1490,7 +1492,7 @@ internal fun VoiceRoomStageContent(
                     }
                     Text("✨", fontSize = 25.sp)
                 }
-                emojiOptions.chunked(5).forEach { rowOptions ->
+                emojiOptions.chunked(4).forEach { rowOptions ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         rowOptions.forEach { (id, pair) ->
                             val (glyph, label) = pair
