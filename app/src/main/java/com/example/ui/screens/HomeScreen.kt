@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -242,7 +243,7 @@ fun HomeScreen(
 
                     if (isOfficialAdmin) {
                         IconButton(onClick = onOpenAdmin, modifier = Modifier.testTag("home_admin_button")) {
-                            Icon(Icons.Filled.Shield, contentDescription = "Admin Panel", tint = VibeViolet)
+                            Icon(Icons.Filled.Star, contentDescription = "Admin Panel", tint = VibeViolet)
                         }
                     }
                     IconButton(
