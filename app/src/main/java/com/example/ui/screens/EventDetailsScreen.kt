@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,6 +49,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+private data class PublicEventLeader(val username: String, val coins: Long)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventDetailsScreen(eventId: String, onBack: () -> Unit) {
@@ -54,6 +58,7 @@ fun EventDetailsScreen(eventId: String, onBack: () -> Unit) {
     var data by remember(eventId) { mutableStateOf<Map<String, Any>?>(null) }
     var loading by remember(eventId) { mutableStateOf(true) }
     var error by remember(eventId) { mutableStateOf<String?>(null) }
+    val leaderboard = remember(eventId) { mutableStateListOf<PublicEventLeader>() }
 
     DisposableEffect(eventId) {
         if (eventId.isBlank()) {
@@ -70,6 +75,29 @@ fun EventDetailsScreen(eventId: String, onBack: () -> Unit) {
                         data = snapshot?.takeIf { it.exists() }?.data
                         if (data == null) error = "This event is no longer available."
                         loading = false
+                    }
+                }
+            onDispose { registration.remove() }
+        }
+    }
+
+    DisposableEffect(eventId) {
+        if (eventId.isBlank()) {
+            onDispose { }
+        } else {
+            val registration = FirebaseFirestore.getInstance().collection("events")
+                .document(eventId).collection("leaderboard")
+                .orderBy("eventGiftCoins", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .limit(10)
+                .addSnapshotListener { snapshot, _ ->
+                    leaderboard.clear()
+                    snapshot?.documents?.forEach { doc ->
+                        leaderboard.add(
+                            PublicEventLeader(
+                                username = doc.getString("username") ?: "VibePlay user",
+                                coins = doc.getLong("eventGiftCoins") ?: 0L
+                            )
+                        )
                     }
                 }
             onDispose { registration.remove() }
@@ -134,6 +162,22 @@ fun EventDetailsScreen(eventId: String, onBack: () -> Unit) {
                         Text("Ends: " + (endsAt?.toDate()?.let { dateFormat.format(it) } ?: "To be announced"))
                         Text("Event gift coins: ${totalCoins}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Text("Leaderboard counts only verified gift coins sent during this event.", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                Text("Event leaderboard", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Top 10 · Event gift coins", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        if (leaderboard.isEmpty()) {
+                            Text("Leaderboard will appear when verified event gifts are sent.", style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            leaderboard.forEachIndexed { index, leader ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("${index + 1}. ${leader.username}", modifier = Modifier.weight(1f))
+                                    Text("${leader.coins}", fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
                     }
                 }
                 if (registrationUrl.startsWith("https://")) {
