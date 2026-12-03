@@ -125,7 +125,8 @@ fun HomeScreen(
     onOpenGame: () -> Unit,
     onOpenShop: () -> Unit,
     isOfficialAdmin: Boolean = false,
-    onOpenAdmin: () -> Unit = {}
+    onOpenAdmin: () -> Unit = {},
+    onOpenEvent: (String) -> Unit = {}
 ) {
     var featuredEvent by remember { mutableStateOf<Map<String, Any>?>(null) }
     DisposableEffect(Unit) {
@@ -277,11 +278,8 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                         .height(124.dp).clip(RoundedCornerShape(20.dp))
                         .clickable {
-                            if (registrationUrl.startsWith("https://")) {
-                                runCatching {
-                                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(registrationUrl)))
-                                }
-                            }
+                            val eventId = event["eventId"] as? String ?: ""
+                            if (eventId.isNotBlank()) onOpenEvent(eventId)
                         }.testTag("home_managed_event_banner"),
                     shape = RoundedCornerShape(20.dp),
                     color = Color(0xFF2B1747),
