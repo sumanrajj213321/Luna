@@ -132,26 +132,6 @@ fun HomeScreen(
     onOpenEvent: (String) -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
-    var featuredEvent by remember { mutableStateOf<Map<String, Any>?>(null) }
-    DisposableEffect(Unit) {
-        val registration = FirebaseFirestore.getInstance().collection("events")
-            .addSnapshotListener { snapshot, error ->
-                if (error == null) {
-                    val now = System.currentTimeMillis()
-                    featuredEvent = snapshot?.documents
-                        ?.mapNotNull { doc ->
-                            val data = doc.data ?: return@mapNotNull null
-                            val start = doc.getTimestamp("startsAt")?.toDate()?.time ?: 0L
-                            val end = doc.getTimestamp("endsAt")?.toDate()?.time ?: 0L
-                            val status = doc.getString("status").orEmpty()
-                            if ((status == "ACTIVE" || status == "SCHEDULED") && start > 0L && end > now) data + ("eventId" to doc.id) else null
-                        }
-                        ?.sortedBy { (it["startsAt"] as? com.google.firebase.Timestamp)?.toDate()?.time ?: Long.MAX_VALUE }
-                        ?.firstOrNull()
-                }
-            }
-        onDispose { registration.remove() }
-    }
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(RoomCategory.ALL) }
     var passwordPromptRoom by remember { mutableStateOf<VoiceRoom?>(null) }
@@ -265,40 +245,28 @@ fun HomeScreen(
             }
         }
 
-        // Full artwork banner: preserve the complete uploaded image without cropping.
-        featuredEvent?.let { event ->
-            item(key = "home_managed_event_banner") {
-                val title = event["title"] as? String ?: "Featured event"
-                val bannerUrl = event["bannerImageUrl"] as? String ?: ""
-                val formUrl = "https://docs.google.com/forms/d/e/1FAIpQLSf3VwNwf67OgS3CHkSVEX2SwgADooQcg7DFE-3Nbyy1fTVI1Q/viewform"
-                val validFormUrl = formUrl.trim().takeIf {
-                    it.startsWith("https://", ignoreCase = true) &&
-                        android.util.Patterns.WEB_URL.matcher(it).matches()
-                }
-                Surface(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                        .aspectRatio(16f / 9f).clip(RoundedCornerShape(20.dp))
-                        .then(if (validFormUrl != null) Modifier.clickable {
-                            runCatching { uriHandler.openUri(validFormUrl) }
-                        } else Modifier)
-                        .testTag("home_managed_event_banner"),
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color(0xFF21102F),
-                    border = BorderStroke(1.dp, Color(0xFFB98BFF).copy(alpha = 0.75f))
-                ) {
-                    if (bannerUrl.startsWith("https://")) {
-                        AsyncImage(
-                            model = bannerUrl,
-                            contentDescription = title,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit
-                        )
-                    } else {
-                        Box(Modifier.fillMaxSize().background(
-                            Brush.linearGradient(listOf(Color(0xFF4C2675), Color(0xFF17132B), Color(0xFFB45B82)))
-                        ))
-                    }
-                }
+        // Fixed Verified Singer campaign banner. It is independent of Firestore
+        // event documents so changing the campaign never requires an admin event entry.
+        item(key = "home_verified_singer_banner") {
+            val applicationFormUrl = "https://docs.google.com/forms/d/e/1FAIpQLSf3VwNwf67OgS3CHkSVEX2SwgADooQcg7DFE-3Nbyy1fTVI1Q/viewform"
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .aspectRatio(1005f / 338f)
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable { runCatching { uriHandler.openUri(applicationFormUrl) } }
+                    .testTag("home_verified_singer_banner"),
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFF21102F),
+                border = BorderStroke(1.dp, Color(0xFFB98BFF).copy(alpha = 0.75f))
+            ) {
+                AsyncImage(
+                    model = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/app/src/main/res/drawable-nodpi/verified_singer_home_banner.webp",
+                    contentDescription = "Verified Singer campaign. Tap to apply.",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
             }
         }
 
