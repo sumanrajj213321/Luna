@@ -2689,31 +2689,47 @@ private fun AnimatedSeatEmoji(emojiId: String, eventId: String, modifier: Modifi
         delay(2800L)
         visible = false
     }
-    val transition = rememberInfiniteTransition(label = "seat-mascot-motion")
-    val scale by transition.animateFloat(
-        initialValue = 0.55f,
-        targetValue = 1.18f,
-        animationSpec = infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "seat-mascot-scale"
+    val transition = rememberInfiniteTransition(label = "seat-mascot-expression")
+    val glowAlpha by transition.animateFloat(
+        initialValue = 0.42f,
+        targetValue = 0.9f,
+        animationSpec = infiniteRepeatable(
+            tween(760, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
+        ),
+        label = "seat-mascot-glow"
     )
-    val lift by transition.animateFloat(
-        initialValue = 8f,
-        targetValue = -34f,
-        animationSpec = infiniteRepeatable(tween(720, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "seat-mascot-lift"
+    val sparkleRotation by transition.animateFloat(
+        initialValue = -8f,
+        targetValue = 8f,
+        animationSpec = infiniteRepeatable(
+            tween(1100, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
+        ),
+        label = "seat-mascot-sparkle"
     )
     if (visible) {
         Box(
-            modifier = modifier
-                .size(92.dp)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationY = lift
-                },
+            modifier = modifier.size(92.dp),
             contentAlignment = Alignment.Center
         ) {
-            MascotReactionGraphic(emojiId, Modifier.fillMaxSize(), animated = true)
+            MascotReactionGraphic(emojiId, Modifier.fillMaxSize(), animated = false)
+            Text(
+                text = "✦",
+                color = Color(0xFFFFD36E).copy(alpha = glowAlpha),
+                fontSize = 17.sp,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .graphicsLayer { rotationZ = sparkleRotation }
+            )
+            Text(
+                text = "✧",
+                color = Color(0xFFFF8FC5).copy(alpha = glowAlpha),
+                fontSize = 13.sp,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .graphicsLayer { rotationZ = -sparkleRotation }
+            )
         }
     }
 }
