@@ -249,7 +249,8 @@ fun VibeAvatar(
     online: Boolean = false,
     speaking: Boolean = false,
     modifier: Modifier = Modifier,
-    frameColorArgb: Long? = null
+    frameColorArgb: Long? = null,
+    superAdminFrame: Boolean = false
 ) {
     val firestoreAvatar = avatarUrl.startsWith("firestore-avatar://")
     val firestoreAvatarUid = if (firestoreAvatar) avatarUrl.removePrefix("firestore-avatar://").substringBefore("?") else ""
@@ -513,6 +514,23 @@ fun VibeAvatar(
             AuroraPremiumFrameOverlay(
                 modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.55f),
                 pulseAlpha = pulseAlpha
+            )
+        }
+        if (superAdminFrame) {
+            val frameLoader = remember(avatarContext) {
+                ImageLoader.Builder(avatarContext)
+                    .components { add(GifDecoder.Factory()) }
+                    .build()
+            }
+            AsyncImage(
+                model = ImageRequest.Builder(avatarContext)
+                    .data(R.drawable.super_admin_frame)
+                    .crossfade(false)
+                    .build(),
+                imageLoader = frameLoader,
+                contentDescription = "Super Admin animated profile frame",
+                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.85f),
+                contentScale = ContentScale.Fit
             )
         }
         if (isGalaxyFrame) {
