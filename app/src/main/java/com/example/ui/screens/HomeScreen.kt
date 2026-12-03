@@ -87,6 +87,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -130,6 +131,7 @@ fun HomeScreen(
     onOpenAdmin: () -> Unit = {},
     onOpenEvent: (String) -> Unit = {}
 ) {
+    val uriHandler = LocalUriHandler.current
     var featuredEvent by remember { mutableStateOf<Map<String, Any>?>(null) }
     DisposableEffect(Unit) {
         val registration = FirebaseFirestore.getInstance().collection("events")
@@ -273,13 +275,18 @@ fun HomeScreen(
             item(key = "home_managed_event_banner") {
                 val title = event["title"] as? String ?: "Featured event"
                 val bannerUrl = event["bannerImageUrl"] as? String ?: ""
+                val formUrl = event["registrationUrl"] as? String ?: ""
+                val validFormUrl = formUrl.trim().takeIf {
+                    it.startsWith("https://", ignoreCase = true) &&
+                        android.util.Patterns.WEB_URL.matcher(it).matches()
+                }
                 Surface(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                         .aspectRatio(16f / 9f).clip(RoundedCornerShape(20.dp))
-                        .clickable {
-                            val eventId = event["eventId"] as? String ?: ""
-                            if (eventId.isNotBlank()) onOpenEvent(eventId)
-                        }.testTag("home_managed_event_banner"),
+                        .then(if (validFormUrl != null) Modifier.clickable {
+                            runCatching { uriHandler.openUri(validFormUrl) }
+                        } else Modifier)
+                        .testTag("home_managed_event_banner"),
                     shape = RoundedCornerShape(20.dp),
                     color = Color(0xFF21102F),
                     border = BorderStroke(1.dp, Color(0xFFB98BFF).copy(alpha = 0.75f))
