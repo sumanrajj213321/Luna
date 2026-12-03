@@ -54,7 +54,9 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.tasks.await
-import java.time.Instant
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 
 private data class AdminEventRow(
     val id: String,
@@ -171,8 +173,11 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
         description = event?.description.orEmpty()
         bannerUrl = event?.bannerImageUrl.orEmpty()
         registrationUrl = event?.registrationUrl.orEmpty()
-        startsAt = event?.startsAt?.toDate()?.toInstant()?.toString().orEmpty()
-        endsAt = event?.endsAt?.toDate()?.toInstant()?.toString().orEmpty()
+        val isoFormatter = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+        startsAt = event?.startsAt?.toDate()?.let(isoFormatter::format).orEmpty()
+        endsAt = event?.endsAt?.toDate()?.let(isoFormatter::format).orEmpty()
         showEditor = true
     }
 
@@ -244,6 +249,11 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = { openEditor(event) }) { Text("Edit") }
+                                if (event.status != "CANCELLED" && event.status != "ENDED") {
+                                    TextButton(onClick = { runAdminAction(functions, event.id, "cancel", saving = { saving = it }, onMessage = { message = it }) }) {
+                                        Text("Cancel event")
+                                    }
+                                }
                                 if (event.status == "ACTIVE" || event.status == "SCHEDULED") {
                                     TextButton(onClick = { runAdminAction(functions, event.id, "pause", saving = { saving = it }, onMessage = { message = it }) }) {
                                         Icon(Icons.Filled.Pause, null); Text(" Pause")
@@ -285,8 +295,12 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
             },
             confirmButton = {
                 Button(enabled = !saving, onClick = {
-                    val startMs = runCatching { Instant.parse(startsAt.trim()).toEpochMilli() }.getOrNull()
-                    val endMs = runCatching { Instant.parse(endsAt.trim()).toEpochMilli() }.getOrNull()
+                    val isoParser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssX", Locale.US).apply {
+                        isLenient = false
+                        timeZone = TimeZone.getTimeZone("UTC")
+                    }
+                    val startMs = runCatching { isoParser.parse(startsAt.trim())?.time }.getOrNull()
+                    val endMs = runCatching { isoParser.parse(endsAt.trim())?.time }.getOrNull()
                     if (title.trim().length < 3 || startMs == null || endMs == null || endMs <= startMs) {
                         message = "Enter a valid name and ISO start/end date."
                     } else {
