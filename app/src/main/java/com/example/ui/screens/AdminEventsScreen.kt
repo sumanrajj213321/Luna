@@ -126,7 +126,7 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
     var saving by remember { mutableStateOf(false) }
 
     DisposableEffect(canManageEvents) {
-        if (!isOfficialAdmin) {
+        if (!canManageEvents) {
             loading = false
             onDispose { }
         } else {
@@ -194,7 +194,7 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
     DisposableEffect(selectedEvent?.id, selectedParticipant?.id, canManageEvents) {
         val eventId = selectedEvent?.id
         val userId = selectedParticipant?.id
-        if (!isOfficialAdmin || eventId.isNullOrBlank() || userId.isNullOrBlank()) {
+        if (!canManageEvents || eventId.isNullOrBlank() || userId.isNullOrBlank()) {
             participantGifts.clear()
             onDispose { }
         } else {
