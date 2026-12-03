@@ -802,12 +802,15 @@ exports.adminManageEvent = onCall({ region: "asia-south1" }, async (request) => 
     }
 
     const ref = eventId ? db.collection("events").doc(eventId) : db.collection("events").doc();
+    let existingStatus = "";
     if (eventId) {
       const existing = await ref.get();
       if (!existing.exists) throw new HttpsError("not-found", "Event not found.");
+      existingStatus = existing.get("status") || "";
     }
     const now = Date.now();
-    const status = startsAtMs > now ? "SCHEDULED" : (endsAtMs > now ? "ACTIVE" : "ENDED");
+    const computedStatus = startsAtMs > now ? "SCHEDULED" : (endsAtMs > now ? "ACTIVE" : "ENDED");
+    const status = ["PAUSED", "CANCELLED", "ENDED"].includes(existingStatus) ? existingStatus : computedStatus;
     await ref.set({
       title,
       subtitle,
@@ -817,7 +820,7 @@ exports.adminManageEvent = onCall({ region: "asia-south1" }, async (request) => 
       startsAt: Timestamp.fromMillis(startsAtMs),
       endsAt: Timestamp.fromMillis(endsAtMs),
       status,
-      leaderboardFrozen: status === "ENDED",
+      leaderboardFrozen: ["ENDED", "CANCELLED"].includes(status),
       createdBy: adminUid,
       updatedAt: FieldValue.serverTimestamp(),
       ...(eventId ? {} : { createdAt: FieldValue.serverTimestamp(), totalGiftCoins: 0, giftTransactionCount: 0, participantCount: 0 })
@@ -912,6 +915,8 @@ exports.recordEventGiftCoins = onDocumentCreated(
         tx.create(entryRef, {
           giftTransactionId: event.params.giftId,
           senderId,
+          senderName: safeEventText(gift.senderName, 60) || "VibePlay user",
+          recipientId: safeEventText(gift.recipientId, 128),
           coinCost,
           quantity,
           createdAt
