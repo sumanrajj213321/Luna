@@ -462,7 +462,7 @@ class RoomRepository(
                 RoomMessage::class.java,
                 DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
             ).filter { message ->
-                message.type in listOf("TEXT", "GIFT", "SYSTEM") && message.createdAt != null
+                message.type in listOf("TEXT", "GIFT", "SYSTEM", "EMOJI") && message.createdAt != null
             }.sortedWith(
                 compareBy<RoomMessage> { it.createdAt?.seconds ?: Long.MAX_VALUE }
                     .thenBy { it.createdAt?.nanoseconds ?: 0 }
@@ -2320,6 +2320,36 @@ class RoomRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun sendRoomEmoji(roomId: String, sender: UserProfile, targetSeatUserId: String, emojiId: String): Result<Unit> {
+        val path = "rooms/$roomId/messages"
+        return try {
+            val uid = requireUserId()
+            require(uid == sender.userId) { "Emoji sender does not match the signed-in user." }
+            require(targetSeatUserId.isNotBlank() && targetSeatUserId.length <= 128) { "Select an occupied seat." }
+            val allowedEmojis = setOf("laugh", "cry", "sing", "sleep", "eat", "angry", "love", "hug", "party", "dizzy")
+            require(emojiId in allowedEmojis) { "Invalid room emoji." }
+            db.collection("rooms").document(roomId).collection("messages").document().set(
+                mapOf(
+                    "senderId" to uid,
+                    "senderName" to sender.username.trim().take(60).ifBlank { uid.take(60) },
+                    "senderAvatarUrl" to sender.avatarUrl.take(500),
+                    "senderVipLevel" to sender.vipLevel.coerceIn(0L, 30L),
+                    "text" to emojiId,
+                    "type" to "EMOJI",
+                    "targetSeatUserId" to targetSeatUserId,
+                    "emojiId" to emojiId,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
             Result.failure(e)
         }
     }
