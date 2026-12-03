@@ -1866,5 +1866,23 @@ service cloud.firestore {
       allow list: if isSignedIn() && (existing().active == true);
       allow create, update, delete: if false;
     }
+
+    // Event cards are public to signed-in users; only trusted Functions can mutate them.
+    match /events/{eventId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
+
+      // Event leaderboard is readable by signed-in users and written only by Admin SDK.
+      match /leaderboard/{userId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if false;
+      }
+
+      // Detailed gift entries are private to the VibePlay Official admin account.
+      match /gift_entries/{giftId} {
+        allow get, list: if isSignedIn() && request.auth.uid == "u1FN0fPZ23TNt3wC8Yfed8tQ6tH3";
+        allow create, update, delete: if false;
+      }
+    }
   }
 }
