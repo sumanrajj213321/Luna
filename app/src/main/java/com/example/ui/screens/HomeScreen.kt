@@ -22,6 +22,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -267,38 +268,33 @@ fun HomeScreen(
             }
         }
 
-        // Live banner managed by the VibePlay Official Admin Panel.
+        // Full artwork banner: preserve the complete uploaded image without cropping.
         featuredEvent?.let { event ->
             item(key = "home_managed_event_banner") {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                val title = event["title"] as? String ?: "VibePlay Event"
-                val subtitle = event["subtitle"] as? String ?: ""
+                val title = event["title"] as? String ?: "Featured event"
                 val bannerUrl = event["bannerImageUrl"] as? String ?: ""
-                val registrationUrl = event["registrationUrl"] as? String ?: ""
                 Surface(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                        .height(124.dp).clip(RoundedCornerShape(20.dp))
+                        .aspectRatio(16f / 9f).clip(RoundedCornerShape(20.dp))
                         .clickable {
                             val eventId = event["eventId"] as? String ?: ""
                             if (eventId.isNotBlank()) onOpenEvent(eventId)
                         }.testTag("home_managed_event_banner"),
                     shape = RoundedCornerShape(20.dp),
-                    color = Color(0xFF2B1747),
+                    color = Color(0xFF21102F),
                     border = BorderStroke(1.dp, Color(0xFFB98BFF).copy(alpha = 0.75f))
                 ) {
-                    Box(Modifier.fillMaxSize()) {
-                        if (bannerUrl.startsWith("https://")) {
-                            AsyncImage(model = bannerUrl, contentDescription = title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        } else {
-                            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF4C2675), Color(0xFF17132B), Color(0xFFB45B82)))))
-                        }
-                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.42f)))
-                        Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 18.dp, vertical = 12.dp)) {
-                            Text("FEATURED EVENT", color = Color(0xFFFFD98B), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                            Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (subtitle.isNotBlank()) Text(subtitle, color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(if (registrationUrl.isNotBlank()) "Tap to join  ›" else "Live event", color = Color(0xFFFFD98B), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                        }
+                    if (bannerUrl.startsWith("https://")) {
+                        AsyncImage(
+                            model = bannerUrl,
+                            contentDescription = title,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+                    } else {
+                        Box(Modifier.fillMaxSize().background(
+                            Brush.linearGradient(listOf(Color(0xFF4C2675), Color(0xFF17132B), Color(0xFFB45B82)))
+                        ))
                     }
                 }
             }
