@@ -250,8 +250,22 @@ fun VibeAvatar(
     speaking: Boolean = false,
     modifier: Modifier = Modifier,
     frameColorArgb: Long? = null,
-    superAdminFrame: Boolean = false
+    superAdminFrame: Boolean = false,
+    userId: String? = null
 ) {
+    var resolvedSuperAdminFrame by remember(userId, superAdminFrame) { mutableStateOf(superAdminFrame) }
+    LaunchedEffect(userId, superAdminFrame) {
+        resolvedSuperAdminFrame = superAdminFrame
+        val uid = userId?.trim().orEmpty()
+        if (!superAdminFrame && uid.isNotBlank()) {
+            val vibeId = runCatching {
+                FirebaseFirestore.getInstance().collection("users").document(uid)
+                    .get(com.google.firebase.firestore.Source.SERVER).await()
+                    .getString("vibeId").orEmpty()
+            }.getOrDefault("")
+            resolvedSuperAdminFrame = vibeId.trim().uppercase().removePrefix("VP-") == "102033"
+        }
+    }
     val firestoreAvatar = avatarUrl.startsWith("firestore-avatar://")
     val firestoreAvatarUid = if (firestoreAvatar) avatarUrl.removePrefix("firestore-avatar://").substringBefore("?") else ""
     var firestoreAvatarBytes by remember(avatarUrl) { mutableStateOf<ByteArray?>(null) }
@@ -516,7 +530,7 @@ fun VibeAvatar(
                 pulseAlpha = pulseAlpha
             )
         }
-        if (superAdminFrame) {
+        if (resolvedSuperAdminFrame) {
             val frameLoader = remember(avatarContext) {
                 ImageLoader.Builder(avatarContext)
                     .components { add(GifDecoder.Factory()) }
