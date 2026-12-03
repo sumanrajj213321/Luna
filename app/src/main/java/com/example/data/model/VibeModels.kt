@@ -107,6 +107,7 @@ data class UserProfile(
     val age: Long = 0L,
     val dateOfBirth: String = "",
     val location: String = "",
+    val countryLastChangedAt: Timestamp? = null,
     val profileSetupComplete: Boolean = false,
     val showAge: Boolean = false,
     val showGender: Boolean = true,
