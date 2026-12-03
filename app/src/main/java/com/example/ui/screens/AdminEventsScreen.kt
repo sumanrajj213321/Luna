@@ -260,7 +260,7 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
             )
         }
     ) { padding ->
-        if (!isOfficialAdmin) {
+        if (!canManageEvents) {
             Column(Modifier.fillMaxSize().padding(padding).padding(24.dp), verticalArrangement = Arrangement.Center) {
                 Text("This area is available to the VibePlay Official account only.")
             }
