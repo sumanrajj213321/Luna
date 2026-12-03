@@ -116,6 +116,7 @@ import com.example.data.repository.NotificationRepository
 import com.example.data.repository.RoomRepository
 import com.example.data.repository.UserRepository
 import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.AdminEventsScreen
 import com.example.ui.components.DailyLoginRewardDialog
 import com.example.ui.components.DailyRewardClaimedDialog
 import com.example.ui.screens.CompleteProfileScreen
@@ -125,6 +126,7 @@ import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.InboxScreen
 import com.example.ui.screens.NotificationsCenterSheet
 import com.example.ui.screens.ProfileScreen
+import com.example.ui.screens.EventDetailsScreen
 import com.example.ui.screens.CharmLevelsScreen
 import com.example.ui.screens.ShopScreen
 import com.example.ui.screens.RelationshipScreen
@@ -156,6 +158,7 @@ private sealed class MainTab(
 }
 
 private const val ROUTE_VOICE_ROOM = "room/{roomId}"
+private const val OFFICIAL_ADMIN_UID = "u1FN0fPZ23TNt3wC8Yfed8tQ6tH3"
 
 class MainActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -426,8 +429,10 @@ private fun AuthenticatedVibePlayApp(
                 }
             }
 
-            val mainTabs = remember {
-                listOf(MainTab.Home, MainTab.Explore, MainTab.Rooms, MainTab.Inbox, MainTab.Profile)
+            val isOfficialAdmin = uid == OFFICIAL_ADMIN_UID
+            val mainTabs = remember(isOfficialAdmin) {
+                listOf(MainTab.Home, MainTab.Explore, MainTab.Rooms, MainTab.Inbox, MainTab.Profile) +
+                    if (isOfficialAdmin) emptyList() else emptyList()
             }
             val showTopLevelNav = (currentRoute ?: MainTab.Home.route) in mainTabs.map { it.route } || activeRoomId != null
             val isVoiceRoomScreen = currentRoute == ROUTE_VOICE_ROOM || currentRoute?.startsWith("room/") == true
@@ -644,7 +649,23 @@ private fun AuthenticatedVibePlayApp(
                                         },
                                         onVerifyPasscode = { r, pin -> viewModel.verifyRoomPasscode(r, pin) },
                                         onOpenGame = { viewModel.showStatus("New games coming soon") },
-                                        onOpenShop = { navController.navigate("shop") }
+                                        onOpenShop = { navController.navigate("shop") },
+                                        isOfficialAdmin = isOfficialAdmin,
+                                        onOpenAdmin = { navController.navigate("admin-events") }
+                                    )
+                                }
+
+                                composable("admin-events") {
+                                    AdminEventsScreen(
+                                        onBack = { navController.popBackStack() },
+                                        isOfficialAdmin = isOfficialAdmin
+                                    )
+                                }
+
+                                composable("event/{eventId}") { entry ->
+                                    EventDetailsScreen(
+                                        eventId = entry.arguments?.getString("eventId").orEmpty(),
+                                        onBack = { navController.popBackStack() }
                                     )
                                 }
 
