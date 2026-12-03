@@ -921,7 +921,7 @@ internal fun VoiceRoomStageContent(
                             verticalAlignment = Alignment.Top
                         ) {
                             HostSeatTile(
-                                modifier = Modifier.width(84.dp),
+                                modifier = Modifier.width(96.dp),
                                 seat = currentStage.hostSeat,
                                 ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
                                 isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
@@ -931,7 +931,7 @@ internal fun VoiceRoomStageContent(
                                 onClick = { activeSeatDialog = currentStage.hostSeat }
                             )
                             if (currentRoom.partnerSeatEnabled) {
-                                DedicatedPartnerSeatVein(modifier = Modifier.width(54.dp).height(84.dp))
+                                DedicatedPartnerSeatVein(modifier = Modifier.width(54.dp).height(96.dp))
                                 PartnerSeatTile(
                                     partnerSeat = displayedPartnerSeat,
                                     isSpeaking = partnerSeat?.let {
@@ -943,7 +943,7 @@ internal fun VoiceRoomStageContent(
                                     isOwner = isOwner,
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
                                     isManager = isManager,
-                                    modifier = Modifier.width(84.dp),
+                                    modifier = Modifier.width(96.dp),
                                     onModerate = onModeratePartnerSeat,
                                     onInviteClick = { inviteTargetSeatIndex = 9 },
                                     onClick = {
@@ -2295,29 +2295,29 @@ private fun PartnerSeatTile(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Box(
-                modifier = Modifier.size(84.dp),
+                modifier = Modifier.size(96.dp),
                 contentAlignment = Alignment.Center
             ) {
                 val isMusicPlayingHere = partnerSeat?.isOccupied == true &&
                     roomMusic?.status == "PLAYING" &&
                     roomMusic.updatedBy == partnerSeat.occupantId
                 if (partnerSeat?.isOccupied == true && (isSpeaking || isMusicPlayingHere)) {
-                    VoiceActivityRings(modifier = Modifier.size(84.dp))
+                    VoiceActivityRings(modifier = Modifier.size(96.dp))
                 }
                 if (isMusicPlayingHere) {
-                    MusicNotePulse(modifier = Modifier.size(84.dp))
+                    MusicNotePulse(modifier = Modifier.size(96.dp))
                 }
                 if (partnerSeat?.isOccupied == true) {
                     VibeAvatar(
                         avatarUrl = partnerSeat.occupantAvatarUrl,
                         username = partnerSeat.occupantName,
-                        size = 68.dp,
+                        size = 76.dp,
                         vipLevel = partnerSeat.occupantVipLevel,
                         speaking = isSpeaking
                     )
                 } else {
                     Surface(
-                        modifier = Modifier.size(68.dp),
+                        modifier = Modifier.size(76.dp),
                         shape = CircleShape,
                         color = Color(0xFF35152B),
                         border = BorderStroke(1.5.dp, Color(0xFFFF6FAF))
@@ -2396,19 +2396,19 @@ private fun HostSeatTile(
             .clickable(onClick = onClick)
             .testTag("host_seat_0")
     ) {
-        Box(modifier = Modifier.size(84.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
             val isMusicPlayingHere = roomMusic?.status == "PLAYING" && roomMusic.updatedBy == seat.occupantId
             if ((ownerOnline && isSpeaking) || isMusicPlayingHere) {
-                VoiceActivityRings(modifier = Modifier.size(84.dp))
+                VoiceActivityRings(modifier = Modifier.size(96.dp))
             }
             if (isMusicPlayingHere) {
-                MusicNotePulse(modifier = Modifier.size(84.dp))
+                MusicNotePulse(modifier = Modifier.size(96.dp))
             }
             Box(contentAlignment = Alignment.BottomEnd, modifier = Modifier.alpha(if (ownerOnline) 1f else 0.42f)) {
                 VibeAvatar(
                     avatarUrl = seat.occupantAvatarUrl,
                     username = seat.occupantName,
-                    size = 68.dp,
+                    size = 76.dp,
                     vipLevel = seat.occupantVipLevel,
                     speaking = ownerOnline && isSpeaking,
                     frameColorArgb = seat.occupantFrameColorArgb
@@ -2444,26 +2444,13 @@ private fun HostSeatTile(
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = VibeGold.copy(alpha = 0.22f),
-            border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.7f))
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = VibeGold, modifier = Modifier.size(12.dp))
-                VipShiningNameText(
-                    text = "HOST · ${seat.occupantName}",
-                    vipLevel = seat.occupantVipLevel,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+        VipShiningNameText(
+            text = seat.occupantName,
+            vipLevel = seat.occupantVipLevel,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -2485,20 +2472,20 @@ private fun SpeakerSeatTile(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (seat.isOccupied) {
-            Box(modifier = Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(72.dp), contentAlignment = Alignment.Center) {
                 val isMusicPlayingHere = roomMusic?.status == "PLAYING" &&
                     roomMusic?.updatedBy == seat.occupantId
                 if (isSpeaking || isMusicPlayingHere) {
-                    VoiceActivityRings(modifier = Modifier.size(64.dp))
+                    VoiceActivityRings(modifier = Modifier.size(72.dp))
                 }
                 if (isMusicPlayingHere) {
-                    MusicNotePulse(modifier = Modifier.size(64.dp))
+                    MusicNotePulse(modifier = Modifier.size(72.dp))
                 }
                 Box(contentAlignment = Alignment.BottomEnd) {
                     VibeAvatar(
                         avatarUrl = seat.occupantAvatarUrl,
                         username = seat.occupantName,
-                        size = 48.dp,
+                        size = 56.dp,
                         vipLevel = seat.occupantVipLevel,
                         speaking = isSpeaking,
                         frameColorArgb = seat.occupantFrameColorArgb
