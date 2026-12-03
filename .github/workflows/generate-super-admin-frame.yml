@@ -1,0 +1,31 @@
+name: Generate Super Admin animated frame
+on:
+  push:
+    paths:
+      - 'app/src/main/java/com/example/ui/components/VibeComponents.kt'
+      - 'app/src/main/java/com/example/ui/screens/ProfileScreen.kt'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  generate-frame:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Convert uploaded frame video to transparent animated GIF
+        shell: bash
+        run: |
+          input="app/src/main/res/drawable-nodpi/From Klickpin.com- 32 Clever Nail Design Ideas-pin-id-869968853044267933.mp4"
+          test -f "$input"
+          ffmpeg -y -i "$input" -vf "fps=8,crop=612:720:(iw-612)/2:0,scale=180:212:flags=lanczos,colorkey=0xFFFFFF:0.18:0.12,format=rgba,palettegen=reserve_transparent=1" /tmp/palette.png
+          ffmpeg -y -i "$input" -i /tmp/palette.png -filter_complex "fps=8,crop=612:720:(iw-612)/2:0,scale=180:212:flags=lanczos,colorkey=0xFFFFFF:0.18:0.12,format=rgba[x];[x][1:v]paletteuse=alpha_threshold=128" -loop 0 app/src/main/res/drawable-nodpi/super_admin_frame.gif
+      - name: Commit generated Android frame asset
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/res/drawable-nodpi/super_admin_frame.gif
+          git diff --cached --quiet || (git commit -m "Generate transparent animated Super Admin frame" && git push)
