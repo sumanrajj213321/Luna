@@ -177,19 +177,15 @@ fun ProfileScreen(
     onSignOut: () -> Unit,
     onOpenShop: () -> Unit = {},
     onOpenRelationships: () -> Unit = {},
-    onOpenCharmLevels: () -> Unit = {}
+    onOpenCharmLevels: () -> Unit = {},
+    isOfficialAdmin: Boolean = false,
+    onOpenAdmin: () -> Unit = {}
 ) {
     val clipboardManager = LocalClipboardManager.current
-    val authScope = rememberCoroutineScope()
     val isOwnProfile = FirebaseAuth.getInstance().currentUser?.uid == profile.userId
     val isMusicPurgeAdmin = isOwnProfile && profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1"
     var showEditSheet by remember { mutableStateOf(false) }
     var showProfileOptions by remember { mutableStateOf(false) }
-    var showEmailLinkDialog by remember { mutableStateOf(false) }
-    var linkEmail by remember { mutableStateOf("") }
-    var linkPassword by remember { mutableStateOf("") }
-    var linkingEmail by remember { mutableStateOf(false) }
-    var emailLinkMessage by remember { mutableStateOf<String?>(null) }
     var showVipSheet by remember { mutableStateOf(false) }
     var showGiftHistory by remember { mutableStateOf(false) }
     var showLevelInfo by remember { mutableStateOf(false) }
@@ -924,6 +920,12 @@ fun ProfileScreen(
                                 showProfileOptions = false
                                 onOpenNotifications()
                             }
+                            if (isOfficialAdmin) {
+                                ProfileSettingsRow(Icons.Filled.AdminPanelSettings, "Admin Panel", "Manage VibePlay events and banners", VibeViolet) {
+                                    showProfileOptions = false
+                                    onOpenAdmin()
+                                }
+                            }
                             Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
                                 Row(
                                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
@@ -937,10 +939,6 @@ fun ProfileScreen(
                                     }
                                     Switch(checked = roomEffectsEnabled, onCheckedChange = onToggleRoomEffects)
                                 }
-                            }
-                            ProfileSettingsRow(Icons.Filled.Send, "Link Email to this account", "Add an email sign-in method", VibeCyan) {
-                                showProfileOptions = false
-                                showEmailLinkDialog = true
                             }
                             ProfileSettingsRow(Icons.AutoMirrored.Filled.Logout, "Secure Logout", "Sign out of this account", VibeCoral, destructive = true) {
                                 showProfileOptions = false
@@ -1048,30 +1046,6 @@ fun ProfileScreen(
         )
     }
 
-    if (showEmailLinkDialog) {
-        AlertDialog(
-            onDismissRequest = { if (!linkingEmail) showEmailLinkDialog = false },
-            title = { Text("Link email to your Yuna account") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Add an email and password to this signed-in account. Your existing Yuna profile stays the same. A verification email will be sent.")
-                    OutlinedTextField(value = linkEmail, onValueChange = { linkEmail = it.trim() }, label = { Text("Email address") }, singleLine = true, enabled = !linkingEmail, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = linkPassword, onValueChange = { linkPassword = it }, label = { Text("New password (at least 6 characters)") }, singleLine = true, enabled = !linkingEmail, modifier = Modifier.fillMaxWidth())
-                    emailLinkMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = !linkingEmail && linkEmail.contains("@") && linkPassword.length >= 6, onClick = {
-                    linkingEmail = true
-                    emailLinkMessage = null
-                    AuthHelper.linkEmailToCurrentAccount(linkEmail, linkPassword, authScope,
-                        onSuccess = { message -> linkingEmail = false; linkPassword = ""; emailLinkMessage = message },
-                        onError = { message -> linkingEmail = false; emailLinkMessage = message })
-                }) { if (linkingEmail) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Link email") }
-            },
-            dismissButton = { TextButton(onClick = { showEmailLinkDialog = false }, enabled = !linkingEmail) { Text("Close") } }
-        )
-    }
 
 }
 
