@@ -95,7 +95,7 @@ fun CompleteProfileScreen(
             Text("Please choose your gender", fontWeight = FontWeight.SemiBold, color = Color(0xFF333333))
             Text("You can’t change this after selecting.", color = Color.Gray, style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf("MALE" to "Boy", "FEMALE" to "Girl", "NON_BINARY" to "Prefer not to say").forEach { (value, label) ->
+                listOf("MALE" to "Male", "FEMALE" to "Female", "NON_BINARY" to "Prefer not to say").forEach { (value, label) ->
                     FilterChip(selected = gender == value, onClick = { gender = value }, label = { Text(label) }, modifier = Modifier.weight(1f))
                 }
             }
