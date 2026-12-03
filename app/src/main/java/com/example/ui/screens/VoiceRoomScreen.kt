@@ -2694,7 +2694,7 @@ private fun AnimatedSeatEmoji(emojiId: String, eventId: String, modifier: Modifi
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            tween(1050, easing = LinearEasing),
+            tween(1050),
             RepeatMode.Restart
         ),
         label = "reaction-effect-phase"
