@@ -574,6 +574,9 @@ service cloud.firestore {
              (!('senderGender' in data) || (data.senderGender is string && data.senderGender.size() <= 24)) &&
              data.text is string && data.text.size() >= 1 && data.text.size() <= 400 &&
              data.type in ['TEXT', 'GIFT', 'SYSTEM', 'EMOJI'] &&
+             (data.type != 'EMOJI' ||
+               (data.targetSeatUserId == request.auth.uid &&
+                data.emojiId in ['laugh', 'cry', 'sing', 'sleep', 'eat', 'angry', 'love', 'hug', 'party', 'dizzy'])) &&
              (!('giftId' in data) || (data.giftId is string && data.giftId.size() <= 128)) &&
              (!('giftName' in data) || (data.giftName is string && data.giftName.size() <= 60)) &&
              (!('giftCoins' in data) || (data.giftCoins is int && data.giftCoins >= 0)) &&
