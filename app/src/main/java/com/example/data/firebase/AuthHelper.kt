@@ -54,12 +54,7 @@ object AuthHelper {
             onAuthSuccess()
             return
         }
-        val clientIdResId = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
-        if (clientIdResId == 0) {
-            onUnauthenticated()
-            return
-        }
-        val clientId = context.getString(clientIdResId)
+        val clientId = context.getString(R.string.default_web_client_id)
         val googleIdOption = GetGoogleIdOption.Builder()
             .setFilterByAuthorizedAccounts(true)
             .setServerClientId(clientId)
@@ -93,12 +88,7 @@ object AuthHelper {
         onAuthError: (String) -> Unit,
         onAuthCancelled: (String) -> Unit = {}
     ) {
-        val clientIdResId = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
-        if (clientIdResId == 0) {
-            onAuthError("Google Sign-In configuration missing: default_web_client_id not found")
-            return
-        }
-        val clientId = context.getString(clientIdResId)
+        val clientId = context.getString(R.string.default_web_client_id)
         scope.launch {
             try {
                 val activity = context as? Activity
