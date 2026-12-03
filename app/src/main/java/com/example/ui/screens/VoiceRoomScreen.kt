@@ -429,6 +429,20 @@ internal fun VoiceRoomStageContent(
     var isChatInputFocused by remember { mutableStateOf(false) }
     var showGiftSheet by remember { mutableStateOf(false) }
     var showEmojiPicker by remember { mutableStateOf(false) }
+    var localSeatEmojiTargetId by remember { mutableStateOf("") }
+    var localSeatEmojiId by remember { mutableStateOf("") }
+    var localSeatEmojiEventId by remember { mutableStateOf("") }
+    LaunchedEffect(localSeatEmojiEventId) {
+        val eventId = localSeatEmojiEventId
+        if (eventId.isNotBlank()) {
+            delay(2600L)
+            if (localSeatEmojiEventId == eventId) {
+                localSeatEmojiTargetId = ""
+                localSeatEmojiId = ""
+                localSeatEmojiEventId = ""
+            }
+        }
+    }
     var preselectedGiftRecipientId by remember { mutableStateOf<String?>(null) }
     var showHostSettings by remember { mutableStateOf(false) }
     var showRoomMusic by remember { mutableStateOf(false) }
@@ -961,8 +975,12 @@ internal fun VoiceRoomStageContent(
                                     agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
                                 roomMusic = roomMusic,
                                 relationshipActive = partnerSeat?.isOccupied == true,
-                                activeEmojiId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.emojiId.orEmpty(),
-                                emojiEventId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.id.orEmpty(),
+                                activeEmojiId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.emojiId
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: localSeatEmojiId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
+                                emojiEventId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.id
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
                                 onClick = { activeSeatDialog = currentStage.hostSeat }
                             )
                             if (currentRoom.partnerSeatEnabled) {
@@ -974,8 +992,12 @@ internal fun VoiceRoomStageContent(
                                             agoraUidForUser(it.occupantId) in activeSpeakerUids
                                     } == true,
                                     roomMusic = roomMusic,
-                                    activeEmojiId = recentSeatEmojis[partnerSeat?.occupantId.orEmpty()]?.emojiId.orEmpty(),
-                                    emojiEventId = recentSeatEmojis[partnerSeat?.occupantId.orEmpty()]?.id.orEmpty(),
+                                    activeEmojiId = recentSeatEmojis[partnerSeat?.occupantId.orEmpty()]?.emojiId
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: localSeatEmojiId.takeIf { localSeatEmojiTargetId == partnerSeat?.occupantId }.orEmpty(),
+                                    emojiEventId = recentSeatEmojis[partnerSeat?.occupantId.orEmpty()]?.id
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == partnerSeat?.occupantId }.orEmpty(),
                                     isLocked = currentRoom.partnerSeatLocked,
                                     isOwner = isOwner,
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
@@ -1180,8 +1202,12 @@ internal fun VoiceRoomStageContent(
                                                     isSpeaking = seat.isOccupied && !seat.muted && agoraUidForUser(seat.occupantId) in activeSpeakerUids,
                                                     roomMusic = roomMusic,
                                                     relationshipActive = false,
-                                                    activeEmojiId = recentSeatEmojis[seat.occupantId]?.emojiId.orEmpty(),
-                                                    emojiEventId = recentSeatEmojis[seat.occupantId]?.id.orEmpty(),
+                                                    activeEmojiId = recentSeatEmojis[seat.occupantId]?.emojiId
+                                                        ?.takeIf { it.isNotBlank() }
+                                                        ?: localSeatEmojiId.takeIf { localSeatEmojiTargetId == seat.occupantId }.orEmpty(),
+                                                    emojiEventId = recentSeatEmojis[seat.occupantId]?.id
+                                                        ?.takeIf { it.isNotBlank() }
+                                                        ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == seat.occupantId }.orEmpty(),
                                                     modifier = Modifier.weight(1f),
                                                     onClick = {
                                                         when {
@@ -1471,7 +1497,16 @@ internal fun VoiceRoomStageContent(
                                 modifier = Modifier.weight(1f).clickable {
                                     val target = mySeat?.occupantId
                                         ?: partnerSeat?.occupantId?.takeIf { it == currentUser.userId }
-                                    if (target != null) onSendRoomEmoji(target, id)
+                                    if (target != null) {
+                                        localSeatEmojiTargetId = target
+                                        localSeatEmojiId = id
+                                        localSeatEmojiEventId = "local-" + System.nanoTime()
+                                        onSendRoomEmoji(target, id)
+                                    } else {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar("Join a seat first to use animated reactions.")
+                                        }
+                                    }
                                     showEmojiPicker = false
                                 },
                                 shape = RoundedCornerShape(16.dp),
@@ -1483,7 +1518,7 @@ internal fun VoiceRoomStageContent(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    Text(glyph, fontSize = 31.sp)
+                                    Text(glyph, fontSize = 27.sp, modifier = Modifier.height(36.dp))
                                     Text(label, fontSize = 11.sp, color = Color.White, maxLines = 1)
                                 }
                             }
@@ -2404,9 +2439,6 @@ private fun PartnerSeatTile(
                 modifier = Modifier.size(108.dp),
                 contentAlignment = Alignment.Center
             ) {
-                if (activeEmojiId.isNotBlank()) {
-                    AnimatedSeatEmoji(activeEmojiId, emojiEventId, Modifier.align(Alignment.TopCenter))
-                }
                 val isMusicPlayingHere = partnerSeat?.isOccupied == true &&
                     roomMusic?.status == "PLAYING" &&
                     roomMusic.updatedBy == partnerSeat.occupantId
@@ -2449,6 +2481,9 @@ private fun PartnerSeatTile(
                             }
                         }
                     }
+                }
+                if (activeEmojiId.isNotBlank()) {
+                    AnimatedSeatEmoji(activeEmojiId, emojiEventId, Modifier.align(Alignment.TopCenter))
                 }
             }
             Text(
@@ -2554,7 +2589,6 @@ private fun HostSeatTile(
             .testTag("host_seat_0")
     ) {
         Box(modifier = Modifier.size(108.dp), contentAlignment = Alignment.Center) {
-            if (activeEmojiId.isNotBlank()) AnimatedSeatEmoji(activeEmojiId, emojiEventId, Modifier.align(Alignment.TopCenter))
             val isMusicPlayingHere = roomMusic?.status == "PLAYING" && roomMusic.updatedBy == seat.occupantId
             if ((ownerOnline && isSpeaking) || isMusicPlayingHere) {
                 VoiceActivityRings(modifier = Modifier.size(96.dp))
@@ -2600,6 +2634,9 @@ private fun HostSeatTile(
                     }
                 }
             }
+            if (activeEmojiId.isNotBlank()) {
+                AnimatedSeatEmoji(activeEmojiId, emojiEventId, Modifier.align(Alignment.TopCenter))
+            }
         }
         Spacer(modifier = Modifier.height(6.dp))
         VipShiningNameText(
@@ -2633,7 +2670,6 @@ private fun SpeakerSeatTile(
     ) {
         if (seat.isOccupied) {
             Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
-                if (activeEmojiId.isNotBlank()) AnimatedSeatEmoji(activeEmojiId, emojiEventId, Modifier.align(Alignment.TopCenter))
                 val isMusicPlayingHere = roomMusic?.status == "PLAYING" &&
                     roomMusic?.updatedBy == seat.occupantId
                 if (isSpeaking || isMusicPlayingHere) {
@@ -2664,6 +2700,9 @@ private fun SpeakerSeatTile(
                             modifier = Modifier.padding(3.dp).size(11.dp)
                         )
                     }
+                }
+                if (activeEmojiId.isNotBlank()) {
+                    AnimatedSeatEmoji(activeEmojiId, emojiEventId, Modifier.align(Alignment.TopCenter))
                 }
             }
             Spacer(modifier = Modifier.height(4.dp))
