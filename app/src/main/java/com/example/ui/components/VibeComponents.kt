@@ -1767,11 +1767,11 @@ fun VoiceRoomCard(
 }
 
 private fun giftVideoSourceUrl(giftId: String): String? = when (giftId) {
-    "gift_sunset_love" -> "https://raw.githubusercontent.com/sumanrajj213321/VibePlay-Anshu/main/gift-assets/sunset_love_gift.mp4"
-    "gift_royal_vows" -> "https://raw.githubusercontent.com/sumanrajj213321/VibePlay-Anshu/main/gift-assets/From%20Klickpin.com-%20Discover%20Simple%20family%20dinner%20ideas%20that%20are%20trending%20right%20now%20across%20Pinterest%20boards%20for%20ideas%20worth%20saving%20right%20now-pin-id%20%28online-video-cutter.com%29.mp4"
-    "gift_enchanted_heart" -> "https://raw.githubusercontent.com/sumanrajj213321/VibePlay-Anshu/main/gift-assets/enchanted_heart_gift.mp4"
-    "gift_sunlit_dream" -> "https://raw.githubusercontent.com/sumanrajj213321/VibePlay-Anshu/main/From%20Klickpin.com-%20Save%20Modern%20weekend%20getaway%20inspiration%20that%20make%20your%20next%20project%20look%20polished%20and%20expensive%20for%20your%20next%20inspiration%20board%20%28online-video-cutter.com%29.mp4"
-    "gift_prism_muse" -> "https://raw.githubusercontent.com/sumanrajj213321/VibePlay-Anshu/main/From%20Klickpin.com-%20Try%20this%20cozy%20easy%20makeup%20roundup%20that%20make%20everything%20look%20instantly%20polished%20with%20smart%20steps%20cute%20details%20and%20cozy%20vibes%20and.mp4"
+    "gift_sunset_love" -> "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sunset_love_gift.mp4"
+    "gift_royal_vows" -> "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/From%20Klickpin.com-%20Discover%20Simple%20family%20dinner%20ideas%20that%20are%20trending%20right%20now%20across%20Pinterest%20boards%20for%20ideas%20worth%20saving%20right%20now-pin-id%20%28online-video-cutter.com%29.mp4"
+    "gift_enchanted_heart" -> "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/enchanted_heart_gift.mp4"
+    "gift_sunlit_dream" -> "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/From%20Klickpin.com-%20Save%20Modern%20weekend%20getaway%20inspiration%20that%20make%20your%20next%20project%20look%20polished%20and%20expensive%20for%20your%20next%20inspiration%20board%20%28online-video-cutter.com%29.mp4"
+    "gift_prism_muse" -> "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/From%20Klickpin.com-%20Try%20this%20cozy%20easy%20makeup%20roundup%20that%20make%20everything%20look%20instantly%20polished%20with%20smart%20steps%20cute%20details%20and%20cozy%20vibes%20and.mp4"
     else -> null
 }
 
