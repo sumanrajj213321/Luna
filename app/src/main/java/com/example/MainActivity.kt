@@ -278,9 +278,12 @@ private fun AuthenticatedVibePlayApp(
     LaunchedEffect(statusMessage) {
         statusMessage?.let { msg ->
             if (msg.contains("daily login coins claimed", ignoreCase = true)) {
+                // The reward confirmation dialog is the success feedback; avoid
+                // showing a second snackbar over it.
                 playRewardClaimSound(context)
+            } else {
+                snackbarHostState.showSnackbar(msg)
             }
-            snackbarHostState.showSnackbar(msg)
             viewModel.clearStatusMessage()
         }
     }
