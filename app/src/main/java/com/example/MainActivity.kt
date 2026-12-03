@@ -430,6 +430,10 @@ private fun AuthenticatedVibePlayApp(
 
             var todayIst by remember(uid) { mutableStateOf(currentIstDateKey()) }
             var showDailyRewardDialog by remember(uid) { mutableStateOf(false) }
+            var dismissedDailyRewardDate by remember(uid) { mutableStateOf("") }
+            val activeDailyRewardDay = if (currentUser.lastDailyClaimDay == previousIstDateKey()) {
+                ((currentUser.loginRewardStreakDay % 7L) + 1L).toInt()
+            } else 1
 
             LaunchedEffect(uid) {
                 val ist = TimeZone.getTimeZone("Asia/Kolkata")
@@ -446,9 +450,13 @@ private fun AuthenticatedVibePlayApp(
                 }
             }
 
-            LaunchedEffect(currentUser.lastDailyClaimDay, todayIst, isVoiceRoomScreen) {
-                if (currentUser.lastDailyClaimDay != todayIst && !isVoiceRoomScreen) {
+            LaunchedEffect(currentUser.lastDailyClaimDay, todayIst, isVoiceRoomScreen, dismissedDailyRewardDate) {
+                if (currentUser.lastDailyClaimDay != todayIst &&
+                    dismissedDailyRewardDate != todayIst && !isVoiceRoomScreen
+                ) {
                     showDailyRewardDialog = true
+                } else if (currentUser.lastDailyClaimDay == todayIst || dismissedDailyRewardDate == todayIst) {
+                    showDailyRewardDialog = false
                 }
             }
 
@@ -1015,7 +1023,12 @@ private fun AuthenticatedVibePlayApp(
                     onClaim = { onResult ->
                         viewModel.claimDailyReward(currentUser, onResult)
                     },
-                    onClaimed = { showDailyRewardDialog = false }
+                    onClaimed = { showDailyRewardDialog = false },
+                    onClose = {
+                        dismissedDailyRewardDate = todayIst
+                        showDailyRewardDialog = false
+                    },
+                    activeRewardDay = activeDailyRewardDay
                 )
             }
 
@@ -1203,6 +1216,14 @@ private fun AccountRestrictedScreen(
  * A short, original four-note rising bell chime for a successful daily reward claim.
  * Synthesized locally so the app does not depend on a network sound or a missing asset.
  */
+private fun previousIstDateKey(): String {
+    val calendar = Calendar.getInstance(TimeZone.getTimeZone("Asia/Kolkata"))
+    calendar.add(Calendar.DAY_OF_YEAR, -1)
+    return SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        .apply { timeZone = TimeZone.getTimeZone("Asia/Kolkata") }
+        .format(calendar.time)
+}
+
 private fun currentIstDateKey(): String =
     SimpleDateFormat("yyyy-MM-dd", Locale.US)
         .apply { timeZone = TimeZone.getTimeZone("Asia/Kolkata") }
