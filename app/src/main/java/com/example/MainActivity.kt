@@ -651,7 +651,8 @@ private fun AuthenticatedVibePlayApp(
                                         onOpenGame = { viewModel.showStatus("New games coming soon") },
                                         onOpenShop = { navController.navigate("shop") },
                                         isOfficialAdmin = isOfficialAdmin,
-                                        onOpenAdmin = { navController.navigate("admin-events") }
+                                        onOpenAdmin = { navController.navigate("admin-events") },
+                                        onOpenEvent = { eventId -> navController.navigate("event/$eventId") }
                                     )
                                 }
 
