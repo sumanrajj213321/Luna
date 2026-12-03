@@ -517,7 +517,9 @@ data class RoomMessage(
     val giftCoins: Long = 0L,
     val recipientName: String = "",
     val createdAt: Timestamp? = null,
-    val giftQuantity: Long = 1L
+    val giftQuantity: Long = 1L,
+    val targetSeatUserId: String = "",
+    val emojiId: String = ""
 )
 
 @Keep
