@@ -1522,7 +1522,7 @@ internal fun VoiceRoomStageContent(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    MascotReactionGraphic(id, Modifier.size(76.dp))
+                                    MascotReactionGraphic(id, Modifier.size(76.dp), animated = true)
 
                                     Text(label, fontSize = 11.sp, color = Color.White, maxLines = 1)
                                 }
@@ -2550,10 +2550,38 @@ private fun MascotReactionGraphic(
         "celebrate" -> R.drawable.emoji_celebrate
         else -> R.drawable.emoji_laugh
     }
+    val catMotion = rememberInfiniteTransition(label = "cat-action-$emojiId")
+    val actionPhase by catMotion.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(720), RepeatMode.Reverse),
+        label = "cat-action-phase-$emojiId"
+    )
+    val catScale = when (emojiId) {
+        "laugh" -> 1f + actionPhase * 0.035f
+        "eat" -> 1f + actionPhase * 0.045f
+        "sing" -> 1f + actionPhase * 0.025f
+        "angry" -> 1f + actionPhase * 0.018f
+        "sleep" -> 1f + actionPhase * 0.018f
+        "party", "celebrate", "hype" -> 1f + actionPhase * 0.03f
+        else -> 1f + actionPhase * 0.02f
+    }
+    val catTilt = when (emojiId) {
+        "laugh" -> -2.5f + actionPhase * 5f
+        "eat" -> -1.5f + actionPhase * 3f
+        "sing" -> -3f + actionPhase * 6f
+        "angry" -> -1f + actionPhase * 2f
+        "love", "hug" -> -1.5f + actionPhase * 3f
+        else -> 0f
+    }
     Image(
         painter = painterResource(id = imageRes),
         contentDescription = "$emojiId reaction",
-        modifier = modifier,
+        modifier = modifier.graphicsLayer {
+            scaleX = if (animated) catScale else 1f
+            scaleY = if (animated) catScale else 1f
+            rotationZ = if (animated) catTilt else 0f
+        },
         contentScale = ContentScale.Fit
     )
 }
@@ -2590,7 +2618,7 @@ private fun AnimatedSeatEmoji(emojiId: String, eventId: String, modifier: Modifi
             contentAlignment = Alignment.Center
         ) {
             // The mascot itself stays anchored: only its reaction props/effects move.
-            MascotReactionGraphic(emojiId, Modifier.fillMaxSize(), animated = false)
+            MascotReactionGraphic(emojiId, Modifier.fillMaxSize(), animated = true)
             Canvas(Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
