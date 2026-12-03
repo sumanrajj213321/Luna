@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color as AndroidColor
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -18,6 +22,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,7 +58,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun DailyLoginRewardDialog(
     onClaim: ((Result<Pair<Int, Long>>) -> Unit) -> Unit,
-    onClaimed: () -> Unit,
+    onClaimed: (Int) -> Unit,
     onClose: () -> Unit,
     activeRewardDay: Int
 ) {
@@ -94,7 +101,7 @@ fun DailyLoginRewardDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        Image(painter = painterResource(R.drawable.daily_reward_cat), contentDescription = "VibePlay reward cat", modifier = Modifier.size(66.dp), contentScale = ContentScale.Fit)
+                        RewardCatCutout(modifier = Modifier.size(76.dp))
                         Column(
                             modifier = Modifier.weight(1f).padding(start = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -112,7 +119,7 @@ fun DailyLoginRewardDialog(
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
-                        Text("🎁", fontSize = 34.sp)
+                        AnimatedRewardGiftIcon(modifier = Modifier.size(42.dp))
                     }
                 }
 
@@ -140,7 +147,7 @@ fun DailyLoginRewardDialog(
                     RewardDayTile(
                         day = 7,
                         reward = "Mystery Gift",
-                        subtitle = "400–500 coins",
+                        subtitle = "400–1,000 coins",
                         modifier = Modifier.weight(1.35f),
                         mystery = true,
                         highlighted = activeRewardDay == 7
@@ -171,7 +178,7 @@ fun DailyLoginRewardDialog(
                             errorText = null
                             onClaim { result ->
                                 claiming = false
-                                result.onSuccess { onClaimed() }
+                                result.onSuccess { (_, coins) -> onClaimed(coins.toInt()) }
                                     .onFailure { errorText = it.localizedMessage ?: "Unable to claim. Please try again." }
                             }
                         }
@@ -232,7 +239,7 @@ private fun RewardDayTile(
                 maxLines = 1
             )
             if (mystery) {
-                Text("🎁", fontSize = 26.sp)
+                AnimatedRewardGiftIcon(modifier = Modifier.size(34.dp))
             } else if (animateCoin) {
                 AnimatedRewardCoinIcon(modifier = Modifier.size(34.dp))
             } else {
@@ -257,6 +264,101 @@ private fun RewardDayTile(
             }
         }
     }
+}
+
+
+@Composable
+private fun AnimatedRewardGiftIcon(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "daily_reward_gift")
+    val lift by transition.animateFloat(
+        initialValue = -3f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "daily_reward_gift_bounce"
+    )
+    val glow by transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 850),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "daily_reward_gift_glow"
+    )
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val radius = 2.dp.toPx()
+            val sparkle = Color(0xFFFFD45C).copy(alpha = glow)
+            drawCircle(sparkle, radius, Offset(size.width * 0.16f, size.height * 0.23f))
+            drawCircle(sparkle, radius, Offset(size.width * 0.84f, size.height * 0.72f))
+        }
+        Text("🎁", modifier = Modifier.offset(y = lift.dp), fontSize = 32.sp)
+    }
+}
+
+/**
+ * Removes only the bright, neutral background connected to the image edges.
+ * White fur inside the cat silhouette remains intact.
+ */
+@Composable
+private fun RewardCatCutout(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val catBitmap = remember(context) {
+        val source = BitmapFactory.decodeResource(context.resources, R.drawable.daily_reward_cat)
+        val width = source.width
+        val height = source.height
+        val pixels = IntArray(width * height)
+        source.getPixels(pixels, 0, width, 0, 0, width, height)
+        val visited = BooleanArray(pixels.size)
+        val queue = IntArray(pixels.size)
+        var head = 0
+        var tail = 0
+
+        fun isBackground(color: Int): Boolean {
+            val red = AndroidColor.red(color)
+            val green = AndroidColor.green(color)
+            val blue = AndroidColor.blue(color)
+            val brightest = maxOf(red, green, blue)
+            val darkest = minOf(red, green, blue)
+            return brightest >= 190 && brightest - darkest <= 28
+        }
+        fun enqueue(index: Int) {
+            if (index in pixels.indices && !visited[index] && isBackground(pixels[index])) {
+                visited[index] = true
+                queue[tail++] = index
+            }
+        }
+        for (x in 0 until width) {
+            enqueue(x)
+            enqueue((height - 1) * width + x)
+        }
+        for (y in 0 until height) {
+            enqueue(y * width)
+            enqueue(y * width + width - 1)
+        }
+        while (head < tail) {
+            val index = queue[head++]
+            pixels[index] = pixels[index] and 0x00FFFFFF
+            val x = index % width
+            val y = index / width
+            if (x > 0) enqueue(index - 1)
+            if (x < width - 1) enqueue(index + 1)
+            if (y > 0) enqueue(index - width)
+            if (y < height - 1) enqueue(index + width)
+        }
+        Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
+            setPixels(pixels, 0, width, 0, 0, width, height)
+        }.asImageBitmap()
+    }
+    Image(
+        bitmap = catBitmap,
+        contentDescription = "VibePlay reward cat",
+        modifier = modifier,
+        contentScale = ContentScale.Fit
+    )
 }
 
 
