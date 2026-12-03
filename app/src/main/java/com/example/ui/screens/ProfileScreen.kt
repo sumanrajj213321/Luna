@@ -184,6 +184,8 @@ fun ProfileScreen(
 ) {
     val clipboardManager = LocalClipboardManager.current
     val isOwnProfile = FirebaseAuth.getInstance().currentUser?.uid == profile.userId
+    // Keep the Settings shortcut aligned with the server-side official admin allowlist.
+    val canManageEvents = isOfficialAdmin || profile.userId == "u1FN0fPZ23TNt3wC8Yfed8tQ6tH3"
     val isMusicPurgeAdmin = isOwnProfile && profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1"
     var showEditSheet by remember { mutableStateOf(false) }
     var showProfileOptions by remember { mutableStateOf(false) }
@@ -939,7 +941,7 @@ fun ProfileScreen(
                                 showProfileOptions = false
                                 onOpenNotifications()
                             }
-                            if (isOfficialAdmin) {
+                            if (canManageEvents) {
                                 ProfileSettingsRow(Icons.Filled.WorkspacePremium, "Admin Panel", "Manage VibePlay events and banners", VibeViolet) {
                                     showProfileOptions = false
                                     onOpenAdmin()
