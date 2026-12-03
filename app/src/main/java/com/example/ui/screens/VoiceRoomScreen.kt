@@ -274,6 +274,7 @@ fun VoiceRoomScreen(
             }
         },
         onSendRoomMessage = { text -> roomViewModel.sendRoomMessage(currentUser, text) },
+        onSendRoomEmoji = { targetUserId, emojiId -> roomViewModel.sendRoomEmoji(currentUser, targetUserId, emojiId) },
         onToggleSeatMute = { seat -> roomViewModel.toggleSeatMute(seat) },
         onEnableMicrophone = { roomViewModel.enableMicrophone() },
         onToggleSeatLock = { seat, locked -> roomViewModel.toggleSeatLock(seat, locked) },
@@ -365,6 +366,7 @@ internal fun VoiceRoomStageContent(
     onBack: () -> Unit,
     onLeaveRoom: () -> Unit,
     onSendRoomMessage: (String) -> Unit,
+    onSendRoomEmoji: (targetSeatUserId: String, emojiId: String) -> Unit = { _, _ -> },
     onToggleSeatMute: (VoiceSeat) -> Unit,
     onEnableMicrophone: () -> Unit,
     onToggleSeatLock: (VoiceSeat, Boolean) -> Unit = { _, _ -> },
@@ -411,7 +413,7 @@ internal fun VoiceRoomStageContent(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val chatListState = rememberLazyListState()
-    val visibleMessages = messages.filter { it.senderId !in blockedUserIds }
+    val visibleMessages = messages.filter { it.type != "EMOJI" && it.senderId !in blockedUserIds }
     val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val roomGiftCoins = remember(currentRoom.id, giftTransactions) {
         giftTransactions.filter { it.roomId == currentRoom.id }.sumOf { it.coinCost.coerceAtLeast(0L) }
@@ -426,6 +428,7 @@ internal fun VoiceRoomStageContent(
     var chatInput by remember { mutableStateOf("") }
     var isChatInputFocused by remember { mutableStateOf(false) }
     var showGiftSheet by remember { mutableStateOf(false) }
+    var showEmojiPicker by remember { mutableStateOf(false) }
     var preselectedGiftRecipientId by remember { mutableStateOf<String?>(null) }
     var showHostSettings by remember { mutableStateOf(false) }
     var showRoomMusic by remember { mutableStateOf(false) }
@@ -516,6 +519,15 @@ internal fun VoiceRoomStageContent(
     val isManager = currentRoom.isManager(currentUser.userId)
     val allNineSeats = listOf(currentStage.hostSeat) + currentStage.speakerSeats
     val mySeat = allNineSeats.firstOrNull { it.occupantId == currentUser.userId }
+    val recentSeatEmojis = remember(messages) {
+        val now = System.currentTimeMillis()
+        messages.filter { message ->
+            message.type == "EMOJI" && message.targetSeatUserId.isNotBlank() &&
+                message.createdAt?.toDate()?.time?.let { now - it in 0L..3200L } == true
+        }.groupBy { it.targetSeatUserId }.mapValues { (_, events) ->
+            events.maxByOrNull { it.createdAt?.toDate()?.time ?: 0L }!!
+        }
+    }
     val computedOnlineUsers = remember(onlineUsers, currentRoom, currentStage, listeners, isOwner) {
         // Keep the signed-in owner visible on their own room even while the room-session
         // presence snapshot is still catching up after entry.
@@ -587,6 +599,27 @@ internal fun VoiceRoomStageContent(
                                 .onFocusChanged { isChatInputFocused = it.isFocused }
                                 .testTag("room_chat_input")
                         )
+
+                        // Animated reactions are sent to the signed-in user's occupied seat.
+                        Surface(
+                            shape = CircleShape,
+                            color = if (showEmojiPicker) VibeViolet.copy(alpha = 0.28f) else MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, VibeViolet.copy(alpha = 0.75f)),
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    if (mySeat == null && partnerSeat?.occupantId != currentUser.userId) {
+                                        scope.launch { snackbarHostState.showSnackbar("Join a seat before sending an animated emoji.") }
+                                    } else {
+                                        showEmojiPicker = true
+                                    }
+                                },
+                                modifier = Modifier.fillMaxSize().testTag("room_open_emoji_picker")
+                            ) {
+                                Text("😊", fontSize = 23.sp)
+                            }
+                        }
 
                         // Button 1: Microphone (always visible)
                         val micBg = when {
@@ -928,6 +961,8 @@ internal fun VoiceRoomStageContent(
                                     agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
                                 roomMusic = roomMusic,
                                 relationshipActive = partnerSeat?.isOccupied == true,
+                                activeEmojiId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.emojiId.orEmpty(),
+                                emojiEventId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.id.orEmpty(),
                                 onClick = { activeSeatDialog = currentStage.hostSeat }
                             )
                             if (currentRoom.partnerSeatEnabled) {
@@ -1143,6 +1178,8 @@ internal fun VoiceRoomStageContent(
                                                     isSpeaking = seat.isOccupied && !seat.muted && agoraUidForUser(seat.occupantId) in activeSpeakerUids,
                                                     roomMusic = roomMusic,
                                                     relationshipActive = false,
+                                                    activeEmojiId = recentSeatEmojis[seat.occupantId]?.emojiId.orEmpty(),
+                                                    emojiEventId = recentSeatEmojis[seat.occupantId]?.id.orEmpty(),
                                                     modifier = Modifier.weight(1f),
                                                     onClick = {
                                                         when {
@@ -1387,6 +1424,71 @@ internal fun VoiceRoomStageContent(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
+
+    if (showEmojiPicker) {
+        val emojiOptions = listOf(
+            "laugh" to ("😂" to "Laugh"),
+            "cry" to ("😭" to "Cry"),
+            "sing" to ("🎤" to "Sing"),
+            "sleep" to ("😴" to "Sleep"),
+            "eat" to ("🍔" to "Eat"),
+            "angry" to ("😡" to "Angry"),
+            "love" to ("😍" to "Love"),
+            "hug" to ("🫂" to "Hug"),
+            "party" to ("🥳" to "Party"),
+            "dizzy" to ("😵‍💫" to "Dizzy")
+        )
+        ModalBottomSheet(
+            onDismissRequest = { showEmojiPicker = false },
+            containerColor = Color(0xFF211D35),
+            contentColor = Color.White
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text("Animated Emoji", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Choose a reaction for your seat", color = Color(0xFFBEB5D2), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text("✨", fontSize = 25.sp)
+                }
+                emojiOptions.chunked(5).forEach { rowOptions ->
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowOptions.forEach { (id, pair) ->
+                            val (glyph, label) = pair
+                            Surface(
+                                modifier = Modifier.weight(1f).clickable {
+                                    val target = mySeat?.occupantId
+                                        ?: partnerSeat?.occupantId?.takeIf { it == currentUser.userId }
+                                    if (target != null) onSendRoomEmoji(target, id)
+                                    showEmojiPicker = false
+                                },
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color(0xFF302A49),
+                                border = BorderStroke(1.dp, VibeViolet.copy(alpha = 0.55f))
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 2.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Text(glyph, fontSize = 31.sp)
+                                    Text(label, fontSize = 11.sp, color = Color.White, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
             }
         }
     }
@@ -2381,6 +2483,52 @@ private fun PartnerSeatTile(
 }
 
 @Composable
+private fun AnimatedSeatEmoji(emojiId: String, eventId: String, modifier: Modifier = Modifier) {
+    var visible by remember(eventId) { mutableStateOf(true) }
+    LaunchedEffect(eventId) {
+        delay(2600L)
+        visible = false
+    }
+    val motion = rememberInfiniteTransition(label = "seat-emoji-motion")
+    val scale by motion.animateFloat(
+        initialValue = 0.78f,
+        targetValue = 1.18f,
+        animationSpec = infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "seat-emoji-scale"
+    )
+    val lift by motion.animateFloat(
+        initialValue = 0f,
+        targetValue = -18f,
+        animationSpec = infiniteRepeatable(tween(650, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "seat-emoji-lift"
+    )
+    val glyph = when (emojiId) {
+        "laugh" -> "😂"
+        "cry" -> "😭"
+        "sing" -> "🎤"
+        "sleep" -> "😴"
+        "eat" -> "🍔"
+        "angry" -> "😡"
+        "love" -> "😍"
+        "hug" -> "🫂"
+        "party" -> "🥳"
+        "dizzy" -> "😵‍💫"
+        else -> "✨"
+    }
+    if (visible) {
+        Text(
+            text = glyph,
+            fontSize = 36.sp,
+            modifier = modifier.graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                translationY = lift
+            }
+        )
+    }
+}
+
+@Composable
 private fun HostSeatTile(
     modifier: Modifier = Modifier,
     seat: VoiceSeat,
@@ -2388,6 +2536,8 @@ private fun HostSeatTile(
     isSpeaking: Boolean,
     roomMusic: RoomMusicState? = null,
     relationshipActive: Boolean = false,
+    activeEmojiId: String = "",
+    emojiEventId: String = "",
     onClick: () -> Unit
 ) {
     Column(
@@ -2397,6 +2547,7 @@ private fun HostSeatTile(
             .testTag("host_seat_0")
     ) {
         Box(modifier = Modifier.size(108.dp), contentAlignment = Alignment.Center) {
+            if (activeEmojiId.isNotBlank()) AnimatedSeatEmoji(activeEmojiId, emojiEventId, Modifier.align(Alignment.TopCenter))
             val isMusicPlayingHere = roomMusic?.status == "PLAYING" && roomMusic.updatedBy == seat.occupantId
             if ((ownerOnline && isSpeaking) || isMusicPlayingHere) {
                 VoiceActivityRings(modifier = Modifier.size(96.dp))
@@ -2461,6 +2612,8 @@ private fun SpeakerSeatTile(
     isSpeaking: Boolean = false,
     roomMusic: RoomMusicState? = null,
     relationshipActive: Boolean = false,
+    activeEmojiId: String = "",
+    emojiEventId: String = "",
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -2473,6 +2626,7 @@ private fun SpeakerSeatTile(
     ) {
         if (seat.isOccupied) {
             Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+                if (activeEmojiId.isNotBlank()) AnimatedSeatEmoji(activeEmojiId, emojiEventId, Modifier.align(Alignment.TopCenter))
                 val isMusicPlayingHere = roomMusic?.status == "PLAYING" &&
                     roomMusic?.updatedBy == seat.occupantId
                 if (isSpeaking || isMusicPlayingHere) {
