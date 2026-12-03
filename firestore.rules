@@ -57,9 +57,18 @@ service cloud.firestore {
         (expectedDay == 7 ? (coinDelta >= 400 && coinDelta <= 500) : coinDelta == expectedCoins) &&
         newData.loginRewardStreakDay is int && newData.loginRewardStreakDay == expectedDay &&
         newData.loginRewardLastDay is string && newData.loginRewardLastDay == newData.lastDailyClaimDay &&
-        newData.lastDailyClaimDay is string &&
-        newData.lastDailyClaimDay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}
-
+        newData.lastDailyClaimDay is string && newData.lastDailyClaimDay.size() == 10 &&
+        (!('lastDailyClaimDay' in oldData) || newData.lastDailyClaimDay != oldData.lastDailyClaimDay) &&
+        newData.lastDailyClaimAt is timestamp && newData.lastDailyClaimAt == request.time &&
+        (!('lastDailyClaimAt' in oldData) ||
+          (oldData.lastDailyClaimAt + duration.value(330, 'm')).date() !=
+          (request.time + duration.value(330, 'm')).date()) &&
+        newData.updatedAt == request.time &&
+        changed.hasOnly([
+          'coinBalance', 'lastDailyClaimDay', 'lastDailyClaimAt',
+          'loginRewardStreakDay', 'loginRewardLastDay', 'updatedAt'
+        ]);
+    }
 
     function isValidUniqueVisitorCountUpdate(userId) {
       let visitorId = request.auth.uid;
