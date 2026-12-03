@@ -921,7 +921,7 @@ fun ProfileScreen(
                                 onOpenNotifications()
                             }
                             if (isOfficialAdmin) {
-                                ProfileSettingsRow(Icons.Filled.AdminPanelSettings, "Admin Panel", "Manage VibePlay events and banners", VibeViolet) {
+                                ProfileSettingsRow(Icons.Filled.WorkspacePremium, "Admin Panel", "Manage VibePlay events and banners", VibeViolet) {
                                     showProfileOptions = false
                                     onOpenAdmin()
                                 }
