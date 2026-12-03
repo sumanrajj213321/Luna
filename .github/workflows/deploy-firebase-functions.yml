@@ -1,4 +1,4 @@
-name: Deploy VibePlay Firebase Functions
+name: Deploy Yuna Firestore Rules (Spark)
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches:
       - main
     paths:
-      - 'functions/**'
+      - 'firestore.rules'
       - 'firebase.json'
       - '.github/workflows/deploy-firebase-functions.yml'
 
@@ -25,12 +25,6 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Validate Cloud Functions
-        run: node --check functions/index.js
-
-      - name: Test daily reward and frame purchase validation
-        run: node --test functions/daily-reward.test.js functions/frame-purchase-validation.test.js
-
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
@@ -45,5 +39,5 @@ jobs:
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-service-account.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
 
-      - name: Deploy event management and event gift leaderboard
-        run: firebase deploy --only functions:claimDailyLoginReward,functions:adminManageEvent,functions:recordEventGiftCoins --project vibeplay-anshu --non-interactive
+      - name: Deploy Firestore security rules only
+        run: firebase deploy --only firestore:rules --project vibeplay-anshu --non-interactive
