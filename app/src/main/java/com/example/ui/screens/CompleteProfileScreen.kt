@@ -17,9 +17,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -57,14 +60,28 @@ fun CompleteProfileScreen(
         Box(Modifier.size(128.dp), contentAlignment = Alignment.Center) {
             Surface(Modifier.fillMaxSize(), shape = CircleShape, color = Color(0xFFE8EEF2)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Person, null, tint = Color(0xFF9FB4C2), modifier = Modifier.size(76.dp))
+                    if (avatarUri.isNotBlank()) {
+                        AsyncImage(
+                            model = avatarUri,
+                            contentDescription = "Selected profile photo",
+                            modifier = Modifier.fillMaxSize().clip(CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Icon(
+                            Icons.Filled.Person,
+                            contentDescription = "Add profile photo",
+                            tint = Color(0xFF9FB4C2),
+                            modifier = Modifier.size(76.dp)
+                        )
+                    }
                 }
             }
             Surface(Modifier.align(Alignment.BottomEnd).size(42.dp).clickable { picker.launch("image/*") }, shape = CircleShape, color = Color.White, shadowElevation = 4.dp) {
                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Edit, "Choose profile photo", tint = Color(0xFF00BCD4)) }
             }
         }
-        Text(if (avatarUri.isNotBlank() && avatarUri != initialAvatar) "Photo selected" else "Add your profile photo", color = Color.Gray)
+        Text(if (avatarUri.isNotBlank()) "Photo selected" else "Add your profile photo", color = Color.Gray)
         Spacer(Modifier.height(8.dp))
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Your name", fontWeight = FontWeight.SemiBold, color = Color(0xFF333333))
