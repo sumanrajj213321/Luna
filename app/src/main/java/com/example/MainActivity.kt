@@ -276,10 +276,10 @@ private fun AuthenticatedVibePlayApp(
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(statusMessage) {
         statusMessage?.let { msg ->
-            snackbarHostState.showSnackbar(msg)
             if (msg.contains("daily login coins claimed", ignoreCase = true)) {
                 playRewardClaimSound(context)
             }
+            snackbarHostState.showSnackbar(msg)
             viewModel.clearStatusMessage()
         }
     }
