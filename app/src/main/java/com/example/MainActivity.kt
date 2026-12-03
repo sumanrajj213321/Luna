@@ -117,6 +117,7 @@ import com.example.data.repository.RoomRepository
 import com.example.data.repository.UserRepository
 import com.example.ui.screens.AuthScreen
 import com.example.ui.components.DailyLoginRewardDialog
+import com.example.ui.components.DailyRewardClaimedDialog
 import com.example.ui.screens.CompleteProfileScreen
 import com.example.ui.screens.ExploreScreen
 import com.example.ui.screens.GiftRankingScreen
@@ -430,6 +431,7 @@ private fun AuthenticatedVibePlayApp(
 
             var todayIst by remember(uid) { mutableStateOf(currentIstDateKey()) }
             var showDailyRewardDialog by remember(uid) { mutableStateOf(false) }
+            var claimedDailyRewardCoins by remember(uid) { mutableStateOf<Int?>(null) }
             var dismissedDailyRewardDate by remember(uid) { mutableStateOf("") }
             val activeDailyRewardDay = if (currentUser.lastDailyClaimDay == previousIstDateKey()) {
                 ((currentUser.loginRewardStreakDay % 7L) + 1L).toInt()
@@ -1023,13 +1025,20 @@ private fun AuthenticatedVibePlayApp(
                     onClaim = { onResult ->
                         viewModel.claimDailyReward(currentUser, onResult)
                     },
-                    onClaimed = { showDailyRewardDialog = false },
+                    onClaimed = { coins ->
+                        showDailyRewardDialog = false
+                        claimedDailyRewardCoins = coins
+                    },
                     onClose = {
                         dismissedDailyRewardDate = todayIst
                         showDailyRewardDialog = false
                     },
                     activeRewardDay = activeDailyRewardDay
                 )
+            }
+
+            claimedDailyRewardCoins?.let { coins ->
+                DailyRewardClaimedDialog(coins = coins, onDismiss = { claimedDailyRewardCoins = null })
             }
 
             passwordPromptRoom?.let { targetRoom ->
