@@ -2459,7 +2459,8 @@ private fun PartnerSeatTile(
                         username = partnerSeat.occupantName,
                         size = 88.dp,
                         vipLevel = partnerSeat.occupantVipLevel,
-                        speaking = isSpeaking
+                        speaking = isSpeaking,
+                        userId = partnerSeat.occupantId
                     )
                 } else {
                     Surface(
@@ -2734,7 +2735,8 @@ private fun HostSeatTile(
                     size = 88.dp,
                     vipLevel = seat.occupantVipLevel,
                     speaking = ownerOnline && isSpeaking,
-                    frameColorArgb = seat.occupantFrameColorArgb
+                    frameColorArgb = seat.occupantFrameColorArgb,
+                    userId = seat.occupantId
                 )
                 if (relationshipActive) RelationshipHeartCharm(Modifier.align(Alignment.TopEnd))
                 if (ownerOnline) {
@@ -2816,7 +2818,8 @@ private fun SpeakerSeatTile(
                         size = 76.dp,
                         vipLevel = seat.occupantVipLevel,
                         speaking = isSpeaking,
-                        frameColorArgb = seat.occupantFrameColorArgb
+                        frameColorArgb = seat.occupantFrameColorArgb,
+                        userId = seat.occupantId
                     )
                     if (relationshipActive) RelationshipHeartCharm(Modifier.align(Alignment.TopEnd))
                     Surface(
