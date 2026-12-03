@@ -146,6 +146,7 @@ import com.example.ui.theme.VibeGold
 import com.example.ui.theme.VibePink
 import com.example.ui.theme.VibeViolet
 import com.example.util.countryFlagEmoji
+import com.example.util.countryOptionForName
 import com.example.data.firebase.AuthHelper
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
@@ -168,7 +169,7 @@ fun ProfileScreen(
     blockedUsers: List<UserProfile>,
     onToggleDarkTheme: (Boolean) -> Unit,
     onToggleRoomEffects: (Boolean) -> Unit = {},
-    onEditProfile: (String, String, String, String, String, Long, Boolean, Boolean, Boolean, List<String>, (Result<Unit>) -> Unit) -> Unit,
+    onEditProfile: (String, String, String, String, String, Long, Boolean, Boolean, Boolean, List<String>, String, (Result<Unit>) -> Unit) -> Unit,
     onUpgradeVip: (Int) -> Unit,
     onClaimDailyReward: () -> Unit,
     onInspectUserById: ((String) -> Unit)? = null,
@@ -360,23 +361,6 @@ fun ProfileScreen(
                     }
                 }
 
-                val countryFlag = countryFlagEmoji(profile.location)
-                if (countryFlag.isNotBlank()) {
-                    Surface(
-                        modifier = Modifier.align(Alignment.TopEnd).padding(top = 136.dp, end = 0.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color.White.copy(alpha = 0.96f),
-                        border = BorderStroke(1.dp, Color(0xFFE8DDEB)),
-                        shadowElevation = 4.dp
-                    ) {
-                        Text(
-                            text = countryFlag,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                            fontSize = 25.sp,
-                            lineHeight = 29.sp
-                        )
-                    }
-                }
 
                 VibeAvatar(
                     avatarUrl = profile.avatarUrl,
@@ -418,6 +402,12 @@ fun ProfileScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
+                    }
+                    countryOptionForName(profile.location)?.let { country ->
+                        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                            Text(country.flag, fontSize = 20.sp)
+                            Text(country.name, color = Color(0xFF9296A8), style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
                         Surface(
