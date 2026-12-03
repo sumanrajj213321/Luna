@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.ui.window.Dialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
@@ -45,13 +51,15 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun DailyLoginRewardDialog(
     onClaim: ((Result<Pair<Int, Long>>) -> Unit) -> Unit,
-    onClaimed: () -> Unit
+    onClaimed: () -> Unit,
+    onClose: () -> Unit,
+    activeRewardDay: Int
 ) {
     var claiming by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
     val fixedRewards = listOf(40, 80, 100, 150, 200, 250)
 
-    Dialog(onDismissRequest = { }) {
+    Dialog(onDismissRequest = onClose) {
         Surface(
             modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
             shape = RoundedCornerShape(26.dp),
@@ -63,6 +71,19 @@ fun DailyLoginRewardDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    IconButton(onClick = onClose, modifier = Modifier.size(30.dp)) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = "Close daily rewards",
+                            tint = Color(0xFF8D4A26),
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                }
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
@@ -101,7 +122,8 @@ fun DailyLoginRewardDialog(
                             day = index + 1,
                             reward = "$coins",
                             modifier = Modifier.weight(1f),
-                            highlighted = index == 0
+                            highlighted = index + 1 == activeRewardDay,
+                            animateCoin = index + 1 == activeRewardDay
                         )
                     }
                 }
@@ -110,7 +132,9 @@ fun DailyLoginRewardDialog(
                         RewardDayTile(
                             day = index + 5,
                             reward = "$coins",
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            highlighted = index + 5 == activeRewardDay,
+                            animateCoin = index + 5 == activeRewardDay
                         )
                     }
                     RewardDayTile(
@@ -118,7 +142,8 @@ fun DailyLoginRewardDialog(
                         reward = "Mystery Gift",
                         subtitle = "400–500 coins",
                         modifier = Modifier.weight(1.35f),
-                        mystery = true
+                        mystery = true,
+                        highlighted = activeRewardDay == 7
                     )
                 }
 
@@ -182,7 +207,8 @@ private fun RewardDayTile(
     modifier: Modifier = Modifier,
     subtitle: String = "Coins",
     highlighted: Boolean = false,
-    mystery: Boolean = false
+    mystery: Boolean = false,
+    animateCoin: Boolean = false
 ) {
     Surface(
         modifier = modifier,
@@ -207,18 +233,10 @@ private fun RewardDayTile(
             )
             if (mystery) {
                 Text("🎁", fontSize = 26.sp)
+            } else if (animateCoin) {
+                AnimatedRewardCoinIcon(modifier = Modifier.size(34.dp))
             } else {
-                val coinTransition = rememberInfiniteTransition(label = "daily_reward_coin")
-                val coinLift by coinTransition.animateFloat(
-                    initialValue = -3f,
-                    targetValue = 3f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(durationMillis = 1500, easing = LinearEasing),
-                        repeatMode = RepeatMode.Reverse
-                    ),
-                    label = "daily_reward_coin_lift"
-                )
-                VibeCoinIcon(modifier = Modifier.offset(y = coinLift.dp).size(27.dp))
+                VibeCoinIcon(modifier = Modifier.size(27.dp))
             }
             Text(
                 reward,
@@ -235,6 +253,58 @@ private fun RewardDayTile(
                     fontSize = 10.sp,
                     maxLines = 1,
                     textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun AnimatedRewardCoinIcon(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "personal_reward_coin")
+    val lift by transition.animateFloat(
+        initialValue = -3.5f,
+        targetValue = 3.5f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1700, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "personal_reward_coin_lift"
+    )
+    val sparkleAlpha by transition.animateFloat(
+        initialValue = 0.2f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "personal_reward_coin_sparkle"
+    )
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        VibeCoinIcon(modifier = Modifier.offset(y = lift.dp).size(27.dp))
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val radius = 1.8.dp.toPx()
+            val gold = Color(0xFFFFD65A).copy(alpha = sparkleAlpha)
+            val points = listOf(
+                Offset(size.width * 0.13f, size.height * 0.30f),
+                Offset(size.width * 0.84f, size.height * 0.20f),
+                Offset(size.width * 0.82f, size.height * 0.82f),
+                Offset(size.width * 0.20f, size.height * 0.78f)
+            )
+            points.forEach { point ->
+                drawCircle(color = gold, radius = radius, center = point)
+                drawLine(
+                    color = gold.copy(alpha = sparkleAlpha * 0.72f),
+                    start = Offset(point.x - radius * 1.7f, point.y),
+                    end = Offset(point.x + radius * 1.7f, point.y),
+                    strokeWidth = 1.dp.toPx()
+                )
+                drawLine(
+                    color = gold.copy(alpha = sparkleAlpha * 0.72f),
+                    start = Offset(point.x, point.y - radius * 1.7f),
+                    end = Offset(point.x, point.y + radius * 1.7f),
+                    strokeWidth = 1.dp.toPx()
                 )
             }
         }
