@@ -882,13 +882,16 @@ exports.recordEventGiftCoins = onDocumentCreated(
         !createdAt || typeof createdAt.toMillis !== "function") return;
 
     const createdAtMs = createdAt.toMillis();
-    const events = await db.collection("events").where("status", "==", "ACTIVE").get();
+    const events = await db.collection("events").get();
     for (const eventDoc of events.docs) {
       const eventData = eventDoc.data();
       const startsAtMs = eventData.startsAt && eventData.startsAt.toMillis ? eventData.startsAt.toMillis() : 0;
       const endsAtMs = eventData.endsAt && eventData.endsAt.toMillis ? eventData.endsAt.toMillis() : 0;
       if (!startsAtMs || !endsAtMs || createdAtMs < startsAtMs || createdAtMs >= endsAtMs ||
-          eventData.leaderboardFrozen === true) continue;
+          eventData.leaderboardFrozen === true || ["PAUSED", "CANCELLED", "ENDED"].includes(eventData.status)) continue;
+      if (eventData.status === "SCHEDULED" && createdAtMs >= startsAtMs) {
+        await eventDoc.ref.update({ status: "ACTIVE", updatedAt: FieldValue.serverTimestamp() });
+      }
 
       const entryRef = eventDoc.ref.collection("gift_entries").doc(event.params.giftId);
       const leaderboardRef = eventDoc.ref.collection("leaderboard").doc(senderId);
@@ -900,7 +903,7 @@ exports.recordEventGiftCoins = onDocumentCreated(
         const freshEvent = freshEventSnap.data();
         const freshStart = freshEvent.startsAt && freshEvent.startsAt.toMillis ? freshEvent.startsAt.toMillis() : 0;
         const freshEnd = freshEvent.endsAt && freshEvent.endsAt.toMillis ? freshEvent.endsAt.toMillis() : 0;
-        if (freshEvent.status !== "ACTIVE" || freshEvent.leaderboardFrozen === true ||
+        if (!["ACTIVE", "SCHEDULED"].includes(freshEvent.status) || freshEvent.leaderboardFrozen === true ||
             createdAtMs < freshStart || createdAtMs >= freshEnd) return;
 
         const oldCoins = leaderboardSnap.exists ? Number(leaderboardSnap.get("eventGiftCoins") || 0) : 0;
@@ -932,36 +935,6 @@ exports.recordEventGiftCoins = onDocumentCreated(
   }
 );
 
-// Start scheduled events and freeze their leaderboard automatically after the end time.
-exports.syncEventLifecycle = onSchedule(
-  { schedule: "every 5 minutes", timeZone: "Asia/Kolkata", region: "asia-south1", retryCount: 2 },
-  async () => {
-    const now = Date.now();
-    const snapshot = await db.collection("events").get();
-    let batch = db.batch();
-    let writes = 0;
-    for (const doc of snapshot.docs) {
-      const eventData = doc.data();
-      if (!["SCHEDULED", "ACTIVE"].includes(eventData.status)) continue;
-      const start = eventData.startsAt && eventData.startsAt.toMillis ? eventData.startsAt.toMillis() : 0;
-      const end = eventData.endsAt && eventData.endsAt.toMillis ? eventData.endsAt.toMillis() : 0;
-      if (!start || !end) continue;
-      const nextStatus = now >= end ? "ENDED" : (now >= start ? "ACTIVE" : "SCHEDULED");
-      const frozen = nextStatus === "ENDED";
-      if (nextStatus === eventData.status && (eventData.leaderboardFrozen === true) === frozen) continue;
-      batch.update(doc.ref, {
-        status: nextStatus,
-        leaderboardFrozen: frozen,
-        ...(frozen ? { endedAt: FieldValue.serverTimestamp() } : {}),
-        updatedAt: FieldValue.serverTimestamp()
-      });
-      writes += 1;
-      if (writes === 450) {
-        await batch.commit();
-        batch = db.batch();
-        writes = 0;
-      }
-    }
-    if (writes) await batch.commit();
-  }
-);
+// Event start/end timestamps are enforced on each gift transaction and by admin actions.
+// No scheduled Cloud Scheduler job is required for this feature.
+
