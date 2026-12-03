@@ -29,7 +29,7 @@ function calculateDailyReward(lastClaimDate, previousStreakDay, todayKey, random
     ? (Number(previousStreakDay || 0) % 7) + 1
     : 1;
   const coins = day === 7
-    ? randomInt(400, 500)
+    ? randomInt(400, 1_000)
     : DAILY_FIXED_REWARDS[day - 1];
   return { day, coins, date: todayKey };
 }
