@@ -2,6 +2,7 @@ name: Generate Super Admin animated frame
 on:
   push:
     paths:
+      - '.github/workflows/generate-super-admin-frame.yml'
       - 'app/src/main/java/com/example/ui/components/VibeComponents.kt'
       - 'app/src/main/java/com/example/ui/screens/ProfileScreen.kt'
       - 'From Klickpin.com- Save Modern weekend getaway inspiration that make your next project look polished and expensive for your next inspiration board (online-video-cutter.com).mp4'
