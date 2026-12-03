@@ -145,6 +145,7 @@ import com.example.ui.theme.VibeCyan
 import com.example.ui.theme.VibeGold
 import com.example.ui.theme.VibePink
 import com.example.ui.theme.VibeViolet
+import com.example.util.countryFlagEmoji
 import com.example.data.firebase.AuthHelper
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
@@ -354,6 +355,24 @@ fun ProfileScreen(
                         Box(Modifier.fillMaxSize().background(
                             Brush.linearGradient(listOf(Color(0xFFE9DDF3), Color(0xFFF8E7EF), Color(0xFFDDF5F1)))
                         ))
+                    }
+                }
+
+                val countryFlag = countryFlagEmoji(profile.location)
+                if (countryFlag.isNotBlank()) {
+                    Surface(
+                        modifier = Modifier.align(Alignment.TopEnd).padding(top = 112.dp, end = 10.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color.White.copy(alpha = 0.94f),
+                        border = BorderStroke(1.dp, Color(0xFFE8DDEB)),
+                        shadowElevation = 3.dp
+                    ) {
+                        Text(
+                            text = countryFlag,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            fontSize = 23.sp,
+                            lineHeight = 27.sp
+                        )
                     }
                 }
 
