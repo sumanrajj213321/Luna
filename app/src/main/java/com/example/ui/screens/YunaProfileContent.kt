@@ -23,6 +23,7 @@ import coil.compose.AsyncImage
 import com.example.data.model.UserProfile
 import com.example.data.model.CharmProgression
 import com.example.ui.components.CharmEmblem
+import com.example.util.countryFlagEmoji
 
 private val ProfileInk = Color(0xFF2D2438)
 private val ProfileMuted = Color(0xFF6E657A)
@@ -67,6 +68,7 @@ data class UserProfileUiState(
             gender = profile.gender,
             vipLevel = if (profile.isVipActive) profile.vipLevel.toInt() else 0,
             country = profile.location.takeIf { it.isNotBlank() },
+            flagEmoji = countryFlagEmoji(profile.location),
             level = com.example.data.model.LevelProgression.levelForXp(profile.xp),
             traits = profile.profileTags,
             charmsCount = charms,
@@ -109,6 +111,14 @@ fun YunaProfileContent(
                 if (!state.coverUrl.isNullOrBlank()) {
                     AsyncImage(model = state.coverUrl, contentDescription = "Profile cover", modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                 }
+            }
+            if (!state.flagEmoji.isNullOrBlank()) {
+                Text(
+                    text = state.flagEmoji,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 7.dp),
+                    fontSize = 25.sp,
+                    lineHeight = 28.sp
+                )
             }
             Surface(
                 modifier = Modifier.align(Alignment.TopEnd).padding(9.dp).size(48.dp).clickable(onClick = onSettings),
@@ -179,11 +189,6 @@ fun YunaProfileContent(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("ID: ${state.userId.orEmpty()}", modifier = Modifier.clickable(onClick = onCopyId), color = ProfileInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Icon(Icons.Default.ContentCopy, contentDescription = "Copy user ID", tint = ProfileMuted, modifier = Modifier.size(15.dp).clickable(onClick = onCopyId))
-                if (!state.country.isNullOrBlank()) {
-                    Surface(shape = CircleShape, color = Color(0xFFF0EAF2)) {
-                        Text("${state.flagEmoji.orEmpty()} ${state.country}", modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = ProfileInk, fontSize = 12.sp)
-                    }
-                }
             }
             Text("✎  Edit Profile", modifier = Modifier.clickable(onClick = onEdit), color = ProfileMuted, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         }
