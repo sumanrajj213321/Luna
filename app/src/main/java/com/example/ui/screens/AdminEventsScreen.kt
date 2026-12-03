@@ -67,6 +67,7 @@ private data class AdminEventRow(
     val registrationUrl: String,
     val status: String,
     val totalGiftCoins: Long,
+    val participantCount: Long,
     val startsAt: Timestamp?,
     val endsAt: Timestamp?
 )
@@ -78,6 +79,14 @@ private data class EventLeaderRow(
     val giftCount: Long
 )
 
+private data class EventGiftRow(
+    val id: String,
+    val senderName: String,
+    val recipientId: String,
+    val coinCost: Long,
+    val quantity: Long
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
@@ -85,6 +94,8 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
     val functions = remember { FirebaseFunctions.getInstance("asia-south1") }
     val events = remember { mutableStateListOf<AdminEventRow>() }
     var selectedEvent by remember { mutableStateOf<AdminEventRow?>(null) }
+    var selectedParticipant by remember { mutableStateOf<EventLeaderRow?>(null) }
+    val participantGifts = remember { mutableStateListOf<EventGiftRow>() }
     val leaderboard = remember { mutableStateListOf<EventLeaderRow>() }
     var loading by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -122,6 +133,7 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
                                 registrationUrl = doc.getString("registrationUrl").orEmpty(),
                                 status = doc.getString("status").orEmpty(),
                                 totalGiftCoins = doc.getLong("totalGiftCoins") ?: 0L,
+                                participantCount = doc.getLong("participantCount") ?: 0L,
                                 startsAt = doc.getTimestamp("startsAt"),
                                 endsAt = doc.getTimestamp("endsAt")
                             )
@@ -159,6 +171,40 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
                                 )
                             )
                         }
+                    }
+                }
+            onDispose { registration.remove() }
+        }
+    }
+
+    DisposableEffect(selectedEvent?.id, selectedParticipant?.id, isOfficialAdmin) {
+        val eventId = selectedEvent?.id
+        val userId = selectedParticipant?.id
+        if (!isOfficialAdmin || eventId.isNullOrBlank() || userId.isNullOrBlank()) {
+            participantGifts.clear()
+            onDispose { }
+        } else {
+            val registration = db.collection("events").document(eventId)
+                .collection("gift_entries").whereEqualTo("senderId", userId)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        message = error.localizedMessage ?: "Unable to load gift history"
+                    } else {
+                        participantGifts.clear()
+                        snapshot?.documents
+                            ?.sortedByDescending { it.getTimestamp("createdAt")?.seconds ?: 0L }
+                            ?.take(50)
+                            ?.forEach { doc ->
+                                participantGifts.add(
+                                    EventGiftRow(
+                                        id = doc.id,
+                                        senderName = doc.getString("senderName") ?: selectedParticipant?.username ?: "VibePlay user",
+                                        recipientId = doc.getString("recipientId").orEmpty(),
+                                        coinCost = doc.getLong("coinCost") ?: 0L,
+                                        quantity = doc.getLong("quantity") ?: 1L
+                                    )
+                                )
+                            }
                     }
                 }
             onDispose { registration.remove() }
@@ -329,6 +375,28 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
         )
     }
 
+    selectedParticipant?.let { participant ->
+        AlertDialog(
+            onDismissRequest = { selectedParticipant = null },
+            title = { Text("${participant.username} · Gift History") },
+            text = {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item { Text("Event gift coins: ${participant.eventGiftCoins}", fontWeight = FontWeight.Bold) }
+                    item { Text("Recent verified gift transactions", color = MaterialTheme.colorScheme.primary) }
+                    items(participantGifts, key = { it.id }) { gift ->
+                        Column(Modifier.fillMaxWidth()) {
+                            Text("${gift.senderName} · ${gift.coinCost} coins", fontWeight = FontWeight.SemiBold)
+                            Text("Quantity: ${gift.quantity} · Recipient ID: ${gift.recipientId}", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Divider()
+                    }
+                    if (participantGifts.isEmpty()) item { Text("No gift details available yet.") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { selectedParticipant = null }) { Text("Close") } }
+        )
+    }
+
     selectedEvent?.let { event ->
         AlertDialog(
             onDismissRequest = { selectedEvent = null },
@@ -339,8 +407,13 @@ fun AdminEventsScreen(onBack: () -> Unit, isOfficialAdmin: Boolean) {
                     items(leaderboard.size) { index ->
                         val row = leaderboard[index]
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("${index + 1}. ${row.username}", modifier = Modifier.weight(1f))
-                            Text("${row.eventGiftCoins}", fontWeight = FontWeight.Bold)
+                            TextButton(onClick = { selectedParticipant = row }) {
+                                Text("${index + 1}. ${row.username}")
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text("${row.eventGiftCoins}", fontWeight = FontWeight.Bold)
+                                Text("${row.giftCount} gifts", style = MaterialTheme.typography.labelSmall)
+                            }
                         }
                     }
                     if (leaderboard.isEmpty()) item { Text("No verified gift coins yet.") }
