@@ -361,6 +361,17 @@ fun ProfileScreen(
                     }
                 }
 
+                // Country label sits just below the cover on the right; the level badge stays in its original ID row.
+                countryOptionForName(profile.location)?.let { country ->
+                    Row(
+                        modifier = Modifier.align(Alignment.TopEnd).padding(top = 145.dp, end = 8.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(country.flag, fontSize = 20.sp)
+                        Text(country.name, color = Color(0xFF9296A8), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
 
                 VibeAvatar(
                     avatarUrl = profile.avatarUrl,
@@ -402,12 +413,6 @@ fun ProfileScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
-                    }
-                    countryOptionForName(profile.location)?.let { country ->
-                        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                            Text(country.flag, fontSize = 20.sp)
-                            Text(country.name, color = Color(0xFF9296A8), style = MaterialTheme.typography.bodyMedium)
-                        }
                     }
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
                         Surface(
