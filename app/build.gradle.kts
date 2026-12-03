@@ -45,6 +45,17 @@ android {
     }
   }
 
+  // Ship phone-focused APKs only. x86 variants are for emulators and unnecessarily
+  // bundle large native voice SDK libraries into downloads for real Android phones.
+  splits {
+    abi {
+      isEnable = true
+      reset()
+      include("arm64-v8a", "armeabi-v7a")
+      isUniversalApk = false
+    }
+  }
+
   buildTypes {
     release {
       isCrunchPngs = false
@@ -55,6 +66,11 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      // Apply R8 and resource shrinking to the downloadable debug APKs as well.
+      // This keeps the existing debug signing identity while reducing app size.
+      isMinifyEnabled = true
+      isShrinkResources = true
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
