@@ -17,12 +17,12 @@ test("fixed rewards follow the six requested daily amounts", () => {
   });
 });
 
-test("day seven mystery reward is inclusive between 400 and 500", () => {
+test("day seven mystery reward is inclusive between 400 and 1,000", () => {
   const low = calculateDailyReward("2026-12-02", 6, "2026-12-03", () => 400);
-  const high = calculateDailyReward("2026-12-02", 6, "2026-12-03", () => 500);
+  const high = calculateDailyReward("2026-12-02", 6, "2026-12-03", () => 1_000);
   assert.equal(low.day, 7);
   assert.equal(low.coins, 400);
-  assert.equal(high.coins, 500);
+  assert.equal(high.coins, 1_000);
 });
 
 test("missed day restarts at day one", () => {
