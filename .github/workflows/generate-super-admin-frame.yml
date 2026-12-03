@@ -23,7 +23,7 @@ jobs:
         run: |
           input="From Klickpin.com- Save Modern weekend getaway inspiration that make your next project look polished and expensive for your next inspiration board (online-video-cutter.com).mp4"
           test -f "$input"
-          ffmpeg -y -i "$input" -filter_complex "[0:v]fps=15,crop=612:720:(iw-612)/2:0,scale=480:565:flags=lanczos,colorkey=0xFFFFFF:0.18:0.12,format=rgba,split[a][b];[a]palettegen=max_colors=256:reserve_transparent=1:stats_mode=diff[p]" -map "[p]" /tmp/palette.png
+          ffmpeg -y -i "$input" -filter_complex "[0:v]fps=15,crop=612:720:(iw-612)/2:0,scale=480:565:flags=lanczos,colorkey=0xFFFFFF:0.18:0.12,format=rgba,palettegen=max_colors=256:reserve_transparent=1:stats_mode=diff" /tmp/palette.png
           ffmpeg -y -i "$input" -i /tmp/palette.png -filter_complex "[0:v]fps=15,crop=612:720:(iw-612)/2:0,scale=480:565:flags=lanczos,colorkey=0xFFFFFF:0.18:0.12,format=rgba[a];[a][1:v]paletteuse=dither=sierra2_4a:alpha_threshold=96" -loop 0 app/src/main/res/drawable-nodpi/super_admin_frame.gif
       - name: Commit generated Android frame asset
         run: |
