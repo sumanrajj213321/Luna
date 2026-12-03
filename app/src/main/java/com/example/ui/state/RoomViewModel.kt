@@ -537,6 +537,13 @@ class RoomViewModel(
         }
     }
 
+    fun sendRoomEmoji(sender: UserProfile, targetSeatUserId: String, emojiId: String) {
+        viewModelScope.launch {
+            roomRepository.sendRoomEmoji(roomId, sender, targetSeatUserId, emojiId)
+                .onFailure { _roomError.value = it.localizedMessage ?: "Could not send emoji." }
+        }
+    }
+
     fun sendRoomMessage(sender: UserProfile, text: String) {
         viewModelScope.launch {
             roomRepository.sendRoomMessage(roomId, sender, text)
