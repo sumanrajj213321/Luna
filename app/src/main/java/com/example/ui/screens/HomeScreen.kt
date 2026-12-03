@@ -123,8 +123,30 @@ fun HomeScreen(
     onOpenUserProfile: (UserProfile) -> Unit,
     onVerifyPasscode: (VoiceRoom, String) -> Boolean,
     onOpenGame: () -> Unit,
-    onOpenShop: () -> Unit
+    onOpenShop: () -> Unit,
+    isOfficialAdmin: Boolean = false,
+    onOpenAdmin: () -> Unit = {}
 ) {
+    var featuredEvent by remember { mutableStateOf<Map<String, Any>?>(null) }
+    DisposableEffect(Unit) {
+        val registration = FirebaseFirestore.getInstance().collection("events")
+            .addSnapshotListener { snapshot, error ->
+                if (error == null) {
+                    val now = System.currentTimeMillis()
+                    featuredEvent = snapshot?.documents
+                        ?.mapNotNull { doc ->
+                            val data = doc.data ?: return@mapNotNull null
+                            val start = doc.getTimestamp("startsAt")?.toDate()?.time ?: 0L
+                            val end = doc.getTimestamp("endsAt")?.toDate()?.time ?: 0L
+                            val status = doc.getString("status").orEmpty()
+                            if ((status == "ACTIVE" || status == "SCHEDULED") && start > 0L && end > now) data + ("eventId" to doc.id) else null
+                        }
+                        ?.sortedBy { (it["startsAt"] as? com.google.firebase.Timestamp)?.toDate()?.time ?: Long.MAX_VALUE }
+                        ?.firstOrNull()
+                }
+            }
+        onDispose { registration.remove() }
+    }
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(RoomCategory.ALL) }
     var passwordPromptRoom by remember { mutableStateOf<VoiceRoom?>(null) }
@@ -217,6 +239,11 @@ fun HomeScreen(
                         }
                     }
 
+                    if (isOfficialAdmin) {
+                        IconButton(onClick = onOpenAdmin, modifier = Modifier.testTag("home_admin_button")) {
+                            Icon(Icons.Filled.Shield, contentDescription = "Admin Panel", tint = VibeViolet)
+                        }
+                    }
                     IconButton(
                         onClick = onOpenNotifications,
                         modifier = Modifier.testTag("home_notifications_button")
@@ -238,15 +265,44 @@ fun HomeScreen(
             }
         }
 
-        // Reserved Home event-banner slot. Dynamic banner management will be connected later.
-        item(key = "home_event_banner_reserved") {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .height(112.dp)
-                    .testTag("home_event_banner_reserved")
-            )
+        // Live banner managed by the VibePlay Official Admin Panel.
+        featuredEvent?.let { event ->
+            item(key = "home_managed_event_banner") {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val title = event["title"] as? String ?: "VibePlay Event"
+                val subtitle = event["subtitle"] as? String ?: ""
+                val bannerUrl = event["bannerImageUrl"] as? String ?: ""
+                val registrationUrl = event["registrationUrl"] as? String ?: ""
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                        .height(124.dp).clip(RoundedCornerShape(20.dp))
+                        .clickable {
+                            if (registrationUrl.startsWith("https://")) {
+                                runCatching {
+                                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(registrationUrl)))
+                                }
+                            }
+                        }.testTag("home_managed_event_banner"),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color(0xFF2B1747),
+                    border = BorderStroke(1.dp, Color(0xFFB98BFF).copy(alpha = 0.75f))
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        if (bannerUrl.startsWith("https://")) {
+                            AsyncImage(model = bannerUrl, contentDescription = title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        } else {
+                            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF4C2675), Color(0xFF17132B), Color(0xFFB45B82)))))
+                        }
+                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.42f)))
+                        Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 18.dp, vertical = 12.dp)) {
+                            Text("FEATURED EVENT", color = Color(0xFFFFD98B), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (subtitle.isNotBlank()) Text(subtitle, color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(if (registrationUrl.isNotBlank()) "Tap to join  ›" else "Live event", color = Color(0xFFFFD98B), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
         }
 
         // Screenshot-inspired Home category shortcuts.
