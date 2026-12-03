@@ -758,7 +758,7 @@ exports.claimDailyLoginReward = onCall({ region: "asia-south1" }, async (request
 
 
 // VibePlay Official Super Admin. This allowlist is enforced only on trusted server code.
-const SUPER_ADMIN_UID = "1fLIHgOyAJV6LNbHBXNeVg9JR6v1";
+const SUPER_ADMIN_UID = "u1FN0fPZ23TNt3wC8Yfed8tQ6tH3";
 
 function requireSuperAdmin(request) {
   if (!request.auth || request.auth.uid !== SUPER_ADMIN_UID) {
