@@ -974,6 +974,8 @@ internal fun VoiceRoomStageContent(
                                             agoraUidForUser(it.occupantId) in activeSpeakerUids
                                     } == true,
                                     roomMusic = roomMusic,
+                                    activeEmojiId = recentSeatEmojis[partnerSeat?.occupantId.orEmpty()]?.emojiId.orEmpty(),
+                                    emojiEventId = recentSeatEmojis[partnerSeat?.occupantId.orEmpty()]?.id.orEmpty(),
                                     isLocked = currentRoom.partnerSeatLocked,
                                     isOwner = isOwner,
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
@@ -2364,6 +2366,8 @@ private fun PartnerSeatTile(
     modifier: Modifier = Modifier,
     isSpeaking: Boolean = false,
     roomMusic: RoomMusicState? = null,
+    activeEmojiId: String = "",
+    emojiEventId: String = "",
     isLocked: Boolean,
     isOwner: Boolean,
     isMySeat: Boolean = false,
@@ -2400,6 +2404,9 @@ private fun PartnerSeatTile(
                 modifier = Modifier.size(108.dp),
                 contentAlignment = Alignment.Center
             ) {
+                if (activeEmojiId.isNotBlank()) {
+                    AnimatedSeatEmoji(activeEmojiId, emojiEventId, Modifier.align(Alignment.TopCenter))
+                }
                 val isMusicPlayingHere = partnerSeat?.isOccupied == true &&
                     roomMusic?.status == "PLAYING" &&
                     roomMusic.updatedBy == partnerSeat.occupantId
