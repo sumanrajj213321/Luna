@@ -224,7 +224,8 @@ fun ExploreScreen(
                             size = 52.dp,
                             vipLevel = if (user.isVipActive) user.vipLevel else 0L,
                             online = user.online && user.showOnlineStatus,
-                            frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == user.activeFrameId && user.isFrameActive(it.id) }?.colorArgb
+                            frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == user.activeFrameId && user.isFrameActive(it.id) }?.colorArgb,
+                            userId = user.userId
                         )
                         Column(
                             modifier = Modifier.weight(1f),
