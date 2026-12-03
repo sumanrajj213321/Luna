@@ -675,27 +675,29 @@ test("User profile creation, private subcollection isolation, daily reward, and 
     bobDb.collection("users").doc(ALICE_UID).collection("private").doc("account").get()
   );
 
-  // Valid daily login reward claim (+100000 coins)
+  // Valid free-tier daily login reward claim (Day 1 = 40 coins).
+  const today = indiaDay();
+  const serverTime = firebase.firestore.FieldValue.serverTimestamp();
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).update({
-      coinBalance: 1100500,
-      lastDailyClaimDay: indiaDay(),
-      lastDailyClaimAt: pastDate(1000),
-      xp: 100,
-      level: 1,
-      updatedAt: pastDate(),
+      coinBalance: 1000540,
+      lastDailyClaimDay: today,
+      lastDailyClaimAt: serverTime,
+      loginRewardStreakDay: 1,
+      loginRewardLastDay: today,
+      updatedAt: serverTime,
     })
   );
 
-  // A second claim on the same India calendar day must fail, even if the client changes the day string.
+  // A second same-day claim must fail even if a client forges the date string.
   await assertFails(
     aliceDb.collection("users").doc(ALICE_UID).update({
-      coinBalance: 1200500,
+      coinBalance: 1000580,
       lastDailyClaimDay: "2099-01-01",
-      lastDailyClaimAt: pastDate(1000),
-      xp: 100,
-      level: 1,
-      updatedAt: pastDate(),
+      lastDailyClaimAt: firebase.firestore.FieldValue.serverTimestamp(),
+      loginRewardStreakDay: 1,
+      loginRewardLastDay: "2099-01-01",
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
     })
   );
 
