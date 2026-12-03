@@ -29,8 +29,24 @@ val countryOptions: List<CountryOption> by lazy {
 fun countryOptionForName(name: String): CountryOption? {
     val value = name.trim()
     if (value.isBlank()) return null
-    return countryOptions.firstOrNull {
-        it.name.equals(value, ignoreCase = true) || it.code.equals(value, ignoreCase = true)
+
+    // Older profiles may contain a flag beside the saved country name,
+    // or an ISO code appended to the country label.
+    val cleaned = value.filter { it.isLetterOrDigit() || it.isWhitespace() || it == ',' || it == '(' || it == ')' || it == '-' }
+        .trim()
+    val candidates = buildList {
+        add(value)
+        add(cleaned)
+        add(cleaned.substringAfterLast(',', "").trim())
+        add(cleaned.substringBefore('(').trim())
+        add(cleaned.substringAfterLast('-', "").trim())
+        add(cleaned.substringBeforeLast(' ').trim())
+    }.filter { it.isNotBlank() }.distinct()
+
+    return candidates.firstNotNullOfOrNull { candidate ->
+        countryOptions.firstOrNull {
+            it.name.equals(candidate, ignoreCase = true) || it.code.equals(candidate, ignoreCase = true)
+        }
     }
 }
 
