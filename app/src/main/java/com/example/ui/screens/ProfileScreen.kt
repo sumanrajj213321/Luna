@@ -358,22 +358,23 @@ fun ProfileScreen(
                             Brush.linearGradient(listOf(Color(0xFFE9DDF3), Color(0xFFF8E7EF), Color(0xFFDDF5F1)))
                         ))
                     }
-                    val countryFlag = countryFlagEmoji(profile.location)
-                    if (countryFlag.isNotBlank()) {
-                        Surface(
-                            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 7.dp),
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color.White.copy(alpha = 0.96f),
-                            border = BorderStroke(1.dp, Color(0xFFE8DDEB)),
-                            shadowElevation = 4.dp
-                        ) {
-                            Text(
-                                text = countryFlag,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                fontSize = 25.sp,
-                                lineHeight = 29.sp
-                            )
-                        }
+                }
+
+                val countryFlag = countryFlagEmoji(profile.location)
+                if (countryFlag.isNotBlank()) {
+                    Surface(
+                        modifier = Modifier.align(Alignment.TopEnd).padding(top = 142.dp, end = 0.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color.White.copy(alpha = 0.96f),
+                        border = BorderStroke(1.dp, Color(0xFFE8DDEB)),
+                        shadowElevation = 4.dp
+                    ) {
+                        Text(
+                            text = countryFlag,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            fontSize = 25.sp,
+                            lineHeight = 29.sp
+                        )
                     }
                 }
 
