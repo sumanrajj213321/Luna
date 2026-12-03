@@ -2715,43 +2715,107 @@ private fun AnimatedSeatEmoji(emojiId: String, eventId: String, modifier: Modifi
         ) {
             // The mascot itself stays anchored: only its reaction props/effects move.
             MascotReactionGraphic(emojiId, Modifier.fillMaxSize(), animated = false)
-            when (emojiId) {
-                "cry" -> {
-                    Text("💧", fontSize = 19.sp, modifier = Modifier.align(Alignment.TopStart).offset(x = (18 + phase * 7).dp, y = (31 + phase * 32).dp))
-                    Text("💧", fontSize = 16.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = (-17 - phase * 5).dp, y = (37 + ((phase + .45f) % 1f) * 30).dp))
-                }
-                "angry" -> {
-                    Text("🔥", fontSize = 23.sp, modifier = Modifier.align(Alignment.TopStart).offset(x = (-1).dp, y = (-phase * 12).dp))
-                    Text("🔥", fontSize = 23.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = 1.dp, y = (-((phase + .5f) % 1f) * 12).dp))
-                    Text("💢", fontSize = 17.sp, modifier = Modifier.align(Alignment.TopCenter).offset(y = (-5 - phase * 5).dp))
-                }
-                "hype" -> {
-                    Text("🏹", fontSize = 25.sp, modifier = Modifier.align(Alignment.TopStart).offset(x = (phase * 49).dp, y = (phase * 34).dp).graphicsLayer { rotationZ = -28f })
-                    Text("💘", fontSize = 17.sp, modifier = Modifier.align(Alignment.CenterEnd).offset(x = (-phase * 30).dp, y = (phase * 13).dp))
-                    Text("✦", color = Color(0xFFFFD36E), fontSize = 16.sp, modifier = Modifier.align(Alignment.TopEnd).alpha(sparkleAlpha))
-                }
-                "love", "hug" -> {
-                    Text("💗", fontSize = 18.sp, modifier = Modifier.align(Alignment.TopStart).offset(x = (-phase * 9).dp, y = (-phase * 15).dp))
-                    Text("💗", fontSize = 15.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = (phase * 7).dp, y = (-((phase + .4f) % 1f) * 18).dp))
-                }
-                "sing" -> {
-                    Text("♪", color = Color(0xFFFF75C3), fontSize = 23.sp, modifier = Modifier.align(Alignment.TopStart).offset(x = (-phase * 8).dp, y = (-phase * 16).dp))
-                    Text("♫", color = Color(0xFFFFD36E), fontSize = 21.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = (phase * 8).dp, y = (-((phase + .5f) % 1f) * 18).dp))
-                }
-                "party", "celebrate" -> {
-                    Text("🎉", fontSize = 19.sp, modifier = Modifier.align(Alignment.TopStart).offset(x = (-phase * 9).dp, y = (-phase * 17).dp).graphicsLayer { rotationZ = phase * 35f })
-                    Text("✨", fontSize = 18.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = (phase * 8).dp, y = (-((phase + .5f) % 1f) * 15).dp).alpha(sparkleAlpha))
-                }
-                "sleep" -> {
-                    Text("Z", color = Color(0xFFFFD36E), fontSize = 18.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = (phase * 5).dp, y = (-phase * 17).dp).alpha(1f - phase * .35f))
-                }
-                "dizzy" -> {
-                    Text("✦", color = Color(0xFFFFD36E), fontSize = 16.sp, modifier = Modifier.align(Alignment.TopStart).offset(x = (-phase * 5).dp, y = (-phase * 12).dp).graphicsLayer { rotationZ = phase * 360f })
-                    Text("✧", color = Color(0xFFFF8FC5), fontSize = 18.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = (phase * 5).dp, y = (-phase * 10).dp).graphicsLayer { rotationZ = -phase * 360f })
-                }
-                else -> {
-                    Text("✦", color = Color(0xFFFFD36E).copy(alpha = sparkleAlpha), fontSize = 17.sp, modifier = Modifier.align(Alignment.TopEnd))
-                    Text("✧", color = Color(0xFFFF8FC5).copy(alpha = sparkleAlpha), fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterStart))
+            Canvas(Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                fun point(x: Float, y: Float) = Offset(w * x, h * y)
+                when (emojiId) {
+                    "cry" -> {
+                        // Two visible tear streams fall from the eyes and fade near the chin.
+                        repeat(2) { index ->
+                            val p = (phase + index * 0.48f) % 1f
+                            val x = if (index == 0) 0.36f else 0.64f
+                            val y = 0.43f + p * 0.43f
+                            val tear = Path().apply {
+                                moveTo(w * x, h * y)
+                                cubicTo(w * (x - .09f), h * (y - .12f), w * (x - .04f), h * (y - .20f), w * x, h * (y - .22f))
+                                cubicTo(w * (x + .06f), h * (y - .13f), w * (x + .08f), h * (y - .06f), w * x, h * y)
+                                close()
+                            }
+                            drawPath(tear, Color(0xFF69D9FF).copy(alpha = 1f - p * .45f))
+                            drawCircle(Color.White.copy(alpha = 1f - p), w * .012f, point(x - .018f, y - .12f))
+                        }
+                    }
+                    "angry" -> {
+                        // Rising layered flame tongues above the mascot; no mascot movement.
+                        repeat(3) { index ->
+                            val flicker = ((phase + index * .31f) % 1f)
+                            val x = .27f + index * .23f
+                            val baseY = .38f
+                            val tipY = .10f + flicker * .10f
+                            val flame = Path().apply {
+                                moveTo(w * (x - .12f), h * baseY)
+                                cubicTo(w * (x - .18f), h * (baseY - .12f), w * (x - .02f), h * (tipY + .08f), w * x, h * tipY)
+                                cubicTo(w * (x + .13f), h * (tipY + .14f), w * (x + .15f), h * (baseY - .08f), w * (x + .12f), h * baseY)
+                                close()
+                            }
+                            drawPath(flame, if (index == 1) Color(0xFFFFD45C) else Color(0xFFFF7043), alpha = .92f)
+                            val core = Path().apply {
+                                moveTo(w * (x - .045f), h * baseY)
+                                quadraticTo(w * x, h * (tipY + .12f), w * (x + .045f), h * baseY)
+                                close()
+                            }
+                            drawPath(core, Color(0xFFFFF0A6).copy(alpha = .85f))
+                        }
+                    }
+                    "hype" -> {
+                        // A golden arrow visibly travels across the mascot and exits the frame.
+                        val travel = phase
+                        val startX = -.12f + travel * 1.12f
+                        val y = .40f - kotlin.math.sin(travel * Math.PI).toFloat() * .12f
+                        val tail = point(startX - .23f, y + .10f)
+                        val tip = point(startX, y)
+                        drawLine(Color(0xFFFFD36E), tail, tip, strokeWidth = w * .045f, cap = StrokeCap.Round)
+                        val arrowHead = Path().apply {
+                            moveTo(tip.x, tip.y)
+                            lineTo(tip.x - w * .13f, tip.y - h * .045f)
+                            lineTo(tip.x - w * .09f, tip.y + h * .07f)
+                            close()
+                        }
+                        drawPath(arrowHead, Color(0xFFFFF0B0))
+                        drawLine(Color(0xFFFF8FBF), point(startX - .27f, y + .12f), point(startX - .34f, y + .18f), w * .018f, StrokeCap.Round)
+                        drawLine(Color(0xFFFF8FBF), point(startX - .27f, y + .12f), point(startX - .25f, y + .22f), w * .018f, StrokeCap.Round)
+                        drawCircle(Color(0xFFFF7DB8).copy(alpha = 1f - travel), w * .035f, point(startX - .38f, y + .18f))
+                    }
+                    "love", "hug" -> {
+                        repeat(3) { index ->
+                            val p = (phase + index * .33f) % 1f
+                            drawCircle(Color(0xFFFF79B8).copy(alpha = 1f - p), w * (.025f + .012f * (1f - p)), point(.25f + index * .25f, .55f - p * .42f))
+                        }
+                    }
+                    "sing" -> {
+                        repeat(2) { index ->
+                            val p = (phase + index * .5f) % 1f
+                            val x = if (index == 0) .18f else .82f
+                            val y = .36f - p * .25f
+                            drawCircle(Color(0xFFFFD36E).copy(alpha = 1f - p), w * .035f, point(x, y))
+                            drawLine(Color(0xFFFF8AC6), point(x, y), point(x, y - h * .09f), w * .018f, StrokeCap.Round)
+                        }
+                    }
+                    "party", "celebrate" -> {
+                        repeat(8) { index ->
+                            val p = (phase + index * .13f) % 1f
+                            val x = .12f + index * .105f
+                            val y = .18f + p * .62f
+                            drawCircle(if (index % 2 == 0) Color(0xFFFFD36E) else Color(0xFFFF7DB8), w * .018f, point(x, y), alpha = 1f - p * .55f)
+                        }
+                    }
+                    "sleep" -> {
+                        drawCircle(Color(0xFFFFD36E).copy(alpha = 1f - phase), w * .035f, point(.78f, .20f - phase * .16f))
+                        drawCircle(Color(0xFFFFD36E).copy(alpha = 1f - phase), w * .022f, point(.88f, .10f - phase * .16f))
+                    }
+                    "dizzy" -> {
+                        repeat(3) { index ->
+                            val angle = (phase * 6.28318f) + index * 2.094f
+                            val x = .5f + kotlin.math.cos(angle) * .36f
+                            val y = .38f + kotlin.math.sin(angle) * .23f
+                            drawCircle(Color(0xFFFFD36E).copy(alpha = sparkleAlpha), w * .025f, point(x, y))
+                        }
+                    }
+                    else -> {
+                        drawCircle(Color(0xFFFFD36E).copy(alpha = sparkleAlpha), w * .025f, point(.82f, .18f))
+                        drawCircle(Color(0xFFFF8FC5).copy(alpha = sparkleAlpha), w * .018f, point(.17f, .42f))
+                    }
                 }
             }
         }
