@@ -10,6 +10,10 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.RepeatMode
@@ -69,6 +73,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -133,6 +138,13 @@ fun HomeScreen(
     onOpenEvent: (String) -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
+    var activeHomeBanner by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(3000)
+            activeHomeBanner = (activeHomeBanner + 1) % 2
+        }
+    }
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(RoomCategory.ALL) }
     var passwordPromptRoom by remember { mutableStateOf<VoiceRoom?>(null) }
@@ -246,27 +258,54 @@ fun HomeScreen(
             }
         }
 
-        // Fixed Verified Singer campaign banner. It is independent of Firestore
-        // event documents so changing the campaign never requires an admin event entry.
-        item(key = "home_verified_singer_banner") {
+        // Auto-rotating campaign slider: both banners share one fixed aspect ratio.
+        item(key = "home_campaign_banner_slider") {
             val applicationFormUrl = "https://docs.google.com/forms/d/e/1FAIpQLSf3VwNwf67OgS3CHkSVEX2SwgADooQcg7DFE-3Nbyy1fTVI1Q/viewform"
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .aspectRatio(1080f / 292f)
-                    .clickable { runCatching { uriHandler.openUri(applicationFormUrl) } }
-                    .testTag("home_verified_singer_banner"),
+                    .clickable {
+                        if (activeHomeBanner == 0) {
+                            runCatching { uriHandler.openUri(applicationFormUrl) }
+                        } else {
+                            onOpenShop()
+                        }
+                    }
+                    .testTag(if (activeHomeBanner == 0) "home_verified_singer_banner" else "home_vip_banner"),
                 shape = RectangleShape,
                 color = Color(0xFF21102F),
                 border = BorderStroke(1.dp, Color(0xFFB98BFF).copy(alpha = 0.75f))
             ) {
-                AsyncImage(
-                    model = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/app/src/main/res/drawable-nodpi/verified_singer_home_banner.png",
-                    contentDescription = "Verified Singer campaign. Tap to apply.",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
-                )
+                AnimatedContent(
+                    targetState = activeHomeBanner,
+                    transitionSpec = {
+                        if (targetState > initialState) {
+                            (slideInHorizontally { it } + fadeIn()) togetherWith
+                                (slideOutHorizontally { -it } + androidx.compose.animation.fadeOut())
+                        } else {
+                            (slideInHorizontally { -it } + fadeIn()) togetherWith
+                                (slideOutHorizontally { it } + androidx.compose.animation.fadeOut())
+                        }
+                    },
+                    label = "home_campaign_banner_slide"
+                ) { bannerIndex ->
+                    AsyncImage(
+                        model = if (bannerIndex == 0) {
+                            "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/app/src/main/res/drawable-nodpi/verified_singer_home_banner.png"
+                        } else {
+                            "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/app/src/main/res/drawable-nodpi/vip_home_banner.jpg"
+                        },
+                        contentDescription = if (bannerIndex == 0) {
+                            "Verified Singer campaign. Tap to apply."
+                        } else {
+                            "90% Discount On VIP Purchase. Tap to open VIP shop."
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
+                    )
+                }
             }
         }
 
