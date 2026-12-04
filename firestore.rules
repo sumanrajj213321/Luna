@@ -526,6 +526,7 @@ service cloud.firestore {
              data.category in ['Chill', 'Music', 'Gaming', 'Dating', 'Karaoke', 'Chat'] &&
              (!('coverKey' in data) || (data.coverKey is string && data.coverKey.size() <= 120)) &&
              (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 1000)) &&
+             (!('roomAvatarUrl' in data) || (data.roomAvatarUrl is string && data.roomAvatarUrl.size() <= 1000)) &&
              (!('tags' in data) || (data.tags is list && data.tags.size() <= 5 && (data.tags.size() == 0 || data.tags[0] is string))) &&
              (!('listenerCount' in data) || (data.listenerCount is int && data.listenerCount >= 0)) &&
              (!('activeSpeakersCount' in data) || (data.activeSpeakersCount is int && data.activeSpeakersCount >= 0 && data.activeSpeakersCount <= 10)) &&
