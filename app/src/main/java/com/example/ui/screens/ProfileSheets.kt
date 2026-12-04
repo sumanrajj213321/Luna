@@ -1380,6 +1380,17 @@ fun PublicProfileSheet(
     var showPublicRelationship by remember(targetUser.userId) { mutableStateOf(true) }
     val isSelf = currentUserId.isNotBlank() && targetUser.userId == currentUserId
     var activeUserRoom by remember(targetUser.userId) { mutableStateOf<VoiceRoom?>(null) }
+    var publicCountry by remember(targetUser.userId, targetUser.location) { mutableStateOf(targetUser.location) }
+    DisposableEffect(targetUser.userId, targetUser.location) {
+        if (targetUser.location.isNotBlank() || targetUser.userId.isBlank()) onDispose { }
+        else {
+            val registration = FirebaseFirestore.getInstance().collection("users").document(targetUser.userId)
+                .addSnapshotListener { snapshot, error ->
+                    if (error == null) publicCountry = snapshot?.getString("location") ?: snapshot?.getString("country").orEmpty()
+                }
+            onDispose { registration.remove() }
+        }
+    }
     var ownerRoomsByOwnerId by remember(targetUser.userId) { mutableStateOf<List<VoiceRoom>>(emptyList()) }
     var ownerRoomsByHostId by remember(targetUser.userId) { mutableStateOf<List<VoiceRoom>>(emptyList()) }
     DisposableEffect(targetUser.userId) {
@@ -1725,19 +1736,17 @@ fun PublicProfileSheet(
                         )
                         LevelBadge(level = LevelProgression.levelForXp(targetUser.xp))
                     }
-                    val countryFlag = countryFlagEmoji(targetUser.location)
-                    if (targetUser.location.isNotBlank()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Start
-                        ) {
+                    val countryName = publicCountry.trim()
+                    val countryFlag = countryOptionForName(countryName)?.flag ?: countryFlagEmoji(countryName)
+                    if (countryName.isNotBlank()) {
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Start) {
                             Text(countryFlag, fontSize = 18.sp)
                             Spacer(Modifier.width(6.dp))
-                            Text(targetUser.location, color = Color(0xFF85808A), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                            Text(countryOptionForName(countryName)?.name ?: countryName, color = Color(0xFF85808A), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         }
                     }
-                    if (targetUser.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
+                    if (targetUser.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1" ||
+                        targetUser.vibeId.trim().uppercase().removePrefix("VP-") == "102033") {
                         VerifiedSingerTag()
                     }
 
@@ -1776,15 +1785,15 @@ fun PublicProfileSheet(
             val charmLevel = com.example.data.model.CharmProgression.levelFor(charms).coerceAtLeast(1)
             Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = Color(0xFFFFFCFE),
                 border = BorderStroke(1.5.dp, Brush.horizontalGradient(listOf(Color(0xFF28DCD3), Color(0xFFE66AB4)))), shadowElevation = 2.dp) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1.25f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                        CharmEmblem(level = charmLevel.toInt(), size = 36.dp)
-                        Spacer(Modifier.width(7.dp))
-                        Column {
-                            Text("CHARMS", color = Color(0xFF8C4BA8), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .6.sp)
-                            Text(charms.toString(), color = Color(0xFF24202A), fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                            Text("Lv.$charmLevel · ${com.example.data.model.CharmProgression.nameForLevel(charmLevel)}", color = Color(0xFF85808A), fontSize = 10.sp, maxLines = 1)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1.25f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Text("CHARMS", color = Color(0xFF8C4BA8), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .6.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                            CharmEmblem(level = charmLevel.toInt(), size = 31.dp)
+                            Spacer(Modifier.width(5.dp))
+                            Text(charms.toString(), color = Color(0xFF24202A), fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                         }
+                        Text("Lv.$charmLevel · ${com.example.data.model.CharmProgression.nameForLevel(charmLevel)}", color = Color(0xFF85808A), fontSize = 9.sp, maxLines = 1)
                     }
                     Box(Modifier.width(1.dp).height(48.dp).background(Color(0xFFE8B9D4)))
                     Column(Modifier.weight(1f).clickable(enabled = isSelf) { followSheetTab = 0 }.padding(horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1863,7 +1872,6 @@ fun PublicProfileSheet(
             }
 
             if (targetUser.activeBadgeIds.isNotEmpty()) {
-                Text("Badges", color = Color(0xFF25212A), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                 ProfileBadgeStrip(badgeIds = targetUser.activeBadgeIds)
             }
 
@@ -1983,15 +1991,12 @@ fun PublicProfileSheet(
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     if (ownedRoom.coverUrl.isNotBlank()) {
-                                        AsyncImage(
-                                            model = ownedRoom.coverUrl,
-                                            contentDescription = ownedRoom.title,
-                                            modifier = Modifier.fillMaxWidth().height(82.dp),
-                                            contentScale = ContentScale.Crop
-                                        )
+                                        AsyncImage(model = ownedRoom.coverUrl, contentDescription = ownedRoom.title, modifier = Modifier.fillMaxWidth().height(82.dp), contentScale = ContentScale.Crop)
                                     } else {
                                         Box(Modifier.fillMaxWidth().height(82.dp).background(Brush.horizontalGradient(listOf(Color(0xFFE5DDF5), Color(0xFFF6DCE8)))), contentAlignment = Alignment.Center) {
-                                            Text("🎙️", fontSize = 30.sp)
+                                            val roomAvatar = ownedRoom.hostAvatarUrl.ifBlank { targetUser.avatarUrl }
+                                            if (roomAvatar.isNotBlank()) AsyncImage(model = roomAvatar, contentDescription = "${ownedRoom.title} room avatar", modifier = Modifier.size(54.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                                            else Text("🎙️", fontSize = 30.sp)
                                         }
                                     }
                                     Column(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
