@@ -1678,8 +1678,8 @@ fun PublicProfileSheet(
                     if (targetUser.profileTags.isNotEmpty()) {
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             targetUser.profileTags.take(4).forEach { tag ->
-                                Surface(shape = RoundedCornerShape(50), color = Color.Transparent, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))) {
-                                    Text(tag, modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall)
+                                Surface(shape = RoundedCornerShape(50), color = Color(0xFFFCE7F3), border = BorderStroke(1.dp, Color(0xFFE56AAE))) {
+                                    Text(tag, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp), color = Color(0xFF7C2D54), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                                 }
                             }
                         }
