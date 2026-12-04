@@ -25,10 +25,10 @@ jobs:
         run: |
           mkdir -p /tmp/frame
           ffmpeg -y -i /tmp/super-admin-original.mp4 \
-            -vf "fps=10,crop=612:720:54:0,scale=480:565:flags=lanczos,format=rgba,colorkey=0xFFF7FB:0.08:0.05,palettegen=max_colors=256:reserve_transparent=1:transparency_color=ffffff:stats_mode=full" \
+            -vf "fps=10,crop=612:720:54:0,scale=480:565:flags=lanczos,format=rgba,colorkey=0xFFF7FB:0.08:0.05,crop=478:565:1:0,pad=480:565:1:0:color=0x00000000,palettegen=max_colors=256:reserve_transparent=1:transparency_color=ffffff:stats_mode=full" \
             /tmp/frame/palette.png
           ffmpeg -y -i /tmp/super-admin-original.mp4 -i /tmp/frame/palette.png \
-            -filter_complex "[0:v]fps=10,crop=612:720:54:0,scale=480:565:flags=lanczos,format=rgba,colorkey=0xFFF7FB:0.08:0.05[fg];[fg][1:v]paletteuse=dither=sierra2_4a:alpha_threshold=96" \
+            -filter_complex "[0:v]fps=10,crop=612:720:54:0,scale=480:565:flags=lanczos,format=rgba,colorkey=0xFFF7FB:0.08:0.05,crop=478:565:1:0,pad=480:565:1:0:color=0x00000000[fg];[fg][1:v]paletteuse=dither=sierra2_4a:alpha_threshold=96" \
             -loop 0 /tmp/frame/super_admin_raw.gif
           # Keep full animation frames. ImageMagick layer optimization can create
           # persistent vertical seams when Android's GIF decoder composites deltas.
