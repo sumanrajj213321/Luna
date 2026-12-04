@@ -1919,6 +1919,47 @@ service cloud.firestore {
       allow delete: if isSignedIn() && request.auth.uid == userId;
     }
 
+
+    // Family feature: each user may belong to one family through their private membership pointer.
+    match /families/{familyId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() &&
+        request.resource.data.familyId == familyId &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() >= 3 &&
+        request.resource.data.name.size() <= 30 &&
+        request.resource.data.memberIds == [request.auth.uid] &&
+        request.resource.data.memberCount == 1 &&
+        request.resource.data.maxMembers == 800 &&
+        request.resource.data.keys().hasOnly([
+          'familyId', 'name', 'ownerId', 'ownerName', 'ownerAvatarUrl',
+          'coverUrl', 'location', 'bulletin', 'tags', 'memberCount',
+          'maxMembers', 'memberIds', 'createdAt', 'updatedAt'
+        ]);
+      allow update, delete: if false;
+
+      match /members/{userId} {
+        allow get, list: if isSignedIn();
+        allow create: if isSignedIn() && request.auth.uid == userId &&
+          request.resource.data.userId == userId &&
+          request.resource.data.role == 'Owner';
+        allow update, delete: if false;
+      }
+    }
+
+    match /users/{userId}/family/{membershipId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId &&
+        membershipId == 'current' &&
+        request.resource.data.familyId is string &&
+        request.resource.data.familyName is string &&
+        request.resource.data.role == 'Owner' &&
+        request.resource.data.keys().hasOnly(['familyId', 'familyName', 'role', 'updatedAt']) &&
+        !exists(/databases/$(database)/documents/users/$(userId)/family/current);
+      allow update, delete: if false;
+    }
+
     match /relationship_gift_events/{eventId} {
       allow read, write: if false;
     }
