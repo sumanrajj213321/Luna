@@ -1,4 +1,4 @@
-name: Build Yuna APK # Rebuild after latest full-frame GIF asset
+name: Build Yuna APK # Rebuild for Day 7 reward animation and claim sound # Rebuild after latest full-frame GIF asset
 
 on:
   workflow_dispatch:
