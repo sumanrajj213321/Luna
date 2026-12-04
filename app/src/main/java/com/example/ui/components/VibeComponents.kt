@@ -543,7 +543,7 @@ fun VibeAvatar(
                     .build(),
                 imageLoader = frameLoader,
                 contentDescription = "Super Admin animated profile frame",
-                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.85f),
+                modifier = Modifier.align(Alignment.Center).requiredSize(size * 2.0f),
                 contentScale = ContentScale.Fit
             )
         }
