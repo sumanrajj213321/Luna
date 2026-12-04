@@ -123,6 +123,7 @@ import com.example.ui.screens.CompleteProfileScreen
 import com.example.ui.screens.ExploreScreen
 import com.example.ui.screens.GiftRankingScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.FamilyScreen
 import com.example.ui.screens.InboxScreen
 import com.example.ui.screens.NotificationsCenterSheet
 import com.example.ui.screens.ProfileScreen
@@ -655,8 +656,13 @@ private fun AuthenticatedVibePlayApp(
                                         onOpenShop = { navController.navigate("shop") },
                                         isOfficialAdmin = isOfficialAdmin,
                                         onOpenAdmin = { navController.navigate("admin-events") },
-                                        onOpenEvent = { eventId -> navController.navigate("event/$eventId") }
+                                        onOpenEvent = { eventId -> navController.navigate("event/$eventId") },
+                                        onOpenFamily = { navController.navigate("family") }
                                     )
+                                }
+
+                                composable("family") {
+                                    FamilyScreen(currentUser = currentUser, onBack = { navController.popBackStack() })
                                 }
 
                                 composable("admin-events") {
