@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -33,6 +36,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var bulletin by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var selectedTab by remember { mutableStateOf("Daily") }
 
     DisposableEffect(currentUser.userId) {
         var familyReg: com.google.firebase.firestore.ListenerRegistration? = null
@@ -135,40 +139,66 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     }
                 }
                 item {
-                    Row(Modifier.fillMaxWidth().background(Color.White).padding(14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        listOf("Daily", "Moment", "Duet", "Rankings", "Album", "Activity").forEach { Text(it, color = FamilyAccent, fontWeight = FontWeight.SemiBold) }
-                    }
-                }
-                item {
-                    Surface(Modifier.fillMaxWidth().padding(horizontal = 14.dp), color = Color.White, shape = RoundedCornerShape(20.dp)) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(17.dp)) {
-                            Text("Family Info", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            FamilyRow("Name", f["name"] as? String ?: "—")
-                            FamilyRow("ID", f["familyId"] as? String ?: "—")
-                            FamilyRow("Family Taillight", "—")
-                            FamilyRow("Family Location", f["location"] as? String ?: "—")
-                            FamilyRow("Members", "${f["memberCount"] ?: members.size}/800")
-                            Text("Family Tags", fontWeight = FontWeight.Bold)
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                ((f["tags"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()).take(3).forEach {
-                                    Surface(color = Color(0xFFFCE3F3), shape = RoundedCornerShape(20.dp)) { Text(it, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFFB82CE5)) }
-                                }
+                    Row(Modifier.fillMaxWidth().background(Color.White).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                        listOf("Daily", "Moment", "Duet", "Rankings", "Album", "Activity").forEach { tab ->
+                            Column(Modifier.clickable { selectedTab = tab }, horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(tab, color = if (selectedTab == tab) FamilyAccent else Color(0xFF8B8D98), fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium)
+                                if (selectedTab == tab) Spacer(Modifier.padding(top = 4.dp).width(24.dp).height(3.dp).background(FamilyAccent, RoundedCornerShape(3.dp)))
                             }
-                            Text("Members", fontWeight = FontWeight.Bold)
-                            members.forEach { Text("• ${it["username"] ?: "Member"}  ·  ${it["role"] ?: "Member"}") }
                         }
                     }
                 }
-                item { Text("Daily Tasks", Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
-                items(listOf("Family Check-in", "Perform a Duet with a Family friend and post it", "Send a message in the Family group chat", "Send gifts to a family member", "Invite 1 new member to join Family")) { task ->
-                    Surface(Modifier.fillMaxWidth().padding(horizontal = 14.dp), color = Color.White, shape = RoundedCornerShape(16.dp)) {
-                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(task, Modifier.weight(1f))
-                            Text("GO", color = FamilyAccent, fontWeight = FontWeight.Bold)
+                when (selectedTab) {
+                    "Daily" -> {
+                        item { Text("Daily Tasks", Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+                        items(listOf("Family Check-in", "Perform a Duet with a Family friend and post it", "Send a message in the Family group chat", "Send gifts to a family member", "Invite 1 new member to join Family")) { task ->
+                            Surface(Modifier.fillMaxWidth().padding(horizontal = 14.dp), color = Color.White, shape = RoundedCornerShape(16.dp)) {
+                                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(task, Modifier.weight(1f))
+                                    Text("GO", color = FamilyAccent, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                    "Activity" -> { item { FamilyInfoCard(f, familyId, members) } }
+                    "Moment", "Duet", "Rankings", "Album" -> {
+                        item {
+                            Surface(Modifier.fillMaxWidth().padding(16.dp), color = Color.White, shape = RoundedCornerShape(20.dp)) {
+                                Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(42.dp))
+                                    Text("Family $selectedTab", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                    Text("This section is being built. It will be enabled when its data and actions are ready.", color = Color.Gray)
+                                }
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun FamilyInfoCard(f: Map<String, Any>, familyId: String?, members: List<Map<String, Any>>) {
+    Surface(Modifier.fillMaxWidth().padding(horizontal = 14.dp), color = Color.White, shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(17.dp)) {
+            Text("Family Info", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            FamilyRow("Name", f["name"] as? String ?: "—")
+            FamilyRow("ID", f["familyId"] as? String ?: familyId ?: "—")
+            FamilyRow("Family Taillight", "—")
+            FamilyRow("Family Location", f["location"] as? String ?: "—")
+            FamilyRow("Members", "${f["memberCount"] ?: members.size}/800")
+            Text("Family Tags", fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ((f["tags"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()).take(3).forEach {
+                    Surface(color = Color(0xFFFCE3F3), shape = RoundedCornerShape(20.dp)) {
+                        Text(it, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFFB82CE5))
+                    }
+                }
+            }
+            Text("Members", fontWeight = FontWeight.Bold)
+            members.forEach { Text("• ${it["username"] ?: "Member"}  ·  ${it["role"] ?: "Member"}") }
         }
     }
 }
