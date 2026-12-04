@@ -1707,9 +1707,9 @@ fun PublicProfileSheet(
                         Text(
                             "ID: VP-${targetUser.vibeId.removePrefix("VP-")}",
                             Modifier.weight(1f).testTag("public_profile_id"),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.titleSmall,
                             color = Color(0xFF171717),
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -2162,8 +2162,8 @@ fun ProfileBadgeStrip(badgeIds: List<String>, modifier: Modifier = Modifier) {
         ) {
             Text(
                 "Badges",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.onSurface
             )
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
