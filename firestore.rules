@@ -1363,7 +1363,7 @@ service cloud.firestore {
          isValidTs(incoming().updatedAt) && (
         (isRoomOwner(existing()) && existing().status == 'LIVE' &&
          incoming().featured == existing().featured &&
-         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt', 'passcodeHash', 'status', 'hostId', 'hostName', 'hostAvatarUrl', 'ownerId', 'ownerName', 'ownerOnline', 'adminIds', 'activeAdminIds', 'bannedUserIds', 'bannedUserProfiles', 'listenerCount', 'activeSpeakersCount', 'updatedAt'])) ||
+         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomAvatarUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt', 'passcodeHash', 'status', 'hostId', 'hostName', 'hostAvatarUrl', 'ownerId', 'ownerName', 'ownerOnline', 'adminIds', 'activeAdminIds', 'bannedUserIds', 'bannedUserProfiles', 'listenerCount', 'activeSpeakersCount', 'updatedAt'])) ||
         (isRoomAdminUser(existing()) && existing().status == 'LIVE' &&
          incoming().hostId == existing().hostId &&
          (!('ownerId' in existing()) || incoming().ownerId == existing().ownerId) &&
@@ -1371,7 +1371,7 @@ service cloud.firestore {
          (!('adminIds' in existing()) || incoming().adminIds == existing().adminIds) &&
          incoming().featured == existing().featured &&
          (incoming().status == existing().status || (incoming().status == 'ENDED' && (!('ownerOnline' in existing()) || existing().ownerOnline == false))) &&
-         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt', 'passcodeHash', 'listenerCount', 'activeSpeakersCount', 'activeAdminIds', 'bannedUserIds', 'bannedUserProfiles', 'status', 'updatedAt'])) ||
+         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'announcement', 'category', 'coverKey', 'coverUrl', 'roomAvatarUrl', 'roomBackgroundKey', 'tags', 'locked', 'hasPassword', 'partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt', 'passcodeHash', 'listenerCount', 'activeSpeakersCount', 'activeAdminIds', 'bannedUserIds', 'bannedUserProfiles', 'status', 'updatedAt'])) ||
         (existing().status == 'LIVE' &&
          // Skip cross-document seat checks for normal owner/admin room updates.
          incoming().diff(existing()).affectedKeys().hasAny(['lastSpeakerSeatJoinUserId', 'lastSpeakerSeatJoinSeatIndex']) &&
@@ -1411,6 +1411,20 @@ service cloud.firestore {
                      incoming().data is string && incoming().data.size() <= 900000 &&
                      incoming().contentType == 'image/jpeg' && isValidTs(incoming().updatedAt);
         allow delete: if isSignedIn() && coverDocId == 'image' &&
+                     isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data);
+      }
+
+      match /room_avatar/{avatarDocId} {
+        allow get: if isSignedIn() && avatarDocId == 'image' &&
+                     get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'LIVE';
+        allow list: if false;
+        allow create, update: if isSignedIn() && avatarDocId == 'image' &&
+                     get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'LIVE' &&
+                     isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
+                     incoming().keys().hasOnly(['data', 'contentType', 'updatedAt']) &&
+                     incoming().data is string && incoming().data.size() <= 900000 &&
+                     incoming().contentType == 'image/jpeg' && isValidTs(incoming().updatedAt);
+        allow delete: if isSignedIn() && avatarDocId == 'image' &&
                      isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data);
       }
 
