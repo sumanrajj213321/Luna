@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,9 +56,11 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Female
 import androidx.compose.material.icons.filled.Male
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
@@ -1128,6 +1131,139 @@ private fun formatPublicGiftCount(value: Long): String {
     val suffix = if (value >= 1_000_000L) "M" else "K"
     val digits = if (scaled >= 100.0 || scaled % 1.0 == 0.0) 0 else 1
     return "%.${digits}f%s".format(java.util.Locale.US, scaled, suffix)
+}
+
+
+@Composable
+fun RoomQuickProfileDialog(
+    targetUser: UserProfile,
+    currentUserId: String,
+    isFollowing: Boolean,
+    onDismiss: () -> Unit,
+    onStartChat: () -> Unit,
+    onSendGift: () -> Unit,
+    onAddFriend: () -> Unit,
+    onSubmitReport: (reason: String, details: String) -> Unit
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    var showReport by remember { mutableStateOf(false) }
+    val gender = targetUser.gender.trim().lowercase()
+    val genderIcon = when (gender) {
+        "male", "m", "man" -> Icons.Filled.Male
+        "female", "f", "woman" -> Icons.Filled.Female
+        else -> null
+    }
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = Color.White,
+            shadowElevation = 18.dp
+        ) {
+            Column(Modifier.fillMaxWidth()) {
+                Box(Modifier.fillMaxWidth().height(190.dp)) {
+                    if (targetUser.coverUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = targetUser.coverUrl,
+                            contentDescription = "Profile cover photo",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFB8C9F2), Color(0xFFD9D7FF)))))
+                    }
+                    Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) {
+                        IconButton(onClick = { menuExpanded = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = "More options", tint = Color.White)
+                        }
+                        DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Report") },
+                                leadingIcon = { Icon(Icons.Filled.Flag, contentDescription = null) },
+                                onClick = { menuExpanded = false; showReport = true }
+                            )
+                        }
+                    }
+                }
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 22.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().offset(y = (-34).dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        VibeAvatar(
+                            avatarUrl = targetUser.avatarUrl,
+                            username = targetUser.username,
+                            size = 82.dp,
+                            vipLevel = if (targetUser.isVipActive) targetUser.vipLevel else 0L,
+                            userId = targetUser.userId
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    targetUser.username,
+                                    color = Color(0xFF17171B),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                genderIcon?.let { Icon(it, contentDescription = gender, tint = if (gender.startsWith("f")) Color(0xFFE85D9E) else Color(0xFF438FEF), modifier = Modifier.size(22.dp)) }
+                            }
+                            Text(
+                                "ID:\${targetUser.userId}",
+                                color = Color(0xFF9299B0),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        QuickProfileAction(Color(0xFF42A5F5), "Chat", Icons.Filled.ChatBubble, onStartChat)
+                        QuickProfileAction(Color(0xFFF06A91), "Gifts", Icons.Filled.CardGiftcard, onSendGift)
+                        QuickProfileAction(Color(0xFF4DCE9B), if (isFollowing) "Added" else "Add Friend", Icons.Filled.PersonAdd, onAddFriend)
+                    }
+                }
+            }
+        }
+    }
+    if (showReport) {
+        ReportUserOrRoomDialog(
+            targetName = targetUser.username,
+            onDismiss = { showReport = false },
+            onSubmit = { reason, details ->
+                onSubmitReport(reason, details)
+                showReport = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun QuickProfileAction(
+    color: Color,
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Surface(
+            modifier = Modifier.size(76.dp).clickable(onClick = onClick),
+            shape = CircleShape,
+            color = color
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(30.dp))
+            }
+        }
+        Text(label, color = Color(0xFF56545E), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 @Composable
