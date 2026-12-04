@@ -1529,6 +1529,40 @@ fun RoomCoverImage(
     }
 }
 
+
+@Composable
+fun RoomAvatarImage(
+    roomId: String,
+    avatarUrl: String,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop
+) {
+    val context = LocalContext.current
+    val isFirestoreAvatar = avatarUrl.startsWith("firestore-room-avatar://")
+    val bitmap by produceState<android.graphics.Bitmap?>(initialValue = null, roomId, avatarUrl) {
+        value = null
+        if (isFirestoreAvatar) {
+            value = withContext(Dispatchers.IO) {
+                runCatching {
+                    val databaseId = context.getString(R.string.firestore_database_id)
+                    val snapshot = FirebaseFirestore.getInstance(databaseId)
+                        .collection("rooms").document(roomId)
+                        .collection("room_avatar").document("image").get().await()
+                    val encoded = snapshot.getString("data") ?: return@runCatching null
+                    val bytes = Base64.decode(encoded, Base64.DEFAULT)
+                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                }.getOrNull()
+            }
+        }
+    }
+    when {
+        isFirestoreAvatar && bitmap != null -> Image(bitmap = bitmap!!.asImageBitmap(), contentDescription = "Room avatar", modifier = modifier, contentScale = contentScale)
+        isFirestoreAvatar -> Box(modifier = modifier.background(Brush.horizontalGradient(listOf(Color(0xFFE5DDF5), Color(0xFFF6DCE8)))), contentAlignment = Alignment.Center) { Text("🎙️") }
+        avatarUrl.isNotBlank() -> AsyncImage(model = avatarUrl, contentDescription = "Room avatar", modifier = modifier, contentScale = contentScale)
+        else -> Box(modifier = modifier.background(Brush.horizontalGradient(listOf(Color(0xFFE5DDF5), Color(0xFFF6DCE8)))), contentAlignment = Alignment.Center) { Text("🎙️") }
+    }
+}
+
 @Composable
 fun VoiceRoomCard(
     room: VoiceRoom,
