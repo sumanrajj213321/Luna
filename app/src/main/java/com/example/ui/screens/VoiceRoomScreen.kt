@@ -303,6 +303,7 @@ fun VoiceRoomScreen(
             roomViewModel.updateRoomSettings(t, ann, cat, cover, keepCustom, backgroundKey, lock, pwd)
         },
         onUploadRoomCover = { uri -> roomViewModel.uploadRoomCover(uri) },
+        onUploadRoomAvatar = { uri -> roomViewModel.uploadRoomAvatar(uri) },
         onTransferOwnership = { targetSeat ->
             roomViewModel.transferOwnership(currentRoom, targetSeat)
         },
@@ -393,6 +394,7 @@ internal fun VoiceRoomStageContent(
     onSendGift: (recipientId: String, recipientName: String, gift: GiftCatalogItem, quantity: Long) -> Unit,
     onUpdateRoomSettings: (title: String, announcement: String, category: String, coverKey: String, keepCustomCover: Boolean, backgroundKey: String, locked: Boolean, passcode: String?) -> Unit,
     onUploadRoomCover: (Uri) -> Unit,
+    onUploadRoomAvatar: (Uri) -> Unit = {},
     onTransferOwnership: (VoiceSeat) -> Unit,
     onPromoteOrDemoteAdmin: (userId: String, username: String, promote: Boolean) -> Unit = { _, _, _ -> },
     onEndRoom: () -> Unit,
@@ -1595,7 +1597,7 @@ internal fun VoiceRoomStageContent(
                 onUpdateRoomSettings(t, ann, cat, cover, keepCustom, backgroundKey, lock, pwd)
             },
             onUploadCover = onUploadRoomCover,
-            onUploadRoomAvatar = { uri -> roomViewModel.uploadRoomAvatar(uri) },
+            onUploadRoomAvatar = onUploadRoomAvatar,
             onMuteAllSpeakers = onMuteAllSpeakers,
             onTransferOwnership = { targetSeat ->
                 onTransferOwnership(targetSeat)
