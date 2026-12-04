@@ -25,10 +25,10 @@ jobs:
         run: |
           mkdir -p /tmp/frame
           ffmpeg -y -i /tmp/super-admin-original.mp4 \
-            -vf "fps=10,crop=604:720:54:0,scale=640:763:flags=lanczos,format=rgba,colorkey=0xFBF8FF:0.16:0.10,palettegen=max_colors=192:reserve_transparent=1:transparency_color=ffffff:stats_mode=diff" \
+            -filter_complex "[0:v]fps=10,crop=604:720:54:0,split[base][top];[top]crop=604:360:0:0,unsharp=7:7:1.0:7:7:0.0[sharp];[base][sharp]overlay=0:0,scale=640:763:flags=lanczos,format=rgba,colorkey=0xFBF8FF:0.16:0.10,palettegen=max_colors=256:reserve_transparent=1:transparency_color=ffffff:stats_mode=diff" \
             /tmp/frame/palette.png
           ffmpeg -y -i /tmp/super-admin-original.mp4 -i /tmp/frame/palette.png \
-            -filter_complex "[0:v]fps=10,crop=604:720:54:0,scale=640:763:flags=lanczos,format=rgba,colorkey=0xFBF8FF:0.16:0.10[fg];[fg][1:v]paletteuse=dither=sierra2_4a:alpha_threshold=96" \
+            -filter_complex "[0:v]fps=10,crop=604:720:54:0,split[base][top];[top]crop=604:360:0:0,unsharp=7:7:1.0:7:7:0.0[sharp];[base][sharp]overlay=0:0,scale=640:763:flags=lanczos,format=rgba,colorkey=0xFBF8FF:0.16:0.10[fg];[fg][1:v]paletteuse=dither=sierra2_4a:alpha_threshold=96" \
             -loop 0 app/src/main/res/drawable-nodpi/super_admin_frame.gif
           test "$(identify -format '%[pixel:p{10,10}]' app/src/main/res/drawable-nodpi/super_admin_frame.gif[0] | grep -c 'srgba(0,0,0,0)')" -eq 1
       - name: Commit verified GIF
