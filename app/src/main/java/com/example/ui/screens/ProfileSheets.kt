@@ -1662,6 +1662,18 @@ fun PublicProfileSheet(
                     )
                 }
             }
+            val countryName = publicCountry.trim()
+            val countryFlag = countryOptionForName(countryName)?.flag ?: countryFlagEmoji(countryName)
+            if (countryName.isNotBlank()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(countryFlag, fontSize = 20.sp)
+                    Text(countryOptionForName(countryName)?.name ?: countryName, color = Color(0xFF9296A8), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 VibeAvatar(
                     avatarUrl = targetUser.avatarUrl,
@@ -1714,22 +1726,6 @@ fun PublicProfileSheet(
                             overflow = TextOverflow.Ellipsis
                         )
                         LevelBadge(level = LevelProgression.levelForXp(targetUser.xp))
-                    }
-                    val countryName = publicCountry.trim()
-                    val countryFlag = countryOptionForName(countryName)?.flag ?: countryFlagEmoji(countryName)
-                    if (countryName.isNotBlank()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(countryFlag, fontSize = 20.sp)
-                            Text(
-                                countryOptionForName(countryName)?.name ?: countryName,
-                                color = Color(0xFF9296A8),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
                     }
                     if (targetUser.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1" ||
                         targetUser.vibeId.trim().uppercase().removePrefix("VP-") == "102033") {
