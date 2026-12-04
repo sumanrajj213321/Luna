@@ -1,6 +1,14 @@
 package com.example.ui.components
 
 import android.graphics.Bitmap
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.os.Handler
+import android.os.Looper
+import kotlin.math.PI
+import kotlin.math.sin
 import android.graphics.BitmapFactory
 import android.graphics.Color as AndroidColor
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -8,6 +16,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -62,6 +71,7 @@ fun DailyLoginRewardDialog(
     onClose: () -> Unit,
     activeRewardDay: Int
 ) {
+    val context = LocalContext.current
     var claiming by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
     val fixedRewards = listOf(40, 80, 100, 150, 200, 250)
@@ -174,6 +184,7 @@ fun DailyLoginRewardDialog(
                 Button(
                     onClick = {
                         if (!claiming) {
+                            playRewardClaimSound(context)
                             claiming = true
                             errorText = null
                             onClaim { result ->
@@ -239,7 +250,7 @@ private fun RewardDayTile(
                 maxLines = 1
             )
             if (mystery) {
-                AnimatedRewardGiftIcon(modifier = Modifier.size(34.dp))
+                AnimatedRewardGiftIcon(modifier = Modifier.size(34.dp), jump = true)
             } else if (animateCoin) {
                 AnimatedRewardCoinIcon(modifier = Modifier.size(34.dp))
             } else {
@@ -268,15 +279,30 @@ private fun RewardDayTile(
 
 
 @Composable
-private fun AnimatedRewardGiftIcon(modifier: Modifier = Modifier) {
+private fun AnimatedRewardGiftIcon(
+    modifier: Modifier = Modifier,
+    jump: Boolean = false
+) {
     val transition = rememberInfiniteTransition(label = "daily_reward_gift")
     val lift by transition.animateFloat(
-        initialValue = -3f,
-        targetValue = 3f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 520, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
+        initialValue = if (jump) 0f else -3f,
+        targetValue = if (jump) 0f else 3f,
+        animationSpec = if (jump) {
+            infiniteRepeatable(
+                animation = keyframes {
+                    durationMillis = 1150
+                    0f at 0
+                    -16f at 170 using FastOutSlowInEasing
+                    0f at 360 using FastOutSlowInEasing
+                    0f at 1150
+                }
+            )
+        } else {
+            infiniteRepeatable(
+                animation = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            )
+        },
         label = "daily_reward_gift_bounce"
     )
     val glow by transition.animateFloat(
@@ -303,6 +329,65 @@ private fun AnimatedRewardGiftIcon(modifier: Modifier = Modifier) {
  * Removes only the bright, neutral background connected to the image edges.
  * White fur inside the cat silhouette remains intact.
  */
+
+/** A bright three-note chime for the daily reward claim action. */
+private fun playRewardClaimSound(context: Context) {
+    val sampleRate = 44_100
+    val durationSeconds = 0.82
+    val pcm = ShortArray((sampleRate * durationSeconds).toInt())
+    val notes = listOf(
+        Triple(659.25, 0.00, 0.24),
+        Triple(783.99, 0.15, 0.27),
+        Triple(987.77, 0.32, 0.46)
+    )
+    for (i in pcm.indices) {
+        val time = i.toDouble() / sampleRate
+        var mixed = 0.0
+        notes.forEach { (frequency, start, length) ->
+            val local = time - start
+            if (local >= 0.0 && local <= length) {
+                val attack = (local / 0.012).coerceIn(0.0, 1.0)
+                val release = ((length - local) / 0.11).coerceIn(0.0, 1.0)
+                val envelope = minOf(attack, release)
+                mixed += (sin(2.0 * PI * frequency * local) +
+                    sin(2.0 * PI * frequency * 2.0 * local) * 0.22) * envelope * 0.30
+            }
+        }
+        pcm[i] = (mixed.coerceIn(-0.92, 0.92) * Short.MAX_VALUE).toInt().toShort()
+    }
+
+    var track: AudioTrack? = null
+    try {
+        val format = AudioFormat.Builder()
+            .setSampleRate(sampleRate)
+            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+            .build()
+        val attributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        track = AudioTrack.Builder()
+            .setAudioAttributes(attributes)
+            .setAudioFormat(format)
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .setBufferSizeInBytes(pcm.size * 2)
+            .build()
+        track.write(pcm, 0, pcm.size)
+        track.setVolume(1.0f)
+        track.play()
+        val playingTrack = track
+        Handler(Looper.getMainLooper()).postDelayed({
+            runCatching {
+                if (playingTrack.playState == AudioTrack.PLAYSTATE_PLAYING) playingTrack.stop()
+                playingTrack.release()
+            }
+        }, (durationSeconds * 1000).toLong() + 180L)
+    } catch (_: Exception) {
+        runCatching { track?.release() }
+    }
+}
+
 @Composable
 private fun RewardCatCutout(modifier: Modifier = Modifier) {
     val context = LocalContext.current
