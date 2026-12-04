@@ -1331,6 +1331,7 @@ fun PublicProfileSheet(
     onDismiss: () -> Unit,
     onToggleFollow: (currentlyFollowing: Boolean) -> Unit,
     onStartChat: () -> Unit,
+    onSendGift: () -> Unit = {},
     onInviteToRoom: (VoiceRoom) -> Unit,
     onBlockUser: () -> Unit,
     onInspectUserById: ((String) -> Unit)? = null,
@@ -2017,32 +2018,46 @@ fun PublicProfileSheet(
             Row(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .navigationBarsPadding().background(Color(0xFFFFFCFE))
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Button(
                     onClick = { if (viewerFollowsTarget) showUnfollowConfirmation = true else onToggleFollow(false) },
-                    modifier = Modifier.weight(1f).height(50.dp).testTag("public_profile_follow_button"),
-                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier.weight(1f).height(48.dp).testTag("public_profile_follow_button"),
+                    shape = RoundedCornerShape(25.dp),
+                    contentPadding = PaddingValues(horizontal = 5.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isFriend) Color(0xFF27B98A) else if (viewerFollowsTarget) Color(0xFFEEE5F8) else Color(0xFF793BE8),
                         contentColor = if (viewerFollowsTarget && !isFriend) Color(0xFF6D36C8) else Color.White
                     )
                 ) {
-                    Icon(if (isFriend) Icons.Filled.People else if (viewerFollowsTarget) Icons.Filled.PersonRemove else Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(followButtonLabel, fontWeight = FontWeight.SemiBold)
+                    Icon(if (isFriend) Icons.Filled.People else if (viewerFollowsTarget) Icons.Filled.PersonRemove else Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(3.dp))
+                    Text(followButtonLabel, fontWeight = FontWeight.SemiBold, maxLines = 1, fontSize = 12.sp)
                 }
                 OutlinedButton(
                     onClick = onStartChat,
-                    modifier = Modifier.weight(1f).height(50.dp).testTag("public_profile_message_button"),
-                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier.weight(1f).height(48.dp).testTag("public_profile_message_button"),
+                    shape = RoundedCornerShape(25.dp),
+                    contentPadding = PaddingValues(horizontal = 5.dp),
                     border = BorderStroke(1.dp, Color(0xFFE5DDEB)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF793BE8))
                 ) {
-                    Icon(Icons.Filled.ChatBubble, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Message", fontWeight = FontWeight.SemiBold)
+                    Icon(Icons.Filled.ChatBubble, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(3.dp))
+                    Text("Chat", fontWeight = FontWeight.SemiBold, maxLines = 1, fontSize = 12.sp)
+                }
+                OutlinedButton(
+                    onClick = onSendGift,
+                    modifier = Modifier.weight(1f).height(48.dp).testTag("public_profile_send_gifts_button"),
+                    shape = RoundedCornerShape(25.dp),
+                    contentPadding = PaddingValues(horizontal = 5.dp),
+                    border = BorderStroke(1.dp, Color(0xFFF1C6D9)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE84C91))
+                ) {
+                    Icon(Icons.Filled.CardGiftcard, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(3.dp))
+                    Text("Send Gifts", fontWeight = FontWeight.SemiBold, maxLines = 1, fontSize = 12.sp)
                 }
             }
         }
