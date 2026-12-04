@@ -617,11 +617,11 @@ internal fun VoiceRoomStageContent(
                         )
 
                         // Animated reactions are sent to the signed-in user's occupied seat.
+                        // Match the compact outlined smiley control from the reference room toolbar.
                         Surface(
                             shape = CircleShape,
-                            color = if (showEmojiPicker) VibeViolet.copy(alpha = 0.28f) else MaterialTheme.colorScheme.surfaceVariant,
-                            border = BorderStroke(1.dp, VibeViolet.copy(alpha = 0.75f)),
-                            modifier = Modifier.size(38.dp)
+                            color = if (showEmojiPicker) Color.White.copy(alpha = 0.10f) else Color.Transparent,
+                            modifier = Modifier.size(40.dp)
                         ) {
                             IconButton(
                                 onClick = {
@@ -633,7 +633,25 @@ internal fun VoiceRoomStageContent(
                                 },
                                 modifier = Modifier.fillMaxSize().testTag("room_open_emoji_picker")
                             ) {
-                                Text("☺", fontSize = 24.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Canvas(Modifier.size(24.dp)) {
+                                    val stroke = 1.8.dp.toPx()
+                                    val c = Color.White
+                                    val center = Offset(size.width / 2f, size.height / 2f)
+                                    val radius = size.minDimension * 0.43f
+                                    drawCircle(c, radius, center, style = Stroke(width = stroke))
+                                    val eyeY = center.y - radius * 0.22f
+                                    drawCircle(c, stroke * 0.72f, Offset(center.x - radius * 0.34f, eyeY))
+                                    drawCircle(c, stroke * 0.72f, Offset(center.x + radius * 0.34f, eyeY))
+                                    drawArc(
+                                        color = c,
+                                        startAngle = 18f,
+                                        sweepAngle = 144f,
+                                        useCenter = false,
+                                        topLeft = Offset(center.x - radius * 0.48f, center.y - radius * 0.05f),
+                                        size = Size(radius * 0.96f, radius * 0.72f),
+                                        style = Stroke(width = stroke, cap = StrokeCap.Round)
+                                    )
+                                }
                             }
                         }
 
