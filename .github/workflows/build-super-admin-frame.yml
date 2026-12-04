@@ -1,6 +1,9 @@
 name: Build Super Admin Frame GIF
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-super-admin-frame.yml"
 permissions:
   contents: write
 jobs:
