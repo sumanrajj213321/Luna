@@ -1147,6 +1147,7 @@ fun RoomQuickProfileDialog(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
+    var showUnfollowConfirmation by remember { mutableStateOf(false) }
     val gender = targetUser.gender.trim().lowercase()
     val genderIcon = when (gender) {
         "male", "m", "man" -> Icons.Filled.Male
@@ -1227,11 +1228,33 @@ fun RoomQuickProfileDialog(
                     ) {
                         QuickProfileAction(Color(0xFF42A5F5), "Chat", Icons.Filled.ChatBubble, onStartChat)
                         QuickProfileAction(Color(0xFFF06A91), "Gifts", Icons.Filled.CardGiftcard, onSendGift)
-                        QuickProfileAction(Color(0xFF4DCE9B), if (isFollowing) "Added" else "Add Friend", Icons.Filled.PersonAdd, onAddFriend)
+                        QuickProfileAction(
+                            Color(0xFF4DCE9B),
+                            if (isFollowing) "Following" else "Follow",
+                            Icons.Filled.PersonAdd
+                        ) {
+                            if (isFollowing) showUnfollowConfirmation = true else onAddFriend()
+                        }
                     }
                 }
             }
         }
+    }
+    if (showUnfollowConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showUnfollowConfirmation = false },
+            title = { Text("Unfollow " + targetUser.username + "?") },
+            text = { Text("Are you sure you want to unfollow this user?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showUnfollowConfirmation = false
+                    onAddFriend()
+                }) { Text("Okay") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUnfollowConfirmation = false }) { Text("Cancel") }
+            }
+        )
     }
     if (showReport) {
         ReportUserOrRoomDialog(
