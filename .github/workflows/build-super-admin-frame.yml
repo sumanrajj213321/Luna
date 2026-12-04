@@ -34,7 +34,7 @@ jobs:
           # optimization, preventing stale transparent pixels at frame edges.
           convert /tmp/frame/super_admin_raw.gif -coalesce -set dispose Background -layers Optimize \
             app/src/main/res/drawable-nodpi/super_admin_frame.gif
-          test "$(identify -format '%wx%h\\n' app/src/main/res/drawable-nodpi/super_admin_frame.gif | grep -vc '^480x565$')" -eq 0
+          test -z "$(identify -format '%wx%h ' app/src/main/res/drawable-nodpi/super_admin_frame.gif | sed 's/480x565 //g')"
           test "$(identify -format '%[pixel:p{10,10}]' app/src/main/res/drawable-nodpi/super_admin_frame.gif[0] | grep -c 'srgba(0,0,0,0)')" -eq 1
           test "$(identify -format '%n' /tmp/frame/super_admin_raw.gif[0])" -eq "$(identify -format '%n' app/src/main/res/drawable-nodpi/super_admin_frame.gif[0])"
       - name: Commit verified GIF
