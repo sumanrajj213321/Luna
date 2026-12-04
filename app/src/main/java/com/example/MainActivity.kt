@@ -131,6 +131,7 @@ import com.example.ui.screens.CharmLevelsScreen
 import com.example.ui.screens.ShopScreen
 import com.example.ui.screens.RelationshipScreen
 import com.example.ui.screens.PublicProfileSheet
+import com.example.ui.screens.RoomQuickProfileDialog
 import com.example.ui.screens.RoomsHubScreen
 import com.example.ui.screens.RoomMusicPlayback
 import com.example.ui.screens.VoiceRoomScreen
