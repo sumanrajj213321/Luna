@@ -181,6 +181,8 @@ fun VoiceRoomScreen(
     roomEffectsEnabled: Boolean = true,
     onInviteUserToRoom: (userId: String, room: VoiceRoom) -> Unit = { _, _ -> },
     onOpenUserProfile: ((String) -> Unit)? = null,
+    quickGiftTargetId: String? = null,
+    onQuickGiftHandled: () -> Unit = {},
     onMinimizeToPip: () -> Unit = {},
     onBack: () -> Unit,
     onSubmitReport: (targetType: String, targetId: String, targetName: String, reason: String, details: String) -> Unit,
@@ -269,6 +271,8 @@ fun VoiceRoomScreen(
         followingIds = followingIds,
         onInviteUserToRoom = onInviteUserToRoom,
         onOpenUserProfile = onOpenUserProfile,
+        quickGiftTargetId = quickGiftTargetId,
+        onQuickGiftHandled = onQuickGiftHandled,
         onMinimizeToPip = onMinimizeToPip,
         onBack = onBack,
         onLeaveRoom = {
@@ -366,6 +370,8 @@ internal fun VoiceRoomStageContent(
     followingIds: Set<String> = emptySet(),
     onInviteUserToRoom: (userId: String, room: VoiceRoom) -> Unit = { _, _ -> },
     onOpenUserProfile: ((String) -> Unit)? = null,
+    quickGiftTargetId: String? = null,
+    onQuickGiftHandled: () -> Unit = {},
     onMinimizeToPip: () -> Unit = {},
     onBack: () -> Unit,
     onLeaveRoom: () -> Unit,
@@ -448,6 +454,13 @@ internal fun VoiceRoomStageContent(
         }
     }
     var preselectedGiftRecipientId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(quickGiftTargetId) {
+        if (!quickGiftTargetId.isNullOrBlank()) {
+            preselectedGiftRecipientId = quickGiftTargetId
+            showGiftSheet = true
+            onQuickGiftHandled()
+        }
+    }
     var showHostSettings by remember { mutableStateOf(false) }
     var showRoomMusic by remember { mutableStateOf(false) }
     var showOnlineMembers by remember { mutableStateOf(false) }
