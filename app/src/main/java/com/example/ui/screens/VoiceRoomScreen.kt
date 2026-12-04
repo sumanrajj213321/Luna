@@ -612,7 +612,7 @@ internal fun VoiceRoomStageContent(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp)
+                                .height(54.dp)
                                 .onFocusChanged { isChatInputFocused = it.isFocused }
                                 .testTag("room_chat_input")
                         )
@@ -2823,7 +2823,7 @@ private fun SpeakerSeatTile(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (seat.isOccupied) {
-            Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(92.dp), contentAlignment = Alignment.Center) {
                 val isMusicPlayingHere = roomMusic?.status == "PLAYING" &&
                     roomMusic?.updatedBy == seat.occupantId
                 if (isSpeaking || isMusicPlayingHere) {
@@ -2836,7 +2836,7 @@ private fun SpeakerSeatTile(
                     VibeAvatar(
                         avatarUrl = seat.occupantAvatarUrl,
                         username = seat.occupantName,
-                        size = 76.dp,
+                        size = 72.dp,
                         vipLevel = seat.occupantVipLevel,
                         speaking = isSpeaking,
                         frameColorArgb = seat.occupantFrameColorArgb,
@@ -2911,7 +2911,7 @@ private fun SpeakerSeatTile(
             }
         } else {
             Surface(
-                modifier = Modifier.size(76.dp),
+                modifier = Modifier.size(72.dp),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
                 border = BorderStroke(
