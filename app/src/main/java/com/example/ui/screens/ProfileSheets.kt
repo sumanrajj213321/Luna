@@ -61,6 +61,8 @@ import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Female
 import androidx.compose.material.icons.filled.Male
 import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.PersonRemove
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
@@ -1148,6 +1150,20 @@ fun RoomQuickProfileDialog(
     var menuExpanded by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
     var showUnfollowConfirmation by remember { mutableStateOf(false) }
+    var targetFollowsCurrent by remember(targetUser.userId, currentUserId) { mutableStateOf(false) }
+    DisposableEffect(targetUser.userId, currentUserId) {
+        if (targetUser.userId.isBlank() || currentUserId.isBlank() || targetUser.userId == currentUserId) {
+            targetFollowsCurrent = false
+            onDispose { }
+        } else {
+            val registration = FirebaseFirestore.getInstance()
+                .collection("users").document(targetUser.userId)
+                .collection("following").document(currentUserId)
+                .addSnapshotListener { snapshot, _ -> targetFollowsCurrent = snapshot?.exists() == true }
+            onDispose { registration.remove() }
+        }
+    }
+    val isFriend = isFollowing && targetFollowsCurrent
     val gender = targetUser.gender.trim().lowercase()
     val genderIcon = when (gender) {
         "male", "m", "man" -> Icons.Filled.Male
@@ -1157,12 +1173,12 @@ fun RoomQuickProfileDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(22.dp),
             color = Color.White,
             shadowElevation = 18.dp
         ) {
             Column(Modifier.fillMaxWidth()) {
-                Box(Modifier.fillMaxWidth().height(190.dp)) {
+                Box(Modifier.fillMaxWidth().height(112.dp)) {
                     if (targetUser.coverUrl.isNotBlank()) {
                         AsyncImage(
                             model = targetUser.coverUrl,
@@ -1171,11 +1187,17 @@ fun RoomQuickProfileDialog(
                             contentScale = ContentScale.Crop
                         )
                     } else {
-                        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFB8C9F2), Color(0xFFD9D7FF)))))
+                        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFDDE5FF), Color(0xFFF5E6F1)))))
                     }
-                    Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) {
-                        IconButton(onClick = { menuExpanded = true }) {
-                            Icon(Icons.Filled.MoreVert, contentDescription = "More options", tint = Color.White)
+                    Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                        Box(
+                            modifier = Modifier.size(42.dp).clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.94f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            IconButton(onClick = { menuExpanded = true }) {
+                                Icon(Icons.Filled.MoreVert, contentDescription = "More options", tint = Color.Black)
+                            }
                         }
                         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                             DropdownMenuItem(
@@ -1187,11 +1209,11 @@ fun RoomQuickProfileDialog(
                     }
                 }
                 Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 22.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
                     Row(
-                        Modifier.fillMaxWidth().offset(y = (-34).dp),
+                        Modifier.fillMaxWidth().offset(y = (-26).dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -1202,7 +1224,7 @@ fun RoomQuickProfileDialog(
                             vipLevel = if (targetUser.isVipActive) targetUser.vipLevel else 0L,
                             userId = targetUser.userId
                         )
-                        Column(Modifier.weight(1f)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
                                     targetUser.username,
@@ -1212,10 +1234,12 @@ fun RoomQuickProfileDialog(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                genderIcon?.let { Icon(it, contentDescription = gender, tint = if (gender.startsWith("f")) Color(0xFFE85D9E) else Color(0xFF438FEF), modifier = Modifier.size(22.dp)) }
+                                genderIcon?.let {
+                                    Icon(it, contentDescription = gender, tint = if (gender.startsWith("f")) Color(0xFFE85D9E) else Color(0xFF438FEF), modifier = Modifier.size(22.dp))
+                                }
                             }
                             Text(
-                                "ID:${targetUser.userId}",
+                                "ID: " + targetUser.vibeId.ifBlank { "—" },
                                 color = Color(0xFF9299B0),
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -1228,11 +1252,13 @@ fun RoomQuickProfileDialog(
                     ) {
                         QuickProfileAction(Color(0xFF42A5F5), "Chat", Icons.Filled.ChatBubble, onStartChat)
                         QuickProfileAction(Color(0xFFF06A91), "Gifts", Icons.Filled.CardGiftcard, onSendGift)
-                        QuickProfileAction(
-                            Color(0xFF4DCE9B),
-                            if (isFollowing) "Following" else "Follow",
-                            Icons.Filled.PersonAdd
-                        ) {
+                        val relationshipLabel = if (isFriend) "Friend" else if (isFollowing) "Following" else "Follow"
+                        val relationshipIcon = when {
+                            isFriend -> Icons.Filled.People
+                            isFollowing -> Icons.Filled.PersonRemove
+                            else -> Icons.Filled.PersonAdd
+                        }
+                        QuickProfileAction(Color(0xFF4DCE9B), relationshipLabel, relationshipIcon) {
                             if (isFollowing) showUnfollowConfirmation = true else onAddFriend()
                         }
                     }
