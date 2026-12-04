@@ -551,12 +551,15 @@ fun VibeAvatar(
                     // Trim the outermost transparent GIF edge where a one-pixel
                     // disposal/compositing seam can appear as a straight line.
                     .drawWithContent {
-                        val edgeInset = 1.25.dp.toPx()
+                        // The remaining seam is on the GIF's vertical outer edges.
+                        // Trim those edges slightly more while preserving the top/bottom artwork.
+                        val horizontalInset = 3.5.dp.toPx()
+                        val verticalInset = 1.25.dp.toPx()
                         clipRect(
-                            left = edgeInset,
-                            top = edgeInset,
-                            right = this.size.width - edgeInset,
-                            bottom = this.size.height - edgeInset
+                            left = horizontalInset,
+                            top = verticalInset,
+                            right = this.size.width - horizontalInset,
+                            bottom = this.size.height - verticalInset
                         ) {
                             this@drawWithContent.drawContent()
                         }
