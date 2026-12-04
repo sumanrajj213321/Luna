@@ -1990,6 +1990,8 @@ fun PublicProfileSheet(
                 }
             }
         }
+
+    }
         if (!isSelf) {
             Row(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -2023,7 +2025,7 @@ fun PublicProfileSheet(
                 }
             }
         }
-    }
+
     }
 
     if (showUnfollowConfirmation) {
