@@ -151,3 +151,5 @@ jobs:
           retention-days: 14
 
 # Rebuild against the committed launcher icon resource variants.
+
+# Rebuild APK after the latest Super Admin animated frame asset update.
