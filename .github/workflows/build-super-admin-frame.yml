@@ -25,10 +25,10 @@ jobs:
         run: |
           mkdir -p /tmp/frame
           ffmpeg -y -i /tmp/super-admin-original.mp4 \
-            -vf "fps=10,crop=612:720:54:0,scale=480:565:flags=lanczos,format=rgba,colorkey=0xFBF8FF:0.16:0.10,palettegen=max_colors=256:reserve_transparent=1:transparency_color=ffffff:stats_mode=full" \
+            -vf "fps=10,crop=612:720:54:0,scale=480:565:flags=lanczos,delogo=x=237:y=0:w=6:h=565:show=0,format=rgba,colorkey=0xFBF8FF:0.16:0.10,palettegen=max_colors=256:reserve_transparent=1:transparency_color=ffffff:stats_mode=full" \
             /tmp/frame/palette.png
           ffmpeg -y -i /tmp/super-admin-original.mp4 -i /tmp/frame/palette.png \
-            -filter_complex "[0:v]fps=10,crop=612:720:54:0,scale=480:565:flags=lanczos,format=rgba,colorkey=0xFBF8FF:0.16:0.10[fg];[fg][1:v]paletteuse=dither=sierra2_4a:alpha_threshold=96" \
+            -filter_complex "[0:v]fps=10,crop=612:720:54:0,scale=480:565:flags=lanczos,delogo=x=237:y=0:w=6:h=565:show=0,format=rgba,colorkey=0xFBF8FF:0.16:0.10[fg];[fg][1:v]paletteuse=dither=sierra2_4a:alpha_threshold=96" \
             -loop 0 app/src/main/res/drawable-nodpi/super_admin_frame.gif
           test "$(identify -format '%[pixel:p{10,10}]' app/src/main/res/drawable-nodpi/super_admin_frame.gif[0] | grep -c 'srgba(0,0,0,0)')" -eq 1
       - name: Commit verified GIF
