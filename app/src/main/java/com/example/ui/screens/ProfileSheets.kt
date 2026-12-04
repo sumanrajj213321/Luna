@@ -1626,15 +1626,14 @@ fun PublicProfileSheet(
                             }
                         }
                     }
-                    val ageSuffix = if (targetUser.showAge && targetUser.formattedAge != null) " · ${targetUser.formattedAge}" else ""
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            "ID: VP-${targetUser.vibeId.removePrefix("VP-")}$ageSuffix",
-                            Modifier.weight(1f).testTag("public_profile_id_age"),
+                            "ID: VP-${targetUser.vibeId.removePrefix("VP-")}",
+                            Modifier.weight(1f).testTag("public_profile_id"),
                             style = MaterialTheme.typography.labelMedium,
                             color = Color(0xFF171717),
                             fontWeight = FontWeight.Bold,
