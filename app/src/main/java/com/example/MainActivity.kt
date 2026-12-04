@@ -391,6 +391,7 @@ private fun AuthenticatedVibePlayApp(
             var activeRoomId by remember { mutableStateOf<String?>(null) }
             var leaveActiveRoomForSwitch by remember { mutableStateOf<(() -> Unit)?>(null) }
             var inspectedUser by remember { mutableStateOf<UserProfile?>(null) }
+            var showFullProfileFromRoom by remember { mutableStateOf(false) }
             var roomQuickGiftTargetId by remember { mutableStateOf<String?>(null) }
             var showNotificationsSheet by remember { mutableStateOf(false) }
             var passwordPromptRoom by remember { mutableStateOf<VoiceRoom?>(null) }
@@ -986,16 +987,18 @@ private fun AuthenticatedVibePlayApp(
 
             inspectedUser?.let { target ->
                 val isFollowing = followingList.any { it.peerId == target.userId }
-                if (isVoiceRoomScreen) {
+                if (isVoiceRoomScreen && !showFullProfileFromRoom) {
                     RoomQuickProfileDialog(
                         targetUser = target,
                         currentUserId = currentUser.userId,
                         isFollowing = isFollowing,
                         onDismiss = {
+                            showFullProfileFromRoom = false
                             inspectedUser = null
                             viewModel.clearInspectedUser()
                         },
                         onStartChat = {
+                            showFullProfileFromRoom = false
                             inspectedUser = null
                             viewModel.clearInspectedUser()
                             viewModel.openConversation(currentUser, target) { convId ->
@@ -1004,11 +1007,16 @@ private fun AuthenticatedVibePlayApp(
                             }
                         },
                         onSendGift = {
+                            showFullProfileFromRoom = false
                             roomQuickGiftTargetId = target.userId
                             inspectedUser = null
                             viewModel.clearInspectedUser()
                         },
                         onAddFriend = { viewModel.toggleFollow(currentUser, target, isFollowing) },
+                        onViewFullProfile = {
+                            showFullProfileFromRoom = true
+                            inspectUserById(target.userId)
+                        },
                         onSubmitReport = { reason, details ->
                             viewModel.submitReport(currentUser, "USER", target.userId, target.username, reason, details)
                         }
@@ -1029,6 +1037,7 @@ private fun AuthenticatedVibePlayApp(
                     giftHistory = giftHistory,
                     myHostedRoom = myHostedRoom,
                     onDismiss = {
+                        showFullProfileFromRoom = false
                         inspectedUser = null
                         viewModel.clearInspectedUser()
                     },
