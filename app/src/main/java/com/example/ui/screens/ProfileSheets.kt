@@ -1328,7 +1328,7 @@ fun PublicProfileSheet(
     giftHistory: List<GiftTransaction> = emptyList(),
     myHostedRoom: VoiceRoom?,
     onDismiss: () -> Unit,
-    onToggleFollow: () -> Unit,
+    onToggleFollow: (currentlyFollowing: Boolean) -> Unit,
     onStartChat: () -> Unit,
     onInviteToRoom: (VoiceRoom) -> Unit,
     onBlockUser: () -> Unit,
@@ -1339,6 +1339,18 @@ fun PublicProfileSheet(
     var showProfileMenu by remember { mutableStateOf(false) }
     var selectedGiftPrice by remember { mutableStateOf<GiftCatalogItem?>(null) }
     var followSheetTab by remember { mutableStateOf<Int?>(null) }
+    var showUnfollowConfirmation by remember { mutableStateOf(false) }
+    var viewerFollowsTarget by remember(currentUserId, targetUser.userId) { mutableStateOf(isFollowing) }
+    LaunchedEffect(isFollowing) { viewerFollowsTarget = isFollowing }
+    DisposableEffect(currentUserId, targetUser.userId) {
+        if (currentUserId.isBlank() || targetUser.userId.isBlank() || currentUserId == targetUser.userId) onDispose { }
+        else {
+            val registration = FirebaseFirestore.getInstance().collection("users").document(currentUserId)
+                .collection("following").document(targetUser.userId)
+                .addSnapshotListener { snapshot, error -> if (error == null) viewerFollowsTarget = snapshot?.exists() == true }
+            onDispose { registration.remove() }
+        }
+    }
     var targetFollowsCurrent by remember(currentUserId, targetUser.userId) { mutableStateOf(false) }
     DisposableEffect(currentUserId, targetUser.userId) {
         if (currentUserId.isBlank() || targetUser.userId.isBlank() || currentUserId == targetUser.userId) {
@@ -1354,10 +1366,10 @@ fun PublicProfileSheet(
             onDispose { registration.remove() }
         }
     }
-    val isFriend = isFollowing && targetFollowsCurrent
+    val isFriend = viewerFollowsTarget && targetFollowsCurrent
     val followButtonLabel = when {
         isFriend -> "Friend"
-        isFollowing -> "Following"
+        viewerFollowsTarget -> "Following"
         else -> "Follow"
     }
     val publicRelationshipTags = remember(targetUser.userId) {
@@ -1744,28 +1756,61 @@ fun PublicProfileSheet(
                 }
             }
 
-            if (targetUser.bio.isNotBlank()) {
-                Text(targetUser.bio, style = MaterialTheme.typography.bodyMedium)
-            }
-
-            // Public counts are visible to everyone; only the owner can open the lists.
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(10.dp)).then(if (isSelf) Modifier.clickable { followSheetTab = 0 } else Modifier).padding(horizontal = 14.dp, vertical = 4.dp)) {
-                        Text("${targetUser.followersCount}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("Followers", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val charms = com.example.data.model.CharmProgression.fromReceivedGiftCoins(targetUser.totalGiftCoinsReceived)
+            val charmLevel = com.example.data.model.CharmProgression.levelFor(charms).coerceAtLeast(1)
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = Color(0xFFFFFCFE),
+                border = BorderStroke(1.5.dp, Brush.horizontalGradient(listOf(Color(0xFF28DCD3), Color(0xFFE66AB4)))), shadowElevation = 2.dp) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1.25f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                        CharmEmblem(level = charmLevel.toInt(), size = 36.dp)
+                        Spacer(Modifier.width(7.dp))
+                        Column {
+                            Text("CHARMS", color = Color(0xFF8C4BA8), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .6.sp)
+                            Text(charms.toString(), color = Color(0xFF24202A), fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text("Lv.$charmLevel · ${com.example.data.model.CharmProgression.nameForLevel(charmLevel)}", color = Color(0xFF85808A), fontSize = 10.sp, maxLines = 1)
+                        }
                     }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(10.dp)).then(if (isSelf) Modifier.clickable { followSheetTab = 1 } else Modifier).padding(horizontal = 14.dp, vertical = 4.dp)) {
-                        Text("${targetUser.followingCount}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("Following", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(Modifier.width(1.dp).height(48.dp).background(Color(0xFFE8B9D4)))
+                    Column(Modifier.weight(1f).clickable(enabled = isSelf) { followSheetTab = 0 }.padding(horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(targetUser.followersCount.toString(), color = Color(0xFF25212A), fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                        Text("Followers", color = Color(0xFF85808A), fontSize = 11.sp)
+                    }
+                    Box(Modifier.width(1.dp).height(48.dp).background(Color(0xFFE8B9D4)))
+                    Column(Modifier.weight(1f).clickable(enabled = isSelf) { followSheetTab = 1 }.padding(horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(targetUser.followingCount.toString(), color = Color(0xFF25212A), fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                        Text("Following", color = Color(0xFF85808A), fontSize = 11.sp)
                     }
                 }
             }
-
+            if (!isSelf) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Button(onClick = { if (viewerFollowsTarget) showUnfollowConfirmation = true else onToggleFollow(false) },
+                        modifier = Modifier.weight(1f).height(48.dp).testTag("public_profile_follow_button"), shape = RoundedCornerShape(28.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = if (isFriend) Color(0xFF27B98A) else if (viewerFollowsTarget) Color(0xFFEEE5F8) else Color(0xFF793BE8),
+                            contentColor = if (viewerFollowsTarget && !isFriend) Color(0xFF6D36C8) else Color.White)) {
+                        Icon(if (isFriend) Icons.Filled.People else if (viewerFollowsTarget) Icons.Filled.PersonRemove else Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(followButtonLabel, fontWeight = FontWeight.SemiBold)
+                    }
+                    OutlinedButton(onClick = onStartChat, modifier = Modifier.weight(1f).height(48.dp).testTag("public_profile_message_button"),
+                        shape = RoundedCornerShape(28.dp), border = BorderStroke(1.dp, Color(0xFFE5DDEB)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF793BE8))) {
+                        Icon(Icons.Filled.ChatBubble, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Message", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            if (targetUser.bio.isNotBlank()) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("❝", color = Color(0xFFEA4B9A), fontSize = 27.sp, fontWeight = FontWeight.Black)
+                        Spacer(Modifier.width(7.dp))
+                        Text("Signature", color = Color(0xFF25212A), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Text(targetUser.bio, color = Color(0xFF29242E), fontSize = 15.sp, modifier = Modifier.padding(start = 12.dp))
+                }
+            }
             if (publicMoments.isNotEmpty()) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -1820,7 +1865,10 @@ fun PublicProfileSheet(
                 }
             }
 
-            ProfileBadgeStrip(badgeIds = targetUser.activeBadgeIds)
+            if (targetUser.activeBadgeIds.isNotEmpty()) {
+                Text("Badges", color = Color(0xFF25212A), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                ProfileBadgeStrip(badgeIds = targetUser.activeBadgeIds)
+            }
 
             val publicGiftWall = remember(giftHistory, publicGiftTransactions, targetUser.userId) {
                 publicGiftTransactions
@@ -1919,56 +1967,22 @@ fun PublicProfileSheet(
                 }
             }
 
-            if (!isSelf) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    Button(
-                        onClick = onToggleFollow,
-                        colors = ButtonDefaults.buttonColors(containerColor = VibeViolet),
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("public_profile_follow_button")
-                    ) {
-                        Text(followButtonLabel)
-                    }
-                    OutlinedButton(
-                        onClick = onStartChat,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("public_profile_message_button")
-                    ) {
-                        Icon(Icons.Filled.ChatBubble, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Message")
-                    }
-                }
-
-                if (myHostedRoom != null) {
-                    OutlinedButton(
-                        onClick = { onInviteToRoom(myHostedRoom) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Invite to Room")
-                    }
-                }
-
-            } else {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = VibeCyan.copy(alpha = 0.14f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "This is your public profile card.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = VibeCyan,
-                        modifier = Modifier.padding(12.dp)
-                    )
+            if (isSelf) {
+                Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFEAF9F8), modifier = Modifier.fillMaxWidth()) {
+                    Text("This is your public profile card.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF238F88), modifier = Modifier.padding(12.dp))
                 }
             }
         }
     }
     }
 
+    if (showUnfollowConfirmation) {
+        AlertDialog(onDismissRequest = { showUnfollowConfirmation = false },
+            title = { Text("Unfollow ${targetUser.username}?") },
+            text = { Text("Are you sure you want to unfollow this user?") },
+            confirmButton = { TextButton(onClick = { showUnfollowConfirmation = false; onToggleFollow(true) }) { Text("Okay") } },
+            dismissButton = { TextButton(onClick = { showUnfollowConfirmation = false }) { Text("Cancel") } })
+    }
     followSheetTab?.let { tab ->
         SocialGraphSheet(
             title = "${targetUser.username}'s Network",
