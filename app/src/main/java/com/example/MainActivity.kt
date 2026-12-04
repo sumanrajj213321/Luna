@@ -1050,6 +1050,15 @@ private fun AuthenticatedVibePlayApp(
                             switchTab(MainTab.Inbox)
                         }
                     },
+                    onSendGift = {
+                        if (!activeRoomId.isNullOrBlank()) {
+                            roomQuickGiftTargetId = target.userId
+                            inspectedUser = null
+                            viewModel.clearInspectedUser()
+                        } else {
+                            viewModel.showStatus("Send Gifts is available while you're in a voice room.")
+                        }
+                    },
                     onInviteToRoom = { hosted ->
                         viewModel.inviteFriendToRoom(currentUser, target.userId, hosted)
                     },
