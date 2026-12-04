@@ -1717,10 +1717,17 @@ fun PublicProfileSheet(
                     val countryName = publicCountry.trim()
                     val countryFlag = countryOptionForName(countryName)?.flag ?: countryFlagEmoji(countryName)
                     if (countryName.isNotBlank()) {
-                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Start) {
-                            Text(countryFlag, fontSize = 18.sp)
-                            Spacer(Modifier.width(6.dp))
-                            Text(countryOptionForName(countryName)?.name ?: countryName, color = Color(0xFF85808A), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(countryFlag, fontSize = 20.sp)
+                            Text(
+                                countryOptionForName(countryName)?.name ?: countryName,
+                                color = Color(0xFF9296A8),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                         }
                     }
                     if (targetUser.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1" ||
