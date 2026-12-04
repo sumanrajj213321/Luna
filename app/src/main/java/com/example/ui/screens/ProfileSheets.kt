@@ -65,6 +65,9 @@ import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -1013,116 +1016,20 @@ private fun FollowEdgeRow(
 
 @Composable
 fun VerifiedSingerTag() {
-    val brass = Color(0xFFC28A3A)
-    val brightBrass = Color(0xFFFFD58A)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = Color(0xFFFFF0D6),
+        border = BorderStroke(0.8.dp, Color(0xFFF3D8A4))
     ) {
-        Box(
-            modifier = Modifier.size(width = 32.dp, height = 30.dp),
-            contentAlignment = Alignment.Center
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val w = size.width
-                val h = size.height
-                val hex = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(w * 0.5f, h * 0.035f)
-                    lineTo(w * 0.88f, h * 0.25f)
-                    lineTo(w * 0.88f, h * 0.75f)
-                    lineTo(w * 0.5f, h * 0.965f)
-                    lineTo(w * 0.12f, h * 0.75f)
-                    lineTo(w * 0.12f, h * 0.25f)
-                    close()
-                }
-                drawPath(
-                    path = hex,
-                    brush = Brush.linearGradient(
-                        colors = listOf(Color(0xFF34302B), Color(0xFF050505), Color(0xFF17120D))
-                    )
-                )
-                drawPath(
-                    path = hex,
-                    color = brass,
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.4.dp.toPx())
-                )
-                drawPath(
-                    path = hex,
-                    color = brightBrass.copy(alpha = 0.92f),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.8.dp.toPx())
-                )
-            }
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val w = size.width
-                val h = size.height
-                val vShape = androidx.compose.ui.graphics.Path().apply {
-                    // Broad, balanced arms with a sharp, centered lower point.
-                    moveTo(w * 0.17f, h * 0.19f)
-                    lineTo(w * 0.38f, h * 0.19f)
-                    lineTo(w * 0.50f, h * 0.65f)
-                    lineTo(w * 0.62f, h * 0.19f)
-                    lineTo(w * 0.83f, h * 0.19f)
-                    lineTo(w * 0.57f, h * 0.84f)
-                    lineTo(w * 0.43f, h * 0.84f)
-                    close()
-                }
-                // Deep bevel beneath the metallic face.
-                drawPath(
-                    path = vShape,
-                    color = Color(0xFF4A2609),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2.dp.toPx())
-                )
-                // Multi-stop metal gradient gives the V real brass highlights and shadows.
-                drawPath(
-                    path = vShape,
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFFFFF0B8),
-                            Color(0xFFD89A3C),
-                            Color(0xFFFFF8D9),
-                            Color(0xFF9A5C19),
-                            Color(0xFFF4C56F)
-                        ),
-                        start = androidx.compose.ui.geometry.Offset(0f, 0f),
-                        end = androidx.compose.ui.geometry.Offset(w, h)
-                    )
-                )
-                drawPath(
-                    path = vShape,
-                    brush = Brush.linearGradient(
-                        colors = listOf(Color(0xFFFFF6D8), Color(0xFFB97824), Color(0xFFFFE4A0)),
-                        start = androidx.compose.ui.geometry.Offset(0f, 0f),
-                        end = androidx.compose.ui.geometry.Offset(w, h)
-                    ),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.9.dp.toPx())
-                )
-            }
-        }
-        Box(contentAlignment = Alignment.CenterStart) {
-            Text(
-                text = "Verified Singer",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    lineHeight = 25.sp,
-                    color = brass,
-                    fontWeight = FontWeight.Bold,
-                    drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.35f)
-                ),
-                maxLines = 1
-            )
-            Text(
-                text = "Verified Singer",
-                color = Color(0xFF080808),
-                style = MaterialTheme.typography.titleSmall.copy(
-                    lineHeight = 25.sp,
-                    fontWeight = FontWeight.Bold,
-                    shadow = androidx.compose.ui.graphics.Shadow(
-                        color = brass.copy(alpha = 0.78f),
-                        offset = Offset(0f, 0.7f),
-                        blurRadius = 2.2f
-                    )
-                ),
-                maxLines = 1
-            )
+            Icon(Icons.Filled.Verified, contentDescription = "Verified Singer", tint = Color(0xFFB88718), modifier = Modifier.size(21.dp))
+            Text("Verified Singer", color = Color(0xFF171717), fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, softWrap = false)
+            Icon(Icons.Filled.Mic, contentDescription = "Singer", tint = Color(0xFF4B087F), modifier = Modifier.size(23.dp))
+            Icon(Icons.Filled.GraphicEq, contentDescription = "Voice", tint = Color(0xFF4B087F), modifier = Modifier.size(23.dp))
         }
     }
 }
