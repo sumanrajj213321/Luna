@@ -548,6 +548,14 @@ class RoomViewModel(
         }
     }
 
+    fun uploadRoomAvatar(uri: Uri) {
+        viewModelScope.launch {
+            roomRepository.saveRoomAvatar(roomId, uri)
+                .onSuccess { _roomError.value = "Room DP saved. It is now visible on your public profile." }
+                .onFailure { _roomError.value = it.localizedMessage ?: "Room DP upload failed." }
+        }
+    }
+
     fun transferOwnership(room: VoiceRoom, targetSeat: VoiceSeat) {
         viewModelScope.launch {
             roomRepository.transferOwnershipSafely(room, targetSeat)
