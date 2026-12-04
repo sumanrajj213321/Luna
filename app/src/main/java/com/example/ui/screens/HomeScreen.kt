@@ -135,7 +135,8 @@ fun HomeScreen(
     onOpenShop: () -> Unit,
     isOfficialAdmin: Boolean = false,
     onOpenAdmin: () -> Unit = {},
-    onOpenEvent: (String) -> Unit = {}
+    onOpenEvent: (String) -> Unit = {},
+    onOpenFamily: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
     var activeHomeBanner by remember { mutableStateOf(0) }
@@ -328,7 +329,7 @@ fun HomeScreen(
                     subtitle = "Your community",
                     accent = Color(0xFF70D7F4),
                     modifier = Modifier.weight(1f),
-                    onClick = onCreateRoomClick
+                    onClick = onOpenFamily
                 )
                 HomeCategoryTile(
                     title = "Friendship/CP",
