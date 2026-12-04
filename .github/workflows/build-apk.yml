@@ -1,4 +1,4 @@
-name: Build Yuna APK
+name: Build Yuna APK # Rebuild after latest full-frame GIF asset
 
 on:
   workflow_dispatch:
