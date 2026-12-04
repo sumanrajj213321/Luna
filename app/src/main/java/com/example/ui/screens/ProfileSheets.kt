@@ -1214,7 +1214,7 @@ fun RoomQuickProfileDialog(
                                 genderIcon?.let { Icon(it, contentDescription = gender, tint = if (gender.startsWith("f")) Color(0xFFE85D9E) else Color(0xFF438FEF), modifier = Modifier.size(22.dp)) }
                             }
                             Text(
-                                "ID:\${targetUser.userId}",
+                                "ID:${targetUser.userId}",
                                 color = Color(0xFF9299B0),
                                 style = MaterialTheme.typography.bodyMedium
                             )
