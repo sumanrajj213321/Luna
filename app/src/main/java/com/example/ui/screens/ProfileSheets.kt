@@ -1145,6 +1145,7 @@ fun RoomQuickProfileDialog(
     onStartChat: () -> Unit,
     onSendGift: () -> Unit,
     onAddFriend: () -> Unit,
+    onViewFullProfile: () -> Unit,
     onSubmitReport: (reason: String, details: String) -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -1213,7 +1214,7 @@ fun RoomQuickProfileDialog(
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
                     Row(
-                        Modifier.fillMaxWidth().offset(y = (-26).dp),
+                        Modifier.fillMaxWidth().offset(y = (-26).dp).clickable(onClick = onViewFullProfile),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -1592,21 +1593,16 @@ fun PublicProfileSheet(
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(36.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
                 }
-                Text(
-                    text = if (isSelf) "Your Profile" else "User Profile",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                Spacer(Modifier.weight(1f))
                 Box {
                     IconButton(onClick = { showProfileMenu = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = "Profile options")
+                        Icon(Icons.Filled.MoreVert, contentDescription = "Profile options", tint = Color.Black)
                     }
                     DropdownMenu(expanded = showProfileMenu, onDismissRequest = { showProfileMenu = false }) {
                         DropdownMenuItem(text = { Text("Report") }, leadingIcon = { Icon(Icons.Filled.Flag, null) }, onClick = { showProfileMenu = false; showReport = true })
@@ -1614,7 +1610,7 @@ fun PublicProfileSheet(
                     }
                 }
             }
-            Box(modifier = Modifier.fillMaxWidth().height(88.dp)) {
+            Box(modifier = Modifier.fillMaxWidth().height(120.dp)) {
                 if (usesFirestoreCover && firestoreCoverBitmap != null) {
                     AsyncImage(
                         model = firestoreCoverBitmap,
@@ -1642,14 +1638,14 @@ fun PublicProfileSheet(
                 VibeAvatar(
                     avatarUrl = targetUser.avatarUrl,
                     username = targetUser.username,
-                    size = 62.dp,
+                    size = 100.dp,
                     vipLevel = if (targetUser.isVipActive) targetUser.vipLevel else 0L,
                     online = targetUser.online && targetUser.showOnlineStatus,
                     frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == targetUser.activeFrameId && targetUser.isFrameActive(it.id) }?.colorArgb,
                     userId = targetUser.userId
                 )
                 // Keep the username clear of oversized equipped VIP frame artwork.
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(0.dp))
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         Modifier.fillMaxWidth(),
