@@ -1051,12 +1051,12 @@ private fun AuthenticatedVibePlayApp(
                         }
                     },
                     onSendGift = {
-                        if (!activeRoomId.isNullOrBlank()) {
-                            roomQuickGiftTargetId = target.userId
-                            inspectedUser = null
-                            viewModel.clearInspectedUser()
-                        } else {
-                            viewModel.showStatus("Send Gifts is available while you're in a voice room.")
+                        // Public-profile gifts are sent as Inbox gifts, independent of room presence.
+                        inspectedUser = null
+                        viewModel.clearInspectedUser()
+                        viewModel.openConversation(currentUser, target) { convId ->
+                            selectedConversationId = convId
+                            switchTab(MainTab.Inbox)
                         }
                     },
                     onInviteToRoom = { hosted ->
