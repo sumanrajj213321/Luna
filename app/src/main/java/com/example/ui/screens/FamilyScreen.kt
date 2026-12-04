@@ -1,0 +1,181 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.data.model.UserProfile
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+
+private val FamilyAccent = Color(0xFFFF4778)
+
+@Composable
+fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    var familyId by remember { mutableStateOf<String?>(null) }
+    var family by remember { mutableStateOf<Map<String, Any>?>(null) }
+    var members by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var name by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf("") }
+    var tags by remember { mutableStateOf("Sing, Make Friends, Newbie-friendly") }
+    var bulletin by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    DisposableEffect(currentUser.userId) {
+        var familyReg: com.google.firebase.firestore.ListenerRegistration? = null
+        var membersReg: com.google.firebase.firestore.ListenerRegistration? = null
+        val membershipReg = db.collection("users").document(currentUser.userId)
+            .collection("family").document("current")
+            .addSnapshotListener { snap, e ->
+                if (e != null) { error = e.localizedMessage; return@addSnapshotListener }
+                val id = snap?.getString("familyId").orEmpty()
+                familyId = id.ifBlank { null }
+                familyReg?.remove(); membersReg?.remove()
+                if (id.isNotBlank()) {
+                    familyReg = db.collection("families").document(id).addSnapshotListener { doc, fe ->
+                        if (fe != null) error = fe.localizedMessage
+                        family = doc?.data
+                    }
+                    membersReg = db.collection("families").document(id).collection("members")
+                        .addSnapshotListener { result, me ->
+                            if (me != null) error = me.localizedMessage
+                            members = result?.documents?.mapNotNull { it.data } ?: emptyList()
+                        }
+                } else { family = null; members = emptyList() }
+            }
+        onDispose { membershipReg.remove(); familyReg?.remove(); membersReg?.remove() }
+    }
+
+    fun createFamily() {
+        val cleanName = name.trim()
+        if (cleanName.length !in 3..30) { error = "Family name must be 3–30 characters."; return }
+        busy = true
+        val ref = db.collection("families").document()
+        val batch = db.batch()
+        batch.set(ref, mapOf(
+            "familyId" to ref.id, "name" to cleanName, "ownerId" to currentUser.userId,
+            "ownerName" to currentUser.username, "ownerAvatarUrl" to currentUser.avatarUrl,
+            "coverUrl" to "", "location" to location.trim(), "bulletin" to bulletin.trim(),
+            "tags" to tags.split(",").map { it.trim() }.filter { it.isNotBlank() }.take(8),
+            "memberCount" to 1, "maxMembers" to 800, "memberIds" to listOf(currentUser.userId),
+            "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()
+        ))
+        batch.set(ref.collection("members").document(currentUser.userId), mapOf(
+            "userId" to currentUser.userId, "username" to currentUser.username,
+            "avatarUrl" to currentUser.avatarUrl, "role" to "Owner",
+            "joinedAt" to FieldValue.serverTimestamp()
+        ))
+        batch.set(db.collection("users").document(currentUser.userId).collection("family").document("current"), mapOf(
+            "familyId" to ref.id, "familyName" to cleanName, "role" to "Owner",
+            "updatedAt" to FieldValue.serverTimestamp()
+        ))
+        batch.commit().addOnSuccessListener { busy = false }.addOnFailureListener {
+            busy = false; error = it.localizedMessage ?: "Family creation failed."
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            Row(Modifier.fillMaxWidth().height(56.dp).background(Color.White), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back") }
+                Text("Family", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
+        },
+        containerColor = Color(0xFFF3F4F6)
+    ) { padding ->
+        if (familyId == null) {
+            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                item {
+                    Surface(color = Color.White, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(54.dp))
+                            Text("Create Your Family", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("Start your own community on Yuna.", color = Color.Gray)
+                        }
+                    }
+                }
+                item {
+                    Surface(color = Color.White, shape = RoundedCornerShape(22.dp)) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Family Name") }, singleLine = true)
+                            OutlinedTextField(location, { location = it }, Modifier.fillMaxWidth(), label = { Text("Family Location") }, singleLine = true)
+                            OutlinedTextField(tags, { tags = it }, Modifier.fillMaxWidth(), label = { Text("Family Tags") })
+                            OutlinedTextField(bulletin, { bulletin = it }, Modifier.fillMaxWidth(), label = { Text("Bulletin / Welcome Message") }, minLines = 3)
+                            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            Button(onClick = ::createFamily, enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = FamilyAccent)) {
+                                if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White)
+                                else Text("Create Family", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            val f = family.orEmpty()
+            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Column(Modifier.fillMaxWidth().background(Color(0xFF292333)).padding(22.dp)) {
+                        Text(f["name"] as? String ?: "Family", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text("Family ID: ${f["familyId"] ?: familyId}  •  Members: ${f["memberCount"] ?: members.size}/800", color = Color.White)
+                        Spacer(Modifier.height(12.dp))
+                        Text(f["bulletin"] as? String ?: "Welcome to our family ❤️", color = Color.White)
+                    }
+                }
+                item {
+                    Row(Modifier.fillMaxWidth().background(Color.White).padding(14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        listOf("Daily", "Moment", "Duet", "Rankings", "Album", "Activity").forEach { Text(it, color = FamilyAccent, fontWeight = FontWeight.SemiBold) }
+                    }
+                }
+                item {
+                    Surface(Modifier.fillMaxWidth().padding(horizontal = 14.dp), color = Color.White, shape = RoundedCornerShape(20.dp)) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(17.dp)) {
+                            Text("Family Info", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            FamilyRow("Name", f["name"] as? String ?: "—")
+                            FamilyRow("ID", f["familyId"] as? String ?: "—")
+                            FamilyRow("Family Taillight", "—")
+                            FamilyRow("Family Location", f["location"] as? String ?: "—")
+                            FamilyRow("Members", "${f["memberCount"] ?: members.size}/800")
+                            Text("Family Tags", fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                ((f["tags"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()).take(3).forEach {
+                                    Surface(color = Color(0xFFFCE3F3), shape = RoundedCornerShape(20.dp)) { Text(it, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFFB82CE5)) }
+                                }
+                            }
+                            Text("Members", fontWeight = FontWeight.Bold)
+                            members.forEach { Text("• ${it["username"] ?: "Member"}  ·  ${it["role"] ?: "Member"}") }
+                        }
+                    }
+                }
+                item { Text("Daily Tasks", Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+                items(listOf("Family Check-in", "Perform a Duet with a Family friend and post it", "Send a message in the Family group chat", "Send gifts to a family member", "Invite 1 new member to join Family")) { task ->
+                    Surface(Modifier.fillMaxWidth().padding(horizontal = 14.dp), color = Color.White, shape = RoundedCornerShape(16.dp)) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(task, Modifier.weight(1f))
+                            Text("GO", color = FamilyAccent, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FamilyRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = Color(0xFF55515A), fontWeight = FontWeight.SemiBold)
+        Text(value, color = Color(0xFF55515A))
+    }
+}
