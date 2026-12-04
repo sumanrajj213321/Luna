@@ -1985,7 +1985,17 @@ fun PublicProfileSheet(
                                         }
                                     }
                                     Column(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text(ownedRoom.title.ifBlank { "Voice Room" }, color = Color(0xFF2D2438), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            val roomDp = ownedRoom.roomAvatarUrl.ifBlank { ownedRoom.hostAvatarUrl.ifBlank { targetUser.avatarUrl } }
+                                            if (roomDp.isNotBlank()) {
+                                                AsyncImage(model = roomDp, contentDescription = "${ownedRoom.title} room DP", modifier = Modifier.size(42.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                                            } else {
+                                                Box(Modifier.size(42.dp).clip(CircleShape).background(Brush.horizontalGradient(listOf(Color(0xFFE5DDF5), Color(0xFFF6DCE8)))), contentAlignment = Alignment.Center) {
+                                                    Text("🎙️", fontSize = 22.sp)
+                                                }
+                                            }
+                                            Text(ownedRoom.title.ifBlank { "Voice Room" }, color = Color(0xFF2D2438), fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                        }
                                         Text("${ownedRoom.category} · ${ownedRoom.listenerCount} listening", color = Color(0xFF6E657A), fontSize = 11.sp, maxLines = 1)
                                         Text(if (ownedRoom.status == "LIVE") "● LIVE · Tap to join" else "Room", color = if (ownedRoom.status == "LIVE") Color(0xFF10A875) else Color(0xFF6E657A), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                     }
