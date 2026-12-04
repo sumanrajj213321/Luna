@@ -210,6 +210,7 @@ data class VoiceRoom(
     val hostId: String = "",
     val hostName: String = "",
     val hostAvatarUrl: String = "",
+    val roomAvatarUrl: String = "",
     val ownerId: String = "",
     val ownerName: String = "",
     val ownerOnline: Boolean = true,
