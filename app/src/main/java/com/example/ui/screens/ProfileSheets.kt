@@ -152,6 +152,7 @@ import com.example.ui.theme.VibePink
 import com.example.ui.theme.VibeViolet
 import com.example.util.countryOptions
 import com.example.util.countryOptionForName
+import com.example.util.countryFlagEmoji
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1602,7 +1603,8 @@ fun PublicProfileSheet(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 2.dp),
+                .padding(horizontal = 12.dp, vertical = 2.dp)
+                .padding(bottom = if (!isSelf) 82.dp else 2.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Row(
@@ -1685,25 +1687,36 @@ fun PublicProfileSheet(
                         }
                     }
                     val ageSuffix = if (targetUser.showAge && targetUser.formattedAge != null) " · ${targetUser.formattedAge}" else ""
-                    Text(
-                        "ID: VP-${targetUser.vibeId.removePrefix("VP-")}$ageSuffix",
-                        Modifier.fillMaxWidth().testTag("public_profile_id_age"),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color(0xFF171717),
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Start
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "ID: VP-${targetUser.vibeId.removePrefix("VP-")}$ageSuffix",
+                            Modifier.weight(1f).testTag("public_profile_id_age"),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color(0xFF171717),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        LevelBadge(level = LevelProgression.levelForXp(targetUser.xp))
+                    }
+                    val countryFlag = countryFlagEmoji(targetUser.location)
+                    if (targetUser.location.isNotBlank()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Start
+                        ) {
+                            Text(countryFlag, fontSize = 18.sp)
+                            Spacer(Modifier.width(6.dp))
+                            Text(targetUser.location, color = Color(0xFF85808A), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
                     if (targetUser.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
                         VerifiedSingerTag()
-                    }
-                    // Keep the compact ID-level badge; hide the large level bar and label.
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        LevelBadge(level = LevelProgression.levelForXp(targetUser.xp))
                     }
 
                 }
@@ -1760,25 +1773,6 @@ fun PublicProfileSheet(
                     Column(Modifier.weight(1f).clickable(enabled = isSelf) { followSheetTab = 1 }.padding(horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(targetUser.followingCount.toString(), color = Color(0xFF25212A), fontSize = 20.sp, fontWeight = FontWeight.Medium)
                         Text("Following", color = Color(0xFF85808A), fontSize = 11.sp)
-                    }
-                }
-            }
-            if (!isSelf) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Button(onClick = { if (viewerFollowsTarget) showUnfollowConfirmation = true else onToggleFollow(false) },
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("public_profile_follow_button"), shape = RoundedCornerShape(28.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = if (isFriend) Color(0xFF27B98A) else if (viewerFollowsTarget) Color(0xFFEEE5F8) else Color(0xFF793BE8),
-                            contentColor = if (viewerFollowsTarget && !isFriend) Color(0xFF6D36C8) else Color.White)) {
-                        Icon(if (isFriend) Icons.Filled.People else if (viewerFollowsTarget) Icons.Filled.PersonRemove else Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(followButtonLabel, fontWeight = FontWeight.SemiBold)
-                    }
-                    OutlinedButton(onClick = onStartChat, modifier = Modifier.weight(1f).height(48.dp).testTag("public_profile_message_button"),
-                        shape = RoundedCornerShape(28.dp), border = BorderStroke(1.dp, Color(0xFFE5DDEB)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF793BE8))) {
-                        Icon(Icons.Filled.ChatBubble, contentDescription = null, modifier = Modifier.size(17.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Message", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -1948,9 +1942,84 @@ fun PublicProfileSheet(
                 }
             }
 
+            val ownedRooms = liveRooms
+                .filter { it.effectiveOwnerId == targetUser.userId || it.hostId == targetUser.userId }
+                .distinctBy { it.id }
+            if (ownedRooms.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Rooms", color = Color(0xFF25212A), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                        Text("${ownedRooms.size} rooms", color = Color(0xFF85808A), fontSize = 12.sp)
+                    }
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(ownedRooms, key = { it.id }) { ownedRoom ->
+                            Surface(
+                                modifier = Modifier.width(190.dp).clickable { onJoinUserRoom(ownedRoom) },
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color(0xFFFFF9FC),
+                                border = BorderStroke(1.dp, Color(0xFFE8C7DE))
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (ownedRoom.coverUrl.isNotBlank()) {
+                                        AsyncImage(
+                                            model = ownedRoom.coverUrl,
+                                            contentDescription = ownedRoom.title,
+                                            modifier = Modifier.fillMaxWidth().height(82.dp),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                    } else {
+                                        Box(Modifier.fillMaxWidth().height(82.dp).background(Brush.horizontalGradient(listOf(Color(0xFFE5DDF5), Color(0xFFF6DCE8)))), contentAlignment = Alignment.Center) {
+                                            Text("🎙️", fontSize = 30.sp)
+                                        }
+                                    }
+                                    Column(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(ownedRoom.title.ifBlank { "Voice Room" }, color = Color(0xFF2D2438), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("${ownedRoom.category} · ${ownedRoom.listenerCount} listening", color = Color(0xFF6E657A), fontSize = 11.sp, maxLines = 1)
+                                        Text(if (ownedRoom.status == "LIVE") "● LIVE · Tap to join" else "Room", color = if (ownedRoom.status == "LIVE") Color(0xFF10A875) else Color(0xFF6E657A), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (isSelf) {
                 Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFEAF9F8), modifier = Modifier.fillMaxWidth()) {
                     Text("This is your public profile card.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF238F88), modifier = Modifier.padding(12.dp))
+                }
+            }
+        }
+        if (!isSelf) {
+            Row(
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .navigationBarsPadding().background(Color(0xFFFFFCFE))
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = { if (viewerFollowsTarget) showUnfollowConfirmation = true else onToggleFollow(false) },
+                    modifier = Modifier.weight(1f).height(50.dp).testTag("public_profile_follow_button"),
+                    shape = RoundedCornerShape(28.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isFriend) Color(0xFF27B98A) else if (viewerFollowsTarget) Color(0xFFEEE5F8) else Color(0xFF793BE8),
+                        contentColor = if (viewerFollowsTarget && !isFriend) Color(0xFF6D36C8) else Color.White
+                    )
+                ) {
+                    Icon(if (isFriend) Icons.Filled.People else if (viewerFollowsTarget) Icons.Filled.PersonRemove else Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(followButtonLabel, fontWeight = FontWeight.SemiBold)
+                }
+                OutlinedButton(
+                    onClick = onStartChat,
+                    modifier = Modifier.weight(1f).height(50.dp).testTag("public_profile_message_button"),
+                    shape = RoundedCornerShape(28.dp),
+                    border = BorderStroke(1.dp, Color(0xFFE5DDEB)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF793BE8))
+                ) {
+                    Icon(Icons.Filled.ChatBubble, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Message", fontWeight = FontWeight.SemiBold)
                 }
             }
         }
