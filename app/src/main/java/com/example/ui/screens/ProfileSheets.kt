@@ -1379,6 +1379,27 @@ fun PublicProfileSheet(
     var showPublicRelationship by remember(targetUser.userId) { mutableStateOf(true) }
     val isSelf = currentUserId.isNotBlank() && targetUser.userId == currentUserId
     var activeUserRoom by remember(targetUser.userId) { mutableStateOf<VoiceRoom?>(null) }
+    var ownerRoomsByOwnerId by remember(targetUser.userId) { mutableStateOf<List<VoiceRoom>>(emptyList()) }
+    var ownerRoomsByHostId by remember(targetUser.userId) { mutableStateOf<List<VoiceRoom>>(emptyList()) }
+    DisposableEffect(targetUser.userId) {
+        val db = FirebaseFirestore.getInstance()
+        val ownerRegistration = db.collection("rooms").whereEqualTo("ownerId", targetUser.userId)
+            .addSnapshotListener { snapshot, error ->
+                if (error == null) ownerRoomsByOwnerId = snapshot?.documents.orEmpty().mapNotNull { doc ->
+                    doc.toObject(VoiceRoom::class.java)?.copy(id = doc.id)
+                }
+            }
+        val hostRegistration = db.collection("rooms").whereEqualTo("hostId", targetUser.userId)
+            .addSnapshotListener { snapshot, error ->
+                if (error == null) ownerRoomsByHostId = snapshot?.documents.orEmpty().mapNotNull { doc ->
+                    doc.toObject(VoiceRoom::class.java)?.copy(id = doc.id)
+                }
+            }
+        onDispose {
+            ownerRegistration.remove()
+            hostRegistration.remove()
+        }
+    }
 
     LaunchedEffect(currentUserId, targetUser.userId) {
         if (currentUserId.isNotBlank() && targetUser.userId.isNotBlank() && currentUserId != targetUser.userId) {
@@ -1942,9 +1963,9 @@ fun PublicProfileSheet(
                 }
             }
 
-            val ownedRooms = liveRooms
-                .filter { it.effectiveOwnerId == targetUser.userId || it.hostId == targetUser.userId }
-                .distinctBy { it.id }
+            val ownedRooms = (ownerRoomsByOwnerId + ownerRoomsByHostId + liveRooms.filter {
+                it.effectiveOwnerId == targetUser.userId || it.hostId == targetUser.userId
+            }).distinctBy { it.id }
             if (ownedRooms.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
