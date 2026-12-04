@@ -1705,26 +1705,7 @@ fun PublicProfileSheet(
                     ) {
                         LevelBadge(level = LevelProgression.levelForXp(targetUser.xp))
                     }
-                    val charms = com.example.data.model.CharmProgression.fromReceivedGiftCoins(targetUser.totalGiftCoinsReceived)
-                    val charmLevel = com.example.data.model.CharmProgression.levelFor(charms)
-                    Surface(
-                        Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(13.dp),
-                        color = Color(0xFF102B3A),
-                        border = BorderStroke(1.dp, Brush.linearGradient(listOf(Color(0xFF35F4E5), Color(0xFF8B72FF), Color(0xFFFF78D6))))
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            CharmEmblem(level = charmLevel.toInt().coerceAtLeast(1), size = 24.dp)
-                            Column {
-                                Text("CHARMS", style = MaterialTheme.typography.labelSmall, color = Color(0xFF65FFF0), fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)
-                                Text("$charms  ·  Lv.${charmLevel.coerceAtLeast(1)}  ·  ${com.example.data.model.CharmProgression.nameForLevel(charmLevel.coerceAtLeast(1))}", style = MaterialTheme.typography.labelLarge, color = Color(0xFFE9FFFF), fontWeight = FontWeight.ExtraBold)
-                            }
-                        }
-                    }
+
                 }
             }
 
