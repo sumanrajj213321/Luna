@@ -378,7 +378,7 @@ fun ProfileScreen(
                     username = profile.username,
                     size = 112.dp,
                     vipLevel = if (profile.isVipActive) profile.vipLevel else 0L,
-                    online = profile.online && profile.showOnlineStatus,
+                    online = false,
                     frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == profile.activeFrameId && profile.isFrameActive(it.id) }?.colorArgb,
                     superAdminFrame = profile.vibeId.trim().uppercase().removePrefix("VP-") == "102033",
                     modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 96.dp)
