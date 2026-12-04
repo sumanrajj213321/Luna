@@ -1459,7 +1459,7 @@ fun PublicProfileSheet(
                     username = targetUser.username,
                     size = 62.dp,
                     vipLevel = if (targetUser.isVipActive) targetUser.vipLevel else 0L,
-                    online = targetUser.online && targetUser.showOnlineStatus,
+                    online = !isSelf && targetUser.online && targetUser.showOnlineStatus,
                     frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == targetUser.activeFrameId && targetUser.isFrameActive(it.id) }?.colorArgb,
                     userId = targetUser.userId
                 )
