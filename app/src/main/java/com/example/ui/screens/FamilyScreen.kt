@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.UserProfile
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -95,7 +97,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         topBar = {
             Row(Modifier.fillMaxWidth().height(56.dp).background(Color.White), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back") }
-                Text("Family", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Family", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { selectedTab = "Activity" }) { Text("Info", color = FamilyAccent) }
             }
         },
         containerColor = Color(0xFFF3F4F6)
@@ -198,7 +201,20 @@ private fun FamilyInfoCard(f: Map<String, Any>, familyId: String?, members: List
                 }
             }
             Text("Members", fontWeight = FontWeight.Bold)
-            members.forEach { Text("• ${it["username"] ?: "Member"}  ·  ${it["role"] ?: "Member"}") }
+            members.forEach { member ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val avatar = member["avatarUrl"] as? String ?: ""
+                    if (avatar.isNotBlank()) {
+                        AsyncImage(model = avatar, contentDescription = null, modifier = Modifier.size(42.dp).background(Color(0xFFF1EAF2), RoundedCornerShape(50)), contentScale = ContentScale.Crop)
+                    } else {
+                        Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(42.dp))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(member["username"] as? String ?: "Member", fontWeight = FontWeight.SemiBold)
+                        Text(member["role"] as? String ?: "Member", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
         }
     }
 }
