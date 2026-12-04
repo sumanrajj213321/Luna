@@ -138,6 +138,7 @@ import com.example.data.model.FollowEdge
 import com.example.data.model.GiftTransaction
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.VibeCatalogDefaults
+import com.example.ui.components.RoomAvatarImage
 import com.example.ui.components.CharmEmblem
 import com.example.ui.components.GiftCatalogArtwork
 import com.example.data.model.UserProfile
@@ -1988,7 +1989,7 @@ fun PublicProfileSheet(
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             val roomDp = ownedRoom.roomAvatarUrl.ifBlank { ownedRoom.hostAvatarUrl.ifBlank { targetUser.avatarUrl } }
                                             if (roomDp.isNotBlank()) {
-                                                AsyncImage(model = roomDp, contentDescription = "${ownedRoom.title} room DP", modifier = Modifier.size(42.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                                                RoomAvatarImage(roomId = ownedRoom.id, avatarUrl = roomDp, modifier = Modifier.size(42.dp).clip(CircleShape), contentScale = ContentScale.Crop)
                                             } else {
                                                 Box(Modifier.size(42.dp).clip(CircleShape).background(Brush.horizontalGradient(listOf(Color(0xFFE5DDF5), Color(0xFFF6DCE8)))), contentAlignment = Alignment.Center) {
                                                     Text("🎙️", fontSize = 22.sp)
