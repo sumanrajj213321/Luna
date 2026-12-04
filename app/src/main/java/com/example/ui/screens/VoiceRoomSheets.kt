@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import com.example.ui.components.RoomAvatarImage
 import com.example.ui.components.CharmEmblem
 import com.example.ui.components.VibeCoinIcon
 import androidx.compose.material.icons.filled.PersonAdd
@@ -334,6 +335,7 @@ fun HostSettingsSheet(
     onDismiss: () -> Unit,
     onSaveSettings: (title: String, announcement: String, category: String, coverKey: String, keepCustomCover: Boolean, backgroundKey: String, locked: Boolean, newPassword: String?) -> Unit,
     onUploadCover: (Uri) -> Unit = {},
+    onUploadRoomAvatar: (Uri) -> Unit = {},
     onMuteAllSpeakers: () -> Unit = {},
     onTransferOwnership: (VoiceSeat) -> Unit,
     onEndRoom: () -> Unit,
@@ -351,6 +353,10 @@ fun HostSettingsSheet(
     var transferTarget by remember { mutableStateOf<VoiceSeat?>(null) }
     var confirmEndRoom by remember { mutableStateOf(false) }
     var pendingRoomCoverUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingRoomAvatarUri by remember { mutableStateOf<Uri?>(null) }
+    val avatarPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) pendingRoomAvatarUri = uri
+    }
     val coverPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) pendingRoomCoverUri = uri
     }
@@ -364,6 +370,19 @@ fun HostSettingsSheet(
             onApply = { croppedUri ->
                 pendingRoomCoverUri = null
                 onUploadCover(croppedUri)
+            }
+        )
+    }
+
+    pendingRoomAvatarUri?.let { selectedUri ->
+        ImageCropDialog(
+            imageUri = selectedUri,
+            title = "Adjust Room DP",
+            aspectRatio = 1f,
+            onCancel = { pendingRoomAvatarUri = null },
+            onApply = { croppedUri ->
+                pendingRoomAvatarUri = null
+                onUploadRoomAvatar(croppedUri)
             }
         )
     }
@@ -428,6 +447,20 @@ fun HostSettingsSheet(
                                 onClick = { selectedCategory = cat },
                                 label = { Text(cat.label) }
                             )
+                        }
+                    }
+                }
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Room DP", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        RoomAvatarImage(roomId = room.id, avatarUrl = room.roomAvatarUrl, modifier = Modifier.size(64.dp).clip(CircleShape))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("Separate image for your room", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedButton(onClick = { avatarPickerLauncher.launch("image/*") }, modifier = Modifier.fillMaxWidth().testTag("room_avatar_upload_button")) {
+                                Text("Upload Room DP")
+                            }
                         }
                     }
                 }
