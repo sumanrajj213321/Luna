@@ -1041,7 +1041,7 @@ private fun AuthenticatedVibePlayApp(
                         inspectedUser = null
                         viewModel.clearInspectedUser()
                     },
-                    onToggleFollow = { viewModel.toggleFollow(currentUser, target, isFollowing) },
+                    onToggleFollow = { currentlyFollowing -> viewModel.toggleFollow(currentUser, target, currentlyFollowing) },
                     onStartChat = {
                         inspectedUser = null
                         viewModel.clearInspectedUser()
