@@ -29,8 +29,27 @@ jobs:
             /tmp/frame/palette.png
           ffmpeg -y -i /tmp/super-admin-original.mp4 -i /tmp/frame/palette.png \
             -filter_complex "[0:v]fps=10,crop=612:720:54:0,scale=480:565:flags=lanczos,delogo=x=231:y=0:w=18:h=565:show=0,format=rgba,colorkey=0xFBF8FF:0.16:0.10[fg];[fg][1:v]paletteuse=dither=sierra2_4a:alpha_threshold=96" \
-            -loop 0 app/src/main/res/drawable-nodpi/super_admin_frame.gif
+            -loop 0 /tmp/frame/super_admin_raw.gif
+          # Rebuild every frame on a clean transparent canvas, then optimize with
+          # explicit background disposal. This prevents stale pixels at GIF frame
+          # boundaries from appearing as a persistent straight seam in Coil.
+          convert /tmp/frame/super_admin_raw.gif -coalesce -set dispose Background -layers Optimize \
+            app/src/main/res/drawable-nodpi/super_admin_frame.gif
+          test "$(identify -format '%wx%h ' app/src/main/res/drawable-nodpi/super_admin_frame.gif | tr ' ' '\\n' | grep -vc '^480x565
+      - name: Commit verified GIF
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/res/drawable-nodpi/super_admin_frame.gif
+          if git diff --cached --quiet; then
+            echo "Generated frame is unchanged; no commit is needed."
+          else
+            git commit -m "Improve Super Admin frame animation quality"
+            git push
+          fi
+)" -eq 0
           test "$(identify -format '%[pixel:p{10,10}]' app/src/main/res/drawable-nodpi/super_admin_frame.gif[0] | grep -c 'srgba(0,0,0,0)')" -eq 1
+          test "$(identify -format '%n' /tmp/frame/super_admin_raw.gif[0])" -eq "$(identify -format '%n' app/src/main/res/drawable-nodpi/super_admin_frame.gif[0])"
       - name: Commit verified GIF
         run: |
           git config user.name "github-actions[bot]"
