@@ -1776,18 +1776,18 @@ fun PublicProfileSheet(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                             CharmEmblem(level = charmLevel.toInt(), size = 31.dp)
                             Spacer(Modifier.width(5.dp))
-                            Text(charms.toString(), color = Color(0xFF24202A), fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                            Text(charms.toString(), style = MaterialTheme.typography.titleLarge, color = Color(0xFF25212A), fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
                         }
                         Text("Lv.$charmLevel · ${com.example.data.model.CharmProgression.nameForLevel(charmLevel)}", color = Color(0xFF85808A), fontSize = 9.sp, maxLines = 1)
                     }
                     Box(Modifier.width(1.dp).height(48.dp).background(Color(0xFFE8B9D4)))
                     Column(Modifier.weight(1f).clickable(enabled = isSelf) { followSheetTab = 0 }.padding(horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(targetUser.followersCount.toString(), color = Color(0xFF25212A), fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                        Text(targetUser.followersCount.toString(), style = MaterialTheme.typography.titleLarge, color = Color(0xFF25212A), fontWeight = FontWeight.Black)
                         Text("Followers", color = Color(0xFF85808A), fontSize = 11.sp)
                     }
                     Box(Modifier.width(1.dp).height(48.dp).background(Color(0xFFE8B9D4)))
                     Column(Modifier.weight(1f).clickable(enabled = isSelf) { followSheetTab = 1 }.padding(horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(targetUser.followingCount.toString(), color = Color(0xFF25212A), fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                        Text(targetUser.followingCount.toString(), style = MaterialTheme.typography.titleLarge, color = Color(0xFF25212A), fontWeight = FontWeight.Black)
                         Text("Following", color = Color(0xFF85808A), fontSize = 11.sp)
                     }
                 }
