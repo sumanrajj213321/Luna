@@ -168,3 +168,5 @@ dependencies {
   // "ksp"(libs.androidx.room.compiler)
   "ksp"(libs.moshi.kotlin.codegen)
 }
+
+// Rebuild after refreshing the Super Admin animated frame asset.
