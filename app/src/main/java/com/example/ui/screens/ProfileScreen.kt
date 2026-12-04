@@ -127,6 +127,7 @@ import com.example.data.model.FollowEdge
 import com.example.data.model.CharmProgression
 import com.example.ui.components.CharmEmblem
 import com.example.ui.components.GiftCatalogArtwork
+import com.example.ui.components.RoomAvatarImage
 import com.example.data.model.GiftTransaction
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.VibeCatalogDefaults
@@ -903,10 +904,20 @@ fun ProfileScreen(
                                             else Text("🎙️", fontSize = 30.sp)
                                         }
                                     }
-                                    Column(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text(room.title.ifBlank { "Voice Room" }, color = Color(0xFF2D2438), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text("${room.category} · ${room.listenerCount} listening", color = Color(0xFF6E657A), fontSize = 11.sp, maxLines = 1)
-                                        Text(if (room.status == "LIVE") "● LIVE" else "Room", color = if (room.status == "LIVE") Color(0xFF10A875) else Color(0xFF6E657A), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                        val roomDp = room.roomAvatarUrl.ifBlank { room.hostAvatarUrl.ifBlank { profile.avatarUrl } }
+                                        if (roomDp.isNotBlank()) {
+                                            RoomAvatarImage(roomId = room.id, avatarUrl = roomDp, modifier = Modifier.size(46.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                                        } else {
+                                            Box(Modifier.size(46.dp).clip(CircleShape).background(Brush.horizontalGradient(listOf(Color(0xFFE5DDF5), Color(0xFFF6DCE8)))), contentAlignment = Alignment.Center) {
+                                                Text("🎙️", fontSize = 22.sp)
+                                            }
+                                        }
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(room.title.ifBlank { "Voice Room" }, color = Color(0xFF2D2438), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text("${room.category} · ${room.listenerCount} listening", color = Color(0xFF6E657A), fontSize = 11.sp, maxLines = 1)
+                                            Text(if (room.status == "LIVE") "● LIVE" else "Room", color = if (room.status == "LIVE") Color(0xFF10A875) else Color(0xFF6E657A), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                        }
                                     }
                                 }
                             }
