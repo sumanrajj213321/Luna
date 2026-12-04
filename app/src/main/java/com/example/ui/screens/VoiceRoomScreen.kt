@@ -574,18 +574,16 @@ internal fun VoiceRoomStageContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         OutlinedTextField(
                             value = chatInput,
                             onValueChange = { chatInput = it.take(400) },
-                            placeholder = { Text("Say hi...", maxLines = 1) },
-                            singleLine = false,
-                            minLines = 1,
-                            maxLines = 4,
-                            shape = RoundedCornerShape(22.dp),
+                            placeholder = { Text("Type...", maxLines = 1, fontSize = 14.sp) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(24.dp),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -613,6 +611,7 @@ internal fun VoiceRoomStageContent(
                             },
                             modifier = Modifier
                                 .weight(1f)
+                                .height(46.dp)
                                 .onFocusChanged { isChatInputFocused = it.isFocused }
                                 .testTag("room_chat_input")
                         )
@@ -622,7 +621,7 @@ internal fun VoiceRoomStageContent(
                             shape = CircleShape,
                             color = if (showEmojiPicker) VibeViolet.copy(alpha = 0.28f) else MaterialTheme.colorScheme.surfaceVariant,
                             border = BorderStroke(1.dp, VibeViolet.copy(alpha = 0.75f)),
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(38.dp)
                         ) {
                             IconButton(
                                 onClick = {
@@ -634,7 +633,7 @@ internal fun VoiceRoomStageContent(
                                 },
                                 modifier = Modifier.fillMaxSize().testTag("room_open_emoji_picker")
                             ) {
-                                Text("😊", fontSize = 23.sp)
+                                Text("☺", fontSize = 24.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
 
@@ -652,7 +651,7 @@ internal fun VoiceRoomStageContent(
                         Surface(
                             shape = CircleShape,
                             color = micBg,
-                            modifier = Modifier.size(48.dp)
+                            modifier = Modifier.size(40.dp)
                         ) {
                             IconButton(
                                 onClick = {
@@ -683,7 +682,8 @@ internal fun VoiceRoomStageContent(
                                         mySeat.muted -> "Unmute mic"
                                         else -> "Mute mic"
                                     },
-                                    tint = micTint
+                                    tint = micTint,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
@@ -707,7 +707,8 @@ internal fun VoiceRoomStageContent(
                                     Icon(
                                         imageVector = if (isManager) Icons.Filled.People else Icons.Filled.MoreVert,
                                         contentDescription = if (isManager) "Online room members" else "Manage my speaker seat",
-                                        tint = controlTint
+                                        tint = controlTint,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
@@ -731,7 +732,8 @@ internal fun VoiceRoomStageContent(
                                 Icon(
                                     imageVector = Icons.Filled.CardGiftcard,
                                     contentDescription = "Send gift",
-                                    tint = Color.White
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
