@@ -390,6 +390,7 @@ private fun AuthenticatedVibePlayApp(
             var activeRoomId by remember { mutableStateOf<String?>(null) }
             var leaveActiveRoomForSwitch by remember { mutableStateOf<(() -> Unit)?>(null) }
             var inspectedUser by remember { mutableStateOf<UserProfile?>(null) }
+            var roomQuickGiftTargetId by remember { mutableStateOf<String?>(null) }
             var showNotificationsSheet by remember { mutableStateOf(false) }
             var passwordPromptRoom by remember { mutableStateOf<VoiceRoom?>(null) }
             var enteredPin by remember { mutableStateOf("") }
@@ -902,6 +903,8 @@ private fun AuthenticatedVibePlayApp(
                                                 viewModel.inviteFriendToRoom(currentUser, targetId, targetRoom)
                                             },
                                             onOpenUserProfile = inspectUserById,
+                                            quickGiftTargetId = roomQuickGiftTargetId,
+                                            onQuickGiftHandled = { roomQuickGiftTargetId = null },
                                             onBack = {
                                                 RoomMusicPlayback.release()
                                                                                                 activeRoomId = null
@@ -982,7 +985,35 @@ private fun AuthenticatedVibePlayApp(
 
             inspectedUser?.let { target ->
                 val isFollowing = followingList.any { it.peerId == target.userId }
-                PublicProfileSheet(
+                if (isVoiceRoomScreen) {
+                    RoomQuickProfileDialog(
+                        targetUser = target,
+                        currentUserId = currentUser.userId,
+                        isFollowing = isFollowing,
+                        onDismiss = {
+                            inspectedUser = null
+                            viewModel.clearInspectedUser()
+                        },
+                        onStartChat = {
+                            inspectedUser = null
+                            viewModel.clearInspectedUser()
+                            viewModel.openConversation(currentUser, target) { convId ->
+                                selectedConversationId = convId
+                                switchTab(MainTab.Inbox)
+                            }
+                        },
+                        onSendGift = {
+                            roomQuickGiftTargetId = target.userId
+                            inspectedUser = null
+                            viewModel.clearInspectedUser()
+                        },
+                        onAddFriend = { viewModel.toggleFollow(currentUser, target, isFollowing) },
+                        onSubmitReport = { reason, details ->
+                            viewModel.submitReport(currentUser, "USER", target.userId, target.username, reason, details)
+                        }
+                    )
+                } else {
+                    PublicProfileSheet(
                     targetUser = target,
                     liveRooms = liveRoomsList,
                     onJoinUserRoom = { room ->
@@ -1017,7 +1048,8 @@ private fun AuthenticatedVibePlayApp(
                     onSubmitReport = { reason, details ->
                         viewModel.submitReport(currentUser, "USER", target.userId, target.username, reason, details)
                     }
-                )
+                    )
+                }
             }
 
             if (showNotificationsSheet) {
