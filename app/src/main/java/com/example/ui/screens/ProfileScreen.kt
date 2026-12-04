@@ -132,6 +132,7 @@ import com.example.data.model.GiftCatalogItem
 import com.example.data.model.VibeCatalogDefaults
 import com.example.data.model.LevelProgression
 import com.example.data.model.UserProfile
+import com.example.data.model.VoiceRoom
 import com.example.data.model.VibeShopCatalog
 import com.example.ui.components.BackendIntegrationGuideSheet
 import com.example.ui.components.BiologicalGenderBadge
@@ -224,6 +225,23 @@ fun ProfileScreen(
                     }
                 }
             onDispose { registration.remove() }
+        }
+    }
+
+    var ownProfileRooms by remember(profile.userId) { mutableStateOf<List<VoiceRoom>>(emptyList()) }
+    DisposableEffect(profile.userId, isOwnProfile) {
+        if (!isOwnProfile || profile.userId.isBlank()) onDispose { }
+        else {
+            val db = FirebaseFirestore.getInstance()
+            val ownerRegistration = db.collection("rooms").whereEqualTo("ownerId", profile.userId)
+                .addSnapshotListener { snapshot, error ->
+                    if (error == null) ownProfileRooms = (ownProfileRooms.filter { it.hostId == profile.userId } + snapshot?.documents.orEmpty().mapNotNull { doc -> doc.toObject(VoiceRoom::class.java)?.copy(id = doc.id) }).distinctBy { it.id }
+                }
+            val hostRegistration = db.collection("rooms").whereEqualTo("hostId", profile.userId)
+                .addSnapshotListener { snapshot, error ->
+                    if (error == null) ownProfileRooms = (ownProfileRooms.filter { it.effectiveOwnerId == profile.userId } + snapshot?.documents.orEmpty().mapNotNull { doc -> doc.toObject(VoiceRoom::class.java)?.copy(id = doc.id) }).distinctBy { it.id }
+                }
+            onDispose { ownerRegistration.remove(); hostRegistration.remove() }
         }
     }
 
@@ -857,6 +875,39 @@ fun ProfileScreen(
                                     }
                                     Text(gift.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text("×$quantity", style = MaterialTheme.typography.labelSmall, color = VibeCyan, fontWeight = FontWeight.ExtraBold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "profile_owned_rooms") {
+            if (isOwnProfile && ownProfileRooms.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("My Rooms", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                        Text("${ownProfileRooms.size} rooms", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(ownProfileRooms, key = { it.id }) { room ->
+                            Surface(Modifier.width(190.dp), shape = RoundedCornerShape(16.dp), color = Color(0xFFFFF9FC), border = BorderStroke(1.dp, Color(0xFFE8C7DE))) {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (room.coverUrl.isNotBlank()) {
+                                        AsyncImage(model = room.coverUrl, contentDescription = room.title, modifier = Modifier.fillMaxWidth().height(82.dp), contentScale = ContentScale.Crop)
+                                    } else {
+                                        Box(Modifier.fillMaxWidth().height(82.dp).background(Brush.horizontalGradient(listOf(Color(0xFFE5DDF5), Color(0xFFF6DCE8)))), contentAlignment = Alignment.Center) {
+                                            val avatar = room.hostAvatarUrl.ifBlank { profile.avatarUrl }
+                                            if (avatar.isNotBlank()) AsyncImage(model = avatar, contentDescription = "${room.title} room image", modifier = Modifier.size(54.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+                                            else Text("🎙️", fontSize = 30.sp)
+                                        }
+                                    }
+                                    Column(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(room.title.ifBlank { "Voice Room" }, color = Color(0xFF2D2438), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("${room.category} · ${room.listenerCount} listening", color = Color(0xFF6E657A), fontSize = 11.sp, maxLines = 1)
+                                        Text(if (room.status == "LIVE") "● LIVE" else "Room", color = if (room.status == "LIVE") Color(0xFF10A875) else Color(0xFF6E657A), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    }
                                 }
                             }
                         }
