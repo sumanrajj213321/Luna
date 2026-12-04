@@ -1018,7 +1018,7 @@ internal fun VoiceRoomStageContent(
                                 emojiEventId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.id
                                     ?.takeIf { it.isNotBlank() }
                                     ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
-                                onClick = { activeSeatDialog = currentStage.hostSeat }
+                                onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
                             )
                             if (currentRoom.partnerSeatEnabled) {
                                 DedicatedPartnerSeatVein(modifier = Modifier.width(54.dp).height(108.dp))
@@ -1166,7 +1166,7 @@ internal fun VoiceRoomStageContent(
                                     onOpenUserProfile = onOpenUserProfile ?: {},
                                     onSeatClick = { seat ->
                                         when {
-                                            seat.isOccupied -> activeSeatDialog = seat
+                                            seat.isOccupied -> onOpenUserProfile?.invoke(seat.occupantId)
                                             isManager -> inviteTargetSeatIndex = seat.seatIndex.toInt()
                                             mySeat != null -> scope.launch { snackbarHostState.showSnackbar("You are already speaking on a seat.") }
                                             seat.seatLocked -> scope.launch { snackbarHostState.showSnackbar("Seat is locked.") }
