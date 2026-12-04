@@ -1595,6 +1595,7 @@ internal fun VoiceRoomStageContent(
                 onUpdateRoomSettings(t, ann, cat, cover, keepCustom, backgroundKey, lock, pwd)
             },
             onUploadCover = onUploadRoomCover,
+            onUploadRoomAvatar = { uri -> roomViewModel.uploadRoomAvatar(uri) },
             onMuteAllSpeakers = onMuteAllSpeakers,
             onTransferOwnership = { targetSeat ->
                 onTransferOwnership(targetSeat)
