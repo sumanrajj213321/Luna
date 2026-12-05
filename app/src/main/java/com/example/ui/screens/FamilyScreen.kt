@@ -2,6 +2,8 @@ package com.example.ui.screens
 
 import com.example.R
 import com.example.ui.components.FamilyTaillight
+import com.example.ui.components.VibeAvatar
+import com.example.data.model.VibeShopCatalog
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -780,6 +782,31 @@ private fun FamilyDailyContent(
 }
 
 @Composable
+private fun FamilyMemberAvatar(member: Map<String, Any>, size: androidx.compose.ui.unit.Dp) {
+    val userId = member["userId"] as? String ?: ""
+    var profile by remember(userId) { mutableStateOf<UserProfile?>(null) }
+    DisposableEffect(userId) {
+        if (userId.isBlank()) { onDispose { } } else {
+            val registration = FirebaseFirestore.getInstance().collection("users").document(userId)
+                .addSnapshotListener { snapshot, _ -> profile = snapshot?.toObject(UserProfile::class.java) }
+            onDispose { registration.remove() }
+        }
+    }
+    val user = profile
+    val frameColor = user?.let { person ->
+        VibeShopCatalog.frames.firstOrNull { it.id == person.activeFrameId && person.isFrameActive(it.id) }?.colorArgb
+    }
+    VibeAvatar(
+        avatarUrl = user?.avatarUrl?.takeIf { it.isNotBlank() } ?: (member["avatarUrl"] as? String).orEmpty(),
+        username = user?.username?.takeIf { it.isNotBlank() } ?: (member["username"] as? String ?: "Member"),
+        size = size,
+        vipLevel = if (user?.isVipActive == true) user.vipLevel else 0L,
+        frameColorArgb = frameColor,
+        superAdminFrame = user?.vibeId?.trim()?.uppercase()?.removePrefix("VP-") == "102033",
+        userId = userId
+    )
+}
+@Composable
 private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
     val ranked = members.sortedByDescending { (it["weeklyExp"] as? Number)?.toLong() ?: 0L }
     Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
@@ -789,12 +816,7 @@ private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
             ranked.forEachIndexed { index, member ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("#${index + 1}", color = FamilyAccent, fontWeight = FontWeight.Bold, modifier = Modifier.width(36.dp))
-                    val avatar = member["avatarUrl"] as? String ?: ""
-                    if (avatar.isNotBlank()) AsyncImage(model = avatar, contentDescription = null,
-                        modifier = Modifier.size(42.dp).background(Color(0xFFF1EAF2), RoundedCornerShape(50)), contentScale = ContentScale.Crop)
-                    else Surface(color = Color(0xFFE1F2E9), shape = RoundedCornerShape(50), modifier = Modifier.size(42.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Text((member["username"] as? String)?.take(1) ?: "?") }
-                    }
+                    FamilyMemberAvatar(member = member, size = 42.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(member["username"] as? String ?: "Member", modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
                     Text("${(member["weeklyExp"] as? Number)?.toLong() ?: 0L} EXP", color = FamilyAccent, fontWeight = FontWeight.SemiBold)
@@ -913,18 +935,7 @@ private fun FamilyMembersContent(members: List<Map<String, Any>>) {
                 Text("All Family Members", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 members.forEach { member ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        val avatar = member["avatarUrl"] as? String ?: ""
-                        if (avatar.isNotBlank()) {
-                            AsyncImage(model = avatar, contentDescription = null,
-                                modifier = Modifier.size(48.dp).background(Color(0xFFF1EAF2), RoundedCornerShape(50)),
-                                contentScale = ContentScale.Crop)
-                        } else {
-                            Surface(color = Color(0xFFE1F2E9), shape = RoundedCornerShape(50), modifier = Modifier.size(48.dp)) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text((member["username"] as? String)?.take(1)?.uppercase() ?: "?", color = FamilyAccent)
-                                }
-                            }
-                        }
+                        FamilyMemberAvatar(member = member, size = 48.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(member["username"] as? String ?: "Member", fontWeight = FontWeight.SemiBold)
@@ -1003,8 +1014,8 @@ private fun FamilyInfoCard(
                     if (taillight.isNotBlank()) {
                         FamilyTaillight(
                             name = taillight,
-                            modifier = Modifier.width(220.dp).height(74.dp),
-                            textSize = 18.sp
+                            modifier = Modifier.width(170.dp).height(56.dp),
+                            textSize = 14.sp
                         )
                     } else {
                         Text("Set your decorative Taillight", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
