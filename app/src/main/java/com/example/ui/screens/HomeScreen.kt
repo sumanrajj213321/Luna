@@ -322,7 +322,7 @@ fun HomeScreen(
                     subtitle = "Top Gifters",
                     accent = Color(0xFFFFD76A),
                     modifier = Modifier.weight(1f),
-                    topUsers = topGifterUsers.filter { it.totalGiftCoinsSent > 0L }.sortedByDescending { it.totalGiftCoinsSent }.take(3),
+                    topUsers = topGifterUsers.filter { it.totalGiftCoinsSent > 0L }.sortedByDescending { it.totalGiftCoinsSent }.take(6),
                     onClick = onOpenGiftRanking
                 )
                 HomeCategoryTile(
@@ -986,13 +986,31 @@ private fun HomeCategoryTile(
                 }
             }
             if (isRanking && topUsers.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.94f).offset(y = 7.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    topUsers.take(3).forEachIndexed { index, user ->
-                        HomeRankingPortrait(user = user, rank = index + 1, modifier = Modifier.weight(1f))
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    // Ranks 4–6 sit slightly behind the front three, like the reference.
+                    Row(
+                        modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.88f).offset(y = 13.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        topUsers.drop(3).take(3).forEachIndexed { index, user ->
+                            HomeRankingPortrait(user = user, rank = index + 4, size = 27.dp, modifier = Modifier.weight(1f))
+                        }
+                    }
+                    // Top three stay in the foreground; no TOP 1/2/3 text labels.
+                    Row(
+                        modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.94f).offset(y = (-2).dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        topUsers.take(3).forEachIndexed { index, user ->
+                            HomeRankingPortrait(
+                                user = user,
+                                rank = index + 1,
+                                size = if (index == 1) 43.dp else 39.dp,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
             }
@@ -1039,34 +1057,48 @@ private fun HomeCategoryTile(
 }
 
 @Composable
-private fun HomeRankingPortrait(user: UserProfile, rank: Int, modifier: Modifier = Modifier) {
-    val frame = if (rank == 1) Color(0xFFFFD56A) else if (rank == 2) Color(0xFF8BCBFF) else Color(0xFFE79BFF)
-    val glow = if (rank == 1) Color(0xFF3C8DFF) else if (rank == 2) Color(0xFF3B8FFF) else Color(0xFFB83DFF)
-    Column(modifier = modifier.padding(horizontal = 1.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(if (rank == 1) 51.dp else 44.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val w = size.width; val h = size.height
-                val wing = Path().apply {
-                    moveTo(w*.18f,h*.42f); lineTo(w*.02f,h*.18f); lineTo(w*.30f,h*.25f)
-                    lineTo(w*.50f,h*.12f); lineTo(w*.70f,h*.25f); lineTo(w*.98f,h*.18f)
-                    lineTo(w*.82f,h*.42f); lineTo(w*.78f,h*.78f); lineTo(w*.22f,h*.78f); close()
-                }
-                drawPath(wing, glow.copy(alpha=.78f))
-                drawPath(wing, frame, style=Stroke(width=2.dp.toPx()))
-                drawCircle(frame,w*.34f,Offset(w*.5f,h*.47f))
-                drawCircle(glow,w*.29f,Offset(w*.5f,h*.47f))
-                val crown=Path().apply {
-                    moveTo(w*.34f,h*.20f);lineTo(w*.30f,h*.04f);lineTo(w*.44f,h*.14f)
-                    lineTo(w*.50f,h*.01f);lineTo(w*.56f,h*.14f);lineTo(w*.70f,h*.04f);lineTo(w*.66f,h*.20f);close()
-                }
-                drawPath(crown,frame)
+private fun HomeRankingPortrait(
+    user: UserProfile,
+    rank: Int,
+    size: Dp,
+    modifier: Modifier = Modifier
+) {
+    val frame = when (rank) {
+        1, 4 -> Color(0xFFFFD56A)
+        2, 5 -> Color(0xFF8BCBFF)
+        else -> Color(0xFFE79BFF)
+    }
+    val glow = when (rank) {
+        1, 4 -> Color(0xFF3C8DFF)
+        2, 5 -> Color(0xFF3B8FFF)
+        else -> Color(0xFFB83DFF)
+    }
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size)) {
+            val w = this.size.width
+            val h = this.size.height
+            val wing = Path().apply {
+                moveTo(w*.18f,h*.42f); lineTo(w*.02f,h*.18f); lineTo(w*.30f,h*.25f)
+                lineTo(w*.50f,h*.12f); lineTo(w*.70f,h*.25f); lineTo(w*.98f,h*.18f)
+                lineTo(w*.82f,h*.42f); lineTo(w*.78f,h*.78f); lineTo(w*.22f,h*.78f); close()
             }
-            VibeAvatar(avatarUrl=user.avatarUrl,username=user.username,size=if(rank==1)27.dp else 23.dp,vipLevel=if(user.isVipActive) user.vipLevel else 0L)
+            drawPath(wing, glow.copy(alpha = if (rank > 3) .58f else .82f))
+            drawPath(wing, frame.copy(alpha = if (rank > 3) .72f else 1f), style = Stroke(width = 2.dp.toPx()))
+            drawCircle(frame, w*.34f, Offset(w*.5f,h*.47f))
+            drawCircle(glow, w*.29f, Offset(w*.5f,h*.47f))
+            val crown = Path().apply {
+                moveTo(w*.34f,h*.20f); lineTo(w*.30f,h*.04f); lineTo(w*.44f,h*.14f)
+                lineTo(w*.50f,h*.01f); lineTo(w*.56f,h*.14f); lineTo(w*.70f,h*.04f)
+                lineTo(w*.66f,h*.20f); close()
+            }
+            drawPath(crown, frame)
         }
-        Surface(color=if(rank==1) Color(0xFF164C9A) else if(rank==2) Color(0xFF183F78) else Color(0xFF63227E),
-            shape=RoundedCornerShape(bottomStart=5.dp,bottomEnd=5.dp),border=BorderStroke(1.dp,frame)) {
-            Text("TOP $rank",modifier=Modifier.padding(horizontal=5.dp,vertical=1.dp),color=Color.White,fontSize=7.sp,fontWeight=FontWeight.Black,maxLines=1)
-        }
+        VibeAvatar(
+            avatarUrl = user.avatarUrl,
+            username = user.username,
+            size = size * .53f,
+            vipLevel = if (user.isVipActive) user.vipLevel else 0L
+        )
     }
 }
 
