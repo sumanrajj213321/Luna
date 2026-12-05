@@ -303,7 +303,20 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     Surface(color = Color.White, shape = RoundedCornerShape(22.dp)) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Family Name") }, singleLine = true)
-                            OutlinedTextField(location, { }, Modifier.fillMaxWidth().clickable { showLocationPicker = true }, label = { Text("Family Location · Select country and state") }, singleLine = true, readOnly = true)
+                            Box(
+                                modifier = Modifier.fillMaxWidth().clickable { showLocationPicker = true }
+                            ) {
+                                OutlinedTextField(
+                                    value = location,
+                                    onValueChange = {},
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text("Family Location · Select country and state") },
+                                    placeholder = { Text("Tap to choose country / state") },
+                                    trailingIcon = { Text("Select", color = FamilyAccent, fontWeight = FontWeight.SemiBold) },
+                                    singleLine = true,
+                                    enabled = false
+                                )
+                            }
                             OutlinedTextField(tags, { tags = it }, Modifier.fillMaxWidth(), label = { Text("Family Tags") })
                             OutlinedTextField(bulletin, { bulletin = it }, Modifier.fillMaxWidth(), label = { Text("Bulletin / Welcome Message") }, minLines = 3)
                             Divider()
