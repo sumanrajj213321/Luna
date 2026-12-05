@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -40,17 +41,20 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var selectedTab by remember { mutableStateOf("Daily") }
+    var familyMessages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var chatText by remember { mutableStateOf("") }
 
     DisposableEffect(currentUser.userId) {
         var familyReg: com.google.firebase.firestore.ListenerRegistration? = null
         var membersReg: com.google.firebase.firestore.ListenerRegistration? = null
+        var messagesReg: com.google.firebase.firestore.ListenerRegistration? = null
         val membershipReg = db.collection("users").document(currentUser.userId)
             .collection("family").document("current")
             .addSnapshotListener { snap, e ->
                 if (e != null) { error = e.localizedMessage; return@addSnapshotListener }
                 val id = snap?.getString("familyId").orEmpty()
                 familyId = id.ifBlank { null }
-                familyReg?.remove(); membersReg?.remove()
+                familyReg?.remove(); membersReg?.remove(); messagesReg?.remove()
                 if (id.isNotBlank()) {
                     familyReg = db.collection("families").document(id).addSnapshotListener { doc, fe ->
                         if (fe != null) error = fe.localizedMessage
@@ -63,7 +67,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         }
                 } else { family = null; members = emptyList() }
             }
-        onDispose { membershipReg.remove(); familyReg?.remove(); membersReg?.remove() }
+        onDispose { membershipReg.remove(); familyReg?.remove(); membersReg?.remove(); messagesReg?.remove() }
     }
 
     fun joinFamily() {
@@ -169,7 +173,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 }
                 item {
                     Row(Modifier.fillMaxWidth().background(Color.White).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                        listOf("Daily", "Moment", "Duet", "Rankings", "Album", "Activity").forEach { tab ->
+                        listOf("Daily", "Chat", "Moment", "Duet", "Rankings", "Album", "Activity").forEach { tab ->
                             Column(Modifier.clickable { selectedTab = tab }, horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(tab, color = if (selectedTab == tab) FamilyAccent else Color(0xFF8B8D98), fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium)
                                 if (selectedTab == tab) Spacer(Modifier.padding(top = 4.dp).width(24.dp).height(3.dp).background(FamilyAccent, RoundedCornerShape(3.dp)))
