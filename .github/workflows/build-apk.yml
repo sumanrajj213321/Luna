@@ -137,11 +137,18 @@ jobs:
           echo "=== Android OAuth SHA-1 stored in google-services.json ==="
           jq -r '.client[].oauth_client[] | select(.client_type == 1) | .android_info.certificate_hash' app/google-services.json
           echo "=== APK signing certificate ==="
-          APK="app/build/outputs/apk/debug/app-debug.apk"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          echo "APK: $APK"
-          echo "apksigner: $APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs "$APK" || echo "apksigner verification returned non-zero; diagnostic output shown above."
+          mapfile -d '' APKS < <(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print0)
+          if [ "${#APKS[@]}" -eq 0 ]; then
+            echo "::error::No debug APKs were produced."
+            exit 1
+          fi
+          echo "Found ${#APKS[@]} ABI-specific APK(s)."
+          for APK in "${APKS[@]}"; do
+            echo "=== APK: $APK ==="
+            du -h "$APK"
+            "$APKSIGNER" verify --verbose --print-certs "$APK"
+          done
       - name: Upload Yuna APK
         uses: actions/upload-artifact@v4
         with:
