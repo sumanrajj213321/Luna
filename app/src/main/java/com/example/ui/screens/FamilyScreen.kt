@@ -26,7 +26,12 @@ import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import com.google.firebase.storage.FirebaseStorage
+import com.google.firebase.auth.FirebaseAuth
+import android.os.Handler
+import android.os.Looper
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.concurrent.thread
 import java.util.UUID
 import androidx.compose.ui.unit.dp
 import com.example.data.model.UserProfile
@@ -51,15 +56,74 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         if (uri != null && id != null) {
             uploadingCover = true
             coverUploadError = null
-            val ref = FirebaseStorage.getInstance().reference.child("family-covers/$id/${UUID.randomUUID()}.jpg")
-            ref.putFile(uri).continueWithTask { task ->
-                if (!task.isSuccessful) throw (task.exception ?: IllegalStateException("Cover upload failed."))
-                ref.downloadUrl
-            }.addOnSuccessListener { downloadUri ->
-                db.collection("families").document(id).update(mapOf("coverUrl" to downloadUri.toString(), "updatedAt" to FieldValue.serverTimestamp()))
-                    .addOnSuccessListener { uploadingCover = false }
-                    .addOnFailureListener { uploadingCover = false; coverUploadError = it.localizedMessage ?: "Could not save Family cover." }
-            }.addOnFailureListener { uploadingCover = false; coverUploadError = it.localizedMessage ?: "Family cover upload failed." }
+            FirebaseAuth.getInstance().currentUser?.getIdToken(false)
+                ?.addOnSuccessListener { tokenResult ->
+                    thread(name = "family-cover-upload") {
+                        try {
+                            val mime = context.contentResolver.getType(uri)?.lowercase()?.substringBefore(";")
+                                ?: throw IllegalStateException("Could not read image type.")
+                            if (mime !in setOf("image/jpeg", "image/png", "image/webp")) {
+                                throw IllegalStateException("Choose a JPG, PNG or WebP image.")
+                            }
+                            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                ?: throw IllegalStateException("Could not read selected image.")
+                            if (bytes.isEmpty() || bytes.size > 5 * 1024 * 1024) {
+                                throw IllegalStateException("Family cover must be smaller than 5 MB.")
+                            }
+                            val endpoint = com.example.BuildConfig.MUSIC_API_BASE_URL.trimEnd('/') +
+                                "/v1/family-covers/" + id
+                            val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                                requestMethod = "POST"
+                                connectTimeout = 20000
+                                readTimeout = 30000
+                                doOutput = true
+                                setRequestProperty("Authorization", "Bearer " + tokenResult.token)
+                                setRequestProperty("Content-Type", mime)
+                                setFixedLengthStreamingMode(bytes.size)
+                            }
+                            val status = try {
+                                connection.outputStream.use { it.write(bytes) }
+                                connection.responseCode
+                            } finally {
+                                // Keep the connection open until the response body is read below.
+                            }
+                            val responseText = (if (status in 200..299) connection.inputStream else connection.errorStream)
+                                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                            connection.disconnect()
+                            if (status !in 200..299) {
+                                throw IllegalStateException(
+                                    Regex("\\\"error\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"")
+                                        .find(responseText)?.groupValues?.getOrNull(1)
+                                        ?: "Family cover upload failed (HTTP $status)."
+                                )
+                            }
+                            val coverUrl = endpoint
+                            Handler(Looper.getMainLooper()).post {
+                                db.collection("families").document(id).update(
+                                    mapOf("coverUrl" to coverUrl, "updatedAt" to FieldValue.serverTimestamp())
+                                ).addOnSuccessListener {
+                                    uploadingCover = false
+                                }.addOnFailureListener {
+                                    uploadingCover = false
+                                    coverUploadError = it.localizedMessage ?: "Could not save Family cover."
+                                }
+                            }
+                        } catch (e: Exception) {
+                            Handler(Looper.getMainLooper()).post {
+                                uploadingCover = false
+                                coverUploadError = e.localizedMessage ?: "Family cover upload failed."
+                            }
+                        }
+                    }
+                }
+                ?.addOnFailureListener {
+                    uploadingCover = false
+                    coverUploadError = it.localizedMessage ?: "Could not authenticate Family cover upload."
+                }
+                ?: run {
+                    uploadingCover = false
+                    coverUploadError = "Please sign in again before uploading."
+                }
         }
     }
     var family by remember { mutableStateOf<Map<String, Any>?>(null) }
