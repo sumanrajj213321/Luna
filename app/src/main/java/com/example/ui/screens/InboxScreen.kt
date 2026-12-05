@@ -2198,7 +2198,7 @@ private fun VisitorsCenterScreen(
 
 
 @Composable
-private fun FamilyInboxChatScreen(
+fun FamilyInboxChatScreen(
     familyId: String,
     familyName: String,
     familyCoverUrl: String,
