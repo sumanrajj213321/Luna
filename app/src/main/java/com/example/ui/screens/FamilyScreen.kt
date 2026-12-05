@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.UserProfile
 import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.border
+import androidx.compose.ui.graphics.graphicsLayer
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -492,39 +494,52 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             val f = family.orEmpty()
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
-                    Surface(color = Color(0xFF292333), shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp),
+                    Surface(color = Color(0xFF172B25), shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp),
                         modifier = Modifier.fillMaxWidth()) {
-                        Box {
+                        Box(Modifier.fillMaxWidth()) {
                             val cover = f["coverUrl"] as? String ?: ""
                             if (cover.isNotBlank()) {
-                                AsyncImage(model = cover, contentDescription = "Family cover",
-                                    modifier = Modifier.fillMaxWidth().height(224.dp), contentScale = ContentScale.Crop)
+                                AsyncImage(
+                                    model = cover,
+                                    contentDescription = "Faded Family cover background",
+                                    modifier = Modifier.fillMaxWidth().height(236.dp).graphicsLayer(alpha = 0.34f),
+                                    contentScale = ContentScale.Crop
+                                )
                             }
-                            Column(Modifier.fillMaxWidth().background(Color(0xAA211B2A)).padding(20.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = f["name"] as? String ?: "Family",
-                                        color = Color.White,
-                                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 28.sp),
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Clip,
-                                        modifier = Modifier.weight(1f).padding(end = 8.dp)
+                            Box(Modifier.fillMaxWidth().height(236.dp).background(Color(0x80202A25)))
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    AsyncImage(
+                                        model = currentUser.avatarUrl.ifBlank { f["ownerAvatarUrl"] as? String ?: "" },
+                                        contentDescription = "Family profile picture",
+                                        modifier = Modifier.size(82.dp).border(2.dp, Color(0xFFFFD66B), RoundedCornerShape(13.dp)),
+                                        contentScale = ContentScale.Crop
                                     )
-                                    if (f["ownerId"] == currentUser.userId) {
-                                        IconButton(onClick = {
-                                            familyNameDraft = f["name"] as? String ?: ""
-                                            showFamilyNameDialog = true
-                                        }) {
-                                            Icon(Icons.Default.Edit, contentDescription = "Edit Family name", tint = Color.White)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                text = f["name"] as? String ?: "Family",
+                                                color = Color.White,
+                                                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 23.sp, lineHeight = 27.sp),
+                                                fontWeight = FontWeight.ExtraBold,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            if (f["ownerId"] == currentUser.userId) {
+                                                IconButton(onClick = {
+                                                    familyNameDraft = f["name"] as? String ?: ""
+                                                    showFamilyNameDialog = true
+                                                }) {
+                                                    Icon(Icons.Default.Edit, contentDescription = "Edit Family name", tint = Color.White)
+                                                }
+                                            }
                                         }
-                                    }
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Family ID: ${f["familyId"] ?: familyId}  •  Members: ${f["memberCount"] ?: members.size}/800",
-                                        color = Color.White, modifier = Modifier.weight(1f))
-                                    IconButton(onClick = { clipboard.setText(AnnotatedString(f["familyId"] as? String ?: familyId.orEmpty())) }) {
-                                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy Family ID", tint = Color.White)
+                                        Text(
+                                            "Family ID: ${f["familyId"] ?: familyId}  •  Members: ${f["memberCount"] ?: members.size}/800",
+                                            color = Color.White.copy(alpha = 0.92f),
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
                                     }
                                 }
                                 Spacer(Modifier.height(12.dp))
