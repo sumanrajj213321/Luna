@@ -269,76 +269,75 @@ private fun FamilyInfoCard(
     f: Map<String, Any>,
     familyId: String?,
     members: List<Map<String, Any>>,
-    onLocationClick: () -> Unit,
-    onTaillightClick: () -> Unit
+    onEditLocation: () -> Unit,
+    onEditTaillight: () -> Unit
 ) {
-    Surface(Modifier.fillMaxWidth().padding(horizontal = 14.dp), color = Color.White, shape = RoundedCornerShape(20.dp)) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Text("Family Info", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            val cover = f["coverUrl"] as? String ?: ""
-            Row(Modifier.fillMaxWidth().height(86.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Family Cover", fontWeight = FontWeight.Bold, color = Color(0xFF55515A))
-                if (cover.isNotBlank()) AsyncImage(model = cover, contentDescription = "Family Cover", modifier = Modifier.size(86.dp), contentScale = ContentScale.Crop)
-                else Surface(color = Color(0xFFF4F1F5), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(86.dp)) {
-                    Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Groups, null, tint = FamilyAccent) }
+                val cover = f["coverUrl"] as? String ?: ""
+                if (cover.isNotBlank()) AsyncImage(model = cover, contentDescription = "Family Cover", modifier = Modifier.size(76.dp), contentScale = ContentScale.Crop)
+                else Surface(color = Color(0xFFF3EEF5), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(76.dp)) {
+                    Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(32.dp)) }
                 }
             }
-            Divider(color = Color(0xFFF1EFF2))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Members", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text((f["memberCount"] ?: members.size).toString() + "/800  ›", color = Color.Gray)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                members.take(4).forEach { member ->
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        val avatar = member["avatarUrl"] as? String ?: ""
-                        if (avatar.isNotBlank()) AsyncImage(model = avatar, contentDescription = null, modifier = Modifier.size(54.dp).background(Color(0xFFF1EAF2), RoundedCornerShape(50)), contentScale = ContentScale.Crop)
-                        else Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(54.dp))
-                        Text(member["username"] as? String ?: "Member", maxLines = 1, style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Surface(color = Color(0xFFF2F1F3), shape = RoundedCornerShape(50), modifier = Modifier.size(54.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Text("+", color = FamilyAccent, style = MaterialTheme.typography.headlineMedium) }
-                    }
-                    Text("Invite", style = MaterialTheme.typography.labelSmall)
-                }
-            }
-            Divider(color = Color(0xFFF1EFF2))
-            FamilyInfoValueRow("Name", f["name"] as? String ?: "—")
-            FamilyInfoValueRow("ID", f["familyId"] as? String ?: familyId ?: "—")
-            Row(Modifier.fillMaxWidth().clickable(onClick = onTaillightClick), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Family Taillight", fontWeight = FontWeight.SemiBold, color = Color(0xFF55515A))
-                Text((f["familyTaillight"] as? String)?.ifBlank { "Set" } ?: "Set", color = FamilyAccent)
-            }
-            Row(Modifier.fillMaxWidth().clickable(onClick = onLocationClick), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Family Location", fontWeight = FontWeight.SemiBold, color = Color(0xFF55515A))
-                Text(f["location"] as? String ?: "Select  ›", color = Color(0xFF55515A))
-            }
-            FamilyInfoValueRow("Family Groups", "›")
-            FamilyInfoValueRow("Family Album", "›")
-            Divider(color = Color(0xFFF1EFF2))
-            Text("Join Settings", fontWeight = FontWeight.Bold)
-            Text("No review for joining", color = Color.Gray)
-            Text("Family Tag", fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ((f["tags"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()).take(3).forEach {
-                    Surface(color = Color(0xFFFCE3F3), shape = RoundedCornerShape(20.dp)) {
-                        Text(it, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFFB82CE5), style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
-            Text("Bulletin", fontWeight = FontWeight.Bold)
-            Text(f["bulletin"] as? String ?: "", color = Color(0xFF8D8990), maxLines = 5)
         }
-    }
-}
-
-@Composable
-private fun FamilyInfoValueRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, fontWeight = FontWeight.SemiBold, color = Color(0xFF55515A))
-        Text(value, color = Color(0xFF55515A))
+        Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Members", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("${f["memberCount"] ?: members.size}/800", color = Color.Gray)
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    members.take(12).forEach { member ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(66.dp)) {
+                            val avatar = member["avatarUrl"] as? String ?: ""
+                            if (avatar.isNotBlank()) AsyncImage(model = avatar, contentDescription = null, modifier = Modifier.size(54.dp).background(Color(0xFFF1EAF2), RoundedCornerShape(50)), contentScale = ContentScale.Crop)
+                            else Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(54.dp))
+                            Text(member["username"] as? String ?: "Member", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                Text("Invite members from the Family page.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                FamilyRow("Name", f["name"] as? String ?: "—")
+                FamilyRow("ID", f["familyId"] as? String ?: familyId ?: "—")
+                Row(Modifier.fillMaxWidth().clickable(onClick = onEditTaillight), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Family Taillight", color = Color(0xFF55515A), fontWeight = FontWeight.SemiBold)
+                    Text(f["familyTaillight"] as? String ?: "＋ Add", color = FamilyAccent)
+                }
+                Row(Modifier.fillMaxWidth().clickable(onClick = onEditLocation), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Family Location", color = Color(0xFF55515A), fontWeight = FontWeight.SemiBold)
+                    Text(f["location"] as? String ?: "Select location", color = Color(0xFF55515A))
+                }
+                FamilyRow("Family Groups", "›")
+                FamilyRow("Family Album", "›")
+            }
+        }
+        Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text("Join Settings", fontWeight = FontWeight.Bold)
+                Text(if (f["requiresApproval"] == true) "Review required for joining" else "No review for joining", color = Color.Gray)
+                Text("Family Tag", fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ((f["tags"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()).take(5).forEach { tag ->
+                        Surface(color = Color(0xFFFCE3F3), shape = RoundedCornerShape(20.dp)) {
+                            Text(tag, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFFB82CE5), style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+                Text("Bulletin", fontWeight = FontWeight.Bold)
+                Text(f["bulletin"] as? String ?: "No bulletin yet.", color = Color.Gray)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Family Titles", fontWeight = FontWeight.Bold)
+                    Text("›", color = Color.LightGray)
+                }
+            }
+        }
     }
 }
 
