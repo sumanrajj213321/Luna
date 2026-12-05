@@ -492,6 +492,29 @@ service cloud.firestore {
              request.auth.uid in getAfter(roomPath).data.bannedUserIds;
     }
 
+    // Narrow validation path for room controls. The rest of the room document
+    // is immutable in this branch, so re-running the full room schema validator
+    // is unnecessary and can exceed Firestore's expression budget in batches.
+    function isValidRoomControlUpdate(data, oldData) {
+      let changed = data.diff(oldData).affectedKeys();
+      return oldData.status == 'LIVE' &&
+        isRoomManager(oldData) &&
+        changed.hasOnly(['partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt', 'updatedAt']) &&
+        changed.hasAny(['partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt']) &&
+        data.hostId == oldData.hostId &&
+        data.createdAt == oldData.createdAt &&
+        data.featured == oldData.featured &&
+        data.status == oldData.status &&
+        (!('ownerId' in oldData) || data.ownerId == oldData.ownerId) &&
+        (!('adminIds' in oldData) || data.adminIds == oldData.adminIds) &&
+        (!('partnerSeatEnabled' in data) || data.partnerSeatEnabled is bool) &&
+        (!('partnerSeatLocked' in data) || data.partnerSeatLocked is bool) &&
+        (!('pkEnabled' in data) || data.pkEnabled is bool) &&
+        (!('pkDurationMinutes' in data) || (data.pkDurationMinutes is int && data.pkDurationMinutes in [5, 10, 15])) &&
+        (!('pkStartedAt' in data) || data.pkStartedAt == null || data.pkStartedAt is timestamp) &&
+        data.updatedAt == request.time;
+    }
+
     function isValidRoomPresenceUpdate(data, oldData) {
       return oldData.status == 'LIVE' &&
              isRoomOwner(oldData) &&
@@ -1366,6 +1389,7 @@ service cloud.firestore {
         // passed full validation, so avoid re-evaluating the full room schema in
         // the same atomic batch as the host-seat update.
         isValidRoomPresenceUpdate(incoming(), existing()) ||
+        isValidRoomControlUpdate(incoming(), existing()) ||
         (isValidRoom(incoming()) &&
          incoming().createdAt == existing().createdAt &&
          (!('creatorId' in existing()) || incoming().creatorId == existing().creatorId) &&
