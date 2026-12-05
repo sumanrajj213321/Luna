@@ -1,5 +1,5 @@
 export interface Env {
-  MUSIC_BUCKET: R2Bucket;
+  FAMILY_COVERS: KVNamespace;
   FIREBASE_PROJECT_ID: string;
   DBBYTE_API_KEY: string;
   DBBYTE_BUCKET: string;
@@ -105,13 +105,12 @@ export default {
     if (url.pathname === "/health" && request.method === "GET") return reply({ ok: true, service: "vibeplay-music-dbbyte" }, 200, h);
     const publicFamilyCover = url.pathname.match(/^\/v1\/family-covers\/([0-9]{4})$/);
     if (publicFamilyCover && request.method === "GET") {
-      const object = await env.MUSIC_BUCKET.get("family-covers/" + publicFamilyCover[1] + "/cover");
-      if (!object) return reply({ error: "Family cover not found." }, 404, h);
+      const stored = await env.FAMILY_COVERS.getWithMetadata<ArrayBuffer>("family-cover:" + publicFamilyCover[1], "arrayBuffer");
+      if (!stored.value) return reply({ error: "Family cover not found." }, 404, h);
       const headers = new Headers(h);
-      object.writeHttpMetadata(headers);
-      headers.set("ETag", object.httpEtag);
+      headers.set("Content-Type", stored.metadata?.contentType || "image/jpeg");
       headers.set("Cache-Control", "public, max-age=3600");
-      return new Response(object.body, { status: 200, headers });
+      return new Response(stored.value, { status: 200, headers });
     }
     try {
       const uid = await verify(request, env);
@@ -140,20 +139,18 @@ export default {
           if (familyDoc.fields?.ownerId?.stringValue !== uid) return reply({ error: "Only the Family owner can change its cover." }, 403, h);
           const bytes = await request.arrayBuffer();
           if (bytes.byteLength === 0 || bytes.byteLength > 5 * 1024 * 1024) return reply({ error: "Invalid Family cover size." }, 413, h);
-          await env.MUSIC_BUCKET.put(objectKey, bytes, {
-            httpMetadata: { contentType, cacheControl: "public, max-age=3600" },
-            customMetadata: { familyId, ownerId: uid }
+          await env.FAMILY_COVERS.put("family-cover:" + familyId, bytes, {
+            metadata: { contentType, ownerId: uid }
           });
           return reply({ ok: true, url: url.origin + "/v1/family-covers/" + familyId }, 200, h);
         }
         if (request.method === "GET") {
-          const object = await env.MUSIC_BUCKET.get(objectKey);
-          if (!object) return reply({ error: "Family cover not found." }, 404, h);
+          const stored = await env.FAMILY_COVERS.getWithMetadata<ArrayBuffer>("family-cover:" + familyId, "arrayBuffer");
+          if (!stored.value) return reply({ error: "Family cover not found." }, 404, h);
           const headers = new Headers(h);
-          object.writeHttpMetadata(headers);
-          headers.set("ETag", object.httpEtag);
+          headers.set("Content-Type", stored.metadata?.contentType || "image/jpeg");
           headers.set("Cache-Control", "public, max-age=3600");
-          return new Response(object.body, { status: 200, headers });
+          return new Response(stored.value, { status: 200, headers });
         }
         return reply({ error: "Method not allowed." }, 405, h);
       }
