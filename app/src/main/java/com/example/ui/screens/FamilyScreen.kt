@@ -213,7 +213,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth().height(56.dp).background(Color.White), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back") }
                 Text("Family", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { selectedTab = "Activity" }) { Text("Info", color = FamilyAccent) }
+                TextButton(onClick = { selectedTab = "Info" }) { Text("Info", color = FamilyAccent) }
                 if (familyId != null) TextButton(onClick = {
                     val inviteId = family?.get("familyId") as? String ?: familyId.orEmpty()
                     val inviteName = family?.get("name") as? String ?: "our Family"
@@ -326,6 +326,20 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     }
                     "Members" -> {
                         item { FamilyMembersContent(members = members) }
+                    }
+                    "Info" -> {
+                        item {
+                            FamilyInfoCard(
+                                f = f, familyId = familyId, members = members,
+                                onEditLocation = { showLocationPicker = true },
+                                onEditTaillight = {
+                                    taillightDraft = f["familyTaillight"] as? String ?: ""
+                                    showTaillightDialog = true
+                                },
+                                onOpenGroups = { selectedTab = "Members" },
+                                onOpenAlbum = { selectedTab = "Album" }
+                            )
+                        }
                     }
                     "Moment", "Duet", "Album", "Activity" -> {
                         item {
@@ -602,7 +616,9 @@ private fun FamilyInfoCard(
     familyId: String?,
     members: List<Map<String, Any>>,
     onEditLocation: () -> Unit,
-    onEditTaillight: () -> Unit
+    onEditTaillight: () -> Unit,
+    onOpenGroups: () -> Unit,
+    onOpenAlbum: () -> Unit
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
@@ -646,8 +662,14 @@ private fun FamilyInfoCard(
                     Text("Family Location", color = Color(0xFF55515A), fontWeight = FontWeight.SemiBold)
                     Text(f["location"] as? String ?: "Select location", color = Color(0xFF55515A))
                 }
-                FamilyRow("Family Groups", "›")
-                FamilyRow("Family Album", "›")
+                Row(Modifier.fillMaxWidth().clickable(onClick = onOpenGroups), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Family Groups", color = Color(0xFF55515A), fontWeight = FontWeight.SemiBold)
+                    Text("›", color = Color.LightGray)
+                }
+                Row(Modifier.fillMaxWidth().clickable(onClick = onOpenAlbum), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Family Album", color = Color(0xFF55515A), fontWeight = FontWeight.SemiBold)
+                    Text("›", color = Color.LightGray)
+                }
             }
         }
         Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
