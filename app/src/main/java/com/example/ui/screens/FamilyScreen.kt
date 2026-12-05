@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,8 +26,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -54,7 +51,6 @@ private val FamilyAccent = Color(0xFF087653)
 @Composable
 fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     val db = remember { FirebaseFirestore.getInstance() }
-    val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var familyId by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
