@@ -1,21 +1,46 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="320dp" android:height="108dp"
-    android:viewportWidth="320" android:viewportHeight="108">
-    <path android:fillColor="#FFF3F8" android:strokeColor="#DDAA43" android:strokeWidth="1.6"
-        android:pathData="M8,43 C24,12 42,8 64,31 C50,13 43,5 31,4 C45,3 61,13 77,35 C63,16 62,8 54,5 C76,10 89,31 94,43 L226,43 C231,31 244,10 266,5 C258,8 257,16 243,35 C259,13 275,3 289,4 C277,5 270,13 256,31 C278,8 296,12 312,43 L298,67 C280,51 264,51 246,64 L74,64 C56,51 40,51 22,67 Z"/>
-    <path android:fillColor="#F6C8E5" android:strokeColor="#D995B9" android:strokeWidth="1"
-        android:pathData="M15,44 C31,22 45,20 66,42 C50,30 40,30 29,43 L42,60 C31,53 22,52 15,58 Z M305,44 C289,22 275,20 254,42 C270,30 280,30 291,43 L278,60 C289,53 298,52 305,58 Z"/>
-    <path android:fillColor="#7A174E" android:strokeColor="#FFD66D" android:strokeWidth="2.4"
-        android:pathData="M45,35 Q60,22 82,28 L238,28 Q260,22 275,35 L286,61 Q267,77 244,76 L76,76 Q53,77 34,61 Z"/>
-    <path android:fillColor="#B51E70" android:pathData="M52,38 Q68,29 86,34 L234,34 Q252,29 268,38 L276,59 Q259,68 239,68 L81,68 Q61,68 44,59 Z"/>
-    <path android:fillColor="#FFD66D" android:pathData="M96,26 L224,26 L220,30 L100,30 Z M96,74 L224,74 L220,78 L100,78 Z"/>
-    <path android:fillColor="#D99A27" android:strokeColor="#FFF0A6" android:strokeWidth="1.5"
-        android:pathData="M126,27 L133,10 L145,22 L160,2 L175,22 L187,10 L194,27 Z"/>
-    <path android:fillColor="#EC4A9B" android:strokeColor="#FFF0B0" android:strokeWidth="1.2"
-        android:pathData="M160,8 C153,15 149,20 160,29 C171,20 167,15 160,8 Z"/>
-    <path android:fillColor="#F14B9D" android:strokeColor="#FFE59A" android:strokeWidth="2"
-        android:pathData="M54,43 C44,31 29,42 36,53 L54,68 L72,53 C79,42 64,31 54,43 Z M266,43 C256,31 241,42 248,53 L266,68 L284,53 C291,42 276,31 266,43 Z M160,68 C150,57 137,68 144,79 L160,94 L176,79 C183,68 170,57 160,68 Z"/>
-    <path android:fillColor="#FFE7A2" android:pathData="M25,78 L31,69 L37,78 L31,87 Z M289,78 L295,69 L301,78 L295,87 Z"/>
-    <path android:fillColor="#FFD76A" android:pathData="M88,18 L91,24 L98,27 L91,30 L88,37 L85,30 L78,27 L85,24 Z M232,18 L235,24 L242,27 L235,30 L232,37 L229,30 L222,27 L229,24 Z"/>
+    android:width="320dp"
+    android:height="108dp"
+    android:viewportWidth="320"
+    android:viewportHeight="108">
+
+    <!-- Symmetrical emerald-and-gold feather wings -->
+    <path android:fillColor="#C58A24" android:strokeColor="#FFE7A0" android:strokeWidth="1.2"
+        android:pathData="M7,39 C18,15 34,9 55,22 C42,5 26,5 14,13 C25,0 47,5 67,28 C52,9 48,2 39,2 C63,7 77,23 88,42 L232,42 C243,23 257,7 281,2 C272,2 268,9 253,28 C273,5 295,0 306,13 C294,5 278,5 265,22 C286,9 302,15 313,39 L299,63 C280,48 264,48 247,61 L73,61 C56,48 40,48 21,63 Z"/>
+    <path android:fillColor="#087A54" android:strokeColor="#42D6A0" android:strokeWidth="0.8"
+        android:pathData="M20,34 C27,17 39,13 53,23 C43,12 33,10 25,16 C39,8 53,17 67,33 C54,20 47,17 41,18 C58,19 72,30 81,44 L239,44 C248,30 262,19 279,18 C273,17 266,20 253,33 C267,17 281,8 295,16 C287,10 277,12 267,23 C281,13 293,17 300,34 L289,49 C274,39 260,40 245,51 L75,51 C60,40 46,39 31,49 Z"/>
+    <path android:fillColor="#F3C45B" android:pathData="M17,25 L30,17 L43,31 L31,28 Z M26,42 L43,31 L54,43 L39,39 Z M303,25 L290,17 L277,31 L289,28 Z M294,42 L277,31 L266,43 L281,39 Z"/>
+    <path android:fillColor="#E7AF3D" android:pathData="M42,18 L58,29 L69,43 L55,37 Z M53,12 L68,26 L79,42 L66,34 Z M278,18 L262,29 L251,43 L265,37 Z M267,12 L252,26 L241,42 L254,34 Z"/>
+
+    <!-- Curled lower emerald ribbons -->
+    <path android:fillColor="#07563F" android:strokeColor="#E7B84E" android:strokeWidth="1.6"
+        android:pathData="M23,57 C43,53 55,61 73,68 L247,68 C265,61 277,53 297,57 L286,83 C269,78 255,77 238,86 L82,86 C65,77 51,78 34,83 Z"/>
+    <path android:fillColor="#0B8B61" android:pathData="M34,63 C51,61 61,69 78,75 L242,75 C259,69 269,61 286,63 L279,75 C263,72 253,78 239,82 L81,82 C67,78 57,72 41,75 Z"/>
+    <path android:fillColor="#F2C45D" android:pathData="M24,57 L40,59 L34,82 L20,75 Z M296,57 L280,59 L286,82 L300,75 Z"/>
+
+    <!-- Central dark green nameplate with layered gold trim -->
+    <path android:fillColor="#E4B64D" android:strokeColor="#FFF0B2" android:strokeWidth="1.2"
+        android:pathData="M62,31 Q74,23 91,26 L229,26 Q246,23 258,31 L268,48 L258,67 Q245,75 228,72 L92,72 Q75,75 62,67 L52,48 Z"/>
+    <path android:fillColor="#064A36" android:strokeColor="#F7D77C" android:strokeWidth="2.2"
+        android:pathData="M68,34 Q80,28 94,30 L226,30 Q240,28 252,34 L260,48 L252,63 Q240,69 226,67 L94,67 Q80,69 68,63 L60,48 Z"/>
+    <path android:fillColor="#0A6A4B" android:pathData="M75,37 Q86,33 98,34 L222,34 Q234,33 245,37 L250,48 L245,59 Q234,63 222,62 L98,62 Q86,63 75,59 L70,48 Z"/>
+    <path android:fillColor="#FCE7A0" android:pathData="M96,29 L224,29 L220,32 L100,32 Z M100,65 L220,65 L224,68 L96,68 Z"/>
+
+    <!-- Crown and jewel -->
+    <path android:fillColor="#B97819" android:strokeColor="#FFE9A0" android:strokeWidth="1.5"
+        android:pathData="M126,28 L132,12 L144,22 L160,3 L176,22 L188,12 L194,28 Z"/>
+    <path android:fillColor="#0A8D61" android:strokeColor="#FFF0A8" android:strokeWidth="1"
+        android:pathData="M153,17 L160,7 L167,17 L160,25 Z"/>
+    <path android:fillColor="#F6D16B" android:pathData="M139,25 L144,21 L149,26 L144,29 Z M171,26 L176,21 L181,25 L176,29 Z"/>
+
+    <!-- Heart centerpiece and jewel drops -->
+    <path android:fillColor="#0C9A6B" android:strokeColor="#F8D36F" android:strokeWidth="2"
+        android:pathData="M160,72 C151,61 137,67 143,79 L160,96 L177,79 C183,67 169,61 160,72 Z"/>
+    <path android:fillColor="#65E2B0" android:pathData="M160,73 C154,67 146,70 149,78 L160,89 L171,78 C174,70 166,67 160,73 Z"/>
+    <path android:fillColor="#0A9A6C" android:strokeColor="#F4D16D" android:strokeWidth="1"
+        android:pathData="M28,72 L34,83 L28,94 L22,83 Z M292,72 L298,83 L292,94 L286,83 Z"/>
+    <path android:fillColor="#EFC45B" android:pathData="M28,77 L31,83 L28,89 L25,83 Z M292,77 L295,83 L292,89 L289,83 Z"/>
+
+    <!-- Gold sparkle accents -->
+    <path android:fillColor="#FFF0A8" android:pathData="M43,34 L46,40 L52,43 L46,46 L43,52 L40,46 L34,43 L40,40 Z M277,34 L280,40 L286,43 L280,46 L277,52 L274,46 L268,43 L274,40 Z M103,17 L105,22 L110,24 L105,26 L103,31 L101,26 L96,24 L101,22 Z M217,17 L219,22 L224,24 L219,26 L217,31 L215,26 L210,24 L215,22 Z"/>
 </vector>
