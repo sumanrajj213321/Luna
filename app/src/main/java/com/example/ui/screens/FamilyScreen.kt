@@ -51,6 +51,9 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var familyMessages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var chatText by remember { mutableStateOf("") }
     var showLocationPicker by remember { mutableStateOf(false) }
+    var showTaillightEditor by remember { mutableStateOf(false) }
+    var taillightDraft by remember { mutableStateOf("") }
+    var showLocationPicker by remember { mutableStateOf(false) }
     var showTaillightDialog by remember { mutableStateOf(false) }
     var taillightDraft by remember { mutableStateOf("") }
 
