@@ -236,16 +236,41 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             val f = family.orEmpty()
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
-                    Column(Modifier.fillMaxWidth().background(Color(0xFF292333)).padding(22.dp)) {
-                        Text(f["name"] as? String ?: "Family", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Family ID: ${f["familyId"] ?: familyId}  •  Members: ${f["memberCount"] ?: members.size}/800", color = Color.White, modifier = Modifier.weight(1f))
-                            IconButton(onClick = { clipboard.setText(AnnotatedString(f["familyId"] as? String ?: familyId.orEmpty())) }) {
-                                Icon(Icons.Default.ContentCopy, contentDescription = "Copy Family ID", tint = Color.White)
+                    Surface(color = Color(0xFF292333), shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp),
+                        modifier = Modifier.fillMaxWidth()) {
+                        Box {
+                            val cover = f["coverUrl"] as? String ?: ""
+                            if (cover.isNotBlank()) {
+                                AsyncImage(model = cover, contentDescription = "Family cover",
+                                    modifier = Modifier.fillMaxWidth().height(224.dp), contentScale = ContentScale.Crop)
+                            }
+                            Column(Modifier.fillMaxWidth().background(Color(0xAA211B2A)).padding(20.dp)) {
+                                Text(f["name"] as? String ?: "Family", color = Color.White,
+                                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Family ID: ${f["familyId"] ?: familyId}  •  Members: ${f["memberCount"] ?: members.size}/800",
+                                        color = Color.White, modifier = Modifier.weight(1f))
+                                    IconButton(onClick = { clipboard.setText(AnnotatedString(f["familyId"] as? String ?: familyId.orEmpty())) }) {
+                                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy Family ID", tint = Color.White)
+                                    }
+                                }
+                                Spacer(Modifier.height(12.dp))
+                                val weeklyExp = (f["weeklyExp"] as? Number)?.toInt() ?: 0
+                                Text("Today's EXP", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("🏅", style = MaterialTheme.typography.headlineMedium)
+                                    LinearProgressIndicator(
+                                        progress = { (weeklyExp.coerceIn(0, 40000) / 40000f) },
+                                        modifier = Modifier.weight(1f).padding(horizontal = 10.dp).height(7.dp),
+                                        color = Color(0xFF54D8C7), trackColor = Color.White.copy(alpha = 0.25f)
+                                    )
+                                    Text("$weeklyExp/40000", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                Text(f["bulletin"] as? String ?: "Welcome to our family ❤️",
+                                    color = Color.White, maxLines = 2)
                             }
                         }
-                        Spacer(Modifier.height(12.dp))
-                        Text(f["bulletin"] as? String ?: "Welcome to our family ❤️", color = Color.White)
                     }
                 }
                 item {
@@ -260,15 +285,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 }
                 when (selectedTab) {
                     "Daily" -> {
-                        item { Text("Daily Tasks", Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
-                        items(listOf("Family Check-in", "Perform a Duet with a Family friend and post it", "Send a message in the Family group chat", "Send gifts to a family member", "Invite 1 new member to join Family")) { task ->
-                            Surface(Modifier.fillMaxWidth().padding(horizontal = 14.dp), color = Color.White, shape = RoundedCornerShape(16.dp)) {
-                                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(task, Modifier.weight(1f))
-                                    Text("Coming soon", color = Color.Gray, fontWeight = FontWeight.Medium)
-                                }
-                            }
-                        }
+                        item { FamilyDailyContent(f = f, onOpenChat = { selectedTab = "Chat" }, onOpenMembers = { selectedTab = "Members" }) }
                     }
                     "Chat" -> {
                         item {
@@ -315,6 +332,93 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     }
 }
 
+
+@Composable
+private fun FamilyDailyContent(
+    f: Map<String, Any>,
+    onOpenChat: () -> Unit,
+    onOpenMembers: () -> Unit
+) {
+    val weeklyExp = (f["weeklyExp"] as? Number)?.toInt() ?: 0
+    val tasks = listOf(
+        Triple("Family Check-in", "+50 Coins  •  +1 EXP", "CHECK IN"),
+        Triple("Perform a Duet with a Family friend and post it", "+200 Coins  •  +2 EXP", "COMING SOON"),
+        Triple("Send a message in the Family group chat", "+50 Coins  •  +1 EXP", "OPEN CHAT"),
+        Triple("Send gifts to a family member", "+200 Coins  •  +2 EXP", "COMING SOON"),
+        Triple("Invite 1 new member to join Family successfully", "+300 Coins  •  +2 EXP", "VIEW MEMBERS"),
+        Triple("Participate in a Family event", "+100 Coins  •  +1 EXP", "COMING SOON")
+    )
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(color = Color.White, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Weekly EXP", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("Rankings ›", color = FamilyAccent)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.width(90.dp)) {
+                        Text("EXP", color = FamilyAccent, style = MaterialTheme.typography.headlineMedium)
+                        Text(weeklyExp.toString(), color = Color.DarkGray)
+                    }
+                    listOf(18000, 30000, 48000, 75000).forEach { target ->
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("🎁", style = MaterialTheme.typography.headlineMedium)
+                            Text(target.toString(), color = Color.Gray, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(400, 2000).forEachIndexed { index, target ->
+                        Surface(color = if (index == 0) Color(0xFFFFF1D4) else Color(0xFFE5F2FF),
+                            shape = RoundedCornerShape(18.dp), modifier = Modifier.weight(1f)) {
+                            Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(if (index == 0) "🧰" else "🫙", style = MaterialTheme.typography.displaySmall)
+                                Text(if (index == 0) "Family recharge" else "Gifts sent", fontWeight = FontWeight.SemiBold)
+                                Text(if (index == 0) "0/$target USD" else "0/$target", color = FamilyAccent)
+                            }
+                        }
+                    }
+                }
+                Surface(color = Color(0xFFF7E5FF), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("🌌", style = MaterialTheme.typography.headlineMedium)
+                        Spacer(Modifier.width(12.dp))
+                        Text("Free draw chance rewards", color = Color(0xFFAB45E9), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text("›", color = Color(0xFFAB45E9), style = MaterialTheme.typography.headlineSmall)
+                    }
+                }
+            }
+        }
+        Surface(color = Color.White, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("Daily Tasks", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                tasks.forEachIndexed { index, task ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(task.first, fontWeight = FontWeight.Medium, color = Color(0xFF37343D))
+                                Text(task.second, color = FamilyAccent, style = MaterialTheme.typography.labelMedium)
+                            }
+                            val action: (() -> Unit)? = when (index) {
+                                2 -> onOpenChat
+                                4 -> onOpenMembers
+                                else -> null
+                            }
+                            if (action != null) {
+                                TextButton(onClick = action) { Text(task.third, color = FamilyAccent) }
+                            } else {
+                                Text(task.third, color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        if (index != tasks.lastIndex) HorizontalDivider(color = Color(0xFFF0F0F2))
+                    }
+                }
+                Text("Rewards are displayed as a preview; task completion and coin/EXP credit need trusted server-side validation.",
+                    color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
 
 @Composable
 private fun FamilyChatContent(
