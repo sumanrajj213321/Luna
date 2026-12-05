@@ -7,6 +7,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,19 +64,34 @@ fun FamilyTaillight(
             contentDescription = "Decorative Family Taillight",
             modifier = Modifier.fillMaxSize()
         )
-        Text(
-            text = name,
-            color = Color(0xFFFFF3C0),
-            fontSize = textSize,
-            fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        Box(
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(horizontal = 30.dp)
-                .shadow(3.dp, ambientColor = Color(0xFF5A1A36), spotColor = Color(0xFF5A1A36))
-        )
+                .fillMaxSize(0.46f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color(0xFF4A126F), Color(0xFF9D1A83), Color(0xFF4A126F))
+                    )
+                )
+                .padding(horizontal = 5.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = name.trim(),
+                color = Color(0xFFFFF3C0),
+                fontSize = textSize,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.shadow(
+                    3.dp,
+                    ambientColor = Color(0xFF5A1A36),
+                    spotColor = Color(0xFF5A1A36)
+                )
+            )
+        }
         Canvas(Modifier.fillMaxSize()) {
             val x = size.width * 0.5f + sweep.dp.toPx()
             drawLine(
