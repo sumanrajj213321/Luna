@@ -1,13 +1,12 @@
 # VibePlay Music Library Worker (Cloudflare R2)
 
-The Worker stores new shared audio uploads in the existing Cloudflare R2 bucket `vibeplay-music`. It does not connect to or modify Agora. The Android API paths remain unchanged.
+The Worker stores shared audio uploads through the configured DBByte legacy backend and Family covers in Cloudflare Workers KV. It does not connect to or modify Agora. The Android API paths remain unchanged.
 
 ## Free-tier guardrails
-- R2 bucket binding: `MUSIC_BUCKET` → `vibeplay-music`.
-- App-side storage ceiling: 4.5 GiB; maximum upload: 15 MB per file.
-- Cloudflare R2's free allowance is a monthly usage allowance, not a fresh 10 GB download/storage allotment each month. Check the current Cloudflare dashboard for exact account limits and usage.
-- The Worker never enables billing, adds a payment method, or upgrades a plan. If Cloudflare blocks an operation pending billing, stop and do not enable it.
-- No service is unlimited. Keep uploads within the configured cap and monitor usage.
+- Family covers use Workers KV on the Cloudflare Workers Free plan: 1 GB stored data, 100,000 reads/day, 1,000 writes/day, and 25 MiB maximum per value (Cloudflare account limits apply).
+- Each Family cover is limited to 5 MB and overwrites the same Family key when changed.
+- The deploy workflow finds or creates the `yuna-family-covers` KV namespace and binds it as `FAMILY_COVERS`.
+- The Worker never enables billing, adds a payment method, or upgrades a plan. Free-plan quota exhaustion causes requests to fail rather than opting into paid usage.
 
 ## Storage compatibility
 - New uploads go to R2.
@@ -28,7 +27,7 @@ A manual deployment workflow is available at **Actions → Deploy VibePlay Music
 - `CLOUDFLARE_API_TOKEN` — Cloudflare API token with permission to edit/deploy Workers and access the R2 binding.
 - `CLOUDFLARE_ACCOUNT_ID` — Cloudflare account ID.
 
-The legacy `DBBYTE_API_KEY` secret is optional and only needed to keep reading legacy DBByte tracks. The workflow does not request or set up a payment method and does not enable billing. The Worker URL must already be configured as the app's `MUSIC_API_BASE_URL` secret for APK builds.
+The legacy `DBBYTE_API_KEY` secret is optional and only needed to keep reading legacy DBByte tracks. The workflow does not request or set up a payment method and does not enable billing. The Cloudflare API token must include Workers KV Storage: Edit permission in addition to permission to deploy Workers. The Worker URL is configured as the app's `MUSIC_API_BASE_URL` default.
 
 ## API
 All library endpoints except health require a valid Firebase ID token:
@@ -40,3 +39,8 @@ All library endpoints except health require a valid Firebase ID token:
 Room playback state remains in Firestore under each room's own music state document. Each member's device streams the selected shared audio track locally; this is not Agora music broadcasting. Confirm playback on multiple devices in the same room and confirm another room remains unaffected before calling the feature complete.
 
 Upload only audio you own or have permission to distribute.
+
+## Family cover API
+- POST `/v1/family-covers/{four-digit-family-id}` with Firebase ID token and raw JPG/PNG/WebP bytes; the Worker verifies the token and checks `families/{id}.ownerId` before writing.
+- GET `/v1/family-covers/{four-digit-family-id}` serves the public cover image for Family Info display.
+- Covers are stored in Workers KV, not Firebase Storage or R2. The free KV allowance is limited; do not treat it as unlimited image storage.
