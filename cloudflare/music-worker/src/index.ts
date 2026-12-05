@@ -235,16 +235,17 @@ export default {
         const query = (url.searchParams.get("q") || "").trim().toLocaleLowerCase();
         const files = await listFiles(env);
         const tracks = files.filter(f => typeof f.name === "string" &&
-          /^community_[A-Za-z0-9_-]{1,32}_[A-Fa-f0-9-]{36}_[A-Za-z0-9._-]+_[A-Za-z0-9._-]+\.(mp3|m4a|aac|ogg|oga|opus|flac|wav)$/i.test(f.name))
+          /^community_[A-Za-z0-9_-]{1,32}_[A-Fa-f0-9-]{36}_[A-Za-z0-9._-]+_[A-Za-z0-9._-]+_[A-Za-z0-9._-]+\.(mp3|m4a|aac|ogg|oga|opus|flac|wav)$/i.test(f.name))
           .map(f => {
             const parts = f.name.replace(/\.[^.]+$/, "").split("_");
             const extension = f.name.split(".").pop()?.toLowerCase();
-            const title = decodeName(parts.slice(4).join("_")) || "Untitled";
-            const artist = decodeName(parts[3] || "") || "Unknown artist";
+            const contributorName = decodeName(parts[3] || "") || "Yuna user";
+            const artist = decodeName(parts[4] || "") || "Unknown artist";
+            const title = decodeName(parts.slice(5).join("_")) || "Untitled";
             const contentType = extension === "mp3" ? "audio/mpeg" : extension === "m4a" ? "audio/mp4" :
               extension === "aac" ? "audio/aac" : ["ogg", "oga", "opus"].includes(extension || "") ? "audio/ogg" :
               extension === "flac" ? "audio/flac" : "audio/wav";
-            return { id: f.name, title, artist, size: Number(f.size || 0), contentType, uploadedBy: parts[1] || "" };
+            return { id: f.name, title, artist, contributorName, size: Number(f.size || 0), contentType, uploadedBy: parts[1] || "" };
           })
           .filter(t => !query || (t.title + " " + t.artist).toLocaleLowerCase().includes(query))
           .slice(0, 250);
@@ -271,7 +272,16 @@ export default {
         if (file.size <= 0 || file.size > maxUpload) return reply({ error: "Maximum upload size is 15 MB." }, 413, h);
         const title = String(incoming.get("title") || file.name).trim().slice(0, 120) || "Untitled";
         const artist = String(incoming.get("artist") || "Unknown artist").trim().slice(0, 80) || "Unknown artist";
-        const storedName = "community_" + uid.slice(0, 32) + "_" + crypto.randomUUID() + "_" + encodeName(artist) + "_" + encodeName(title) + "." + extension;
+        const userResponse = await fetch("https://firestore.googleapis.com/v1/projects/" +
+          encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/(default)/documents/users/" + encodeURIComponent(uid), {
+            headers: { Authorization: request.headers.get("Authorization") || "" }
+          });
+        const userDocument = userResponse.ok ? await userResponse.json() as { fields?: Record<string, { stringValue?: string }> } : {};
+        const userFields = userDocument.fields || {};
+        const contributorName = (userFields.displayName?.stringValue || userFields.name?.stringValue ||
+          userFields.username?.stringValue || "Yuna user").trim().slice(0, 80) || "Yuna user";
+        const storedName = "community_" + uid.slice(0, 32) + "_" + crypto.randomUUID() + "_" +
+          encodeName(contributorName) + "_" + encodeName(artist) + "_" + encodeName(title) + "." + extension;
         const uploadFile = new File([file], storedName, { type });
         const body = new FormData();
         body.set("file", uploadFile);
