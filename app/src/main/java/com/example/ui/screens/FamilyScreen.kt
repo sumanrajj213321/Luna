@@ -50,6 +50,9 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var selectedTab by remember { mutableStateOf("Daily") }
     var familyMessages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var chatText by remember { mutableStateOf("") }
+    var showLocationPicker by remember { mutableStateOf(false) }
+    var showTaillightDialog by remember { mutableStateOf(false) }
+    var taillightDraft by remember { mutableStateOf("") }
 
     DisposableEffect(currentUser.userId) {
         var familyReg: com.google.firebase.firestore.ListenerRegistration? = null
@@ -107,7 +110,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         batch.set(ref, mapOf(
             "familyId" to ref.id, "name" to cleanName, "ownerId" to currentUser.userId,
             "ownerName" to currentUser.username, "ownerAvatarUrl" to currentUser.avatarUrl,
-            "coverUrl" to "", "location" to location.trim(), "bulletin" to bulletin.trim(),
+            "coverUrl" to "", "location" to location.trim(), "familyTaillight" to "", "bulletin" to bulletin.trim(),
             "tags" to tags.split(",").map { it.trim() }.filter { it.isNotBlank() }.take(8),
             "memberCount" to 1, "maxMembers" to 800, "memberIds" to listOf(currentUser.userId),
             "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()
@@ -124,6 +127,31 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         batch.commit().addOnSuccessListener { busy = false }.addOnFailureListener {
             busy = false; error = it.localizedMessage ?: "Family creation failed."
         }
+    }
+
+    if (showLocationPicker) {
+        FamilyLocationPicker(currentValue = location, onDismiss = { showLocationPicker = false }, onSave = { chosen ->
+            location = chosen
+            showLocationPicker = false
+            familyId?.let { id ->
+                db.collection("families").document(id).update(mapOf("location" to chosen, "updatedAt" to FieldValue.serverTimestamp()))
+                    .addOnFailureListener { error = it.localizedMessage ?: "Could not update location." }
+            }
+        })
+    }
+    if (showTaillightDialog) {
+        AlertDialog(
+            onDismissRequest = { showTaillightDialog = false },
+            title = { Text("Family Taillight") },
+            text = { OutlinedTextField(taillightDraft, { taillightDraft = it }, label = { Text("Taillight name") }, singleLine = true) },
+            confirmButton = { TextButton(onClick = {
+                val id = familyId
+                if (id != null) db.collection("families").document(id).update(mapOf("familyTaillight" to taillightDraft.trim(), "updatedAt" to FieldValue.serverTimestamp()))
+                    .addOnSuccessListener { showTaillightDialog = false }
+                    .addOnFailureListener { error = it.localizedMessage ?: "Could not update Family Taillight." }
+            }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { showTaillightDialog = false }) { Text("Cancel") } }
+        )
     }
 
     Scaffold(
@@ -160,7 +188,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     Surface(color = Color.White, shape = RoundedCornerShape(22.dp)) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Family Name") }, singleLine = true)
-                            OutlinedTextField(location, { location = it }, Modifier.fillMaxWidth(), label = { Text("Family Location") }, singleLine = true)
+                            OutlinedTextField(location, { }, Modifier.fillMaxWidth().clickable { showLocationPicker = true }, label = { Text("Family Location · Select country and state") }, singleLine = true, readOnly = true)
                             OutlinedTextField(tags, { tags = it }, Modifier.fillMaxWidth(), label = { Text("Family Tags") })
                             OutlinedTextField(bulletin, { bulletin = it }, Modifier.fillMaxWidth(), label = { Text("Bulletin / Welcome Message") }, minLines = 3)
                             Divider()
@@ -214,7 +242,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             }
                         }
                     }
-                    "Activity" -> { item { FamilyInfoCard(f, familyId, members) } }
+                    "Activity" -> { item { FamilyInfoCard(f, familyId, members, onLocationClick = { showLocationPicker = true }, onTaillightClick = { taillightDraft = f["familyTaillight"] as? String ?: ""; showTaillightDialog = true }) } }
                     "Moment", "Duet", "Rankings", "Album" -> {
                         item {
                             Surface(Modifier.fillMaxWidth().padding(16.dp), color = Color.White, shape = RoundedCornerShape(20.dp)) {
@@ -234,39 +262,80 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
 
 
 @Composable
-private fun FamilyInfoCard(f: Map<String, Any>, familyId: String?, members: List<Map<String, Any>>) {
+private fun FamilyInfoCard(
+    f: Map<String, Any>,
+    familyId: String?,
+    members: List<Map<String, Any>>,
+    onLocationClick: () -> Unit,
+    onTaillightClick: () -> Unit
+) {
     Surface(Modifier.fillMaxWidth().padding(horizontal = 14.dp), color = Color.White, shape = RoundedCornerShape(20.dp)) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(17.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Text("Family Info", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            FamilyRow("Name", f["name"] as? String ?: "—")
-            FamilyRow("ID", f["familyId"] as? String ?: familyId ?: "—")
-            FamilyRow("Family Taillight", "—")
-            FamilyRow("Family Location", f["location"] as? String ?: "—")
-            FamilyRow("Members", "${f["memberCount"] ?: members.size}/800")
-            Text("Family Tags", fontWeight = FontWeight.Bold)
+            val cover = f["coverUrl"] as? String ?: ""
+            Row(Modifier.fillMaxWidth().height(86.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Family Cover", fontWeight = FontWeight.Bold, color = Color(0xFF55515A))
+                if (cover.isNotBlank()) AsyncImage(model = cover, contentDescription = "Family Cover", modifier = Modifier.size(86.dp), contentScale = ContentScale.Crop)
+                else Surface(color = Color(0xFFF4F1F5), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(86.dp)) {
+                    Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Groups, null, tint = FamilyAccent) }
+                }
+            }
+            Divider(color = Color(0xFFF1EFF2))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Members", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text((f["memberCount"] ?: members.size).toString() + "/800  ›", color = Color.Gray)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                members.take(4).forEach { member ->
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        val avatar = member["avatarUrl"] as? String ?: ""
+                        if (avatar.isNotBlank()) AsyncImage(model = avatar, contentDescription = null, modifier = Modifier.size(54.dp).background(Color(0xFFF1EAF2), RoundedCornerShape(50)), contentScale = ContentScale.Crop)
+                        else Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(54.dp))
+                        Text(member["username"] as? String ?: "Member", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Surface(color = Color(0xFFF2F1F3), shape = RoundedCornerShape(50), modifier = Modifier.size(54.dp)) {
+                        Box(contentAlignment = Alignment.Center) { Text("+", color = FamilyAccent, style = MaterialTheme.typography.headlineMedium) }
+                    }
+                    Text("Invite", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            Divider(color = Color(0xFFF1EFF2))
+            FamilyInfoValueRow("Name", f["name"] as? String ?: "—")
+            FamilyInfoValueRow("ID", f["familyId"] as? String ?: familyId ?: "—")
+            Row(Modifier.fillMaxWidth().clickable(onClick = onTaillightClick), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Family Taillight", fontWeight = FontWeight.SemiBold, color = Color(0xFF55515A))
+                Text((f["familyTaillight"] as? String)?.ifBlank { "Set" } ?: "Set", color = FamilyAccent)
+            }
+            Row(Modifier.fillMaxWidth().clickable(onClick = onLocationClick), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Family Location", fontWeight = FontWeight.SemiBold, color = Color(0xFF55515A))
+                Text(f["location"] as? String ?: "Select  ›", color = Color(0xFF55515A))
+            }
+            FamilyInfoValueRow("Family Groups", "›")
+            FamilyInfoValueRow("Family Album", "›")
+            Divider(color = Color(0xFFF1EFF2))
+            Text("Join Settings", fontWeight = FontWeight.Bold)
+            Text("No review for joining", color = Color.Gray)
+            Text("Family Tag", fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ((f["tags"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()).take(3).forEach {
                     Surface(color = Color(0xFFFCE3F3), shape = RoundedCornerShape(20.dp)) {
-                        Text(it, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFFB82CE5))
+                        Text(it, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFFB82CE5), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
-            Text("Members", fontWeight = FontWeight.Bold)
-            members.forEach { member ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val avatar = member["avatarUrl"] as? String ?: ""
-                    if (avatar.isNotBlank()) {
-                        AsyncImage(model = avatar, contentDescription = null, modifier = Modifier.size(42.dp).background(Color(0xFFF1EAF2), RoundedCornerShape(50)), contentScale = ContentScale.Crop)
-                    } else {
-                        Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(42.dp))
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(member["username"] as? String ?: "Member", fontWeight = FontWeight.SemiBold)
-                        Text(member["role"] as? String ?: "Member", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
+            Text("Bulletin", fontWeight = FontWeight.Bold)
+            Text(f["bulletin"] as? String ?: "", color = Color(0xFF8D8990), maxLines = 5)
         }
+    }
+}
+
+@Composable
+private fun FamilyInfoValueRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, fontWeight = FontWeight.SemiBold, color = Color(0xFF55515A))
+        Text(value, color = Color(0xFF55515A))
     }
 }
 
