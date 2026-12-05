@@ -167,7 +167,7 @@ internal fun RoomMusicPanel(
         loading = true
         error = null
         try {
-            tracks = client.listTracks()
+            tracks = (client.searchCommunityTracks() + client.listTracks()).distinctBy { it.id }
         } catch (e: Exception) {
             error = e.localizedMessage ?: "Could not load music."
         } finally {
