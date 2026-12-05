@@ -207,20 +207,23 @@ fun ProfileScreen(
 
     DisposableEffect(profile.userId) {
         val db = FirebaseFirestore.getInstance()
+        var familyRegistration: com.google.firebase.firestore.ListenerRegistration? = null
         val membershipRef = db.collection("users").document(profile.userId)
             .collection("family").document("current")
         val registration = membershipRef.addSnapshotListener { membership, _ ->
             val familyId = membership?.getString("familyId").orEmpty()
+            familyRegistration?.remove()
+            familyRegistration = null
             if (familyId.isBlank()) {
                 familyTaillight = ""
             } else {
-                db.collection("families").document(familyId).get()
-                    .addOnSuccessListener { family ->
-                        familyTaillight = family.getString("familyTaillight")?.trim().orEmpty()
+                familyRegistration = db.collection("families").document(familyId)
+                    .addSnapshotListener { family, _ ->
+                        familyTaillight = family?.getString("familyTaillight")?.trim().orEmpty()
                     }
             }
         }
-        onDispose { registration.remove() }
+        onDispose { registration.remove(); familyRegistration?.remove() }
     }
     var firestoreCoverBitmap by remember(profile.userId, profile.coverUrl) { mutableStateOf<Bitmap?>(null) }
     val isFirestoreCover = profile.coverUrl.startsWith("firestore-cover://")
