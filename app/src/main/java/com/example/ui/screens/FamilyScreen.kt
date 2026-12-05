@@ -250,7 +250,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
 
     fun createFamily() {
         val cleanName = name.trim()
-        if (cleanName.length !in 3..30) { error = "Family name must be 3–30 characters."; return }
+        if (cleanName.length !in 3..20) { error = "Family name must be 3–20 characters."; return }
         if (location.isBlank()) { error = "Search and select a Family location first."; return }
         if (busy) return
         busy = true
@@ -355,9 +355,9 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             text = {
                 OutlinedTextField(
                     value = familyNameDraft,
-                    onValueChange = { familyNameDraft = it.take(30) },
+                    onValueChange = { familyNameDraft = it.take(20) },
                     label = { Text("Family Name") },
-                    supportingText = { Text("3–30 characters") },
+                    supportingText = { Text("${familyNameDraft.length}/20 characters (minimum 3)") },
                     singleLine = true
                 )
             },
@@ -365,8 +365,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 TextButton(onClick = {
                     val id = familyId
                     val cleanName = familyNameDraft.trim()
-                    if (cleanName.length !in 3..30) {
-                        error = "Family name must be 3–30 characters."
+                    if (cleanName.length !in 3..20) {
+                        error = "Family name must be 3–20 characters."
                     } else if (id != null && family?.get("ownerId") == currentUser.userId) {
                         db.collection("families").document(id).update(
                             mapOf("name" to cleanName, "updatedAt" to FieldValue.serverTimestamp())
@@ -387,25 +387,26 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
                         value = taillightDraft,
-                        onValueChange = { taillightDraft = it.take(24) },
+                        onValueChange = { taillightDraft = it.take(10) },
                         label = { Text("Taillight name") },
                         singleLine = true,
-                        supportingText = { Text("${taillightDraft.length}/24") }
+                        supportingText = { Text("${taillightDraft.length}/10 characters (minimum 3)") }
                     )
                     if (taillightDraft.isNotBlank()) {
                         FamilyTaillight(
                             name = taillightDraft.trim(),
-                            modifier = Modifier.fillMaxWidth().height(92.dp),
-                            textSize = 20.sp
+                            modifier = Modifier.fillMaxWidth().height(76.dp),
+                            textSize = 17.sp
                         )
                     }
                 }
             },
             confirmButton = { TextButton(
-                enabled = !savingTaillight && taillightDraft.trim().isNotEmpty(),
+                enabled = !savingTaillight && taillightDraft.trim().length in 3..10,
                 onClick = {
                     val id = familyId ?: return@TextButton
                     val value = taillightDraft.trim()
+                    if (value.length !in 3..10) { error = "Taillight name must be 3–10 characters."; return@TextButton }
                     savingTaillight = true
                     db.collection("families").document(id).update(
                         mapOf("familyTaillight" to value, "updatedAt" to FieldValue.serverTimestamp())
@@ -456,7 +457,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 item {
                     Surface(color = Color.White, shape = RoundedCornerShape(22.dp)) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Family Name") }, singleLine = true)
+                            OutlinedTextField(name, { name = it.take(20) }, Modifier.fillMaxWidth(), label = { Text("Family Name") }, supportingText = { Text("${name.length}/20 characters (minimum 3)") }, singleLine = true)
                             Box(
                                 modifier = Modifier.fillMaxWidth().clickable { showLocationPicker = true }
                             ) {
