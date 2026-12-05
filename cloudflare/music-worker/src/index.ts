@@ -1,8 +1,9 @@
 export interface Env {
   FAMILY_COVERS: KVNamespace;
   FIREBASE_PROJECT_ID: string;
-  DBBYTE_API_KEY: string;
-  DBBYTE_BUCKET: string;
+  MUSIC_BUCKET: R2Bucket;
+  DBBYTE_API_KEY?: string;
+  DBBYTE_BUCKET?: string;
   MAX_STORAGE_BYTES?: string;
   MAX_UPLOAD_BYTES?: string;
   ALLOWED_ORIGINS?: string;
@@ -77,32 +78,107 @@ function decodeName(value: string): string {
   }
 }
 function apiUrl(env: Env, path: string): string {
-  return "https://api.dbbyte.com/storage/" + encodeURIComponent(env.DBBYTE_BUCKET) + path;
+  return "https://api.dbbyte.com/storage/" + encodeURIComponent(env.DBBYTE_BUCKET || "") + path;
 }
 async function dbbyte(env: Env, path: string, init: RequestInit = {}): Promise<Response> {
+  if (!env.DBBYTE_API_KEY || !env.DBBYTE_BUCKET) throw new Error("Legacy music storage is not configured.");
   const headers = new Headers(init.headers);
   headers.set("Authorization", "Bearer " + env.DBBYTE_API_KEY);
   return fetch(apiUrl(env, path), { ...init, headers });
 }
 async function listFiles(env: Env): Promise<any[]> {
   const all: any[] = [];
-  let cursor = "";
+  let cursor: string | undefined;
   do {
-    const query = cursor ? "&cursor=" + encodeURIComponent(cursor) : "";
-    const response = await dbbyte(env, "/list?limit=1000" + query);
-    if (!response.ok) throw new Error("Music library could not be listed (" + response.status + ").");
-    const data = await response.json() as { files?: any[]; nextCursor?: string | null; hasMore?: boolean };
-    if (Array.isArray(data.files)) all.push(...data.files);
-    cursor = data.hasMore && data.nextCursor ? data.nextCursor : "";
+    const page = await env.MUSIC_BUCKET.list({ limit: 1000, cursor });
+    all.push(...page.objects.map(object => ({ name: object.key, size: object.size, storage: "r2" })));
+    cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
+  // Optional read/delete compatibility for older tracks already stored in DBByte.
+  if (env.DBBYTE_API_KEY && env.DBBYTE_BUCKET) {
+    let legacyCursor = "";
+    do {
+      const query = legacyCursor ? "&cursor=" + encodeURIComponent(legacyCursor) : "";
+      const response = await dbbyte(env, "/list?limit=1000" + query);
+      if (!response.ok) throw new Error("Legacy music library could not be listed (" + response.status + ").");
+      const data = await response.json() as { files?: any[]; nextCursor?: string | null; hasMore?: boolean };
+      if (Array.isArray(data.files)) all.push(...data.files.map(file => ({ ...file, storage: "dbbyte" })));
+      legacyCursor = data.hasMore && data.nextCursor ? data.nextCursor : "";
+    } while (legacyCursor);
+  }
   return all;
+}
+async function storeTrack(env: Env, file: File, key: string, contentType: string, metadata: Record<string, string> = {}): Promise<void> {
+  await env.MUSIC_BUCKET.put(key, file.stream(), {
+    httpMetadata: { contentType },
+    customMetadata: metadata
+  });
+}
+async function deleteTrack(env: Env, key: string): Promise<boolean> {
+  if (await env.MUSIC_BUCKET.head(key)) {
+    await env.MUSIC_BUCKET.delete(key);
+    return true;
+  }
+  if (env.DBBYTE_API_KEY && env.DBBYTE_BUCKET) {
+    const response = await dbbyte(env, "/delete/" + encodeURIComponent(key), { method: "DELETE" });
+    return response.ok || response.status === 404;
+  }
+  return false;
+}
+async function streamTrack(env: Env, key: string, request: Request, h: Headers): Promise<Response> {
+  const rangeHeader = request.headers.get("Range");
+  const head = await env.MUSIC_BUCKET.head(key);
+  if (head) {
+    const size = head.size;
+    let offset = 0, length = size, status = 200;
+    if (rangeHeader) {
+      const match = /^bytes=(\\d*)-(\\d*)$/.exec(rangeHeader.trim());
+      if (!match) return new Response(null, { status: 416, headers: { ...Object.fromEntries(h), "Content-Range": "bytes */" + size } });
+      if (!match[1]) {
+        const suffix = Number(match[2]);
+        if (!Number.isFinite(suffix) || suffix <= 0) return new Response(null, { status: 416, headers: { ...Object.fromEntries(h), "Content-Range": "bytes */" + size } });
+        offset = Math.max(0, size - suffix);
+        length = size - offset;
+      } else {
+        offset = Number(match[1]);
+        const end = match[2] ? Number(match[2]) : size - 1;
+        if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(end) || offset >= size || end < offset) {
+          return new Response(null, { status: 416, headers: { ...Object.fromEntries(h), "Content-Range": "bytes */" + size } });
+        }
+        length = Math.min(end, size - 1) - offset + 1;
+      }
+      status = 206;
+    }
+    const object = await env.MUSIC_BUCKET.get(key, status === 206 ? { range: { offset, length } } : undefined);
+    if (!object) return new Response(null, { status: 404, headers: h });
+    const headers = new Headers(h);
+    object.writeHttpMetadata(headers);
+    headers.set("Accept-Ranges", "bytes");
+    headers.set("Content-Length", String(length));
+    headers.set("ETag", object.httpEtag);
+    if (status === 206) headers.set("Content-Range", "bytes " + offset + "-" + (offset + length - 1) + "/" + size);
+    headers.set("Cache-Control", "private, no-store");
+    return new Response(object.body, { status, headers });
+  }
+  if (env.DBBYTE_API_KEY && env.DBBYTE_BUCKET) {
+    const legacy = await dbbyte(env, "/download/" + encodeURIComponent(key), {
+      method: "GET", headers: rangeHeader ? { Range: rangeHeader } : {}
+    });
+    const headers = new Headers(h);
+    for (const name of ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag"]) {
+      const value = legacy.headers.get(name); if (value) headers.set(name, value);
+    }
+    headers.set("Cache-Control", "private, no-store");
+    return new Response(legacy.body, { status: legacy.status, headers });
+  }
+  return new Response(null, { status: 404, headers: h });
 }
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const h = cors(request, env);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     const url = new URL(request.url);
-    if (url.pathname === "/health" && request.method === "GET") return reply({ ok: true, service: "vibeplay-music-dbbyte" }, 200, h);
+    if (url.pathname === "/health" && request.method === "GET") return reply({ ok: true, service: "yuna-music-r2" }, 200, h);
     const publicFamilyCover = url.pathname.match(/^\/v1\/family-covers\/([0-9]{4})$/);
     if (publicFamilyCover && request.method === "GET") {
       const stored = await env.FAMILY_COVERS.getWithMetadata<ArrayBuffer>("family-cover:" + publicFamilyCover[1], "arrayBuffer");
@@ -155,7 +231,7 @@ export default {
         return reply({ error: "Method not allowed." }, 405, h);
       }
 
-      if (!env.DBBYTE_API_KEY || !env.DBBYTE_BUCKET) return reply({ error: "Music storage is not configured." }, 503, h);
+      if (!env.MUSIC_BUCKET) return reply({ error: "Free music storage is not configured." }, 503, h);
 
       // Admin-only purge of legacy uploaded audio files. Never delete unrelated bucket objects.
       if (url.pathname === "/admin/purge-old-music" && request.method === "POST") {
@@ -169,9 +245,9 @@ export default {
         const failed: { name: string; status: number }[] = [];
         for (const file of songs) {
           const name = file.name as string;
-          const result = await dbbyte(env, "/delete/" + encodeURIComponent(name), { method: "DELETE" });
-          if (result.ok || result.status === 404) deleted.push(name);
-          else failed.push({ name, status: result.status });
+          const ok = await deleteTrack(env, name);
+          if (ok) deleted.push(name);
+          else failed.push({ name, status: 502 });
         }
         const remaining = (await listFiles(env)).filter(file => typeof file?.name === "string" && isSongFile(file.name));
         return reply({
@@ -220,11 +296,8 @@ export default {
           if (!id.startsWith("music_" + uid.slice(0, 32) + "_")) {
             return reply({ error: "Track ownership does not match the signed-in user." }, 403, h);
           }
-          const response = await dbbyte(env, "/delete/" + encodeURIComponent(id), { method: "DELETE" });
-          if (!response.ok && response.status !== 404) {
-            const result = await response.json().catch(() => ({})) as any;
-            return reply({ error: result.error || "Could not delete all of your room tracks.", deleted }, 502, h);
-          }
+          const ok = await deleteTrack(env, id);
+          if (!ok) return reply({ error: "Could not delete all of your room tracks.", deleted }, 502, h);
           deleted.push(id);
         }
         return reply({ ok: true, deleted }, 200, h);
@@ -282,13 +355,13 @@ export default {
           userFields.username?.stringValue || "Yuna user").trim().slice(0, 80) || "Yuna user";
         const storedName = "community_" + uid.slice(0, 32) + "_" + crypto.randomUUID() + "_" +
           encodeName(contributorName) + "_" + encodeName(artist) + "_" + encodeName(title) + "." + extension;
-        const uploadFile = new File([file], storedName, { type });
-        const body = new FormData();
-        body.set("file", uploadFile);
-        const uploaded = await dbbyte(env, "/upload", { method: "POST", body });
-        const result = await uploaded.json().catch(() => ({})) as any;
-        if (!uploaded.ok) return reply({ error: result.error || "Community upload failed." }, uploaded.status, h);
-        return reply({ id: result.name || storedName, title, artist, contributorName, size: Number(result.size || file.size), contentType: type, uploadedBy: uid }, 201, h);
+        const files = await listFiles(env);
+        const used = files.reduce((sum, item) => sum + Number(item.size || 0), 0);
+        if (used + file.size > Number(env.MAX_STORAGE_BYTES || 9.5 * 1024 * 1024 * 1024)) {
+          return reply({ error: "Free music storage limit reached. Remove an older track before uploading." }, 507, h);
+        }
+        await storeTrack(env, file, storedName, type, { title, artist, contributorName, uploadedBy: uid, visibility: "community" });
+        return reply({ id: storedName, title, artist, contributorName, size: file.size, contentType: type, uploadedBy: uid }, 201, h);
       }
 
       if (url.pathname === "/v1/music" && request.method === "GET") {
@@ -346,20 +419,8 @@ export default {
         const title = String(incoming.get("title") || file.name).trim().slice(0, 120) || "Untitled";
         const artist = String(incoming.get("artist") || "Unknown artist").trim().slice(0, 80) || "Unknown artist";
         const storedName = "music_" + uid.slice(0, 32) + "_" + crypto.randomUUID() + "_" + encodeName(artist) + "_" + encodeName(title) + "." + ext;
-        const uploadFile = new File([file], storedName, { type });
-        const body = new FormData();
-        body.set("file", uploadFile);
-        const uploaded = await dbbyte(env, "/upload", { method: "POST", body });
-        const result = await uploaded.json().catch(() => ({})) as any;
-        if (!uploaded.ok) return reply({ error: result.error || "Upload failed (" + uploaded.status + ")." }, uploaded.status, h);
-        return reply({
-          id: result.name || storedName,
-          title: title,
-          artist,
-          size: Number(result.size || file.size),
-          contentType: result.mimeType || type,
-          uploadedBy: uid
-        }, 201, h);
+        await storeTrack(env, file, storedName, type, { title, artist, uploadedBy: uid, visibility: "private" });
+        return reply({ id: storedName, title, artist, size: file.size, contentType: type, uploadedBy: uid }, 201, h);
       }
 
       if (url.pathname.startsWith("/v1/music/") && request.method === "GET") {
@@ -380,15 +441,7 @@ export default {
           if (roomState.fields?.trackId?.stringValue !== requestedName || !["PLAYING", "PAUSED"].includes(roomState.fields?.status?.stringValue || "")) {
             return reply({ error: "This track is not currently playing in this room." }, 403, h);
           }
-          const response = await dbbyte(env, "/download/" + encodeURIComponent(requestedName), {
-            method: "GET", headers: request.headers.has("Range") ? { Range: request.headers.get("Range")! } : {}
-          });
-          const headers = new Headers(h);
-          for (const key of ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag"]) {
-            const value = response.headers.get(key); if (value) headers.set(key, value);
-          }
-          headers.set("Cache-Control", "private, no-store");
-          return new Response(response.body, { status: response.status, headers });
+          return await streamTrack(env, requestedName, request, h);
         }
         const name = decodeURIComponent(url.pathname.slice("/v1/music/".length));
         if (!/^music_[A-Za-z0-9_-]{1,32}_[A-Fa-f0-9-]{36}_[A-Za-z0-9._-]+_[A-Za-z0-9._-]+\.(mp3|m4a|mp4|aac|ogg|oga|opus|flac|wav)$/i.test(name) || name.includes("..")) return reply({ error: "Invalid track." }, 400, h);
@@ -410,17 +463,7 @@ export default {
             !["PLAYING", "PAUSED"].includes(roomState.fields?.status?.stringValue || "")) {
           return reply({ error: "This track is not currently playing in this room." }, 403, h);
         }
-        const response = await dbbyte(env, "/download/" + encodeURIComponent(name), {
-          method: "GET",
-          headers: request.headers.has("Range") ? { Range: request.headers.get("Range")! } : {}
-        });
-        const headers = new Headers(h);
-        for (const key of ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag"]) {
-          const value = response.headers.get(key);
-          if (value) headers.set(key, value);
-        }
-        headers.set("Cache-Control", "private, no-store");
-        return new Response(response.body, { status: response.status, headers });
+        return await streamTrack(env, name, request, h);
       }
 
       if (url.pathname.startsWith("/v1/music/") && request.method === "DELETE") {
@@ -428,9 +471,8 @@ export default {
         if (!name.startsWith("music_" + uid.slice(0, 32) + "_") || name.includes("..") || name.includes("/")) {
           return reply({ error: "Only the uploader can remove this track." }, 403, h);
         }
-        const deleted = await dbbyte(env, "/delete/" + encodeURIComponent(name), { method: "DELETE" });
-        const result = await deleted.json().catch(() => ({})) as any;
-        return reply(deleted.ok ? { ok: true } : { error: result.error || "Delete failed." }, deleted.status, h);
+        const deleted = await deleteTrack(env, name);
+        return reply(deleted ? { ok: true } : { error: "Delete failed." }, deleted ? 200 : 502, h);
       }
       return reply({ error: "Not found." }, 404, h);
     } catch (e) {
