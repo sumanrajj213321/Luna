@@ -1815,6 +1815,10 @@ service cloud.firestore {
                            (incoming().diff(existing()).affectedKeys().hasOnly(['deletedFor']) &&
                             incoming().deletedFor is list &&
                             request.auth.uid in incoming().deletedFor &&
+                            ((!('deletedFor' in existing()) && incoming().deletedFor.size() == 1) ||
+                             (('deletedFor' in existing()) &&
+                              incoming().deletedFor.hasAll(existing().deletedFor) &&
+                              incoming().deletedFor.size() <= existing().deletedFor.size() + 1)) &&
                             incoming().deletedFor.size() <= existing().participantIds.size()) ||
                            (incoming().diff(existing()).affectedKeys().hasOnly(['recalled', 'text', 'imageData', 'imageUri', 'voiceData']) &&
                             existing().senderId == request.auth.uid &&
@@ -2074,9 +2078,10 @@ service cloud.firestore {
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedFor']) &&
            request.resource.data.deletedFor is list &&
            request.auth.uid in request.resource.data.deletedFor &&
-           (!('deletedFor' in resource.data) ||
-             (request.resource.data.deletedFor.hasAll(resource.data.deletedFor) &&
-              request.resource.data.deletedFor.size() <= resource.data.deletedFor.size() + 1)) &&
+           ((!('deletedFor' in resource.data) && request.resource.data.deletedFor.size() == 1) ||
+            (('deletedFor' in resource.data) &&
+             request.resource.data.deletedFor.hasAll(resource.data.deletedFor) &&
+             request.resource.data.deletedFor.size() <= resource.data.deletedFor.size() + 1)) &&
            request.resource.data.deletedFor.size() <= 800) ||
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recalled', 'text', 'imageData', 'voiceData']) &&
            resource.data.senderId == request.auth.uid &&
