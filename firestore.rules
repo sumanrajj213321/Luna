@@ -1962,7 +1962,7 @@ service cloud.firestore {
         request.resource.data.keys().hasOnly([
           'familyId', 'name', 'ownerId', 'ownerName', 'ownerAvatarUrl',
           'coverUrl', 'location', 'familyTaillight', 'bulletin', 'tags', 'memberCount',
-          'maxMembers', 'memberIds', 'createdAt', 'updatedAt'
+          'maxMembers', 'familyLevel', 'memberIds', 'createdAt', 'updatedAt'
         ]);
       allow update: if isSignedIn() && (
         (
@@ -1979,7 +1979,7 @@ service cloud.firestore {
           getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current).data.familyId == familyId
         ) || (
           resource.data.ownerId == request.auth.uid &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['location', 'familyTaillight', 'bulletin', 'tags', 'coverUrl', 'updatedAt']) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'location', 'familyTaillight', 'bulletin', 'tags', 'coverUrl', 'updatedAt']) &&
           (!('coverUrl' in request.resource.data) || (request.resource.data.coverUrl is string && request.resource.data.coverUrl.size() <= 2048)) &&
           request.resource.data.location is string &&
           request.resource.data.location.size() <= 120 &&
