@@ -1979,7 +1979,8 @@ service cloud.firestore {
           getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current).data.familyId == familyId
         ) || (
           resource.data.ownerId == request.auth.uid &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['location', 'familyTaillight', 'bulletin', 'tags', 'updatedAt']) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['location', 'familyTaillight', 'bulletin', 'tags', 'coverUrl', 'updatedAt']) &&
+          (!('coverUrl' in request.resource.data) || (request.resource.data.coverUrl is string && request.resource.data.coverUrl.size() <= 2048)) &&
           request.resource.data.location is string &&
           request.resource.data.location.size() <= 120 &&
           request.resource.data.familyTaillight is string &&
