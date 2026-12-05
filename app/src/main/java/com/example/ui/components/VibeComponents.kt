@@ -520,7 +520,21 @@ fun VibeAvatar(
             NewYear2027FrameOverlay(Modifier.align(Alignment.Center).requiredSize(size * 1.82f), pulseAlpha)
         }
         if (isPurpleMusicFrame) {
-            PurpleMusicFrameOverlay(Modifier.align(Alignment.Center).requiredSize(size * 1.82f), pulseAlpha)
+            val purpleMusicFrameLoader = remember(avatarContext) {
+                ImageLoader.Builder(avatarContext)
+                    .components { add(GifDecoder.Factory()) }
+                    .build()
+            }
+            AsyncImage(
+                model = ImageRequest.Builder(avatarContext)
+                    .data(R.drawable.file_00000000_a00082089c21024ec3637ee2)
+                    .crossfade(false)
+                    .build(),
+                imageLoader = purpleMusicFrameLoader,
+                contentDescription = "Purple Music animated profile frame",
+                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.82f),
+                contentScale = ContentScale.Fit
+            )
         }
         if (isNeonCyanFrame) {
             NeonAuroraFrameOverlay(
