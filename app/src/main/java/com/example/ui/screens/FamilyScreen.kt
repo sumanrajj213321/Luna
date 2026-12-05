@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.UserProfile
 import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.draw.border
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
