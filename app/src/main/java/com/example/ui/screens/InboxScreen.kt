@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +58,7 @@ import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -771,6 +773,7 @@ private fun ChatDetailScreen(
     var showGiftPicker by remember { mutableStateOf(false) }
     var selectedGiftQuantity by remember { mutableStateOf(1L) }
     var inboxGiftBurst by remember(conversation.id) { mutableStateOf<GiftBurstEvent?>(null) }
+    var selectedActionMessage by remember { mutableStateOf<DirectMessage?>(null) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -978,7 +981,7 @@ private fun ChatDetailScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             itemsIndexed(
-                messages,
+                messages.filterNot { currentUser.userId in it.deletedFor },
                 key = { index, msg -> msg.id.ifBlank { "dm_${index}_${msg.senderId}_${msg.text.hashCode()}" } }
             ) { _, msg ->
                 val isOfficialBotMessage = msg.senderId == OFFICIAL_BOT_UID
@@ -1051,7 +1054,7 @@ private fun ChatDetailScreen(
                             isOfficialBotMessage -> VibeGold.copy(alpha = 0.10f)
                             else -> MaterialTheme.colorScheme.surfaceVariant
                         },
-                        modifier = Modifier.widthIn(max = 280.dp)
+                        modifier = Modifier.widthIn(max = 280.dp).combinedClickable(onClick = {}, onLongClick = { if (!isOfficialBotMessage) selectedActionMessage = msg })
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             if (msg.senderId.isNotBlank() && (isGroup || !isMine)) {
@@ -1290,6 +1293,30 @@ private fun ChatDetailScreen(
         }
     }
 
+    selectedActionMessage?.let { actionMessage ->
+        val mine = actionMessage.senderId == currentUser.userId
+        val createdAt = actionMessage.createdAt?.toDate()?.time ?: 0L
+        val canRecall = mine && !actionMessage.recalled && createdAt > 0L && System.currentTimeMillis() - createdAt <= 180_000L
+        AlertDialog(
+            onDismissRequest = { selectedActionMessage = null },
+            title = { Text("Message options") },
+            text = { Text("Choose an action for this message.") },
+            confirmButton = { Column {
+                TextButton(onClick = { inputText = "↪ ${actionMessage.senderName}: ${actionMessage.text.take(180)}"; selectedActionMessage = null }) { Text("Reply") }
+                if (canRecall) TextButton(onClick = {
+                    FirebaseFirestore.getInstance().collection("conversations").document(conversation.id).collection("messages").document(actionMessage.id)
+                        .update(mapOf("recalled" to true, "text" to "Message recalled", "imageData" to "", "imageUri" to "", "voiceData" to ""))
+                    selectedActionMessage = null
+                }) { Text("Recall for everyone") }
+                TextButton(onClick = {
+                    FirebaseFirestore.getInstance().collection("conversations").document(conversation.id).collection("messages").document(actionMessage.id)
+                        .update("deletedFor", FieldValue.arrayUnion(currentUser.userId))
+                    selectedActionMessage = null
+                }) { Text("Delete for me") }
+            } },
+            dismissButton = { TextButton(onClick = { selectedActionMessage = null }) { Text("Cancel") } }
+        )
+    }
     if (showGiftPicker && !isGroup) {
         ModalBottomSheet(onDismissRequest = { showGiftPicker = false }) {
             Column(
