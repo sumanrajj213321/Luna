@@ -144,6 +144,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var showLocationPicker by remember { mutableStateOf(false) }
     var showTaillightDialog by remember { mutableStateOf(false) }
     var showDetailsDialog by remember { mutableStateOf(false) }
+    var showFamilyNameDialog by remember { mutableStateOf(false) }
+    var familyNameDraft by remember { mutableStateOf("") }
     var taillightDraft by remember { mutableStateOf("") }
 
     DisposableEffect(currentUser.userId) {
@@ -340,6 +342,37 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         )
     }
 
+    if (showFamilyNameDialog) {
+        AlertDialog(
+            onDismissRequest = { showFamilyNameDialog = false },
+            title = { Text("Edit Family Name") },
+            text = {
+                OutlinedTextField(
+                    value = familyNameDraft,
+                    onValueChange = { familyNameDraft = it.take(30) },
+                    label = { Text("Family Name") },
+                    supportingText = { Text("3–30 characters") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val id = familyId
+                    val cleanName = familyNameDraft.trim()
+                    if (cleanName.length !in 3..30) {
+                        error = "Family name must be 3–30 characters."
+                    } else if (id != null && family?.get("ownerId") == currentUser.userId) {
+                        db.collection("families").document(id).update(
+                            mapOf("name" to cleanName, "updatedAt" to FieldValue.serverTimestamp())
+                        ).addOnSuccessListener { showFamilyNameDialog = false }
+                            .addOnFailureListener { error = it.localizedMessage ?: "Could not update Family name." }
+                    }
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { showFamilyNameDialog = false }) { Text("Cancel") } }
+        )
+    }
+
     if (showTaillightDialog) {
         AlertDialog(
             onDismissRequest = { showTaillightDialog = false },
@@ -431,8 +464,19 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                     modifier = Modifier.fillMaxWidth().height(224.dp), contentScale = ContentScale.Crop)
                             }
                             Column(Modifier.fillMaxWidth().background(Color(0xAA211B2A)).padding(20.dp)) {
-                                Text(f["name"] as? String ?: "Family", color = Color.White,
-                                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(f["name"] as? String ?: "Family", color = Color.White,
+                                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f))
+                                    if (f["ownerId"] == currentUser.userId) {
+                                        IconButton(onClick = {
+                                            familyNameDraft = f["name"] as? String ?: ""
+                                            showFamilyNameDialog = true
+                                        }) {
+                                            Icon(Icons.Default.Edit, contentDescription = "Edit Family name", tint = Color.White)
+                                        }
+                                    }
+                                }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("Family ID: ${f["familyId"] ?: familyId}  •  Members: ${f["memberCount"] ?: members.size}/800",
                                         color = Color.White, modifier = Modifier.weight(1f))
@@ -450,6 +494,27 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                         modifier = Modifier.weight(1f).padding(horizontal = 10.dp).height(7.dp),
                                         color = Color(0xFF54D8C7), trackColor = Color.White.copy(alpha = 0.25f)
                                     )
+                                    val familyLevel = ((f["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 20)
+                                    val familyLevelColors = listOf(
+                                        Color(0xFFFF5C8A), Color(0xFFFF8A3D), Color(0xFFFFC107), Color(0xFF8BC34A),
+                                        Color(0xFF00BFA5), Color(0xFF00BCD4), Color(0xFF2196F3), Color(0xFF3F51B5),
+                                        Color(0xFF673AB7), Color(0xFF9C27B0), Color(0xFFE91E63), Color(0xFF795548),
+                                        Color(0xFF607D8B), Color(0xFF26A69A), Color(0xFF7E57C2), Color(0xFFEC407A),
+                                        Color(0xFFFF7043), Color(0xFF66BB6A), Color(0xFF42A5F5), Color(0xFFFFB300)
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(7.dp),
+                                        color = familyLevelColors[familyLevel - 1],
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.85f))
+                                    ) {
+                                        Text(
+                                            text = familyLevel.toString(),
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                            fontWeight = FontWeight.Black,
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    }
                                     Text("$weeklyExp/40000", color = Color.White, style = MaterialTheme.typography.labelMedium)
                                 }
                                 Spacer(Modifier.height(10.dp))
