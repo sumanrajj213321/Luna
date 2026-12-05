@@ -68,15 +68,16 @@ fun FamilyTaillight(
         Text(
             text = name.trim(),
             color = Color(0xFFFFE8A0),
-            fontSize = textSize,
+            fontSize = (textSize.value * 1.28f).sp,
             fontFamily = FontFamily.Serif,
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
             modifier = Modifier
                 .align(Alignment.Center)
-                .fillMaxWidth(0.66f)
+                .fillMaxWidth(0.60f)
                 .offset(y = (-1).dp)
                 .shadow(
                     elevation = 5.dp,
