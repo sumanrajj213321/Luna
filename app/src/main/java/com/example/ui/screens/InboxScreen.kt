@@ -7,6 +7,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import android.media.AudioManager
+import android.media.MediaPlayer
+import android.media.MediaRecorder
 import android.media.ToneGenerator
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -54,6 +56,8 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MarkChatUnread
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material.icons.filled.PushPin
@@ -775,6 +779,58 @@ private fun ChatDetailScreen(
     var selectedGiftQuantity by remember { mutableStateOf(1L) }
     var inboxGiftBurst by remember(conversation.id) { mutableStateOf<GiftBurstEvent?>(null) }
     var selectedActionMessage by remember { mutableStateOf<DirectMessage?>(null) }
+    val voiceContext = androidx.compose.ui.platform.LocalContext.current
+    var voiceRecording by remember { mutableStateOf(false) }
+    var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var voiceFile by remember { mutableStateOf<java.io.File?>(null) }
+    var voiceStart by remember { mutableStateOf(0L) }
+    var playingVoice by remember { mutableStateOf<String?>(null) }
+    var voicePlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var voiceStatus by remember { mutableStateOf("") }
+    val voicePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            try {
+                val file = java.io.File(voiceContext.cacheDir, "inbox_voice_" + System.currentTimeMillis() + ".m4a")
+                val rec = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(voiceContext) else MediaRecorder()
+                rec.setAudioSource(MediaRecorder.AudioSource.MIC); rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC); rec.setAudioEncodingBitRate(24000); rec.setAudioSamplingRate(22050)
+                rec.setOutputFile(file.absolutePath); rec.prepare(); rec.start()
+                voiceRecorder = rec; voiceFile = file; voiceStart = android.os.SystemClock.elapsedRealtime(); voiceRecording = true
+                voiceStatus = "Recording… tap stop to send"
+            } catch (e: Exception) { voiceStatus = e.localizedMessage ?: "Recording failed." }
+        } else voiceStatus = "Microphone permission is required."
+    }
+    fun stopAndSendVoice() {
+        val rec = voiceRecorder ?: return
+        val file = voiceFile
+        val duration = (android.os.SystemClock.elapsedRealtime() - voiceStart).coerceIn(1L, 120000L)
+        try {
+            rec.stop(); rec.release(); voiceRecorder = null; voiceRecording = false
+            if (file == null || !file.exists() || file.length() == 0L) { voiceStatus = "Voice note is empty."; return }
+            val encoded = Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
+            if (encoded.length > 700000) { voiceStatus = "Voice note too large; record a shorter note."; file.delete(); return }
+            val db = FirebaseFirestore.getInstance(); val conv = db.collection("conversations").document(conversation.id)
+            val msg = conv.collection("messages").document(); val batch = db.batch()
+            batch.set(msg, mapOf("participantIds" to conversation.participantIds, "senderId" to currentUser.userId,
+                "senderName" to currentUser.username, "senderAvatarUrl" to currentUser.avatarUrl, "senderGender" to currentUser.gender,
+                "type" to "VOICE", "text" to "", "voiceData" to encoded, "voiceDurationMs" to duration,
+                "read" to false, "createdAt" to FieldValue.serverTimestamp()))
+            batch.update(conv, mapOf("lastMessage" to "Voice note", "lastSenderId" to currentUser.userId,
+                "unreadBy" to conversation.participantIds.filter { it != currentUser.userId }, "updatedAt" to FieldValue.serverTimestamp()))
+            batch.commit().addOnSuccessListener { voiceStatus = ""; file.delete() }
+                .addOnFailureListener { err -> voiceStatus = err.localizedMessage ?: "Voice note send failed."; file.delete() }
+        } catch (e: Exception) { try { rec.release() } catch (_: Exception) {}; voiceRecorder = null; voiceRecording = false; voiceStatus = e.localizedMessage ?: "Voice note failed."; file?.delete() }
+    }
+    fun playVoice(message: DirectMessage) {
+        try {
+            voicePlayer?.release()
+            val file = java.io.File(voiceContext.cacheDir, "voice_play_" + message.id + ".m4a")
+            file.writeBytes(Base64.decode(message.voiceData, Base64.DEFAULT))
+            val mp = MediaPlayer(); voicePlayer = mp; mp.setDataSource(file.absolutePath)
+            mp.setOnPreparedListener { playingVoice = message.id; it.start() }
+            mp.setOnCompletionListener { playingVoice = null; it.release(); voicePlayer = null; file.delete() }; mp.prepareAsync()
+        } catch (e: Exception) { voiceStatus = e.localizedMessage ?: "Playback failed." }
+    }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -1109,6 +1165,17 @@ private fun ChatDetailScreen(
                                     }
                                 }
                             }
+                            if (msg.type == "VOICE" && msg.voiceData.isNotBlank()) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = { if (playingVoice == msg.id) { voicePlayer?.pause(); playingVoice = null } else playVoice(msg) }) {
+                                        Icon(Icons.Filled.PlayArrow, contentDescription = "Play voice note", tint = if (isMine) Color.White else VibeCyan)
+                                    }
+                                    Column {
+                                        Text(if (playingVoice == msg.id) "Playing voice note…" else "Voice note", color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface)
+                                        Text((msg.voiceDurationMs / 1000L).coerceAtLeast(1L).toString() + " sec", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
                             if (msg.type == "IMAGE" && (msg.imageData.isNotBlank() || msg.imageUri.isNotBlank())) {
                                 val imageCreatedAt = msg.createdAt?.toDate()?.time
                                 val imageExpired = imageCreatedAt != null &&
@@ -1165,6 +1232,8 @@ private fun ChatDetailScreen(
                 }
             }
         }
+
+        if (voiceStatus.isNotBlank()) Text(voiceStatus, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), style = MaterialTheme.typography.labelSmall)
 
         fullScreenImageUri?.let { imageUri ->
             Dialog(
@@ -1249,6 +1318,10 @@ private fun ChatDetailScreen(
                 Icon(Icons.Filled.Image, contentDescription = "Share image", tint = VibeCyan)
             }
 
+            IconButton(onClick = { if (voiceRecording) stopAndSendVoice() else voicePermission.launch(android.Manifest.permission.RECORD_AUDIO) },
+                modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_voice_note_button")) {
+                Icon(if (voiceRecording) Icons.Filled.Stop else Icons.Filled.Mic, contentDescription = "Record or send voice note", tint = VibeCyan)
+            }
             if (!isGroup) {
                 IconButton(
                     onClick = { showGiftPicker = true },
