@@ -184,7 +184,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             Surface(Modifier.fillMaxWidth().padding(horizontal = 14.dp), color = Color.White, shape = RoundedCornerShape(16.dp)) {
                                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(task, Modifier.weight(1f))
-                                    Text("GO", color = FamilyAccent, fontWeight = FontWeight.Bold)
+                                    Text("Coming soon", color = Color.Gray, fontWeight = FontWeight.Medium)
                                 }
                             }
                         }
