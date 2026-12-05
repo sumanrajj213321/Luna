@@ -476,7 +476,7 @@ private fun FamilyActivityContent(
     onPublish: () -> Unit
 ) {
     val kind = when (tab) { "Moment" -> "MOMENT"; "Duet" -> "DUET"; "Album" -> "ALBUM"; else -> "POST" }
-    val filtered = activities.filter { it["type"] == kind || (tab == "Activity" && it["type"] in listOf("MOMENT", "DUET", "ALBUM", "POST")) }
+    val filtered = activities.filter { post -> post["type"] == kind || (tab == "Activity" && (post["type"] == "MOMENT" || post["type"] == "DUET" || post["type"] == "ALBUM" || post["type"] == "POST")) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
