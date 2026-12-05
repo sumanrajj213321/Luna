@@ -444,12 +444,13 @@ fun ProfileScreen(
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
                         if (familyTaillight.isNotBlank()) {
                             val level = familyTaillightLevel.coerceIn(1L, 20L).toInt()
+                            // Each Family level has its own distinct badge color.
                             val levelPalette = listOf(
-                                Color(0xFFFFD7E8), Color(0xFFFFC6DC), Color(0xFFFFB5CF), Color(0xFFFFA4C2),
-                                Color(0xFFFFD9B0), Color(0xFFFFC98E), Color(0xFFFFB96D), Color(0xFFE9A04F),
-                                Color(0xFFE5D7FF), Color(0xFFD4C0FF), Color(0xFFC3A9FF), Color(0xFFA98BEF),
-                                Color(0xFFC9F0FF), Color(0xFFAEE5FA), Color(0xFF91D8F2), Color(0xFF72C7E8),
-                                Color(0xFFFFE4A8), Color(0xFFFFD36E), Color(0xFFFFBF45), Color(0xFFFFAA22)
+                                Color(0xFFFF5C8A), Color(0xFFFF8A3D), Color(0xFFFFC107), Color(0xFF8BC34A),
+                                Color(0xFF00BFA5), Color(0xFF00BCD4), Color(0xFF2196F3), Color(0xFF3F51B5),
+                                Color(0xFF673AB7), Color(0xFF9C27B0), Color(0xFFE91E63), Color(0xFF795548),
+                                Color(0xFF607D8B), Color(0xFF26A69A), Color(0xFF7E57C2), Color(0xFFEC407A),
+                                Color(0xFFFF7043), Color(0xFF66BB6A), Color(0xFF42A5F5), Color(0xFFFFB300)
                             )
                             val levelColor = levelPalette[level - 1]
                             val levelTextColor = when (level) {
