@@ -1,4 +1,5 @@
 export interface Env {
+  MUSIC_BUCKET: R2Bucket;
   FIREBASE_PROJECT_ID: string;
   DBBYTE_API_KEY: string;
   DBBYTE_BUCKET: string;
@@ -104,6 +105,49 @@ export default {
     if (url.pathname === "/health" && request.method === "GET") return reply({ ok: true, service: "vibeplay-music-dbbyte" }, 200, h);
     try {
       const uid = await verify(request, env);
+
+      // Family covers use the existing R2 bucket; this path does not depend on DBByte.
+      const familyCoverMatch = url.pathname.match(/^\/v1\/family-covers\/([0-9]{4})$/);
+      if (familyCoverMatch) {
+        const familyId = familyCoverMatch[1];
+        const objectKey = "family-covers/" + familyId + "/cover";
+        if (request.method === "POST") {
+          const contentType = (request.headers.get("Content-Type") || "").toLowerCase().split(";")[0].trim();
+          const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+          const declaredLength = Number(request.headers.get("Content-Length") || "0");
+          if (!allowedTypes.has(contentType)) return reply({ error: "Choose a JPG, PNG or WebP image." }, 415, h);
+          if (!Number.isFinite(declaredLength) || declaredLength <= 0 || declaredLength > 5 * 1024 * 1024) {
+            return reply({ error: "Family cover must be smaller than 5 MB." }, 413, h);
+          }
+          const firestoreUrl = "https://firestore.googleapis.com/v1/projects/" +
+            encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/(default)/documents/families/" +
+            encodeURIComponent(familyId);
+          const familyResponse = await fetch(firestoreUrl, {
+            headers: { Authorization: request.headers.get("Authorization") || "" }
+          });
+          if (!familyResponse.ok) return reply({ error: "Could not verify Family ownership." }, 403, h);
+          const familyDoc = await familyResponse.json() as { fields?: { ownerId?: { stringValue?: string } } };
+          if (familyDoc.fields?.ownerId?.stringValue !== uid) return reply({ error: "Only the Family owner can change its cover." }, 403, h);
+          const bytes = await request.arrayBuffer();
+          if (bytes.byteLength === 0 || bytes.byteLength > 5 * 1024 * 1024) return reply({ error: "Invalid Family cover size." }, 413, h);
+          await env.MUSIC_BUCKET.put(objectKey, bytes, {
+            httpMetadata: { contentType, cacheControl: "public, max-age=3600" },
+            customMetadata: { familyId, ownerId: uid }
+          });
+          return reply({ ok: true, url: url.origin + "/v1/family-covers/" + familyId }, 200, h);
+        }
+        if (request.method === "GET") {
+          const object = await env.MUSIC_BUCKET.get(objectKey);
+          if (!object) return reply({ error: "Family cover not found." }, 404, h);
+          const headers = new Headers(h);
+          object.writeHttpMetadata(headers);
+          headers.set("ETag", object.httpEtag);
+          headers.set("Cache-Control", "public, max-age=3600");
+          return new Response(object.body, { status: 200, headers });
+        }
+        return reply({ error: "Method not allowed." }, 405, h);
+      }
+
       if (!env.DBBYTE_API_KEY || !env.DBBYTE_BUCKET) return reply({ error: "Music storage is not configured." }, 503, h);
 
       // Admin-only purge of legacy uploaded audio files. Never delete unrelated bucket objects.
