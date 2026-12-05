@@ -2206,48 +2206,108 @@ fun FamilyInboxChatScreen(
     onBack: () -> Unit
 ) {
     val db = remember { FirebaseFirestore.getInstance() }
+    val context = androidx.compose.ui.platform.LocalContext.current
     var messages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var messageText by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var sendError by remember { mutableStateOf<String?>(null) }
+    var replyTarget by remember { mutableStateOf<Map<String, Any>?>(null) }
+    var activeMenuId by remember { mutableStateOf<String?>(null) }
+    var recording by remember { mutableStateOf(false) }
+    var recorder by remember { mutableStateOf<android.media.MediaRecorder?>(null) }
+    var recordingFile by remember { mutableStateOf<java.io.File?>(null) }
+    var playingMessageId by remember { mutableStateOf<String?>(null) }
+    var player by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
+
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null && !sending) {
+            sending = true
+            sendError = null
+            try {
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+                require(bounds.outWidth > 0 && bounds.outHeight > 0) { "Invalid image selected." }
+                var sample = 1
+                while (bounds.outWidth / sample > 1280 || bounds.outHeight / sample > 1280) sample *= 2
+                val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                val bitmap = context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
+                    ?: error("Could not read selected photo.")
+                val output = java.io.ByteArrayOutputStream()
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 76, output)
+                bitmap.recycle()
+                val encoded = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+                require(encoded.length <= 819200) { "Photo is too large. Choose a smaller image." }
+                db.collection("families").document(familyId).collection("messages").add(
+                    mapOf("senderId" to currentUser.userId, "senderName" to currentUser.username,
+                        "senderAvatarUrl" to currentUser.avatarUrl, "text" to "", "type" to "IMAGE",
+                        "imageData" to encoded, "createdAt" to FieldValue.serverTimestamp())
+                ).addOnSuccessListener { sending = false }
+                    .addOnFailureListener { sending = false; sendError = it.localizedMessage ?: "Photo could not be sent." }
+            } catch (e: Exception) {
+                sending = false
+                sendError = e.localizedMessage ?: "Photo could not be prepared."
+            }
+        }
+    }
+    val recordPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            try {
+                val file = java.io.File(context.cacheDir, "family_voice_${System.currentTimeMillis()}.m4a")
+                val mediaRecorder = android.media.MediaRecorder()
+                mediaRecorder.setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
+                mediaRecorder.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
+                mediaRecorder.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
+                mediaRecorder.setAudioEncodingBitRate(32000)
+                mediaRecorder.setAudioSamplingRate(22050)
+                mediaRecorder.setOutputFile(file.absolutePath)
+                mediaRecorder.prepare()
+                mediaRecorder.start()
+                recorder = mediaRecorder
+                recordingFile = file
+                recording = true
+            } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not start voice recording." }
+        } else sendError = "Microphone permission is required to record a voice note."
+    }
 
     DisposableEffect(familyId) {
-        val listener = db.collection("families").document(familyId)
-            .collection("messages")
-            .orderBy("createdAt", Query.Direction.DESCENDING)
-            .limit(100)
+        val listener = db.collection("families").document(familyId).collection("messages")
+            .orderBy("createdAt", Query.Direction.ASCENDING).limitToLast(100)
             .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    sendError = error.localizedMessage ?: "Could not load Family messages."
-                } else {
-                    messages = snapshot?.documents?.mapNotNull { doc ->
-                        doc.data?.plus("messageId" to doc.id)
-                    }?.reversed().orEmpty()
-                }
+                if (error != null) sendError = error.localizedMessage ?: "Could not load Family messages."
+                else messages = snapshot?.documents?.mapNotNull { doc -> doc.data?.plus("messageId" to doc.id) }.orEmpty()
             }
-        onDispose { listener.remove() }
+        onDispose {
+            listener.remove()
+            try { recorder?.release() } catch (_: Exception) {}
+            try { player?.release() } catch (_: Exception) {}
+        }
+    }
+
+    fun sendFamilyText() {
+        val clean = messageText.trim()
+        if (clean.isBlank() || sending) return
+        sending = true
+        val target = replyTarget
+        val payload = mutableMapOf<String, Any>(
+            "senderId" to currentUser.userId, "senderName" to currentUser.username,
+            "senderAvatarUrl" to currentUser.avatarUrl, "text" to clean,
+            "type" to "TEXT", "createdAt" to FieldValue.serverTimestamp()
+        )
+        if (target != null) {
+            payload["replyToId"] = target["messageId"] as? String ?: ""
+            payload["replyToSenderId"] = target["senderId"] as? String ?: ""
+            payload["replyToSenderName"] = target["senderName"] as? String ?: "Member"
+            payload["replyToText"] = (target["text"] as? String ?: if (target["type"] == "IMAGE") "Photo" else "Voice note").take(300)
+        }
+        db.collection("families").document(familyId).collection("messages").add(payload)
+            .addOnSuccessListener { messageText = ""; replyTarget = null; sending = false }
+            .addOnFailureListener { sending = false; sendError = it.localizedMessage ?: "Message could not be sent." }
     }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-            }
-            if (familyCoverUrl.isNotBlank()) {
-                AsyncImage(
-                    model = familyCoverUrl,
-                    contentDescription = null,
-                    modifier = Modifier.size(42.dp).clip(CircleShape),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                Surface(shape = CircleShape, color = VibeEmerald.copy(alpha = 0.16f)) {
-                    Icon(Icons.Filled.Groups, contentDescription = null, tint = VibeEmerald, modifier = Modifier.padding(9.dp).size(24.dp))
-                }
-            }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+            VibeAvatar(avatarUrl = familyCoverUrl, username = familyName, size = 42.dp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(familyName, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -2255,87 +2315,137 @@ fun FamilyInboxChatScreen(
             }
         }
         Divider()
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(14.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            items(messages, key = { it["messageId"] as? String ?: it.hashCode().toString() }) { message ->
-                val mine = message["senderId"] == currentUser.userId
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = if (mine) Alignment.End else Alignment.Start
-                ) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            items(messages.filter { !(it["deletedFor"] as? List<*>)?.contains(currentUser.userId).orFalse() },
+                key = { it["messageId"] as? String ?: it.hashCode().toString() }) { item ->
+                val id = item["messageId"] as? String ?: ""
+                val mine = item["senderId"] == currentUser.userId
+                val recalled = item["recalled"] == true
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
                     if (!mine) {
-                        Text(
-                            message["senderName"] as? String ?: "Family member",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        VibeAvatar(avatarUrl = item["senderAvatarUrl"] as? String ?: "",
+                            username = item["senderName"] as? String ?: "Member", size = 32.dp)
+                        Spacer(Modifier.width(6.dp))
                     }
-                    Surface(
-                        shape = RoundedCornerShape(
-                            topStart = 16.dp, topEnd = 16.dp,
-                            bottomStart = if (mine) 16.dp else 4.dp,
-                            bottomEnd = if (mine) 4.dp else 16.dp
-                        ),
-                        color = if (mine) VibeEmerald else MaterialTheme.colorScheme.surfaceVariant
-                    ) {
-                        Text(
-                            message["text"] as? String ?: "",
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
-                            color = if (mine) Color.White else MaterialTheme.colorScheme.onSurface
-                        )
+                    Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start, modifier = Modifier.widthIn(max = 290.dp)) {
+                        if (!mine) Text(item["senderName"] as? String ?: "Family member", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (recalled) MaterialTheme.colorScheme.surfaceVariant else if (mine) VibeEmerald else MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                val replyText = item["replyToText"] as? String ?: ""
+                                if (replyText.isNotBlank()) Text("↪ ${item["replyToSenderName"] ?: "Member"}: $replyText",
+                                    style = MaterialTheme.typography.labelSmall, color = if (mine) Color.White.copy(alpha = .8f) else Color.Gray)
+                                when {
+                                    recalled -> Text("Message recalled", color = MaterialTheme.colorScheme.onSurfaceVariant, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+                                    item["type"] == "IMAGE" -> {
+                                        val image = item["imageData"] as? String ?: ""
+                                        if (image.isNotBlank()) AsyncImage(model = Base64.decode(image, Base64.DEFAULT),
+                                            contentDescription = "Family photo", modifier = Modifier.size(190.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+                                    }
+                                    item["type"] == "VOICE" -> {
+                                        Text(if (playingMessageId == id) "Playing voice note…" else "▶ Voice note · ${((item["voiceDurationMs"] as? Number)?.toLong() ?: 0L) / 1000}s",
+                                            color = if (mine) Color.White else MaterialTheme.colorScheme.onSurface)
+                                        TextButton(onClick = {
+                                            try {
+                                                if (playingMessageId == id) { player?.stop(); player?.release(); player = null; playingMessageId = null }
+                                                else {
+                                                    player?.release()
+                                                    val bytes = Base64.decode(item["voiceData"] as? String ?: "", Base64.DEFAULT)
+                                                    val file = java.io.File(context.cacheDir, "family_play_${id}.m4a")
+                                                    file.writeBytes(bytes)
+                                                    player = android.media.MediaPlayer().apply {
+                                                        setDataSource(file.absolutePath)
+                                                        setOnCompletionListener { playingMessageId = null; release(); player = null }
+                                                        prepare(); start()
+                                                    }
+                                                    playingMessageId = id
+                                                }
+                                            } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not play voice note." }
+                                        }) { Text(if (playingMessageId == id) "Stop" else "Play", color = if (mine) Color.White else VibeEmerald) }
+                                    }
+                                    else -> Text(item["text"] as? String ?: "", color = if (mine) Color.White else MaterialTheme.colorScheme.onSurface)
+                                }
+                            }
+                        }
+                        Box {
+                            TextButton(onClick = { activeMenuId = id }) { Text("⋮", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            androidx.compose.material3.DropdownMenu(expanded = activeMenuId == id, onDismissRequest = { activeMenuId = null }) {
+                                androidx.compose.material3.DropdownMenuItem(text = { Text("Reply") }, onClick = { replyTarget = item; activeMenuId = null })
+                                if (mine && !recalled) {
+                                    androidx.compose.material3.DropdownMenuItem(text = { Text("Recall") }, onClick = {
+                                        activeMenuId = null
+                                        val created = item["createdAt"] as? com.google.firebase.Timestamp
+                                        val within = created != null && System.currentTimeMillis() - created.toDate().time <= 180000L
+                                        if (!within) sendError = "You can recall a message only within 3 minutes."
+                                        else db.collection("families").document(familyId).collection("messages").document(id)
+                                            .update(mapOf("recalled" to true, "text" to "Message recalled", "imageData" to "", "voiceData" to ""))
+                                            .addOnFailureListener { sendError = it.localizedMessage ?: "Could not recall message." }
+                                    })
+                                }
+                                androidx.compose.material3.DropdownMenuItem(text = { Text("Delete for me") }, onClick = {
+                                    activeMenuId = null
+                                    db.collection("families").document(familyId).collection("messages").document(id)
+                                        .update("deletedFor", FieldValue.arrayUnion(currentUser.userId))
+                                        .addOnFailureListener { sendError = it.localizedMessage ?: "Could not delete message." }
+                                })
+                            }
+                        }
                     }
                 }
             }
         }
         sendError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) }
-        Row(
-            Modifier.fillMaxWidth().imePadding().padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = messageText,
-                onValueChange = { messageText = it.take(1000) },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("Message your Family...") },
-                shape = RoundedCornerShape(24.dp),
-                maxLines = 4
-            )
-            Spacer(Modifier.width(8.dp))
-            IconButton(
-                enabled = messageText.isNotBlank() && !sending,
-                onClick = {
-                    val clean = messageText.trim()
-                    if (clean.isNotEmpty() && !sending) {
-                        sending = true
-                        sendError = null
-                        db.collection("families").document(familyId).collection("messages")
-                            .add(
-                                mapOf(
-                                    "senderId" to currentUser.userId,
-                                    "senderName" to currentUser.username,
-                                    "text" to clean,
-                                    "createdAt" to FieldValue.serverTimestamp()
-                                )
-                            )
-                            .addOnSuccessListener {
-                                messageText = ""
-                                sending = false
+        if (replyTarget != null) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Replying to ${replyTarget?.get("senderName") ?: "Member"}", modifier = Modifier.weight(1f), color = VibeEmerald)
+                TextButton(onClick = { replyTarget = null }) { Text("Cancel") }
+            }
+        }
+        Row(Modifier.fillMaxWidth().imePadding().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !sending) {
+                Icon(Icons.Default.Image, contentDescription = "Send photo", tint = VibeEmerald)
+            }
+            OutlinedTextField(value = messageText, onValueChange = { messageText = it.take(1000) },
+                modifier = Modifier.weight(1f), placeholder = { Text("Message your Family...") },
+                shape = RoundedCornerShape(24.dp), maxLines = 4)
+            IconButton(onClick = {
+                if (!recording) {
+                    if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        recordPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                    } else recordPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                } else {
+                    try {
+                        recorder?.stop(); recorder?.release(); recorder = null; recording = false
+                        val file = recordingFile
+                        if (file != null && file.exists()) {
+                            val bytes = file.readBytes()
+                            val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                            if (encoded.length > 700000) sendError = "Voice note is too large. Record a shorter note."
+                            else {
+                                sending = true
+                                db.collection("families").document(familyId).collection("messages").add(
+                                    mapOf("senderId" to currentUser.userId, "senderName" to currentUser.username,
+                                        "senderAvatarUrl" to currentUser.avatarUrl, "text" to "", "type" to "VOICE",
+                                        "voiceData" to encoded, "voiceDurationMs" to 0L,
+                                        "createdAt" to FieldValue.serverTimestamp())
+                                ).addOnSuccessListener { sending = false; file.delete() }
+                                    .addOnFailureListener { sending = false; sendError = it.localizedMessage ?: "Voice note could not be sent." }
                             }
-                            .addOnFailureListener {
-                                sending = false
-                                sendError = it.localizedMessage ?: "Message could not be sent."
-                            }
-                    }
+                        }
+                    } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not finish voice note."; recording = false }
                 }
-            ) {
+            }) { Text(if (recording) "■" else "🎙", color = if (recording) Color.Red else VibeEmerald) }
+            IconButton(enabled = messageText.isNotBlank() && !sending, onClick = ::sendFamilyText) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send Family message", tint = VibeEmerald)
             }
         }
     }
 }
+
+private fun Boolean?.orFalse(): Boolean = this == true
+
 
 private fun formatVisitorAge(visitedAtMillis: Long): String {
     val elapsed = (System.currentTimeMillis() - visitedAtMillis).coerceAtLeast(0L)
