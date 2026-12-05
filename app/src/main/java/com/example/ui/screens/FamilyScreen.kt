@@ -395,7 +395,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 }
                 item {
                     Row(Modifier.fillMaxWidth().background(Color.White).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                        listOf("Daily", "Members", "Chat", "Moment", "Rankings", "Album", "Activity").forEach { tab ->
+                        listOf("Daily", "Members", "Chat", "Rankings", "Activity").forEach { tab ->
                             Column(Modifier.clickable { selectedTab = tab }, horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(tab, color = if (selectedTab == tab) FamilyAccent else Color(0xFF8B8D98), fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium)
                                 if (selectedTab == tab) Spacer(Modifier.padding(top = 4.dp).width(24.dp).height(3.dp).background(FamilyAccent, RoundedCornerShape(3.dp)))
@@ -498,16 +498,11 @@ private fun FamilyDailyContent(
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    listOf(400, 2000).forEachIndexed { index, target ->
-                        Surface(color = if (index == 0) Color(0xFFFFF1D4) else Color(0xFFE5F2FF),
-                            shape = RoundedCornerShape(18.dp), modifier = Modifier.weight(1f)) {
-                            Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(if (index == 0) "🧰" else "🫙", style = MaterialTheme.typography.displaySmall)
-                                Text(if (index == 0) "Family recharge" else "Gifts sent", fontWeight = FontWeight.SemiBold)
-                                Text(if (index == 0) "0/$target USD" else "0/$target", color = FamilyAccent)
-                            }
-                        }
+                Surface(color = Color(0xFFE5F2FF), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("🫙", style = MaterialTheme.typography.displaySmall)
+                        Text("Gifts sent", fontWeight = FontWeight.SemiBold)
+                        Text("0/2000", color = FamilyAccent)
                     }
                 }
                 Surface(color = Color(0xFFF7E5FF), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
@@ -768,10 +763,6 @@ private fun FamilyInfoCard(
                 }
                 Row(Modifier.fillMaxWidth().clickable(onClick = onOpenGroups), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Family Groups", color = Color(0xFF55515A), fontWeight = FontWeight.SemiBold)
-                    Text("›", color = Color.LightGray)
-                }
-                Row(Modifier.fillMaxWidth().clickable(onClick = onOpenAlbum), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Family Album", color = Color(0xFF55515A), fontWeight = FontWeight.SemiBold)
                     Text("›", color = Color.LightGray)
                 }
             }
