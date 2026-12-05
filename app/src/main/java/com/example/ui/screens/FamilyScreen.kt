@@ -46,7 +46,7 @@ import androidx.compose.ui.layout.ContentScale
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
-private val FamilyAccent = Color(0xFFFF4778)
+private val FamilyAccent = Color(0xFF087653)
 
 @Composable
 fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
@@ -646,19 +646,19 @@ private fun FamilyDailyContent(
                         }
                     }
                 }
-                Surface(color = Color(0xFFE5F2FF), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Surface(color = Color(0xFFFFF5DC), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("🫙", style = MaterialTheme.typography.displaySmall)
                         Text("Gifts sent", fontWeight = FontWeight.SemiBold)
                         Text("0/2000", color = FamilyAccent)
                     }
                 }
-                Surface(color = Color(0xFFF7E5FF), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Surface(color = Color(0xFF075B43), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("🌌", style = MaterialTheme.typography.headlineMedium)
                         Spacer(Modifier.width(12.dp))
-                        Text("Free draw chance rewards", color = Color(0xFFAB45E9), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Text("›", color = Color(0xFFAB45E9), style = MaterialTheme.typography.headlineSmall)
+                        Text("Free draw chance rewards", color = Color(0xFFFFD978), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text("›", color = Color(0xFFFFD978), style = MaterialTheme.typography.headlineSmall)
                     }
                 }
             }
@@ -707,7 +707,7 @@ private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
                     val avatar = member["avatarUrl"] as? String ?: ""
                     if (avatar.isNotBlank()) AsyncImage(model = avatar, contentDescription = null,
                         modifier = Modifier.size(42.dp).background(Color(0xFFF1EAF2), RoundedCornerShape(50)), contentScale = ContentScale.Crop)
-                    else Surface(color = Color(0xFFFCE3ED), shape = RoundedCornerShape(50), modifier = Modifier.size(42.dp)) {
+                    else Surface(color = Color(0xFFE1F2E9), shape = RoundedCornerShape(50), modifier = Modifier.size(42.dp)) {
                         Box(contentAlignment = Alignment.Center) { Text((member["username"] as? String)?.take(1) ?: "?") }
                     }
                     Spacer(Modifier.width(10.dp))
@@ -796,7 +796,7 @@ private fun FamilyChatContent(
                             Text(if (mine) "You" else (item["senderName"] as? String ?: "Member"),
                                 color = Color.Gray, style = MaterialTheme.typography.labelSmall)
                             Surface(
-                                color = if (mine) Color(0xFFFFE5EE) else Color(0xFFF1F2F5),
+                                color = if (mine) Color(0xFFE1F2E9) else Color(0xFFF1F2F5),
                                 shape = RoundedCornerShape(16.dp)
                             ) {
                                 Text(item["text"] as? String ?: "",
@@ -834,7 +834,7 @@ private fun FamilyMembersContent(members: List<Map<String, Any>>) {
                                 modifier = Modifier.size(48.dp).background(Color(0xFFF1EAF2), RoundedCornerShape(50)),
                                 contentScale = ContentScale.Crop)
                         } else {
-                            Surface(color = Color(0xFFFCE3ED), shape = RoundedCornerShape(50), modifier = Modifier.size(48.dp)) {
+                            Surface(color = Color(0xFFE1F2E9), shape = RoundedCornerShape(50), modifier = Modifier.size(48.dp)) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Text((member["username"] as? String)?.take(1)?.uppercase() ?: "?", color = FamilyAccent)
                                 }
@@ -913,8 +913,8 @@ private fun FamilyInfoCard(
                     Text("Family Taillight", color = Color(0xFF55515A), fontWeight = FontWeight.SemiBold)
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = Color(0xFF8B32C8),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFD36E)),
+                        color = Color(0xFF087653),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFD978)),
                         shadowElevation = 2.dp
                     ) {
                         Text(
@@ -944,8 +944,8 @@ private fun FamilyInfoCard(
                 Text("Family Tag", fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ((f["tags"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()).filterNot { it.equals("Sing", ignoreCase = true) || it.equals("Singing", ignoreCase = true) }.take(5).forEach { tag ->
-                        Surface(color = Color(0xFFFCE3F3), shape = RoundedCornerShape(20.dp)) {
-                            Text(tag, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFFB82CE5), style = MaterialTheme.typography.labelMedium)
+                        Surface(color = Color(0xFFE5F3EA), shape = RoundedCornerShape(20.dp)) {
+                            Text(tag, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFF087653), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
