@@ -104,7 +104,7 @@ fun FamilyLocationPicker(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = { Text("Search location") },
-                    placeholder = { Text("e.g. Munger, Bihar or London") }
+                    placeholder = { Text("e.g. India") }
                 )
                 if (searching) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
