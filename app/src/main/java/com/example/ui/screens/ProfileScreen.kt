@@ -443,57 +443,23 @@ fun ProfileScreen(
                         BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
                         if (familyTaillight.isNotBlank()) {
-                            val level = familyTaillightLevel.coerceIn(1L, 20L).toInt()
-                            // Each Family level has its own distinct badge color.
-                            val levelPalette = listOf(
-                                Color(0xFFFF5C8A), Color(0xFFFF8A3D), Color(0xFFFFC107), Color(0xFF8BC34A),
-                                Color(0xFF00BFA5), Color(0xFF00BCD4), Color(0xFF2196F3), Color(0xFF3F51B5),
-                                Color(0xFF673AB7), Color(0xFF9C27B0), Color(0xFFE91E63), Color(0xFF795548),
-                                Color(0xFF607D8B), Color(0xFF26A69A), Color(0xFF7E57C2), Color(0xFFEC407A),
-                                Color(0xFFFF7043), Color(0xFF66BB6A), Color(0xFF42A5F5), Color(0xFFFFB300)
-                            )
-                            val levelColor = levelPalette[level - 1]
-                            val levelTextColor = when (level) {
-                                in 1..4 -> Color(0xFF9D3268)
-                                in 5..8 -> Color(0xFF92520D)
-                                in 9..12 -> Color(0xFF6243A5)
-                                in 13..16 -> Color(0xFF176A91)
-                                else -> Color(0xFF80500A)
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            // Profile shows only the decorative Family Taillight label.
+                            // Family name and numeric Family level are intentionally hidden here.
+                            Surface(
+                                shape = RoundedCornerShape(7.dp),
+                                color = Color(0xFF8B32C8),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFD36E)),
+                                shadowElevation = 2.dp
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = levelColor.copy(alpha = 0.42f),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, levelColor)
-                                ) {
-                                    Text(
-                                        text = familyTaillight,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                        color = levelTextColor,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(topStart = 8.dp, bottomEnd = 8.dp, topEnd = 3.dp, bottomStart = 3.dp),
-                                    color = levelColor,
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, levelTextColor.copy(alpha = 0.8f)),
-                                    shadowElevation = 2.dp
-                                ) {
-                                    Text(
-                                        text = level.toString(),
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                        color = levelTextColor,
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 10.sp,
-                                        lineHeight = 12.sp
-                                    )
-                                }
+                                Text(
+                                    text = "✦  FAMILY  ✦",
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 10.sp,
+                                    letterSpacing = 0.8.sp,
+                                    maxLines = 1
+                                )
                             }
                         }
                     }
