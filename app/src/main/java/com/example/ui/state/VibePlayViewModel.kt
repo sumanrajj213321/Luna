@@ -536,14 +536,16 @@ class VibePlayViewModel(
         conversation: Conversation,
         sender: UserProfile,
         text: String,
-        imageUri: String? = null
+        imageUri: String? = null,
+        replyTo: DirectMessage? = null
     ) {
         viewModelScope.launch {
             inboxRepository.sendMessage(
                 conversation = conversation,
                 sender = sender,
                 text = text,
-                imageUri = imageUri
+                imageUri = imageUri,
+                replyTo = replyTo
             ).onFailure { _statusMessage.value = it.localizedMessage ?: "Failed to send message" }
         }
     }
