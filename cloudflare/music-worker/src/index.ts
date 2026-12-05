@@ -103,6 +103,16 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     const url = new URL(request.url);
     if (url.pathname === "/health" && request.method === "GET") return reply({ ok: true, service: "vibeplay-music-dbbyte" }, 200, h);
+    const publicFamilyCover = url.pathname.match(/^\/v1\/family-covers\/([0-9]{4})$/);
+    if (publicFamilyCover && request.method === "GET") {
+      const object = await env.MUSIC_BUCKET.get("family-covers/" + publicFamilyCover[1] + "/cover");
+      if (!object) return reply({ error: "Family cover not found." }, 404, h);
+      const headers = new Headers(h);
+      object.writeHttpMetadata(headers);
+      headers.set("ETag", object.httpEtag);
+      headers.set("Cache-Control", "public, max-age=3600");
+      return new Response(object.body, { status: 200, headers });
+    }
     try {
       const uid = await verify(request, env);
 
