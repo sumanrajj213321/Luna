@@ -2244,6 +2244,7 @@ fun FamilyInboxChatScreen(
     var recording by remember { mutableStateOf(false) }
     var recorder by remember { mutableStateOf<android.media.MediaRecorder?>(null) }
     var recordingFile by remember { mutableStateOf<java.io.File?>(null) }
+    var recordingStartedAt by remember { mutableStateOf(0L) }
     var playingMessageId by remember { mutableStateOf<String?>(null) }
     var player by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
 
@@ -2292,6 +2293,7 @@ fun FamilyInboxChatScreen(
                 mediaRecorder.start()
                 recorder = mediaRecorder
                 recordingFile = file
+                recordingStartedAt = android.os.SystemClock.elapsedRealtime()
                 recording = true
             } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not start voice recording." }
         } else sendError = "Microphone permission is required to record a voice note."
@@ -2448,6 +2450,7 @@ fun FamilyInboxChatScreen(
                         recorder?.stop(); recorder?.release(); recorder = null; recording = false
                         val file = recordingFile
                         if (file != null && file.exists()) {
+                            val durationMs = (android.os.SystemClock.elapsedRealtime() - recordingStartedAt).coerceIn(0L, 120_000L)
                             val bytes = file.readBytes()
                             val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
                             if (encoded.length > 700000) sendError = "Voice note is too large. Record a shorter note."
@@ -2456,13 +2459,13 @@ fun FamilyInboxChatScreen(
                                 db.collection("families").document(familyId).collection("messages").add(
                                     mapOf("senderId" to currentUser.userId, "senderName" to currentUser.username,
                                         "senderAvatarUrl" to currentUser.avatarUrl, "text" to "", "type" to "VOICE",
-                                        "voiceData" to encoded, "voiceDurationMs" to 0L,
+                                        "voiceData" to encoded, "voiceDurationMs" to durationMs,
                                         "createdAt" to FieldValue.serverTimestamp())
-                                ).addOnSuccessListener { sending = false; file.delete() }
+                                ).addOnSuccessListener { sending = false; file.delete(); recordingFile = null; recordingStartedAt = 0L }
                                     .addOnFailureListener { sending = false; sendError = it.localizedMessage ?: "Voice note could not be sent." }
                             }
                         }
-                    } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not finish voice note."; recording = false }
+                    } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not finish voice note."; recording = false; recordingStartedAt = 0L; try { recordingFile?.delete() } catch (_: Exception) {} }
                 }
             }) { Text(if (recording) "■" else "🎙", color = if (recording) Color.Red else VibeEmerald) }
             IconButton(enabled = messageText.isNotBlank() && !sending, onClick = ::sendFamilyText) {
