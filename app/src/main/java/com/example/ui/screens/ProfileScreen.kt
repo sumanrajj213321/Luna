@@ -203,7 +203,6 @@ fun ProfileScreen(
     var uploadingMoment by remember(profile.userId) { mutableStateOf(false) }
     var coverLoadFailed by remember(profile.coverUrl) { mutableStateOf(false) }
     var familyTaillight by remember(profile.userId) { mutableStateOf("") }
-    var familyTaillightLevel by remember(profile.userId) { mutableStateOf(1L) }
 
     DisposableEffect(profile.userId) {
         val db = FirebaseFirestore.getInstance()
@@ -213,13 +212,10 @@ fun ProfileScreen(
             val familyId = membership?.getString("familyId").orEmpty()
             if (familyId.isBlank()) {
                 familyTaillight = ""
-                familyTaillightLevel = 1L
             } else {
                 db.collection("families").document(familyId).get()
                     .addOnSuccessListener { family ->
-                        familyTaillight = family.getString("name")
-                            ?.trim().orEmpty()
-                        familyTaillightLevel = (family.getLong("familyLevel") ?: 1L).coerceAtLeast(1L)
+                        familyTaillight = family.getString("familyTaillight")?.trim().orEmpty()
                     }
             }
         }
@@ -443,24 +439,11 @@ fun ProfileScreen(
                         BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
                         if (familyTaillight.isNotBlank()) {
-                            // Profile shows only the decorative Family Taillight label.
-                            // Family name and numeric Family level are intentionally hidden here.
-                            Surface(
-                                shape = RoundedCornerShape(7.dp),
-                                color = Color(0xFF8B32C8),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFD36E)),
-                                shadowElevation = 2.dp
-                            ) {
-                                Text(
-                                    text = "✦  FAMILY  ✦",
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                    color = Color.White,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 10.sp,
-                                    letterSpacing = 0.8.sp,
-                                    maxLines = 1
-                                )
-                            }
+                            FamilyTaillight(
+                                name = familyTaillight,
+                                modifier = Modifier.width(112.dp).height(38.dp),
+                                textSize = 9.sp
+                            )
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

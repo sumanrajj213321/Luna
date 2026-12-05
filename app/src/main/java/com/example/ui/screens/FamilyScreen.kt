@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import com.example.R
+import com.example.ui.components.FamilyTaillight
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -572,6 +573,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         item {
                             FamilyInfoCard(
                                 f = f, familyId = familyId, members = members,
+                                taillight = f["familyTaillight"] as? String ?: "",
                                 onEditLocation = { showLocationPicker = true },
                                 onChangeCover = { if (f["ownerId"] == currentUser.userId && !uploadingCover) coverPicker.launch("image/*") },
                                 uploadingCover = uploadingCover,
@@ -858,6 +860,7 @@ private fun FamilyInfoCard(
     f: Map<String, Any>,
     familyId: String?,
     members: List<Map<String, Any>>,
+    taillight: String,
     onEditLocation: () -> Unit,
     onChangeCover: () -> Unit,
     uploadingCover: Boolean,
@@ -905,26 +908,23 @@ private fun FamilyInfoCard(
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
                 FamilyRow("Name", f["name"] as? String ?: "—")
                 FamilyRow("ID", f["familyId"] as? String ?: familyId ?: "—")
-                Row(
+                Column(
                     Modifier.fillMaxWidth().clickable(onClick = onEditTaillight),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalAlignment = Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Family Taillight", color = Color(0xFF55515A), fontWeight = FontWeight.SemiBold)
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color(0xFF087653),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFD978)),
-                        shadowElevation = 2.dp
-                    ) {
-                        Text(
-                            "✦  FAMILY  ✦",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            color = Color.White,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 11.sp,
-                            letterSpacing = 0.8.sp
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Family Taillight", color = Color(0xFF55515A), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text("Edit", color = Color(0xFF087653), style = MaterialTheme.typography.labelLarge)
+                    }
+                    if (taillight.isNotBlank()) {
+                        FamilyTaillight(
+                            name = taillight,
+                            modifier = Modifier.width(220.dp).height(74.dp),
+                            textSize = 18.sp
                         )
+                    } else {
+                        Text("Set your decorative Taillight", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 Row(Modifier.fillMaxWidth().clickable(onClick = onEditLocation), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
