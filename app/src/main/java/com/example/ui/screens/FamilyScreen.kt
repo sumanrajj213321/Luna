@@ -45,10 +45,12 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var familyId by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var uploadingCover by remember { mutableStateOf(false) }
+    var coverUploadError by remember { mutableStateOf<String?>(null) }
     val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         val id = familyId
         if (uri != null && id != null) {
             uploadingCover = true
+            coverUploadError = null
             val ref = FirebaseStorage.getInstance().reference.child("family-covers/$id/${UUID.randomUUID()}.jpg")
             ref.putFile(uri).continueWithTask { task ->
                 if (!task.isSuccessful) throw (task.exception ?: IllegalStateException("Cover upload failed."))
@@ -56,8 +58,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             }.addOnSuccessListener { downloadUri ->
                 db.collection("families").document(id).update(mapOf("coverUrl" to downloadUri.toString(), "updatedAt" to FieldValue.serverTimestamp()))
                     .addOnSuccessListener { uploadingCover = false }
-                    .addOnFailureListener { uploadingCover = false; error = it.localizedMessage ?: "Could not save Family cover." }
-            }.addOnFailureListener { uploadingCover = false; error = it.localizedMessage ?: "Family cover upload failed." }
+                    .addOnFailureListener { uploadingCover = false; coverUploadError = it.localizedMessage ?: "Could not save Family cover." }
+            }.addOnFailureListener { uploadingCover = false; coverUploadError = it.localizedMessage ?: "Family cover upload failed." }
         }
     }
     var family by remember { mutableStateOf<Map<String, Any>?>(null) }
@@ -428,6 +430,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 onEditLocation = { showLocationPicker = true },
                                 onChangeCover = { if (f["ownerId"] == currentUser.userId && !uploadingCover) coverPicker.launch("image/*") },
                                 uploadingCover = uploadingCover,
+                                coverUploadError = coverUploadError,
                                 onEditTaillight = {
                                     taillightDraft = f["familyTaillight"] as? String ?: ""
                                     showTaillightDialog = true
@@ -713,6 +716,7 @@ private fun FamilyInfoCard(
     onEditLocation: () -> Unit,
     onChangeCover: () -> Unit,
     uploadingCover: Boolean,
+    coverUploadError: String?,
     onEditTaillight: () -> Unit,
     onEditDetails: () -> Unit,
     onOpenGroups: () -> Unit,
@@ -728,6 +732,9 @@ private fun FamilyInfoCard(
                 else Surface(color = Color(0xFFF3EEF5), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(76.dp)) {
                     Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(32.dp)) }
                 }
+            }
+            if (!coverUploadError.isNullOrBlank()) {
+                Text(coverUploadError, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
             }
         }
         Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
