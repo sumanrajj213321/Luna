@@ -308,6 +308,31 @@ class InboxRepository(
         }
     }
 
+    suspend fun deleteMessageForMe(conversationId: String, messageId: String): Result<Unit> = runCatching {
+        val uid = requireUserId()
+        val ref = db.collection("conversations").document(conversationId).collection("messages").document(messageId)
+        db.runTransaction { tx ->
+            val snap = tx.get(ref)
+            check(snap.exists()) { "Message no longer exists." }
+            check((snap.get("participantIds") as? List<*>)?.contains(uid) == true) { "You cannot access this message." }
+            tx.update(ref, "deletedFor", FieldValue.arrayUnion(uid))
+        }.await()
+    }
+
+    suspend fun recallMessage(conversationId: String, messageId: String): Result<Unit> = runCatching {
+        val uid = requireUserId()
+        val ref = db.collection("conversations").document(conversationId).collection("messages").document(messageId)
+        db.runTransaction { tx ->
+            val snap = tx.get(ref)
+            check(snap.exists()) { "Message no longer exists." }
+            check(snap.getString("senderId") == uid) { "You can recall only your own messages." }
+            check(snap.getBoolean("recalled") != true) { "Message is already recalled." }
+            val created = snap.getTimestamp("createdAt") ?: error("Message timestamp is unavailable.")
+            check(System.currentTimeMillis() - created.toDate().time <= 180_000L) { "Messages can be recalled only within 3 minutes." }
+            tx.update(ref, mapOf("recalled" to true, "text" to "Message recalled", "imageData" to "", "imageUri" to "", "voiceData" to ""))
+        }.await()
+    }
+
     suspend fun sendInboxGift(
         conversation: Conversation,
         sender: UserProfile,
