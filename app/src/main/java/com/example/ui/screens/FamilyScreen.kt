@@ -677,7 +677,7 @@ private fun FamilyInfoCard(
                 Text(if (f["requiresApproval"] == true) "Review required for joining" else "No review for joining", color = Color.Gray)
                 Text("Family Tag", fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ((f["tags"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()).take(5).forEach { tag ->
+                    ((f["tags"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()).filterNot { it.equals("Sing", ignoreCase = true) || it.equals("Singing", ignoreCase = true) }.take(5).forEach { tag ->
                         Surface(color = Color(0xFFFCE3F3), shape = RoundedCornerShape(20.dp)) {
                             Text(tag, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFFB82CE5), style = MaterialTheme.typography.labelMedium)
                         }
