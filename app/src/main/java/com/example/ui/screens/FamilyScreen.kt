@@ -66,6 +66,27 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         onDispose { membershipReg.remove(); familyReg?.remove(); membersReg?.remove() }
     }
 
+    fun joinFamily() {
+        val id = joinId.trim()
+        if (id.isBlank()) { error = "Enter a Family ID."; return }
+        busy = true
+        val familyRef = db.collection("families").document(id)
+        val memberRef = familyRef.collection("members").document(currentUser.userId)
+        val membershipRef = db.collection("users").document(currentUser.userId).collection("family").document("current")
+        db.runTransaction { tx ->
+            val familySnap = tx.get(familyRef)
+            check(familySnap.exists()) { "Family not found." }
+            check(!tx.get(membershipRef).exists()) { "You already belong to a Family." }
+            val count = (familySnap.getLong("memberCount") ?: 0L).toInt()
+            val max = (familySnap.getLong("maxMembers") ?: 800L).toInt()
+            check(count < max) { "This Family is full." }
+            tx.set(memberRef, mapOf("userId" to currentUser.userId, "username" to currentUser.username, "avatarUrl" to currentUser.avatarUrl, "role" to "Member", "joinedAt" to FieldValue.serverTimestamp()))
+            tx.set(membershipRef, mapOf("familyId" to id, "familyName" to (familySnap.getString("name") ?: "Family"), "role" to "Member", "updatedAt" to FieldValue.serverTimestamp()))
+            tx.update(familyRef, mapOf("memberCount" to count + 1, "memberIds" to FieldValue.arrayUnion(currentUser.userId), "updatedAt" to FieldValue.serverTimestamp()))
+            null
+        }.addOnSuccessListener { busy = false }.addOnFailureListener { busy = false; error = it.localizedMessage ?: "Could not join Family." }
+    }
+
     fun createFamily() {
         val cleanName = name.trim()
         if (cleanName.length !in 3..30) { error = "Family name must be 3–30 characters."; return }
@@ -126,6 +147,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             Text("Already have a Family ID?", fontWeight = FontWeight.SemiBold)
                             OutlinedTextField(joinId, { joinId = it }, Modifier.fillMaxWidth(), label = { Text("Enter Family ID") }, singleLine = true)
                             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            OutlinedButton(onClick = ::joinFamily, enabled = !busy && joinId.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Join Family") }
                             Button(onClick = ::createFamily, enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = FamilyAccent)) {
                                 if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White)
                                 else Text("Create Family", fontWeight = FontWeight.Bold)
