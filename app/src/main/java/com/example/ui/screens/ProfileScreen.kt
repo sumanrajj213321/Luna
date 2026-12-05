@@ -142,6 +142,7 @@ import com.example.ui.components.LevelBadge
 import com.example.ui.components.VibeCoinIcon
 import com.example.ui.components.VibeAvatar
 import com.example.ui.components.VipMiniBadge
+import com.example.ui.components.FamilyTaillight
 import com.example.ui.components.VipShiningNameText
 import com.example.ui.theme.VibeCoral
 import com.example.ui.theme.VibeCyan
