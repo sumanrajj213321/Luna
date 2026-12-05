@@ -267,7 +267,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     "ownerName" to currentUser.username, "ownerAvatarUrl" to currentUser.avatarUrl,
                     "coverUrl" to "", "location" to location.trim(), "familyTaillight" to "", "bulletin" to bulletin.trim(),
                     "tags" to tags.split(",").map { it.trim() }.filter { it.isNotBlank() }.take(8),
-                    "memberCount" to 1, "maxMembers" to 800, "memberIds" to listOf(currentUser.userId),
+                    "memberCount" to 1, "maxMembers" to 800, "familyLevel" to 1L, "memberIds" to listOf(currentUser.userId),
                     "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()
                 ))
                 tx.set(memberRef, mapOf(
