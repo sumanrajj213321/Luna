@@ -201,6 +201,7 @@ fun ProfileScreen(
     var showSocialSheet by remember { mutableStateOf(false) }
     var socialInitialTab by remember { mutableStateOf(0) }
     var showSetupGuide by remember { mutableStateOf(false) }
+    var showContributeSong by remember { mutableStateOf(false) }
     var uploadingMoment by remember(profile.userId) { mutableStateOf(false) }
     var coverLoadFailed by remember(profile.coverUrl) { mutableStateOf(false) }
     var familyTaillight by remember(profile.userId) { mutableStateOf("") }
@@ -1026,6 +1027,10 @@ fun ProfileScreen(
                                 showProfileOptions = false
                                 showGiftHistory = true
                             }
+                            ProfileSettingsRow(Icons.Filled.GraphicEq, "Contribute a Song", "Upload a song to the public Music Library", VibePink) {
+                                showProfileOptions = false
+                                showContributeSong = true
+                            }
                             ProfileSettingsRow(Icons.Filled.Notifications, "Notifications Center", "View your notifications", VibeCyan) {
                                 showProfileOptions = false
                                 onOpenNotifications()
@@ -1143,6 +1148,10 @@ fun ProfileScreen(
 
     if (showSetupGuide) {
         BackendIntegrationGuideSheet(onDismiss = { showSetupGuide = false })
+    }
+
+    if (showContributeSong && isOwnProfile) {
+        ContributeSongSheet(onDismiss = { showContributeSong = false })
     }
 
     selectedGiftPrice?.let { gift ->
