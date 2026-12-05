@@ -1630,6 +1630,33 @@ service cloud.firestore {
         allow delete: if isSignedIn() && (existing().userId == request.auth.uid || existing().hostId == request.auth.uid || isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data));
       }
 
+      // Family moments, duet links, album entries and activity feed.
+      // Member-created posts are metadata-only; rewards are never credited by clients.
+      match /activity/{activityId} {
+        function isFamilyMember() {
+          return isSignedIn() &&
+            request.auth.uid in get(/databases/$(database)/documents/families/$(familyId)).data.memberIds;
+        }
+        allow get, list: if isFamilyMember();
+        allow create: if isFamilyMember() &&
+          request.resource.data.keys().hasOnly([
+            'type', 'caption', 'mediaUrl', 'authorId', 'authorName', 'createdAt'
+          ]) &&
+          request.resource.data.type in ['MOMENT', 'DUET', 'ALBUM', 'POST'] &&
+          request.resource.data.caption is string &&
+          request.resource.data.caption.size() >= 1 &&
+          request.resource.data.caption.size() <= 500 &&
+          request.resource.data.mediaUrl is string &&
+          request.resource.data.mediaUrl.size() <= 1000 &&
+          (request.resource.data.mediaUrl == '' || request.resource.data.mediaUrl.matches('^https://.*')) &&
+          request.resource.data.authorId == request.auth.uid &&
+          request.resource.data.authorName is string &&
+          request.resource.data.authorName.size() >= 1 &&
+          request.resource.data.authorName.size() <= 60 &&
+          request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+
       match /messages/{messageId} {
         // All currently joined members of this room share the same live room chat.
         // Keep the room-session check, but do not give each device a different
