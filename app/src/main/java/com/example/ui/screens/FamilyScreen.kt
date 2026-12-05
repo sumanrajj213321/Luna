@@ -33,6 +33,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var family by remember { mutableStateOf<Map<String, Any>?>(null) }
     var members by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var name by remember { mutableStateOf("") }
+    var joinId by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
     var tags by remember { mutableStateOf("Sing, Make Friends, Newbie-friendly") }
     var bulletin by remember { mutableStateOf("") }
@@ -121,6 +122,9 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             OutlinedTextField(location, { location = it }, Modifier.fillMaxWidth(), label = { Text("Family Location") }, singleLine = true)
                             OutlinedTextField(tags, { tags = it }, Modifier.fillMaxWidth(), label = { Text("Family Tags") })
                             OutlinedTextField(bulletin, { bulletin = it }, Modifier.fillMaxWidth(), label = { Text("Bulletin / Welcome Message") }, minLines = 3)
+                            Divider()
+                            Text("Already have a Family ID?", fontWeight = FontWeight.SemiBold)
+                            OutlinedTextField(joinId, { joinId = it }, Modifier.fillMaxWidth(), label = { Text("Enter Family ID") }, singleLine = true)
                             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                             Button(onClick = ::createFamily, enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = FamilyAccent)) {
                                 if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White)
