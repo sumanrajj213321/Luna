@@ -154,6 +154,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var showFamilyNameDialog by remember { mutableStateOf(false) }
     var familyNameDraft by remember { mutableStateOf("") }
     var taillightDraft by remember { mutableStateOf("") }
+    var savingTaillight by remember { mutableStateOf(false) }
 
     DisposableEffect(currentUser.userId) {
         var familyReg: com.google.firebase.firestore.ListenerRegistration? = null
@@ -384,13 +385,42 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { showTaillightDialog = false },
             title = { Text("Family Taillight") },
-            text = { OutlinedTextField(taillightDraft, { taillightDraft = it }, label = { Text("Taillight name") }, singleLine = true) },
-            confirmButton = { TextButton(onClick = {
-                val id = familyId
-                if (id != null) db.collection("families").document(id).update(mapOf("familyTaillight" to taillightDraft.trim(), "updatedAt" to FieldValue.serverTimestamp()))
-                    .addOnSuccessListener { showTaillightDialog = false }
-                    .addOnFailureListener { error = it.localizedMessage ?: "Could not update Family Taillight." }
-            }) { Text("Save") } },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = taillightDraft,
+                        onValueChange = { taillightDraft = it.take(24) },
+                        label = { Text("Taillight name") },
+                        singleLine = true,
+                        supportingText = { Text("${taillightDraft.length}/24") }
+                    )
+                    if (taillightDraft.isNotBlank()) {
+                        FamilyTaillight(
+                            name = taillightDraft.trim(),
+                            modifier = Modifier.fillMaxWidth().height(92.dp),
+                            textSize = 20.sp
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(
+                enabled = !savingTaillight && taillightDraft.trim().isNotEmpty(),
+                onClick = {
+                    val id = familyId ?: return@TextButton
+                    val value = taillightDraft.trim()
+                    savingTaillight = true
+                    db.collection("families").document(id).update(
+                        mapOf("familyTaillight" to value, "updatedAt" to FieldValue.serverTimestamp())
+                    ).addOnSuccessListener {
+                        family = family?.toMutableMap()?.apply { put("familyTaillight", value) }
+                        savingTaillight = false
+                        showTaillightDialog = false
+                    }.addOnFailureListener {
+                        savingTaillight = false
+                        error = it.localizedMessage ?: "Could not update Family Taillight."
+                    }
+                }
+            ) { Text(if (savingTaillight) "Saving…" else "Save") } },
             dismissButton = { TextButton(onClick = { showTaillightDialog = false }) { Text("Cancel") } }
         )
     }
