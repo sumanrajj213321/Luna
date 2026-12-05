@@ -11,7 +11,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,13 +61,13 @@ fun FamilyTaillight(
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Image(
             painter = painterResource(R.drawable.family_taillight),
-            contentDescription = "Decorative emerald and gold Family Taillight",
+            contentDescription = "Premium neon purple and gold Family Taillight",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit
         )
         Text(
             text = name.trim(),
-            color = Color(0xFFFFE8A0),
+            color = Color(0xFFFFE5A8),
             fontSize = (textSize.value * 1.28f).sp,
             fontFamily = FontFamily.Serif,
             fontWeight = FontWeight.ExtraBold,
@@ -81,22 +80,22 @@ fun FamilyTaillight(
                 .fillMaxWidth(0.60f)
                 .offset(y = (-1).dp)
                 .shadow(
-                    elevation = 5.dp,
-                    ambientColor = Color(0xFF001F13),
-                    spotColor = Color(0xFF001F13)
+                    elevation = 7.dp,
+                    ambientColor = Color(0xFF8D00D8),
+                    spotColor = Color(0xFFFF42D6)
                 )
         )
         Canvas(Modifier.fillMaxSize()) {
             val centerX = size.width * (0.5f + sweep * 0.42f)
             val y = size.height * 0.50f
             drawLine(
-                color = Color(0xFFFFF4C5).copy(alpha = 0.22f),
+                color = Color(0xFFFFB8F2).copy(alpha = 0.30f),
                 start = Offset(centerX - 9.dp.toPx(), y - 5.dp.toPx()),
                 end = Offset(centerX + 9.dp.toPx(), y + 5.dp.toPx()),
                 strokeWidth = 2.dp.toPx(),
                 cap = StrokeCap.Round
             )
-            drawCircle(Color(0xFFFFF2B5).copy(alpha = sparkle), 1.8.dp.toPx(), Offset(size.width * 0.22f, size.height * 0.43f))
+            drawCircle(Color(0xFFFFE5A8).copy(alpha = sparkle), 1.8.dp.toPx(), Offset(size.width * 0.22f, size.height * 0.43f))
             drawCircle(Color.White.copy(alpha = sparkle), 1.5.dp.toPx(), Offset(size.width * 0.78f, size.height * 0.44f))
         }
     }
