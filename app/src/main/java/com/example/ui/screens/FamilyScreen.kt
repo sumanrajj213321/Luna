@@ -51,9 +51,6 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var familyMessages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var chatText by remember { mutableStateOf("") }
     var showLocationPicker by remember { mutableStateOf(false) }
-    var showTaillightEditor by remember { mutableStateOf(false) }
-    var taillightDraft by remember { mutableStateOf("") }
-    var showLocationPicker by remember { mutableStateOf(false) }
     var showTaillightDialog by remember { mutableStateOf(false) }
     var taillightDraft by remember { mutableStateOf("") }
 
@@ -133,7 +130,10 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     }
 
     if (showLocationPicker) {
-        FamilyLocationPicker(currentValue = location, onDismiss = { showLocationPicker = false }, onSave = { chosen ->
+        FamilyLocationPicker(
+            currentValue = if (familyId != null) (family?.get("location") as? String).orEmpty() else location,
+            onDismiss = { showLocationPicker = false },
+            onSave = { chosen ->
             location = chosen
             showLocationPicker = false
             familyId?.let { id ->
@@ -245,7 +245,20 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             }
                         }
                     }
-                    "Activity" -> { item { FamilyInfoCard(f, familyId, members, onLocationClick = { showLocationPicker = true }, onTaillightClick = { taillightDraft = f["familyTaillight"] as? String ?: ""; showTaillightDialog = true }) } }
+                    "Activity" -> {
+                        item {
+                            FamilyInfoCard(
+                                f = f,
+                                familyId = familyId,
+                                members = members,
+                                onEditLocation = { showLocationPicker = true },
+                                onEditTaillight = {
+                                    taillightDraft = f["familyTaillight"] as? String ?: ""
+                                    showTaillightDialog = true
+                                }
+                            )
+                        }
+                    }
                     "Moment", "Duet", "Rankings", "Album" -> {
                         item {
                             Surface(Modifier.fillMaxWidth().padding(16.dp), color = Color.White, shape = RoundedCornerShape(20.dp)) {
