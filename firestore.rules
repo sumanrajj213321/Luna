@@ -627,6 +627,14 @@ service cloud.firestore {
              (!('giftCoins' in data) || (data.giftCoins is int && data.giftCoins >= 0)) &&
              (!('recipientId' in data) || (data.recipientId is string && data.recipientId.size() <= 128)) &&
              (!('recipientName' in data) || (data.recipientName is string && data.recipientName.size() <= 60)) &&
+             (!('deletedFor' in data) || (data.deletedFor is list && data.deletedFor.size() <= 50)) &&
+             (!('recalled' in data) || data.recalled is bool) &&
+             (!('replyToId' in data) || (data.replyToId is string && data.replyToId.size() <= 128)) &&
+             (!('replyToSenderId' in data) || (data.replyToSenderId is string && data.replyToSenderId.size() <= 128)) &&
+             (!('replyToSenderName' in data) || (data.replyToSenderName is string && data.replyToSenderName.size() <= 60)) &&
+             (!('replyToText' in data) || (data.replyToText is string && data.replyToText.size() <= 300)) &&
+             (!('voiceData' in data) || (data.voiceData is string && data.voiceData.size() <= 700000)) &&
+             (!('voiceDurationMs' in data) || (data.voiceDurationMs is int && data.voiceDurationMs >= 0 && data.voiceDurationMs <= 120000)) &&
              data.read is bool;
     }
 
@@ -1777,8 +1785,23 @@ service cloud.firestore {
                          );
         allow update: if isSignedIn() && isValidId(messageId) &&
                          request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
-                         isValidDirectMessage(incoming()) &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+                         (
+                           (incoming().diff(existing()).affectedKeys().hasOnly(['read']) &&
+                            isValidDirectMessage(incoming())) ||
+                           (incoming().diff(existing()).affectedKeys().hasOnly(['deletedFor']) &&
+                            incoming().deletedFor is list &&
+                            request.auth.uid in incoming().deletedFor &&
+                            incoming().deletedFor.size() <= existing().participantIds.size()) ||
+                           (incoming().diff(existing()).affectedKeys().hasOnly(['recalled', 'text', 'imageData', 'imageUri', 'voiceData']) &&
+                            existing().senderId == request.auth.uid &&
+                            existing().createdAt is timestamp &&
+                            request.time <= existing().createdAt + duration.value(3, 'm') &&
+                            incoming().recalled == true &&
+                            incoming().text == 'Message recalled' &&
+                            (!('imageData' in incoming()) || incoming().imageData == '') &&
+                            (!('imageUri' in incoming()) || incoming().imageUri == '') &&
+                            (!('voiceData' in incoming()) || incoming().voiceData == ''))
+                         );
       }
     }
 
@@ -2001,16 +2024,43 @@ service cloud.firestore {
         }
         allow get, list: if isFamilyMember();
         allow create: if isFamilyMember() &&
-          request.resource.data.keys().hasOnly(['senderId', 'senderName', 'text', 'createdAt']) &&
+          request.resource.data.keys().hasOnly([
+            'senderId', 'senderName', 'senderAvatarUrl', 'text', 'type', 'imageData',
+            'voiceData', 'voiceDurationMs', 'replyToId', 'replyToSenderId',
+            'replyToSenderName', 'replyToText', 'createdAt'
+          ]) &&
           request.resource.data.senderId == request.auth.uid &&
           request.resource.data.senderName is string &&
           request.resource.data.senderName.size() >= 1 &&
           request.resource.data.senderName.size() <= 60 &&
+          (!('senderAvatarUrl' in request.resource.data) || (request.resource.data.senderAvatarUrl is string && request.resource.data.senderAvatarUrl.size() <= 500)) &&
           request.resource.data.text is string &&
-          request.resource.data.text.size() >= 1 &&
           request.resource.data.text.size() <= 1000 &&
+          (!('type' in request.resource.data) || request.resource.data.type in ['TEXT', 'IMAGE', 'VOICE']) &&
+          (!('imageData' in request.resource.data) || (request.resource.data.imageData is string && request.resource.data.imageData.size() <= 819200)) &&
+          (!('voiceData' in request.resource.data) || (request.resource.data.voiceData is string && request.resource.data.voiceData.size() <= 700000)) &&
+          (!('voiceDurationMs' in request.resource.data) || (request.resource.data.voiceDurationMs is int && request.resource.data.voiceDurationMs >= 0 && request.resource.data.voiceDurationMs <= 120000)) &&
+          (!('replyToId' in request.resource.data) || (request.resource.data.replyToId is string && request.resource.data.replyToId.size() <= 128)) &&
+          (!('replyToSenderId' in request.resource.data) || (request.resource.data.replyToSenderId is string && request.resource.data.replyToSenderId.size() <= 128)) &&
+          (!('replyToSenderName' in request.resource.data) || (request.resource.data.replyToSenderName is string && request.resource.data.replyToSenderName.size() <= 60)) &&
+          (!('replyToText' in request.resource.data) || (request.resource.data.replyToText is string && request.resource.data.replyToText.size() <= 300)) &&
+          (request.resource.data.text.size() > 0 || ('imageData' in request.resource.data) || ('voiceData' in request.resource.data)) &&
           request.resource.data.createdAt == request.time;
-        allow update, delete: if false;
+        allow update: if isFamilyMember() && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedFor']) &&
+           request.resource.data.deletedFor is list &&
+           request.auth.uid in request.resource.data.deletedFor &&
+           request.resource.data.deletedFor.size() <= 800) ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recalled', 'text', 'imageData', 'voiceData']) &&
+           resource.data.senderId == request.auth.uid &&
+           resource.data.createdAt is timestamp &&
+           request.time <= resource.data.createdAt + duration.value(3, 'm') &&
+           request.resource.data.recalled == true &&
+           request.resource.data.text == 'Message recalled' &&
+           (!('imageData' in request.resource.data) || request.resource.data.imageData == '') &&
+           (!('voiceData' in request.resource.data) || request.resource.data.voiceData == ''))
+        );
+        allow delete: if false;
       }
 
       match /members/{userId} {
