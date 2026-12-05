@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.util.CountryOption
 import com.example.util.countryOptions
+import com.example.util.countryOptionForName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -67,6 +68,20 @@ fun FamilyLocationPicker(
     var statesById by remember { mutableStateOf<Map<Int, List<String>>>(emptyMap()) }
     var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(currentValue) {
+        val saved = currentValue.trim()
+        if (saved.isNotBlank()) {
+            val country = countryOptions.firstOrNull { saved.contains(it.name, ignoreCase = true) }
+                ?: countryOptionForName(saved)
+            if (country != null) {
+                selectedCountry = country
+                val remainder = saved.replace(country.flag, "").replace(country.name, "", ignoreCase = true)
+                    .trim().trimStart(',', '·', '-', ' ')
+                if (remainder.isNotBlank()) selectedState = remainder
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         try {
