@@ -41,10 +41,10 @@ test("VIP frames reject missing and expired VIP subscriptions", () => {
   }, NOW), /active VIP subscription/);
 });
 
-test("purple music frame costs 1,000 coins and expires after seven days", () => {
+test("purple music frame costs 1,000 coins and expires after three days", () => {
   const result = validateShopFramePurchase("purple_music", {}, NOW);
   assert.equal(result.price, 1000);
-  assert.equal(result.expiresAtMillis, NOW + 7 * 24 * 60 * 60 * 1000);
+  assert.equal(result.expiresAtMillis, NOW + 3 * 24 * 60 * 60 * 1000);
 });
 
 test("New Year 2027 costs 500,000 coins and expires after 30 days", () => {
