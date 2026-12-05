@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
 import androidx.compose.ui.unit.dp
 import com.example.data.model.UserProfile
 import coil.compose.AsyncImage
@@ -34,6 +36,7 @@ private val FamilyAccent = Color(0xFFFF4778)
 fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     val db = remember { FirebaseFirestore.getInstance() }
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     var familyId by remember { mutableStateOf<String?>(null) }
     var family by remember { mutableStateOf<Map<String, Any>?>(null) }
     var members by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
@@ -129,6 +132,15 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back") }
                 Text("Family", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 TextButton(onClick = { selectedTab = "Activity" }) { Text("Info", color = FamilyAccent) }
+                if (familyId != null) TextButton(onClick = {
+                    val inviteId = family?.get("familyId") as? String ?: familyId.orEmpty()
+                    val inviteName = family?.get("name") as? String ?: "our Family"
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, "Join my Yuna Family: $inviteName\\nFamily ID: $inviteId\\nOpen Yuna and enter this Family ID to join.")
+                    }
+                    context.startActivity(Intent.createChooser(send, "Invite to Family"))
+                }) { Text("Invite", color = FamilyAccent) }
             }
         },
         containerColor = Color(0xFFF3F4F6)
