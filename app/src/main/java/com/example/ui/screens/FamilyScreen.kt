@@ -155,6 +155,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     fun createFamily() {
         val cleanName = name.trim()
         if (cleanName.length !in 3..30) { error = "Family name must be 3–30 characters."; return }
+        if (location.isBlank()) { error = "Search and select a Family location first."; return }
         busy = true
         val ref = db.collection("families").document()
         val batch = db.batch()
@@ -175,8 +176,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             "familyId" to ref.id, "familyName" to cleanName, "role" to "Owner",
             "updatedAt" to FieldValue.serverTimestamp()
         ))
-        batch.commit().addOnSuccessListener { busy = false }.addOnFailureListener {
-            busy = false; error = it.localizedMessage ?: "Family creation failed."
+        batch.commit().addOnSuccessListener { busy = false; error = null }.addOnFailureListener {
+            busy = false; error = "Family creation failed: ${it.localizedMessage ?: "Please try again."}"
         }
     }
 
