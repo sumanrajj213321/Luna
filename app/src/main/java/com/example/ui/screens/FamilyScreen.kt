@@ -905,9 +905,27 @@ private fun FamilyInfoCard(
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
                 FamilyRow("Name", f["name"] as? String ?: "—")
                 FamilyRow("ID", f["familyId"] as? String ?: familyId ?: "—")
-                Row(Modifier.fillMaxWidth().clickable(onClick = onEditTaillight), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClick = onEditTaillight),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text("Family Taillight", color = Color(0xFF55515A), fontWeight = FontWeight.SemiBold)
-                    Text(f["familyTaillight"] as? String ?: "＋ Add", color = FamilyAccent)
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFF8B32C8),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFD36E)),
+                        shadowElevation = 2.dp
+                    ) {
+                        Text(
+                            "✦  FAMILY  ✦",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            color = Color.White,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 11.sp,
+                            letterSpacing = 0.8.sp
+                        )
+                    }
                 }
                 Row(Modifier.fillMaxWidth().clickable(onClick = onEditLocation), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Family Location", color = Color(0xFF55515A), fontWeight = FontWeight.SemiBold)
