@@ -1934,21 +1934,32 @@ service cloud.firestore {
         request.resource.data.maxMembers == 800 &&
         request.resource.data.keys().hasOnly([
           'familyId', 'name', 'ownerId', 'ownerName', 'ownerAvatarUrl',
-          'coverUrl', 'location', 'bulletin', 'tags', 'memberCount',
+          'coverUrl', 'location', 'familyTaillight', 'bulletin', 'tags', 'memberCount',
           'maxMembers', 'memberIds', 'createdAt', 'updatedAt'
         ]);
-      allow update: if isSignedIn() &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'memberCount', 'updatedAt']) &&
-        request.resource.data.memberIds is list &&
-        request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1 &&
-        request.auth.uid in request.resource.data.memberIds &&
-        !(request.auth.uid in resource.data.memberIds) &&
-        request.resource.data.memberCount == resource.data.memberCount + 1 &&
-        request.resource.data.updatedAt == request.time &&
-        existsAfter(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)) &&
-        getAfter(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role == 'Member' &&
-        existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current) &&
-        getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current).data.familyId == familyId;
+      allow update: if isSignedIn() && (
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'memberCount', 'updatedAt']) &&
+          request.resource.data.memberIds is list &&
+          request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1 &&
+          request.auth.uid in request.resource.data.memberIds &&
+          !(request.auth.uid in resource.data.memberIds) &&
+          request.resource.data.memberCount == resource.data.memberCount + 1 &&
+          request.resource.data.updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)) &&
+          getAfter(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role == 'Member' &&
+          existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current) &&
+          getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current).data.familyId == familyId
+        ) || (
+          resource.data.ownerId == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['location', 'familyTaillight', 'updatedAt']) &&
+          request.resource.data.location is string &&
+          request.resource.data.location.size() <= 120 &&
+          request.resource.data.familyTaillight is string &&
+          request.resource.data.familyTaillight.size() <= 40 &&
+          request.resource.data.updatedAt == request.time
+        )
+      );
       allow delete: if false;
 
       match /messages/{messageId} {
