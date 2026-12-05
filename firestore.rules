@@ -1955,9 +1955,8 @@ service cloud.firestore {
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['location', 'familyTaillight', 'updatedAt']) &&
           request.resource.data.location is string &&
           request.resource.data.location.size() <= 120 &&
-          (!('familyTaillight' in request.resource.data) ||
-            (request.resource.data.familyTaillight is string &&
-             request.resource.data.familyTaillight.size() <= 40)) &&
+          request.resource.data.familyTaillight is string &&
+          request.resource.data.familyTaillight.size() <= 24 &&
           request.resource.data.updatedAt == request.time
         )
       );
