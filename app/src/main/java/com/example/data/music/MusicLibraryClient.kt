@@ -25,7 +25,8 @@ data class MusicTrack(
     val artist: String,
     val size: Long,
     val contentType: String,
-    val uploadedBy: String
+    val uploadedBy: String,
+    val contributorName: String = ""
 )
 
 /**
@@ -222,7 +223,8 @@ class MusicLibraryClient(
                     val id = item.optString("id")
                     if (id.isBlank()) return@mapNotNull null
                     MusicTrack(id, item.optString("title", "Untitled"), item.optString("artist", "Unknown artist"),
-                        item.optLong("size"), item.optString("contentType", "audio/mpeg"), item.optString("uploadedBy"))
+                        item.optLong("size"), item.optString("contentType", "audio/mpeg"), item.optString("uploadedBy"),
+                        item.optString("contributorName", "Yuna user"))
                 }
             }
         }
@@ -270,7 +272,8 @@ class MusicLibraryClient(
                 if (!response.isSuccessful) throw IOException(errorMessage(body, "Community upload failed."))
                 val item = JSONObject(body)
                 MusicTrack(item.optString("id"), item.optString("title", safeTitle), item.optString("artist", safeArtist),
-                    item.optLong("size", bytes.size.toLong()), item.optString("contentType", mime), item.optString("uploadedBy"))
+                    item.optLong("size", bytes.size.toLong()), item.optString("contentType", mime), item.optString("uploadedBy"),
+                    item.optString("contributorName", "Yuna user"))
             }
         }
     }
