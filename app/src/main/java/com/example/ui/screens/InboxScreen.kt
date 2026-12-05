@@ -2266,11 +2266,19 @@ fun FamilyInboxChatScreen(
                 bitmap.recycle()
                 val encoded = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
                 require(encoded.length <= 819200) { "Photo is too large. Choose a smaller image." }
-                db.collection("families").document(familyId).collection("messages").add(
-                    mapOf("senderId" to currentUser.userId, "senderName" to currentUser.username,
-                        "senderAvatarUrl" to currentUser.avatarUrl, "text" to "", "type" to "IMAGE",
-                        "imageData" to encoded, "createdAt" to FieldValue.serverTimestamp())
-                ).addOnSuccessListener { sending = false }
+                val photoPayload = mutableMapOf<String, Any>(
+                    "senderId" to currentUser.userId, "senderName" to currentUser.username,
+                    "senderAvatarUrl" to currentUser.avatarUrl, "text" to "", "type" to "IMAGE",
+                    "imageData" to encoded, "createdAt" to FieldValue.serverTimestamp()
+                )
+                replyTarget?.let { target ->
+                    photoPayload["replyToId"] = target["messageId"] as? String ?: ""
+                    photoPayload["replyToSenderId"] = target["senderId"] as? String ?: ""
+                    photoPayload["replyToSenderName"] = target["senderName"] as? String ?: "Member"
+                    photoPayload["replyToText"] = (target["text"] as? String ?: if (target["type"] == "IMAGE") "Photo" else "Voice note").take(300)
+                }
+                db.collection("families").document(familyId).collection("messages").add(photoPayload)
+                    .addOnSuccessListener { sending = false; replyTarget = null }
                     .addOnFailureListener { sending = false; sendError = it.localizedMessage ?: "Photo could not be sent." }
             } catch (e: Exception) {
                 sending = false
@@ -2456,12 +2464,20 @@ fun FamilyInboxChatScreen(
                             if (encoded.length > 700000) sendError = "Voice note is too large. Record a shorter note."
                             else {
                                 sending = true
-                                db.collection("families").document(familyId).collection("messages").add(
-                                    mapOf("senderId" to currentUser.userId, "senderName" to currentUser.username,
-                                        "senderAvatarUrl" to currentUser.avatarUrl, "text" to "", "type" to "VOICE",
-                                        "voiceData" to encoded, "voiceDurationMs" to durationMs,
-                                        "createdAt" to FieldValue.serverTimestamp())
-                                ).addOnSuccessListener { sending = false; file.delete(); recordingFile = null; recordingStartedAt = 0L }
+                                val voicePayload = mutableMapOf<String, Any>(
+                                    "senderId" to currentUser.userId, "senderName" to currentUser.username,
+                                    "senderAvatarUrl" to currentUser.avatarUrl, "text" to "", "type" to "VOICE",
+                                    "voiceData" to encoded, "voiceDurationMs" to durationMs,
+                                    "createdAt" to FieldValue.serverTimestamp()
+                                )
+                                replyTarget?.let { target ->
+                                    voicePayload["replyToId"] = target["messageId"] as? String ?: ""
+                                    voicePayload["replyToSenderId"] = target["senderId"] as? String ?: ""
+                                    voicePayload["replyToSenderName"] = target["senderName"] as? String ?: "Member"
+                                    voicePayload["replyToText"] = (target["text"] as? String ?: if (target["type"] == "IMAGE") "Photo" else "Voice note").take(300)
+                                }
+                                db.collection("families").document(familyId).collection("messages").add(voicePayload)
+                                    .addOnSuccessListener { sending = false; file.delete(); recordingFile = null; recordingStartedAt = 0L; replyTarget = null }
                                     .addOnFailureListener { sending = false; sendError = it.localizedMessage ?: "Voice note could not be sent." }
                             }
                         }
