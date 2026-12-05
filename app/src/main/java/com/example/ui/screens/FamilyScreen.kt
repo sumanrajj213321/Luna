@@ -75,7 +75,16 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             if (me != null) error = me.localizedMessage
                             members = result?.documents?.mapNotNull { it.data } ?: emptyList()
                         }
-                } else { family = null; members = emptyList() }
+                    messagesReg = db.collection("families").document(id).collection("messages")
+                        .orderBy("createdAt")
+                        .limit(150)
+                        .addSnapshotListener { result, chatError ->
+                            if (chatError != null) error = chatError.localizedMessage
+                            familyMessages = result?.documents?.mapNotNull { doc ->
+                                doc.data?.plus("messageId" to doc.id)
+                            } ?: emptyList()
+                        }
+                } else { family = null; members = emptyList(); familyMessages = emptyList() }
             }
         onDispose { membershipReg.remove(); familyReg?.remove(); membersReg?.remove(); messagesReg?.remove() }
     }
@@ -99,6 +108,22 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             tx.update(familyRef, mapOf("memberCount" to count + 1, "memberIds" to FieldValue.arrayUnion(currentUser.userId), "updatedAt" to FieldValue.serverTimestamp()))
             null
         }.addOnSuccessListener { busy = false }.addOnFailureListener { busy = false; error = it.localizedMessage ?: "Could not join Family." }
+    }
+
+    fun sendFamilyMessage() {
+        val text = chatText.trim()
+        val id = familyId ?: return
+        if (text.isBlank()) return
+        if (text.length > 1000) { error = "Message is too long."; return }
+        val message = mapOf(
+            "senderId" to currentUser.userId,
+            "senderName" to currentUser.username,
+            "text" to text,
+            "createdAt" to FieldValue.serverTimestamp()
+        )
+        db.collection("families").document(id).collection("messages").add(message)
+            .addOnSuccessListener { chatText = "" }
+            .addOnFailureListener { error = it.localizedMessage ?: "Message could not be sent." }
     }
 
     fun createFamily() {
@@ -225,7 +250,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 }
                 item {
                     Row(Modifier.fillMaxWidth().background(Color.White).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                        listOf("Daily", "Chat", "Moment", "Duet", "Rankings", "Album", "Activity").forEach { tab ->
+                        listOf("Daily", "Members", "Chat", "Moment", "Duet", "Rankings", "Album", "Activity").forEach { tab ->
                             Column(Modifier.clickable { selectedTab = tab }, horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(tab, color = if (selectedTab == tab) FamilyAccent else Color(0xFF8B8D98), fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium)
                                 if (selectedTab == tab) Spacer(Modifier.padding(top = 4.dp).width(24.dp).height(3.dp).background(FamilyAccent, RoundedCornerShape(3.dp)))
@@ -244,6 +269,20 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 }
                             }
                         }
+                    }
+                    "Chat" -> {
+                        item {
+                            FamilyChatContent(
+                                messages = familyMessages,
+                                currentUserId = currentUser.userId,
+                                message = chatText,
+                                onMessageChange = { chatText = it },
+                                onSend = ::sendFamilyMessage
+                            )
+                        }
+                    }
+                    "Members" -> {
+                        item { FamilyMembersContent(members = members) }
                     }
                     "Activity" -> {
                         item {
@@ -276,6 +315,90 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     }
 }
 
+
+@Composable
+private fun FamilyChatContent(
+    messages: List<Map<String, Any>>,
+    currentUserId: String,
+    message: String,
+    onMessageChange: (String) -> Unit,
+    onSend: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Family Group Chat", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                if (messages.isEmpty()) {
+                    Text("No messages yet. Say hello to your Family!", color = Color.Gray, modifier = Modifier.padding(vertical = 28.dp))
+                } else {
+                    messages.takeLast(150).forEach { item ->
+                        val mine = item["senderId"] == currentUserId
+                        Column(
+                            Modifier.fillMaxWidth(),
+                            horizontalAlignment = if (mine) Alignment.End else Alignment.Start
+                        ) {
+                            Text(if (mine) "You" else (item["senderName"] as? String ?: "Member"),
+                                color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                            Surface(
+                                color = if (mine) Color(0xFFFFE5EE) else Color(0xFFF1F2F5),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Text(item["text"] as? String ?: "",
+                                    Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                                    color = Color(0xFF38343D))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(value = message, onValueChange = onMessageChange,
+                modifier = Modifier.weight(1f), placeholder = { Text("Write a message...") }, maxLines = 4)
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = onSend, enabled = message.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = FamilyAccent)) {
+                Icon(Icons.Default.Send, contentDescription = "Send message")
+            }
+        }
+    }
+}
+
+@Composable
+private fun FamilyMembersContent(members: List<Map<String, Any>>) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Surface(color = Color.White, shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("All Family Members", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                members.forEach { member ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        val avatar = member["avatarUrl"] as? String ?: ""
+                        if (avatar.isNotBlank()) {
+                            AsyncImage(model = avatar, contentDescription = null,
+                                modifier = Modifier.size(48.dp).background(Color(0xFFF1EAF2), RoundedCornerShape(50)),
+                                contentScale = ContentScale.Crop)
+                        } else {
+                            Surface(color = Color(0xFFFCE3ED), shape = RoundedCornerShape(50), modifier = Modifier.size(48.dp)) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text((member["username"] as? String)?.take(1)?.uppercase() ?: "?", color = FamilyAccent)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(member["username"] as? String ?: "Member", fontWeight = FontWeight.SemiBold)
+                            Text(member["role"] as? String ?: "Member", color = Color.Gray,
+                                style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun FamilyInfoCard(
