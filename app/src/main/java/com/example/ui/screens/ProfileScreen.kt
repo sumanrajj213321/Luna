@@ -1376,7 +1376,7 @@ private suspend fun <T> awaitMomentTask(task: Task<T>): T =
             continuation.cancel()
         }
     }
-// Profile singer badge sizing refined to match supplied reference.
-// Keep profile content compact directly below the singer badge.
+// Profile content spacing.
+// Keep profile content compact below the header.
 
 // Super Admin profile frame wiring is restricted to official Vibe ID 102033.
