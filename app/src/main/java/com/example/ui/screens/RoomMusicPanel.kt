@@ -519,7 +519,19 @@ internal fun RoomMusicPanel(
                     }
                 }
 
-                val visibleTracks = tracks
+                OutlinedTextField(
+                    value = search,
+                    onValueChange = { search = it },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                    singleLine = true,
+                    label = { Text("Search songs or artists") },
+                    placeholder = { Text("Song title or artist") }
+                )
+                val visibleTracks = tracks.filter {
+                    search.isBlank() || it.title.contains(search, ignoreCase = true) ||
+                        it.artist.contains(search, ignoreCase = true) ||
+                        it.contributorName.contains(search, ignoreCase = true)
+                }
                 if (visibleTracks.isEmpty() && !loading) {
                     Column(
                         modifier = Modifier.weight(1f).fillMaxWidth().padding(24.dp),
@@ -570,6 +582,9 @@ internal fun RoomMusicPanel(
                                 Column(Modifier.weight(1f)) {
                                     Text(track.title, color = Color(0xFF333333), maxLines = 1)
                                     Text(track.artist, color = Color(0xFF8C929F), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                                    if (track.contributorName.isNotBlank()) {
+                                        Text("Contributed by ${track.contributorName}", color = Color(0xFF9A91A0), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    }
                                 }
                                 TextButton(
                                     enabled = canAdd && addingTrackId != track.id,
