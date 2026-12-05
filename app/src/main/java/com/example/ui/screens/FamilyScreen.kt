@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -56,6 +57,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var activityType by remember { mutableStateOf("MOMENT") }
     var showLocationPicker by remember { mutableStateOf(false) }
     var showTaillightDialog by remember { mutableStateOf(false) }
+    var showDetailsDialog by remember { mutableStateOf(false) }
     var taillightDraft by remember { mutableStateOf("") }
 
     DisposableEffect(currentUser.userId) {
@@ -223,6 +225,35 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             }
         })
     }
+    if (showDetailsDialog) {
+        AlertDialog(
+            onDismissRequest = { showDetailsDialog = false },
+            title = { Text("Edit Family Details") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(value = bulletin, onValueChange = { bulletin = it }, label = { Text("Family Bulletin") }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4)
+                    OutlinedTextField(value = tags, onValueChange = { tags = it }, label = { Text("Family Tags (comma separated)") }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 3)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val id = familyId
+                    val cleanTags = tags.split(",").map { it.trim() }.filter { it.isNotBlank() && !it.equals("Sing", true) && !it.equals("Singing", true) }.take(8)
+                    if (bulletin.length > 500 || cleanTags.any { it.length > 24 }) {
+                        error = "Bulletin must be 500 characters or less; each tag must be 24 characters or less."
+                    } else if (id != null) {
+                        db.collection("families").document(id).update(mapOf(
+                            "bulletin" to bulletin.trim(), "tags" to cleanTags,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )).addOnSuccessListener { showDetailsDialog = false }
+                            .addOnFailureListener { error = it.localizedMessage ?: "Could not update Family details." }
+                    }
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { showDetailsDialog = false }) { Text("Cancel") } }
+        )
+    }
+
     if (showTaillightDialog) {
         AlertDialog(
             onDismissRequest = { showTaillightDialog = false },
@@ -365,6 +396,11 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 onEditTaillight = {
                                     taillightDraft = f["familyTaillight"] as? String ?: ""
                                     showTaillightDialog = true
+                                },
+                                onEditDetails = {
+                                    bulletin = f["bulletin"] as? String ?: ""
+                                    tags = ((f["tags"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()).joinToString(", ")
+                                    showDetailsDialog = true
                                 },
                                 onOpenGroups = { selectedTab = "Members" },
                                 onOpenAlbum = { selectedTab = "Album" }
@@ -646,6 +682,7 @@ private fun FamilyInfoCard(
     members: List<Map<String, Any>>,
     onEditLocation: () -> Unit,
     onEditTaillight: () -> Unit,
+    onEditDetails: () -> Unit,
     onOpenGroups: () -> Unit,
     onOpenAlbum: () -> Unit
 ) {
@@ -713,12 +750,14 @@ private fun FamilyInfoCard(
                         }
                     }
                 }
-                Text("Bulletin", fontWeight = FontWeight.Bold)
-                Text(f["bulletin"] as? String ?: "No bulletin yet.", color = Color.Gray)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Family Titles", fontWeight = FontWeight.Bold)
-                    Text("›", color = Color.LightGray)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Family Details", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onEditDetails) { Icon(Icons.Default.Edit, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Edit") }
                 }
+                Text("Bulletin", fontWeight = FontWeight.SemiBold)
+                Text(f["bulletin"] as? String ?: "No bulletin yet.", color = Color.Gray)
+                Text("Family Titles", fontWeight = FontWeight.Bold)
+                Text("Member titles are not enabled yet.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
