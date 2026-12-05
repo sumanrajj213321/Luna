@@ -208,6 +208,73 @@ class MusicLibraryClient(
         }
     }
 
+    /** Public catalogue: searchable by title and artist for every signed-in member. */
+    suspend fun searchCommunityTracks(query: String = ""): List<MusicTrack> {
+        val encoded = URLEncoder.encode(query.trim(), "UTF-8").replace("+", "%20")
+        val request = authorizedRequest("/v1/community-music?q=$encoded").get().build()
+        return withContext(Dispatchers.IO) {
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw IOException(errorMessage(body, "Could not search Community Music."))
+                val array = JSONObject(body).optJSONArray("tracks") ?: return@withContext emptyList()
+                (0 until array.length()).mapNotNull { index ->
+                    val item = array.optJSONObject(index) ?: return@mapNotNull null
+                    val id = item.optString("id")
+                    if (id.isBlank()) return@mapNotNull null
+                    MusicTrack(id, item.optString("title", "Untitled"), item.optString("artist", "Unknown artist"),
+                        item.optLong("size"), item.optString("contentType", "audio/mpeg"), item.optString("uploadedBy"))
+                }
+            }
+        }
+    }
+
+    /** Publishes a user-contributed audio file directly to the shared public catalogue. */
+    suspend fun contributeSong(
+        resolver: ContentResolver, uri: Uri, title: String, artist: String
+    ): MusicTrack {
+        val fileName = withContext(Dispatchers.IO) {
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME).takeIf { it >= 0 } ?: 0) else null
+            }
+        }?.take(120)?.takeIf { it.isNotBlank() } ?: "audio.mp3"
+        val ext = fileName.substringAfterLast('.', "").lowercase()
+        val mimeByExt = mapOf("mp3" to "audio/mpeg", "m4a" to "audio/mp4", "aac" to "audio/aac",
+            "ogg" to "audio/ogg", "oga" to "audio/ogg", "opus" to "audio/ogg",
+            "wav" to "audio/wav", "flac" to "audio/flac")
+        val mime = mimeByExt[ext] ?: throw IllegalArgumentException("Choose MP3, M4A, AAC, OGG, WAV or FLAC.")
+        val bytes = withContext(Dispatchers.IO) {
+            resolver.openInputStream(uri)?.use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > 15 * 1024 * 1024) throw IllegalArgumentException("Audio file must be 15 MB or smaller.")
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            } ?: throw IOException("Could not read the selected audio file.")
+        }
+        if (bytes.isEmpty()) throw IllegalArgumentException("Selected audio file is empty.")
+        val safeTitle = title.trim().take(120).ifBlank { fileName.substringBeforeLast('.') }
+        val safeArtist = artist.trim().take(80).ifBlank { "Unknown artist" }
+        val multipart = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("title", safeTitle).addFormDataPart("artist", safeArtist)
+            .addFormDataPart("file", fileName, bytes.toRequestBody(mime.toMediaTypeOrNull())).build()
+        val request = authorizedRequest("/v1/community-music").post(multipart).build()
+        return withContext(Dispatchers.IO) {
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw IOException(errorMessage(body, "Community upload failed."))
+                val item = JSONObject(body)
+                MusicTrack(item.optString("id"), item.optString("title", safeTitle), item.optString("artist", safeArtist),
+                    item.optLong("size", bytes.size.toLong()), item.optString("contentType", mime), item.optString("uploadedBy"))
+            }
+        }
+    }
+
     suspend fun deleteMyRoomTracks(roomId: String): List<String> {
         val encodedRoom = URLEncoder.encode(roomId, "UTF-8").replace("+", "%20")
         val request = authorizedRequest("/v1/music/room-user-tracks?roomId=$encodedRoom").delete().build()
