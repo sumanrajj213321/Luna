@@ -61,10 +61,6 @@ fun ShopScreen(
     val visibleFrames = VibeShopCatalog.frames
         .filter { item ->
             when {
-                item.id.startsWith("vip_gold_banner_") -> {
-                    val requiredVipLevel = item.id.substringAfterLast('_').toLongOrNull()
-                    requiredVipLevel != null && profile.isVipActive && effectiveVipLevel == requiredVipLevel
-                }
                 item.id.startsWith("vip_dragon_") -> false
                 item.id.startsWith("vip_gold_banner_") -> {
                     val requiredVipLevel = item.id.substringAfterLast('_').toLongOrNull()
