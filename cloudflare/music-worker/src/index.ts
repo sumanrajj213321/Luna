@@ -179,6 +179,16 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     const url = new URL(request.url);
     if (url.pathname === "/health" && request.method === "GET") return reply({ ok: true, service: "yuna-music-r2" }, 200, h);
+    const publicRoomBackground = url.pathname.match(/^\/v1\/room-backgrounds\/([a-z0-9_-]{1,48})$/i);
+    if (publicRoomBackground && request.method === "GET") {
+      const stored = await env.FAMILY_COVERS.getWithMetadata<ArrayBuffer>("room-background:" + publicRoomBackground[1], "arrayBuffer");
+      if (!stored.value) return reply({ error: "Room background not found." }, 404, h);
+      const headers = new Headers(h);
+      headers.set("Content-Type", stored.metadata?.contentType || "video/mp4");
+      headers.set("Cache-Control", "public, max-age=3600");
+      headers.set("Accept-Ranges", "none");
+      return new Response(stored.value, { status: 200, headers });
+    }
     const publicFamilyCover = url.pathname.match(/^\/v1\/family-covers\/([0-9]{4})$/);
     if (publicFamilyCover && request.method === "GET") {
       const stored = await env.FAMILY_COVERS.getWithMetadata<ArrayBuffer>("family-cover:" + publicFamilyCover[1], "arrayBuffer");
@@ -190,6 +200,27 @@ export default {
     }
     try {
       const uid = await verify(request, env);
+
+      // Curated room background videos share the existing KV namespace using an isolated key prefix.
+      // The 2 MB supplied clip fits within Cloudflare KV's per-value limit.
+      if (url.pathname === "/v1/room-backgrounds/purple_animation" && request.method === "POST") {
+        const adminUid = "1fLIHgOyAJV6LNbHBXNeVg9JR6v1";
+        if (uid !== adminUid) return reply({ error: "Admin access required." }, 403, h);
+        const contentType = (request.headers.get("Content-Type") || "").toLowerCase().split(";")[0].trim();
+        const declaredLength = Number(request.headers.get("Content-Length") || "0");
+        if (contentType !== "video/mp4") return reply({ error: "Upload an MP4 video." }, 415, h);
+        if (!Number.isFinite(declaredLength) || declaredLength <= 0 || declaredLength > 10 * 1024 * 1024) {
+          return reply({ error: "Room background video must be 10 MB or smaller." }, 413, h);
+        }
+        const bytes = await request.arrayBuffer();
+        if (bytes.byteLength === 0 || bytes.byteLength > 10 * 1024 * 1024) {
+          return reply({ error: "Invalid room background video size." }, 413, h);
+        }
+        await env.FAMILY_COVERS.put("room-background:purple_animation", bytes, {
+          metadata: { contentType: "video/mp4", uploadedBy: uid }
+        });
+        return reply({ ok: true, id: "purple_animation", url: url.origin + "/v1/room-backgrounds/purple_animation" }, 200, h);
+      }
 
       // Family covers use the existing R2 bucket; this path does not depend on DBByte.
       const familyCoverMatch = url.pathname.match(/^\/v1\/family-covers\/([0-9]{4})$/);
