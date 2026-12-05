@@ -153,6 +153,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var familyNameDraft by remember { mutableStateOf("") }
     var taillightDraft by remember { mutableStateOf("") }
     var savingTaillight by remember { mutableStateOf(false) }
+    var familyChatFullScreen by remember { mutableStateOf(false) }
 
     DisposableEffect(currentUser.userId) {
         var familyReg: com.google.firebase.firestore.ListenerRegistration? = null
@@ -424,6 +425,17 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         )
     }
 
+    if (familyChatFullScreen && familyId != null) {
+        FamilyInboxChatScreen(
+            familyId = familyId!!,
+            familyName = family?.get("name") as? String ?: "Family",
+            familyCoverUrl = family?.get("coverUrl") as? String ?: "",
+            currentUser = currentUser,
+            onBack = { familyChatFullScreen = false }
+        )
+        return
+    }
+
     Scaffold(
         topBar = {
             Row(Modifier.fillMaxWidth().height(56.dp).background(Color.White), verticalAlignment = Alignment.CenterVertically) {
@@ -507,8 +519,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                     AsyncImage(
-                                        model = currentUser.avatarUrl.ifBlank { f["ownerAvatarUrl"] as? String ?: "" },
-                                        contentDescription = "Family profile picture",
+                                        model = (f["coverUrl"] as? String).orEmpty().ifBlank { f["ownerAvatarUrl"] as? String ?: currentUser.avatarUrl },
+                                        contentDescription = "Family cover picture",
                                         modifier = Modifier.size(82.dp).border(2.dp, Color(0xFFFFD66B), RoundedCornerShape(13.dp)),
                                         contentScale = ContentScale.Crop
                                     )
@@ -599,13 +611,41 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     }
                     "Chat" -> {
                         item {
-                            FamilyChatContent(
-                                messages = familyMessages,
-                                currentUserId = currentUser.userId,
-                                message = chatText,
-                                onMessageChange = { chatText = it },
-                                onSend = ::sendFamilyMessage
-                            )
+                            val familyCover = (f["coverUrl"] as? String).orEmpty()
+                            Surface(
+                                color = Color.White,
+                                shape = RoundedCornerShape(20.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)
+                                    .clickable { familyChatFullScreen = true }
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (familyCover.isNotBlank()) {
+                                        AsyncImage(
+                                            model = familyCover,
+                                            contentDescription = "Family cover",
+                                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(50)),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                    } else {
+                                        Surface(shape = RoundedCornerShape(50), color = Color(0xFFE1F2E9)) {
+                                            Icon(Icons.Filled.Groups, contentDescription = null, tint = FamilyAccent,
+                                                modifier = Modifier.size(64.dp).padding(16.dp))
+                                        }
+                                    }
+                                    Spacer(Modifier.width(14.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text("❤️ ${f["name"] as? String ?: "Family"} [Family]",
+                                            fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("Open Family group chat", color = Color(0xFF7B858A),
+                                            style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Open Family chat",
+                                        tint = Color(0xFF10B981), modifier = Modifier.size(30.dp))
+                                }
+                            }
                         }
                     }
                     "Members" -> {
