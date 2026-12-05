@@ -984,7 +984,7 @@ private fun HomeCategoryTile(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         topUsers.drop(3).take(3).forEachIndexed { index, user ->
-                            HomeRankingPortrait(user = user, rank = index + 4, size = 25.dp, modifier = Modifier.weight(1f))
+                            HomeRankingPortrait(user = user, rank = index + 4, size = 23.dp, modifier = Modifier.weight(1f))
                         }
                     }
                     // Front row sits higher so the "Top Gifters" caption remains fully readable.
@@ -994,7 +994,7 @@ private fun HomeCategoryTile(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         topUsers.take(3).forEachIndexed { index, user ->
-                            HomeRankingPortrait(user = user, rank = index + 1, size = if (index == 1) 38.dp else 34.dp, modifier = Modifier.weight(1f))
+                            HomeRankingPortrait(user = user, rank = index + 1, size = if (index == 1) 49.dp else 44.dp, modifier = Modifier.weight(1f))
                         }
                     }
                 }
