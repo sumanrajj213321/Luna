@@ -17,6 +17,9 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -465,9 +468,15 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             }
                             Column(Modifier.fillMaxWidth().background(Color(0xAA211B2A)).padding(20.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(f["name"] as? String ?: "Family", color = Color.White,
-                                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.weight(1f))
+                                    Text(
+                                        text = f["name"] as? String ?: "Family",
+                                        color = Color.White,
+                                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 28.sp),
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Clip,
+                                        modifier = Modifier.weight(1f).padding(end = 8.dp)
+                                    )
                                     if (f["ownerId"] == currentUser.userId) {
                                         IconButton(onClick = {
                                             familyNameDraft = f["name"] as? String ?: ""
@@ -488,12 +497,6 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 val weeklyExp = (f["weeklyExp"] as? Number)?.toInt() ?: 0
                                 Text("Today's EXP", color = Color.White, fontWeight = FontWeight.SemiBold)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("🏅", style = MaterialTheme.typography.headlineMedium)
-                                    LinearProgressIndicator(
-                                        progress = { (weeklyExp.coerceIn(0, 40000) / 40000f) },
-                                        modifier = Modifier.weight(1f).padding(horizontal = 10.dp).height(7.dp),
-                                        color = Color(0xFF54D8C7), trackColor = Color.White.copy(alpha = 0.25f)
-                                    )
                                     val familyLevel = ((f["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 20)
                                     val familyLevelColors = listOf(
                                         Color(0xFFFF5C8A), Color(0xFFFF8A3D), Color(0xFFFFC107), Color(0xFF8BC34A),
@@ -502,19 +505,29 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                         Color(0xFF607D8B), Color(0xFF26A69A), Color(0xFF7E57C2), Color(0xFFEC407A),
                                         Color(0xFFFF7043), Color(0xFF66BB6A), Color(0xFF42A5F5), Color(0xFFFFB300)
                                     )
-                                    Surface(
-                                        shape = RoundedCornerShape(7.dp),
-                                        color = familyLevelColors[familyLevel - 1],
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.85f))
-                                    ) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(width = 42.dp, height = 44.dp)) {
+                                        Image(
+                                            painter = painterResource(R.drawable.family_level_badge),
+                                            contentDescription = "Family level $familyLevel badge",
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Fit
+                                        )
                                         Text(
                                             text = familyLevel.toString(),
                                             color = Color.White,
-                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                            fontSize = if (familyLevel >= 10) 10.sp else 12.sp,
+                                            lineHeight = 12.sp,
                                             fontWeight = FontWeight.Black,
-                                            style = MaterialTheme.typography.labelMedium
+                                            style = MaterialTheme.typography.labelSmall,
+                                            modifier = Modifier.offset(y = 1.dp)
                                         )
                                     }
+                                    LinearProgressIndicator(
+                                        progress = { (weeklyExp.coerceIn(0, 40000) / 40000f) },
+                                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp).height(7.dp),
+                                        color = familyLevelColors[familyLevel - 1],
+                                        trackColor = Color.White.copy(alpha = 0.25f)
+                                    )
                                     Text("$weeklyExp/40000", color = Color.White, style = MaterialTheme.typography.labelMedium)
                                 }
                                 Spacer(Modifier.height(10.dp))
