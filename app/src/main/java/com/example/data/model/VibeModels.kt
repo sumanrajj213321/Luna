@@ -591,6 +591,14 @@ data class DirectMessage(
     val recipientId: String = "",
     val recipientName: String = "",
     val read: Boolean = false,
+    val deletedFor: List<String> = emptyList(),
+    val recalled: Boolean = false,
+    val replyToId: String = "",
+    val replyToSenderId: String = "",
+    val replyToSenderName: String = "",
+    val replyToText: String = "",
+    val voiceData: String = "",
+    val voiceDurationMs: Long = 0L,
     val createdAt: Timestamp? = null
 )
 
