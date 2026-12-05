@@ -2466,7 +2466,7 @@ fun FamilyInboxChatScreen(
                         Spacer(Modifier.width(6.dp))
                     }
                     Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start, modifier = Modifier.widthIn(max = 290.dp)) {
-                        if (!mine) Text(item["senderName"] as? String ?: "Family member", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(item["senderName"] as? String ?: "Family member", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = if (recalled) MaterialTheme.colorScheme.surfaceVariant else if (mine) VibeEmerald else MaterialTheme.colorScheme.surfaceVariant
@@ -2530,6 +2530,11 @@ fun FamilyInboxChatScreen(
                                 })
                             }
                         }
+                    }
+                    if (mine) {
+                        Spacer(Modifier.width(6.dp))
+                        VibeAvatar(avatarUrl = item["senderAvatarUrl"] as? String ?: "",
+                            username = item["senderName"] as? String ?: "Member", size = 32.dp)
                     }
                 }
             }
