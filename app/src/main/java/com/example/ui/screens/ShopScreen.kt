@@ -66,7 +66,11 @@ fun ShopScreen(
                     requiredVipLevel != null && profile.isVipActive && effectiveVipLevel == requiredVipLevel
                 }
                 item.id.startsWith("vip_dragon_") -> false
-                else -> true
+                item.id.startsWith("vip_gold_banner_") -> {
+                    val requiredVipLevel = item.id.substringAfterLast('_').toLongOrNull()
+                    requiredVipLevel != null && profile.isVipActive && effectiveVipLevel == requiredVipLevel
+                }
+                else -> item.id == "purple_music"
             }
         }
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {

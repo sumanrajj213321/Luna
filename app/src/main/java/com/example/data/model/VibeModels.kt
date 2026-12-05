@@ -776,11 +776,7 @@ object VibeShopCatalog {
         ShopCosmeticItem("royal_star", "Royal Star", 80_000L, 0xFFA78BFA, "A premium royal signature")
     )
     val frames = listOf(
-        ShopCosmeticItem("neon_cyan", "Neon Aurora", 15_000L, 0xFF22D3EE, "Animated ornate neon-cyan avatar frame"),
-        ShopCosmeticItem("rose_gold", "Rose Gold", 25_000L, 0xFFF472B6, "Soft rose-gold shimmer"),
-        ShopCosmeticItem("royal_gold", "Royal Gold", 40_000L, 0xFFFBBF24, "A golden royal outline"),
-        ShopCosmeticItem("galaxy", "Galaxy", 60_000L, 0xFFA78BFA, "Deep-space violet frame"),
-        ShopCosmeticItem("aurora", "Aurora", 80_000L, 0xFF34D399, "Aurora-inspired premium frame"),
+        ShopCosmeticItem("purple_music", "Purple Music · Animated", 1_000L, 0xFF8B2BFF, "Purple lightning, silver chains and a custom neon music emblem · 7 days"),
         ShopCosmeticItem("vip_dragon_1", "VIP 1 · Luxury Gold", 90_000L, 0xFFB87333, "Thick royal gold frame with jeweled crown"),
         ShopCosmeticItem("vip_dragon_2", "VIP 2 · Royal Gold", 110_000L, 0xFF8C5A2B, "Thick royal gold frame with jeweled crown"),
         ShopCosmeticItem("vip_dragon_3", "VIP 3 · Imperial Gold", 130_000L, 0xFF6F42C1, "Thick royal gold frame with jeweled crown"),

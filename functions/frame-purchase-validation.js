@@ -1,9 +1,5 @@
 const SHOP_FRAME_PRICES = Object.freeze({
-  neon_cyan: 15000,
-  rose_gold: 25000,
-  royal_gold: 40000,
-  galaxy: 60000,
-  aurora: 80000,
+  purple_music: 1000,
   new_year_2027: 500000,
   vip_dragon_1: 90000,
   vip_dragon_2: 110000,
@@ -24,7 +20,7 @@ const SHOP_FRAME_PRICES = Object.freeze({
 });
 
 const VIP_FRAME_PATTERN = /^(?:vip_dragon_|vip_gold_banner_)([1-8])$/;
-const LEGACY_FRAME_IDS = new Set(["neon_cyan", "rose_gold", "royal_gold", "galaxy", "aurora"]);
+const LEGACY_FRAME_IDS = new Set([]);
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -50,6 +46,7 @@ function validateShopFramePurchase(frameId, profile, nowMillis) {
     return { price, expiresAtMillis: vipExpiry.toMillis() };
   }
 
+  if (frameId === "purple_music") return { price, expiresAtMillis: nowMillis + SEVEN_DAYS_MS };
   if (frameId === "new_year_2027") {
     return { price, expiresAtMillis: nowMillis + THIRTY_DAYS_MS };
   }

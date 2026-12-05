@@ -334,6 +334,7 @@ fun VibeAvatar(
     val isRoyalGoldFrame = frameColorArgb == 0xFFFBBF24L
     val isGalaxyFrame = frameColorArgb == 0xFFA78BFAL
     val isNewYear2027Frame = frameColorArgb == 0xFF87CEFA
+    val isPurpleMusicFrame = frameColorArgb == 0xFF8B2BFFL
     val luxuryVipLevel = when (frameColorArgb) {
         0xFFFF5A36L -> 1
         0xFFE83252L -> 2
@@ -517,6 +518,9 @@ fun VibeAvatar(
         }
         if (isNewYear2027Frame) {
             NewYear2027FrameOverlay(Modifier.align(Alignment.Center).requiredSize(size * 1.82f), pulseAlpha)
+        }
+        if (isPurpleMusicFrame) {
+            PurpleMusicFrameOverlay(Modifier.align(Alignment.Center).requiredSize(size * 1.82f), pulseAlpha)
         }
         if (isNeonCyanFrame) {
             NeonAuroraFrameOverlay(
@@ -2554,4 +2558,55 @@ fun ReportUserOrRoomDialog(
             TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
+}
+
+@Composable
+private fun PurpleMusicFrameOverlay(modifier: Modifier = Modifier, pulseAlpha: Float) {
+    val motion = rememberInfiniteTransition(label = "purple_music_frame")
+    val sweep by motion.animateFloat(initialValue = 0f, targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart),
+        label = "purple_music_sweep")
+    Canvas(modifier = modifier) {
+        val cx = size.width / 2f; val cy = size.height / 2f
+        val radius = size.minDimension * .435f
+        val violet = Color(0xFFB34CFF); val electric = Color(0xFF7B16FF)
+        drawCircle(violet.copy(alpha = .72f * pulseAlpha), radius, style = Stroke(width = size.minDimension * .035f))
+        drawCircle(Color.White.copy(alpha = .82f * pulseAlpha), radius * .94f, style = Stroke(width = size.minDimension * .009f))
+        drawCircle(electric.copy(alpha = .55f), radius * 1.04f, style = Stroke(width = size.minDimension * .012f))
+        drawArc(brush = Brush.sweepGradient(listOf(Color.Transparent, violet, Color.White, electric, Color.Transparent)),
+            startAngle = sweep - 48f, sweepAngle = 92f, useCenter = false,
+            topLeft = Offset(cx-radius, cy-radius), size = androidx.compose.ui.geometry.Size(radius*2f, radius*2f),
+            style = Stroke(width = size.minDimension * .045f))
+        val crown = Path().apply {
+            moveTo(cx-radius*.42f, cy-radius*.78f); lineTo(cx-radius*.22f, cy-radius*1.12f)
+            lineTo(cx, cy-radius*.84f); lineTo(cx+radius*.22f, cy-radius*1.12f)
+            lineTo(cx+radius*.42f, cy-radius*.78f); close()
+        }
+        drawPath(crown, Brush.linearGradient(listOf(Color.White, violet, electric)))
+        val bottom = Path().apply {
+            moveTo(cx-radius*.32f, cy+radius*.78f); lineTo(cx, cy+radius*1.12f)
+            lineTo(cx+radius*.32f, cy+radius*.78f); close()
+        }
+        drawPath(bottom, Brush.linearGradient(listOf(electric, violet, Color.White)))
+        for (i in 0 until 32) {
+            val angle = Math.toRadians(i * 11.25)
+            drawCircle(Color(0xFFDCD5F5).copy(alpha=.8f), size.minDimension*.012f,
+                Offset(cx+cos(angle).toFloat()*radius*1.01f, cy+sin(angle).toFloat()*radius*1.01f))
+        }
+        for (i in 0 until 4) {
+            val angle = Math.toRadians(sweep.toDouble()+i*90.0)
+            val x=cx+cos(angle).toFloat()*radius; val y=cy+sin(angle).toFloat()*radius
+            drawCircle(Color.White.copy(alpha=pulseAlpha), size.minDimension*.025f, Offset(x,y))
+            drawCircle(violet.copy(alpha=.55f), size.minDimension*.055f, Offset(x,y), style=Stroke(width=size.minDimension*.009f))
+        }
+        val nx=cx+radius*.47f; val ny=cy+radius*.48f
+        val note=Path().apply {
+            moveTo(nx,ny-radius*.20f); lineTo(nx+radius*.18f,ny-radius*.25f); lineTo(nx+radius*.18f,ny+radius*.04f)
+            cubicTo(nx+radius*.18f,ny+radius*.16f,nx+radius*.02f,ny+radius*.19f,nx-radius*.02f,ny+radius*.10f)
+            cubicTo(nx-radius*.06f,ny+radius*.02f,nx+radius*.04f,ny-radius*.03f,nx+radius*.11f,ny+radius*.01f)
+            lineTo(nx+radius*.11f,ny-radius*.14f); lineTo(nx,ny-radius*.11f); close()
+        }
+        drawPath(note, Color.White, style=Stroke(width=size.minDimension*.014f))
+        drawCircle(violet, size.minDimension*.035f, Offset(nx-radius*.02f,ny+radius*.11f))
+    }
 }
