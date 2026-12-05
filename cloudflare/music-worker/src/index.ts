@@ -132,7 +132,7 @@ async function streamTrack(env: Env, key: string, request: Request, h: Headers):
     const size = head.size;
     let offset = 0, length = size, status = 200;
     if (rangeHeader) {
-      const match = /^bytes=(\\d*)-(\\d*)$/.exec(rangeHeader.trim());
+      const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
       if (!match) return new Response(null, { status: 416, headers: { ...Object.fromEntries(h), "Content-Range": "bytes */" + size } });
       if (!match[1]) {
         const suffix = Number(match[2]);
