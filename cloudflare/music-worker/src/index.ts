@@ -357,7 +357,7 @@ export default {
           encodeName(contributorName) + "_" + encodeName(artist) + "_" + encodeName(title) + "." + extension;
         const files = await listFiles(env);
         const used = files.reduce((sum, item) => sum + Number(item.size || 0), 0);
-        if (used + file.size > Number(env.MAX_STORAGE_BYTES || 9.5 * 1024 * 1024 * 1024)) {
+        if (used + file.size > Number(env.MAX_STORAGE_BYTES || 9000000000)) {
           return reply({ error: "Free music storage limit reached. Remove an older track before uploading." }, 507, h);
         }
         await storeTrack(env, file, storedName, type, { title, artist, contributorName, uploadedBy: uid, visibility: "community" });
