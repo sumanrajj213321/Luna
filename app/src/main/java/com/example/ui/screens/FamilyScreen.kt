@@ -12,12 +12,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.unit.dp
 import com.example.data.model.UserProfile
 import coil.compose.AsyncImage
@@ -30,6 +33,7 @@ private val FamilyAccent = Color(0xFFFF4778)
 @Composable
 fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     val db = remember { FirebaseFirestore.getInstance() }
+    val clipboard = LocalClipboardManager.current
     var familyId by remember { mutableStateOf<String?>(null) }
     var family by remember { mutableStateOf<Map<String, Any>?>(null) }
     var members by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
@@ -166,7 +170,12 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 item {
                     Column(Modifier.fillMaxWidth().background(Color(0xFF292333)).padding(22.dp)) {
                         Text(f["name"] as? String ?: "Family", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text("Family ID: ${f["familyId"] ?: familyId}  •  Members: ${f["memberCount"] ?: members.size}/800", color = Color.White)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Family ID: ${f["familyId"] ?: familyId}  •  Members: ${f["memberCount"] ?: members.size}/800", color = Color.White, modifier = Modifier.weight(1f))
+                            IconButton(onClick = { clipboard.setText(AnnotatedString(f["familyId"] as? String ?: familyId.orEmpty())) }) {
+                                Icon(Icons.Default.ContentCopy, contentDescription = "Copy Family ID", tint = Color.White)
+                            }
+                        }
                         Spacer(Modifier.height(12.dp))
                         Text(f["bulletin"] as? String ?: "Welcome to our family ❤️", color = Color.White)
                     }
