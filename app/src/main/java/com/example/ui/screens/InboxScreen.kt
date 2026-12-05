@@ -159,7 +159,7 @@ fun InboxScreen(
     activeGifts: List<GiftCatalogItem> = VibeCatalogDefaults.defaultGifts,
     onSendGift: (Conversation, GiftCatalogItem, Long) -> Unit = { _, _, _ -> },
     observeMessages: (String) -> Flow<List<DirectMessage>>,
-    onSendMessage: (Conversation, String, String?) -> Unit,
+    onSendMessage: (Conversation, String, String?, DirectMessage?) -> Unit,
     onMarkConversationRead: (Conversation) -> Unit,
     onMarkNotificationRead: (String) -> Unit,
     onMarkAllNotificationsRead: () -> Unit = {},
@@ -261,7 +261,7 @@ fun InboxScreen(
             isPinned = selectedConversation.id in pinnedConversationIds,
             observeMessages = observeMessages,
             onBack = { onSelectConversation(null) },
-            onSendMessage = { text, imageUri -> onSendMessage(selectedConversation, text, imageUri) },
+            onSendMessage = { text, imageUri, replyTo -> onSendMessage(selectedConversation, text, imageUri, replyTo) },
             onMarkRead = { onMarkConversationRead(selectedConversation) },
             onTogglePin = { pin -> onTogglePinConversation(selectedConversation.id, pin) },
             activeGifts = activeGifts,
@@ -693,7 +693,7 @@ private fun ChatDetailScreen(
     isPinned: Boolean,
     observeMessages: (String) -> Flow<List<DirectMessage>>,
     onBack: () -> Unit,
-    onSendMessage: (String, String?) -> Unit,
+    onSendMessage: (String, String?, DirectMessage?) -> Unit,
     onMarkRead: () -> Unit,
     onTogglePin: (Boolean) -> Unit,
     activeGifts: List<GiftCatalogItem>,
@@ -780,6 +780,7 @@ private fun ChatDetailScreen(
     var selectedGiftQuantity by remember { mutableStateOf(1L) }
     var inboxGiftBurst by remember(conversation.id) { mutableStateOf<GiftBurstEvent?>(null) }
     var selectedActionMessage by remember { mutableStateOf<DirectMessage?>(null) }
+    var replyTarget by remember { mutableStateOf<DirectMessage?>(null) }
     val voiceContext = androidx.compose.ui.platform.LocalContext.current
     var voiceRecording by remember { mutableStateOf(false) }
     var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
@@ -1133,6 +1134,17 @@ private fun ChatDetailScreen(
                                     VipMiniBadge(senderVipLevel)
                                 }
                             }
+                            if (msg.replyToId.isNotBlank()) {
+                                Surface(color = if (isMine) Color.White.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
+                                    shape = RoundedCornerShape(9.dp), modifier = Modifier.fillMaxWidth()) {
+                                    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text("↪ ${msg.replyToSenderName.ifBlank { "Message" }}", style = MaterialTheme.typography.labelSmall,
+                                            color = if (isMine) Color.White else VibeCyan, fontWeight = FontWeight.Bold)
+                                        Text(msg.replyToText, style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                                            color = if (isMine) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
                             if (msg.type == "GIFT") {
                                 val giftInfinite = rememberInfiniteTransition(label = "inbox_gift_${msg.id}")
                                 val giftFloat by giftInfinite.animateFloat(
@@ -1297,6 +1309,19 @@ private fun ChatDetailScreen(
             }
         }
 
+        replyTarget?.let { target ->
+            Surface(color = VibeCyan.copy(alpha = 0.10f), shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp)) {
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Replying to ${target.senderName.ifBlank { "message" }}", color = VibeCyan, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+                        Text(if (target.recalled) "Message recalled" else if (target.type == "IMAGE") "Photo" else if (target.type == "VOICE") "Voice note" else target.text,
+                            maxLines = 1, style = MaterialTheme.typography.bodySmall)
+                    }
+                    IconButton(onClick = { replyTarget = null }) { Icon(Icons.Filled.Close, contentDescription = "Cancel reply") }
+                }
+            }
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1352,9 +1377,10 @@ private fun ChatDetailScreen(
             IconButton(
                 onClick = {
                     if (inputText.isNotBlank() || pendingImageUri != null) {
-                        onSendMessage(inputText, pendingImageUri)
+                        onSendMessage(inputText, pendingImageUri, replyTarget)
                         inputText = ""
                         pendingImageUri = null
+                        replyTarget = null
                     }
                 },
                 modifier = Modifier
@@ -1377,7 +1403,7 @@ private fun ChatDetailScreen(
             title = { Text("Message options") },
             text = { Text("Choose an action for this message.") },
             confirmButton = { Column {
-                TextButton(onClick = { inputText = "↪ ${actionMessage.senderName}: ${actionMessage.text.take(180)}"; selectedActionMessage = null }) { Text("Reply") }
+                TextButton(onClick = { replyTarget = actionMessage; selectedActionMessage = null }) { Text("Reply") }
                 if (canRecall) TextButton(onClick = {
                     FirebaseFirestore.getInstance().collection("conversations").document(conversation.id).collection("messages").document(actionMessage.id)
                         .update(mapOf("recalled" to true, "text" to "Message recalled", "imageData" to "", "imageUri" to "", "voiceData" to ""))
