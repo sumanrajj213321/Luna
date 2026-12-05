@@ -156,29 +156,58 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         val cleanName = name.trim()
         if (cleanName.length !in 3..30) { error = "Family name must be 3–30 characters."; return }
         if (location.isBlank()) { error = "Search and select a Family location first."; return }
+        if (busy) return
         busy = true
-        val ref = db.collection("families").document()
-        val batch = db.batch()
-        batch.set(ref, mapOf(
-            "familyId" to ref.id, "name" to cleanName, "ownerId" to currentUser.userId,
-            "ownerName" to currentUser.username, "ownerAvatarUrl" to currentUser.avatarUrl,
-            "coverUrl" to "", "location" to location.trim(), "familyTaillight" to "", "bulletin" to bulletin.trim(),
-            "tags" to tags.split(",").map { it.trim() }.filter { it.isNotBlank() }.take(8),
-            "memberCount" to 1, "maxMembers" to 800, "memberIds" to listOf(currentUser.userId),
-            "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()
-        ))
-        batch.set(ref.collection("members").document(currentUser.userId), mapOf(
-            "userId" to currentUser.userId, "username" to currentUser.username,
-            "avatarUrl" to currentUser.avatarUrl, "role" to "Owner",
-            "joinedAt" to FieldValue.serverTimestamp()
-        ))
-        batch.set(db.collection("users").document(currentUser.userId).collection("family").document("current"), mapOf(
-            "familyId" to ref.id, "familyName" to cleanName, "role" to "Owner",
-            "updatedAt" to FieldValue.serverTimestamp()
-        ))
-        batch.commit().addOnSuccessListener { busy = false; error = null }.addOnFailureListener {
-            busy = false; error = "Family creation failed: ${it.localizedMessage ?: "Please try again."}"
+
+        fun tryCreateFamily(remainingAttempts: Int) {
+            if (remainingAttempts <= 0) {
+                busy = false
+                error = "Could not generate an available Family ID. Please try again."
+                return
+            }
+            val shortId = kotlin.random.Random.nextInt(1000, 10000).toString()
+            val ref = db.collection("families").document(shortId)
+            val memberRef = ref.collection("members").document(currentUser.userId)
+            val userFamilyRef = db.collection("users").document(currentUser.userId)
+                .collection("family").document("current")
+
+            db.runTransaction { tx ->
+                val existing = tx.get(ref)
+                if (existing.exists()) throw IllegalStateException("FAMILY_ID_TAKEN")
+                tx.set(ref, mapOf(
+                    "familyId" to shortId, "name" to cleanName, "ownerId" to currentUser.userId,
+                    "ownerName" to currentUser.username, "ownerAvatarUrl" to currentUser.avatarUrl,
+                    "coverUrl" to "", "location" to location.trim(), "familyTaillight" to "", "bulletin" to bulletin.trim(),
+                    "tags" to tags.split(",").map { it.trim() }.filter { it.isNotBlank() }.take(8),
+                    "memberCount" to 1, "maxMembers" to 800, "memberIds" to listOf(currentUser.userId),
+                    "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                tx.set(memberRef, mapOf(
+                    "userId" to currentUser.userId, "username" to currentUser.username,
+                    "avatarUrl" to currentUser.avatarUrl, "role" to "Owner",
+                    "joinedAt" to FieldValue.serverTimestamp()
+                ))
+                tx.set(userFamilyRef, mapOf(
+                    "familyId" to shortId, "familyName" to cleanName, "role" to "Owner",
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                shortId
+            }.addOnSuccessListener { createdId ->
+                busy = false
+                error = null
+                familyId = createdId
+            }.addOnFailureListener { exception ->
+                val message = exception.localizedMessage.orEmpty()
+                if (message.contains("FAMILY_ID_TAKEN")) {
+                    tryCreateFamily(remainingAttempts - 1)
+                } else {
+                    busy = false
+                    error = "Family creation failed: ${message.ifBlank { "Please try again." }}"
+                }
+            }
         }
+
+        tryCreateFamily(20)
     }
 
     if (showLocationPicker) {
