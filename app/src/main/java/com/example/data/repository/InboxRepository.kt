@@ -223,7 +223,8 @@ class InboxRepository(
         conversation: Conversation,
         sender: UserProfile,
         text: String,
-        imageUri: String? = null
+        imageUri: String? = null,
+        replyTo: DirectMessage? = null
     ): Result<Unit> {
         val path = "conversations/${conversation.id}/messages"
         return try {
@@ -264,6 +265,20 @@ class InboxRepository(
                 "read" to false,
                 "createdAt" to FieldValue.serverTimestamp()
             )
+            if (replyTo != null) {
+                require(replyTo.id.isNotBlank() && replyTo.senderId in conversation.participantIds) {
+                    "The message you are replying to is no longer available."
+                }
+                msgPayload["replyToId"] = replyTo.id
+                msgPayload["replyToSenderId"] = replyTo.senderId
+                msgPayload["replyToSenderName"] = replyTo.senderName.take(80)
+                msgPayload["replyToText"] = when {
+                    replyTo.recalled -> "Message recalled"
+                    replyTo.type == "IMAGE" -> "Photo"
+                    replyTo.type == "VOICE" -> "Voice note"
+                    else -> replyTo.text.take(180)
+                }
+            }
             if (!storedImageUrl.isNullOrBlank()) msgPayload["imageUri"] = storedImageUrl.take(600)
             if (!storedImageData.isNullOrBlank()) msgPayload["imageData"] = storedImageData
             batch.set(msgRef, msgPayload)
