@@ -524,8 +524,8 @@ internal fun RoomMusicPanel(
                     onValueChange = { search = it },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
                     singleLine = true,
-                    label = { Text("Search songs or artists") },
-                    placeholder = { Text("Song title or artist") }
+                    label = { Text("Search public songs") },
+                    placeholder = { Text("Song title, artist or contributor") }
                 )
                 val visibleTracks = tracks.filter {
                     search.isBlank() || it.title.contains(search, ignoreCase = true) ||
@@ -540,7 +540,7 @@ internal fun RoomMusicPanel(
                     ) {
                         Icon(Icons.Filled.MusicNote, contentDescription = null, tint = Color(0xFFFFD9E6), modifier = Modifier.size(84.dp))
                         Text(
-                            "You haven't uploaded any music yet",
+                            "No songs found in the Music Library",
                             color = Color(0xFF9299A8),
                             style = MaterialTheme.typography.titleMedium
                         )
