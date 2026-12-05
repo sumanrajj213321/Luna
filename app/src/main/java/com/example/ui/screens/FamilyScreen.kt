@@ -43,7 +43,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var joinId by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
-    var tags by remember { mutableStateOf("Sing, Make Friends, Newbie-friendly") }
+    var tags by remember { mutableStateOf("Make Friends, Newbie-friendly") }
     var bulletin by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -301,7 +301,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 }
                 item {
                     Row(Modifier.fillMaxWidth().background(Color.White).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                        listOf("Daily", "Members", "Chat", "Moment", "Duet", "Rankings", "Album", "Activity").forEach { tab ->
+                        listOf("Daily", "Members", "Chat", "Moment", "Rankings", "Album", "Activity").forEach { tab ->
                             Column(Modifier.clickable { selectedTab = tab }, horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(tab, color = if (selectedTab == tab) FamilyAccent else Color(0xFF8B8D98), fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium)
                                 if (selectedTab == tab) Spacer(Modifier.padding(top = 4.dp).width(24.dp).height(3.dp).background(FamilyAccent, RoundedCornerShape(3.dp)))
@@ -341,14 +341,14 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             )
                         }
                     }
-                    "Moment", "Duet", "Album", "Activity" -> {
+                    "Moment", "Album", "Activity" -> {
                         item {
                             FamilyActivityContent(
                                 tab = selectedTab, activities = familyActivity, members = members,
                                 caption = activityCaption, onCaptionChange = { activityCaption = it },
                                 mediaUrl = activityMediaUrl, onMediaUrlChange = { activityMediaUrl = it },
                                 onPublish = {
-                                    activityType = when (selectedTab) { "Moment" -> "MOMENT"; "Duet" -> "DUET"; "Album" -> "ALBUM"; else -> "POST" }
+                                    activityType = when (selectedTab) { "Moment" -> "MOMENT"; "Album" -> "ALBUM"; else -> "POST" }
                                     publishFamilyActivity()
                                 }
                             )
@@ -373,7 +373,6 @@ private fun FamilyDailyContent(
     val weeklyExp = (f["weeklyExp"] as? Number)?.toInt() ?: 0
     val tasks = listOf(
         Triple("Family Check-in", "+50 Coins  •  +1 EXP", "CHECK IN"),
-        Triple("Perform a Duet with a Family friend and post it", "+200 Coins  •  +2 EXP", "COMING SOON"),
         Triple("Send a message in the Family group chat", "+50 Coins  •  +1 EXP", "OPEN CHAT"),
         Triple("Send gifts to a family member", "+200 Coins  •  +2 EXP", "COMING SOON"),
         Triple("Invite 1 new member to join Family successfully", "+300 Coins  •  +2 EXP", "VIEW MEMBERS"),
@@ -489,20 +488,20 @@ private fun FamilyActivityContent(
     onMediaUrlChange: (String) -> Unit,
     onPublish: () -> Unit
 ) {
-    val kind = when (tab) { "Moment" -> "MOMENT"; "Duet" -> "DUET"; "Album" -> "ALBUM"; else -> "POST" }
-    val filtered = activities.filter { post -> post["type"] == kind || (tab == "Activity" && (post["type"] == "MOMENT" || post["type"] == "DUET" || post["type"] == "ALBUM" || post["type"] == "POST")) }
+    val kind = when (tab) { "Moment" -> "MOMENT"; "Album" -> "ALBUM"; else -> "POST" }
+    val filtered = activities.filter { post -> post["type"] == kind || (tab == "Activity" && (post["type"] == "MOMENT" || post["type"] == "ALBUM" || post["type"] == "POST")) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(when (tab) { "Moment" -> "Share a Family Moment"; "Duet" -> "Share a Duet"; "Album" -> "Family Album"; else -> "Family Activity" },
+                Text(when (tab) { "Moment" -> "Share a Family Moment"; "Album" -> "Family Album"; else -> "Family Activity" },
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 OutlinedTextField(value = caption, onValueChange = onCaptionChange, modifier = Modifier.fillMaxWidth(),
-                    label = { Text(if (tab == "Duet") "Duet caption" else "Write a caption") }, minLines = 2, maxLines = 4)
+                    label = { Text("Write a caption") }, minLines = 2, maxLines = 4)
                 OutlinedTextField(value = mediaUrl, onValueChange = onMediaUrlChange, modifier = Modifier.fillMaxWidth(),
-                    label = { Text(if (tab == "Duet") "Duet share URL (HTTPS)" else "Photo / media URL (HTTPS)") }, singleLine = true)
+                    label = { Text("Photo / media URL (HTTPS)") }, singleLine = true)
                 Button(onClick = onPublish, modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = FamilyAccent)) { Text("Publish") }
-                Text("Only HTTPS media links are accepted here. Uploading files directly and duet recording integration are not included yet.",
+                Text("Only HTTPS media links are accepted here. Direct photo uploads are not included yet.",
                     color = Color.Gray, style = MaterialTheme.typography.bodySmall)
             }
         }
