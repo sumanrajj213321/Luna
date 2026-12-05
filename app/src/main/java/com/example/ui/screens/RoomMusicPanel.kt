@@ -606,7 +606,7 @@ internal fun RoomMusicPanel(
                                         }
                                     }
                                 ) { Text(if (addingTrackId == track.id) "ADDING…" else "ADD", color = Color(0xFFFF3F75)) }
-                                if (track.uploadedBy == FirebaseAuth.getInstance().currentUser?.uid) {
+                                if (!track.id.startsWith("community_") && track.uploadedBy == FirebaseAuth.getInstance().currentUser?.uid) {
                                     IconButton(onClick = {
                                         scope.launch {
                                             loading = true
