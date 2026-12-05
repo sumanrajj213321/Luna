@@ -50,6 +50,10 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var selectedTab by remember { mutableStateOf("Daily") }
     var familyMessages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var chatText by remember { mutableStateOf("") }
+    var familyActivity by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var activityCaption by remember { mutableStateOf("") }
+    var activityMediaUrl by remember { mutableStateOf("") }
+    var activityType by remember { mutableStateOf("MOMENT") }
     var showLocationPicker by remember { mutableStateOf(false) }
     var showTaillightDialog by remember { mutableStateOf(false) }
     var taillightDraft by remember { mutableStateOf("") }
@@ -58,13 +62,14 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         var familyReg: com.google.firebase.firestore.ListenerRegistration? = null
         var membersReg: com.google.firebase.firestore.ListenerRegistration? = null
         var messagesReg: com.google.firebase.firestore.ListenerRegistration? = null
+        var activityReg: com.google.firebase.firestore.ListenerRegistration? = null
         val membershipReg = db.collection("users").document(currentUser.userId)
             .collection("family").document("current")
             .addSnapshotListener { snap, e ->
                 if (e != null) { error = e.localizedMessage; return@addSnapshotListener }
                 val id = snap?.getString("familyId").orEmpty()
                 familyId = id.ifBlank { null }
-                familyReg?.remove(); membersReg?.remove(); messagesReg?.remove()
+                familyReg?.remove(); membersReg?.remove(); messagesReg?.remove(); activityReg?.remove()
                 if (id.isNotBlank()) {
                     familyReg = db.collection("families").document(id).addSnapshotListener { doc, fe ->
                         if (fe != null) error = fe.localizedMessage
@@ -76,17 +81,20 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             members = result?.documents?.mapNotNull { it.data } ?: emptyList()
                         }
                     messagesReg = db.collection("families").document(id).collection("messages")
-                        .orderBy("createdAt")
-                        .limit(150)
+                        .orderBy("createdAt").limit(150)
                         .addSnapshotListener { result, chatError ->
                             if (chatError != null) error = chatError.localizedMessage
-                            familyMessages = result?.documents?.mapNotNull { doc ->
-                                doc.data?.plus("messageId" to doc.id)
-                            } ?: emptyList()
+                            familyMessages = result?.documents?.mapNotNull { doc -> doc.data?.plus("messageId" to doc.id) } ?: emptyList()
                         }
-                } else { family = null; members = emptyList(); familyMessages = emptyList() }
+                    activityReg = db.collection("families").document(id).collection("activity")
+                        .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(100)
+                        .addSnapshotListener { result, activityError ->
+                            if (activityError != null) error = activityError.localizedMessage
+                            familyActivity = result?.documents?.mapNotNull { doc -> doc.data?.plus("activityId" to doc.id) } ?: emptyList()
+                        }
+                } else { family = null; members = emptyList(); familyMessages = emptyList(); familyActivity = emptyList() }
             }
-        onDispose { membershipReg.remove(); familyReg?.remove(); membersReg?.remove(); messagesReg?.remove() }
+        onDispose { membershipReg.remove(); familyReg?.remove(); membersReg?.remove(); messagesReg?.remove(); activityReg?.remove() }
     }
 
     fun joinFamily() {
@@ -124,6 +132,24 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         db.collection("families").document(id).collection("messages").add(message)
             .addOnSuccessListener { chatText = "" }
             .addOnFailureListener { error = it.localizedMessage ?: "Message could not be sent." }
+    }
+
+    fun publishFamilyActivity() {
+        val id = familyId ?: return
+        val caption = activityCaption.trim()
+        val url = activityMediaUrl.trim()
+        if (caption.isBlank()) { error = "Add a caption first."; return }
+        if (caption.length > 500) { error = "Caption is too long."; return }
+        if (url.isNotBlank() && (!url.startsWith("https://") || url.length > 1000)) {
+            error = "Media link must be a valid HTTPS URL."; return
+        }
+        db.collection("families").document(id).collection("activity").add(mapOf(
+            "type" to activityType, "caption" to caption, "mediaUrl" to url,
+            "authorId" to currentUser.userId, "authorName" to currentUser.username,
+            "createdAt" to FieldValue.serverTimestamp()
+        )).addOnSuccessListener {
+            activityCaption = ""; activityMediaUrl = ""
+        }.addOnFailureListener { error = it.localizedMessage ?: "Could not publish." }
     }
 
     fun createFamily() {
@@ -301,30 +327,21 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     "Members" -> {
                         item { FamilyMembersContent(members = members) }
                     }
-                    "Activity" -> {
+                    "Moment", "Duet", "Album", "Activity" -> {
                         item {
-                            FamilyInfoCard(
-                                f = f,
-                                familyId = familyId,
-                                members = members,
-                                onEditLocation = { showLocationPicker = true },
-                                onEditTaillight = {
-                                    taillightDraft = f["familyTaillight"] as? String ?: ""
-                                    showTaillightDialog = true
+                            FamilyActivityContent(
+                                tab = selectedTab, activities = familyActivity, members = members,
+                                caption = activityCaption, onCaptionChange = { activityCaption = it },
+                                mediaUrl = activityMediaUrl, onMediaUrlChange = { activityMediaUrl = it },
+                                onPublish = {
+                                    activityType = when (selectedTab) { "Moment" -> "MOMENT"; "Duet" -> "DUET"; "Album" -> "ALBUM"; else -> "POST" }
+                                    publishFamilyActivity()
                                 }
                             )
                         }
                     }
-                    "Moment", "Duet", "Rankings", "Album" -> {
-                        item {
-                            Surface(Modifier.fillMaxWidth().padding(16.dp), color = Color.White, shape = RoundedCornerShape(20.dp)) {
-                                Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(42.dp))
-                                    Text("Family $selectedTab", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                    Text("This section is being built. It will be enabled when its data and actions are ready.", color = Color.Gray)
-                                }
-                            }
-                        }
+                    "Rankings" -> {
+                        item { FamilyRankingsContent(members = members) }
                     }
                 }
             }
@@ -415,6 +432,81 @@ private fun FamilyDailyContent(
                 }
                 Text("Rewards are displayed as a preview; task completion and coin/EXP credit need trusted server-side validation.",
                     color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
+    val ranked = members.sortedByDescending { (it["weeklyExp"] as? Number)?.toLong() ?: 0L }
+    Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("Family Weekly Rankings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            if (ranked.isEmpty()) Text("No member rankings yet.", color = Color.Gray)
+            ranked.forEachIndexed { index, member ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("#${index + 1}", color = FamilyAccent, fontWeight = FontWeight.Bold, modifier = Modifier.width(36.dp))
+                    val avatar = member["avatarUrl"] as? String ?: ""
+                    if (avatar.isNotBlank()) AsyncImage(model = avatar, contentDescription = null,
+                        modifier = Modifier.size(42.dp).background(Color(0xFFF1EAF2), RoundedCornerShape(50)), contentScale = ContentScale.Crop)
+                    else Surface(color = Color(0xFFFCE3ED), shape = RoundedCornerShape(50), modifier = Modifier.size(42.dp)) {
+                        Box(contentAlignment = Alignment.Center) { Text((member["username"] as? String)?.take(1) ?: "?") }
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Text(member["username"] as? String ?: "Member", modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                    Text("${(member["weeklyExp"] as? Number)?.toLong() ?: 0L} EXP", color = FamilyAccent, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            Text("Rankings use each member's stored weeklyExp value. Rewards are not automatically granted from this screen.",
+                color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun FamilyActivityContent(
+    tab: String,
+    activities: List<Map<String, Any>>,
+    members: List<Map<String, Any>>,
+    caption: String,
+    onCaptionChange: (String) -> Unit,
+    mediaUrl: String,
+    onMediaUrlChange: (String) -> Unit,
+    onPublish: () -> Unit
+) {
+    val kind = when (tab) { "Moment" -> "MOMENT"; "Duet" -> "DUET"; "Album" -> "ALBUM"; else -> "POST" }
+    val filtered = activities.filter { it["type"] == kind || (tab == "Activity" && it["type"] in listOf("MOMENT", "DUET", "ALBUM", "POST")) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(when (tab) { "Moment" -> "Share a Family Moment"; "Duet" -> "Share a Duet"; "Album" -> "Family Album"; else -> "Family Activity" },
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                OutlinedTextField(value = caption, onValueChange = onCaptionChange, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(if (tab == "Duet") "Duet caption" else "Write a caption") }, minLines = 2, maxLines = 4)
+                OutlinedTextField(value = mediaUrl, onValueChange = onMediaUrlChange, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(if (tab == "Duet") "Duet share URL (HTTPS)" else "Photo / media URL (HTTPS)") }, singleLine = true)
+                Button(onClick = onPublish, modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = FamilyAccent)) { Text("Publish") }
+                Text("Only HTTPS media links are accepted here. Uploading files directly and duet recording integration are not included yet.",
+                    color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (filtered.isEmpty()) {
+            Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                Text(if (tab == "Album") "Your Family Album is empty." else "No Family posts yet.",
+                    Modifier.padding(22.dp), color = Color.Gray)
+            }
+        } else {
+            filtered.forEach { post ->
+                Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(post["authorName"] as? String ?: "Family member", fontWeight = FontWeight.SemiBold)
+                        Text(post["caption"] as? String ?: "", color = Color(0xFF39343D))
+                        val url = post["mediaUrl"] as? String ?: ""
+                        if (url.isNotBlank()) Text(url, color = Color(0xFF4776C7), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
         }
     }
