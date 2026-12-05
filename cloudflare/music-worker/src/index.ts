@@ -230,6 +230,57 @@ export default {
         return reply({ ok: true, deleted }, 200, h);
       }
 
+      // Public community catalogue. Tracks are visible to every signed-in user.
+      if (url.pathname === "/v1/community-music" && request.method === "GET") {
+        const query = (url.searchParams.get("q") || "").trim().toLocaleLowerCase();
+        const files = await listFiles(env);
+        const tracks = files.filter(f => typeof f.name === "string" &&
+          /^community_[A-Za-z0-9_-]{1,32}_[A-Fa-f0-9-]{36}_[A-Za-z0-9._-]+_[A-Za-z0-9._-]+\.(mp3|m4a|aac|ogg|oga|opus|flac|wav)$/i.test(f.name))
+          .map(f => {
+            const parts = f.name.replace(/\.[^.]+$/, "").split("_");
+            const extension = f.name.split(".").pop()?.toLowerCase();
+            const title = decodeName(parts.slice(4).join("_")) || "Untitled";
+            const artist = decodeName(parts[3] || "") || "Unknown artist";
+            const contentType = extension === "mp3" ? "audio/mpeg" : extension === "m4a" ? "audio/mp4" :
+              extension === "aac" ? "audio/aac" : ["ogg", "oga", "opus"].includes(extension || "") ? "audio/ogg" :
+              extension === "flac" ? "audio/flac" : "audio/wav";
+            return { id: f.name, title, artist, size: Number(f.size || 0), contentType, uploadedBy: parts[1] || "" };
+          })
+          .filter(t => !query || (t.title + " " + t.artist).toLocaleLowerCase().includes(query))
+          .slice(0, 250);
+        return reply({ tracks }, 200, h);
+      }
+
+      if (url.pathname === "/v1/community-music" && request.method === "POST") {
+        const incoming = await request.formData();
+        const file = incoming.get("file");
+        if (!(file instanceof File)) return reply({ error: "Choose an audio file." }, 400, h);
+        const extension = (file.name.split(".").pop() || "").toLowerCase();
+        const extensionType: Record<string, string> = {
+          mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac",
+          ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/ogg",
+          flac: "audio/flac", wav: "audio/wav"
+        };
+        const type = extensionType[extension];
+        const reportedType = (file.type || "").toLowerCase().split(";")[0].trim();
+        if (!type || (reportedType && reportedType !== "application/octet-stream" &&
+            reportedType !== type && !(type === "audio/ogg" && reportedType === "application/ogg"))) {
+          return reply({ error: "Only MP3, M4A, AAC, OGG, WAV and FLAC audio files are supported." }, 415, h);
+        }
+        const maxUpload = Number(env.MAX_UPLOAD_BYTES || DEFAULT_MAX_UPLOAD);
+        if (file.size <= 0 || file.size > maxUpload) return reply({ error: "Maximum upload size is 15 MB." }, 413, h);
+        const title = String(incoming.get("title") || file.name).trim().slice(0, 120) || "Untitled";
+        const artist = String(incoming.get("artist") || "Unknown artist").trim().slice(0, 80) || "Unknown artist";
+        const storedName = "community_" + uid.slice(0, 32) + "_" + crypto.randomUUID() + "_" + encodeName(artist) + "_" + encodeName(title) + "." + extension;
+        const uploadFile = new File([file], storedName, { type });
+        const body = new FormData();
+        body.set("file", uploadFile);
+        const uploaded = await dbbyte(env, "/upload", { method: "POST", body });
+        const result = await uploaded.json().catch(() => ({})) as any;
+        if (!uploaded.ok) return reply({ error: result.error || "Community upload failed." }, uploaded.status, h);
+        return reply({ id: result.name || storedName, title, artist, size: Number(result.size || file.size), contentType: type, uploadedBy: uid }, 201, h);
+      }
+
       if (url.pathname === "/v1/music" && request.method === "GET") {
         const files = await listFiles(env);
         // The library endpoint is private: only return tracks owned by this signed-in user.
@@ -302,6 +353,33 @@ export default {
       }
 
       if (url.pathname.startsWith("/v1/music/") && request.method === "GET") {
+        const requestedName = decodeURIComponent(url.pathname.slice("/v1/music/".length));
+        const isCommunityTrack = /^community_[A-Za-z0-9_-]{1,32}_[A-Fa-f0-9-]{36}_[A-Za-z0-9._-]+_[A-Za-z0-9._-]+\.(mp3|m4a|aac|ogg|oga|opus|flac|wav)$/i.test(requestedName);
+        if (isCommunityTrack) {
+          const roomId = url.searchParams.get("roomId") || "";
+          if (!/^[A-Za-z0-9_-]{1,128}$/.test(roomId)) return reply({ error: "Join the room to listen to its music." }, 403, h);
+          const firestoreBase = "https://firestore.googleapis.com/v1/projects/" +
+            encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/(default)/documents/rooms/" + encodeURIComponent(roomId);
+          const authHeader = { Authorization: request.headers.get("Authorization") || "" };
+          const [sessionResponse, stateResponse] = await Promise.all([
+            fetch(firestoreBase + "/room_sessions/" + encodeURIComponent(uid), { headers: authHeader }),
+            fetch(firestoreBase + "/music/state", { headers: authHeader })
+          ]);
+          if (!sessionResponse.ok || !stateResponse.ok) return reply({ error: "You must be an active member of this room to hear its music." }, 403, h);
+          const roomState = await stateResponse.json() as { fields?: { trackId?: { stringValue?: string }; status?: { stringValue?: string } } };
+          if (roomState.fields?.trackId?.stringValue !== requestedName || !["PLAYING", "PAUSED"].includes(roomState.fields?.status?.stringValue || "")) {
+            return reply({ error: "This track is not currently playing in this room." }, 403, h);
+          }
+          const response = await dbbyte(env, "/download/" + encodeURIComponent(requestedName), {
+            method: "GET", headers: request.headers.has("Range") ? { Range: request.headers.get("Range")! } : {}
+          });
+          const headers = new Headers(h);
+          for (const key of ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag"]) {
+            const value = response.headers.get(key); if (value) headers.set(key, value);
+          }
+          headers.set("Cache-Control", "private, no-store");
+          return new Response(response.body, { status: response.status, headers });
+        }
         const name = decodeURIComponent(url.pathname.slice("/v1/music/".length));
         if (!/^music_[A-Za-z0-9_-]{1,32}_[A-Fa-f0-9-]{36}_[A-Za-z0-9._-]+_[A-Za-z0-9._-]+\.(mp3|m4a|mp4|aac|ogg|oga|opus|flac|wav)$/i.test(name) || name.includes("..")) return reply({ error: "Invalid track." }, 400, h);
         // A private library track is streamable only while it is the active track
