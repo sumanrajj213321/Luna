@@ -60,6 +60,22 @@ service firebase.storage {
                     && request.auth.uid in conversationData().participantIds;
     }
 
+    // Family cover images: readable by signed-in users; only the Family owner can change them.
+    match /family-covers/{familyId}/{fileName} {
+      function familyData() {
+        return firestore.get(/databases/(default)/documents/families/$(familyId)).data;
+      }
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+                   && familyData().ownerId == request.auth.uid
+                   && request.resource != null
+                   && request.resource.size > 0
+                   && request.resource.size <= 5 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+      allow delete: if request.auth != null
+                    && familyData().ownerId == request.auth.uid;
+    }
+
     match /room-covers/{roomId}/{fileName} {
       function roomData() {
         return firestore.get(/databases/(default)/documents/rooms/$(roomId)).data;
