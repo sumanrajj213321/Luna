@@ -22,6 +22,7 @@ const SHOP_FRAME_PRICES = Object.freeze({
 const VIP_FRAME_PATTERN = /^(?:vip_dragon_|vip_gold_banner_)([1-8])$/;
 const LEGACY_FRAME_IDS = new Set([]);
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 function validateShopFramePurchase(frameId, profile, nowMillis) {
@@ -46,7 +47,7 @@ function validateShopFramePurchase(frameId, profile, nowMillis) {
     return { price, expiresAtMillis: vipExpiry.toMillis() };
   }
 
-  if (frameId === "purple_music") return { price, expiresAtMillis: nowMillis + SEVEN_DAYS_MS };
+  if (frameId === "purple_music") return { price, expiresAtMillis: nowMillis + THREE_DAYS_MS };
   if (frameId === "new_year_2027") {
     return { price, expiresAtMillis: nowMillis + THIRTY_DAYS_MS };
   }
