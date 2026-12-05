@@ -165,6 +165,40 @@ fun InboxScreen(
     var searchQuery by remember { mutableStateOf("") }
     var showVisitorsScreen by remember { mutableStateOf(false) }
     var unreadVisitorCount by remember { mutableStateOf(0) }
+    var familyChatId by remember { mutableStateOf<String?>(null) }
+    var familyChatName by remember { mutableStateOf("Family") }
+    var familyChatCover by remember { mutableStateOf("") }
+    var familyChatOpen by remember { mutableStateOf(false) }
+
+    DisposableEffect(currentUser.userId) {
+        val db = FirebaseFirestore.getInstance()
+        var familyListener: com.google.firebase.firestore.ListenerRegistration? = null
+        val membershipListener = db.collection("users").document(currentUser.userId)
+            .collection("family").document("current")
+            .addSnapshotListener { membership, _ ->
+                val id = membership?.getString("familyId").orEmpty()
+                familyListener?.remove()
+                familyListener = null
+                if (id.isBlank()) {
+                    familyChatId = null
+                    familyChatName = "Family"
+                    familyChatCover = ""
+                } else {
+                    familyChatId = id
+                    familyListener = db.collection("families").document(id)
+                        .addSnapshotListener { family, _ ->
+                            if (family?.exists() == true) {
+                                familyChatName = family.getString("name") ?: "Family"
+                                familyChatCover = family.getString("coverUrl").orEmpty()
+                            }
+                        }
+                }
+            }
+        onDispose {
+            membershipListener.remove()
+            familyListener?.remove()
+        }
+    }
 
     DisposableEffect(currentUser.userId) {
         val db = FirebaseFirestore.getInstance()
@@ -192,6 +226,17 @@ fun InboxScreen(
                     android.util.Log.w("VibePlay", "Unable to clear visitor badge", error)
                 }
             }
+        )
+        return
+    }
+
+    if (familyChatOpen && familyChatId != null) {
+        FamilyInboxChatScreen(
+            familyId = familyChatId!!,
+            familyName = familyChatName,
+            familyCoverUrl = familyChatCover,
+            currentUser = currentUser,
+            onBack = { familyChatOpen = false }
         )
         return
     }
@@ -332,6 +377,42 @@ fun InboxScreen(
                     .padding(horizontal = 16.dp, vertical = 4.dp)
                     .testTag("inbox_search_input")
             )
+        }
+
+        if (familyChatId != null) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .clickable { familyChatOpen = true }
+                    .testTag("inbox_family_chat"),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (familyChatCover.isNotBlank()) {
+                        AsyncImage(
+                            model = familyChatCover,
+                            contentDescription = null,
+                            modifier = Modifier.size(52.dp).clip(CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Surface(shape = CircleShape, color = VibeEmerald.copy(alpha = 0.16f)) {
+                            Icon(Icons.Filled.Groups, contentDescription = null, tint = VibeEmerald, modifier = Modifier.padding(12.dp).size(28.dp))
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("♥  $familyChatName  [Family]", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Open Family group chat", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Open Family chat", tint = VibeEmerald)
+                }
+            }
         }
 
         if (visibleConversations.isEmpty()) {
@@ -2109,6 +2190,147 @@ private fun VisitorsCenterScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun FamilyInboxChatScreen(
+    familyId: String,
+    familyName: String,
+    familyCoverUrl: String,
+    currentUser: UserProfile,
+    onBack: () -> Unit
+) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    var messages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var messageText by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    var sendError by remember { mutableStateOf<String?>(null) }
+
+    DisposableEffect(familyId) {
+        val listener = db.collection("families").document(familyId)
+            .collection("messages")
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .limit(100)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    sendError = error.localizedMessage ?: "Could not load Family messages."
+                } else {
+                    messages = snapshot?.documents?.mapNotNull { doc ->
+                        doc.data?.plus("messageId" to doc.id)
+                    }?.reversed().orEmpty()
+                }
+            }
+        onDispose { listener.remove() }
+    }
+
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            }
+            if (familyCoverUrl.isNotBlank()) {
+                AsyncImage(
+                    model = familyCoverUrl,
+                    contentDescription = null,
+                    modifier = Modifier.size(42.dp).clip(CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Surface(shape = CircleShape, color = VibeEmerald.copy(alpha = 0.16f)) {
+                    Icon(Icons.Filled.Groups, contentDescription = null, tint = VibeEmerald, modifier = Modifier.padding(9.dp).size(24.dp))
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(familyName, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Family group chat", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        HorizontalDivider()
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            items(messages, key = { it["messageId"] as? String ?: it.hashCode().toString() }) { message ->
+                val mine = message["senderId"] == currentUser.userId
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = if (mine) Alignment.End else Alignment.Start
+                ) {
+                    if (!mine) {
+                        Text(
+                            message["senderName"] as? String ?: "Family member",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(
+                            topStart = 16.dp, topEnd = 16.dp,
+                            bottomStart = if (mine) 16.dp else 4.dp,
+                            bottomEnd = if (mine) 4.dp else 16.dp
+                        ),
+                        color = if (mine) VibeEmerald else MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            message["text"] as? String ?: "",
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                            color = if (mine) Color.White else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+        sendError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) }
+        Row(
+            Modifier.fillMaxWidth().imePadding().padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = messageText,
+                onValueChange = { messageText = it.take(1000) },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("Message your Family...") },
+                shape = RoundedCornerShape(24.dp),
+                maxLines = 4
+            )
+            Spacer(Modifier.width(8.dp))
+            IconButton(
+                enabled = messageText.isNotBlank() && !sending,
+                onClick = {
+                    val clean = messageText.trim()
+                    if (clean.isNotEmpty() && !sending) {
+                        sending = true
+                        sendError = null
+                        db.collection("families").document(familyId).collection("messages")
+                            .add(
+                                mapOf(
+                                    "senderId" to currentUser.userId,
+                                    "senderName" to currentUser.username,
+                                    "text" to clean,
+                                    "createdAt" to FieldValue.serverTimestamp()
+                                )
+                            )
+                            .addOnSuccessListener {
+                                messageText = ""
+                                sending = false
+                            }
+                            .addOnFailureListener {
+                                sending = false
+                                sendError = it.localizedMessage ?: "Message could not be sent."
+                            }
+                    }
+                }
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send Family message", tint = VibeEmerald)
             }
         }
     }
