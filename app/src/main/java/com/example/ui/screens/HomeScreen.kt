@@ -986,20 +986,12 @@ private fun HomeCategoryTile(
             }
             if (isRanking && topUsers.isNotEmpty()) {
                 Row(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .fillMaxWidth(0.84f)
-                        .offset(y = 8.dp),
+                    modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.94f).offset(y = 7.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Bottom
                 ) {
                     topUsers.take(3).forEachIndexed { index, user ->
-                        VibeAvatar(
-                            avatarUrl = user.avatarUrl,
-                            username = user.username,
-                            size = if (index == 1) 42.dp else 36.dp,
-                            vipLevel = if (user.isVipActive) user.vipLevel else 0L
-                        )
+                        HomeRankingPortrait(user = user, rank = index + 1, modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -1041,6 +1033,38 @@ private fun HomeCategoryTile(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HomeRankingPortrait(user: UserProfile, rank: Int, modifier: Modifier = Modifier) {
+    val frame = if (rank == 1) Color(0xFFFFD56A) else if (rank == 2) Color(0xFF8BCBFF) else Color(0xFFE79BFF)
+    val glow = if (rank == 1) Color(0xFF3C8DFF) else if (rank == 2) Color(0xFF3B8FFF) else Color(0xFFB83DFF)
+    Column(modifier = modifier.padding(horizontal = 1.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(if (rank == 1) 51.dp else 44.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val w = size.width; val h = size.height
+                val wing = Path().apply {
+                    moveTo(w*.18f,h*.42f); lineTo(w*.02f,h*.18f); lineTo(w*.30f,h*.25f)
+                    lineTo(w*.50f,h*.12f); lineTo(w*.70f,h*.25f); lineTo(w*.98f,h*.18f)
+                    lineTo(w*.82f,h*.42f); lineTo(w*.78f,h*.78f); lineTo(w*.22f,h*.78f); close()
+                }
+                drawPath(wing, glow.copy(alpha=.78f))
+                drawPath(wing, frame, style=Stroke(width=2.dp.toPx()))
+                drawCircle(frame,w*.34f,Offset(w*.5f,h*.47f))
+                drawCircle(glow,w*.29f,Offset(w*.5f,h*.47f))
+                val crown=Path().apply {
+                    moveTo(w*.34f,h*.20f);lineTo(w*.30f,h*.04f);lineTo(w*.44f,h*.14f)
+                    lineTo(w*.50f,h*.01f);lineTo(w*.56f,h*.14f);lineTo(w*.70f,h*.04f);lineTo(w*.66f,h*.20f);close()
+                }
+                drawPath(crown,frame)
+            }
+            VibeAvatar(avatarUrl=user.avatarUrl,username=user.username,size=if(rank==1)27.dp else 23.dp,vipLevel=if(user.isVipActive) user.vipLevel else 0L)
+        }
+        Surface(color=if(rank==1) Color(0xFF164C9A) else if(rank==2) Color(0xFF183F78) else Color(0xFF63227E),
+            shape=RoundedCornerShape(bottomStart=5.dp,bottomEnd=5.dp),border=BorderStroke(1.dp,frame)) {
+            Text("TOP $rank",modifier=Modifier.padding(horizontal=5.dp,vertical=1.dp),color=Color.White,fontSize=7.sp,fontWeight=FontWeight.Black,maxLines=1)
         }
     }
 }
