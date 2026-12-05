@@ -43,6 +43,7 @@ import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -642,7 +643,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                         Text("Open Family group chat", color = Color(0xFF7B858A),
                                             style = MaterialTheme.typography.bodyMedium)
                                     }
-                                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Open Family chat",
+                                    Icon(Icons.Filled.Send, contentDescription = "Open Family chat",
                                         tint = Color(0xFF10B981), modifier = Modifier.size(30.dp))
                                 }
                             }
