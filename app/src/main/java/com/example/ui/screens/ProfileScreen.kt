@@ -203,14 +203,26 @@ fun ProfileScreen(
     var uploadingMoment by remember(profile.userId) { mutableStateOf(false) }
     var coverLoadFailed by remember(profile.coverUrl) { mutableStateOf(false) }
     var familyTaillight by remember(profile.userId) { mutableStateOf("") }
+    var familyTaillightLevel by remember(profile.userId) { mutableStateOf(1L) }
 
     DisposableEffect(profile.userId) {
-        val registration = FirebaseFirestore.getInstance().collection("families")
-            .whereArrayContains("memberIds", profile.userId)
-            .addSnapshotListener { snapshot, _ ->
-                familyTaillight = snapshot?.documents?.firstOrNull()
-                    ?.getString("familyTaillight")?.trim().orEmpty()
+        val db = FirebaseFirestore.getInstance()
+        val membershipRef = db.collection("users").document(profile.userId)
+            .collection("family").document("current")
+        val registration = membershipRef.addSnapshotListener { membership, _ ->
+            val familyId = membership?.getString("familyId").orEmpty()
+            if (familyId.isBlank()) {
+                familyTaillight = ""
+                familyTaillightLevel = 1L
+            } else {
+                db.collection("families").document(familyId).get()
+                    .addOnSuccessListener { family ->
+                        familyTaillight = family.getString("name")
+                            ?.trim().orEmpty()
+                        familyTaillightLevel = (family.getLong("familyLevel") ?: 1L).coerceAtLeast(1L)
+                    }
             }
+        }
         onDispose { registration.remove() }
     }
     var firestoreCoverBitmap by remember(profile.userId, profile.coverUrl) { mutableStateOf<Bitmap?>(null) }
@@ -431,11 +443,22 @@ fun ProfileScreen(
                         BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
                         if (familyTaillight.isNotBlank()) {
-                            Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFFFE8F2)) {
+                            val familyTagColors = when (familyTaillightLevel) {
+                                in 1L..5L -> Color(0xFFFFE5F0) to Color(0xFF9D3268)
+                                in 6L..10L -> Color(0xFFFFE7C2) to Color(0xFF9A5B12)
+                                in 11L..15L -> Color(0xFFE6E0FF) to Color(0xFF5C43A5)
+                                in 16L..20L -> Color(0xFFD8F4FF) to Color(0xFF176A91)
+                                else -> Color(0xFFFFE0B8) to Color(0xFF8A4B08)
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = familyTagColors.first,
+                                border = androidx.compose.foundation.BorderStroke(1.dp, familyTagColors.second.copy(alpha = 0.55f))
+                            ) {
                                 Text(
                                     text = familyTaillight,
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                    color = Color(0xFF9D3268),
+                                    color = familyTagColors.second,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp,
                                     maxLines = 1,
