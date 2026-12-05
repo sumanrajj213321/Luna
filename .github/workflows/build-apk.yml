@@ -119,6 +119,14 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
+      - name: Restore Gradle wrapper files
+        run: |
+          set -euo pipefail
+          gradle wrapper --gradle-version 9.3.1 --distribution-type bin
+          test -s gradle/wrapper/gradle-wrapper.jar
+          test -s gradlew
+          chmod +x gradlew
+          ./gradlew --version
       - name: Restore stable debug signing key
         if: env.DEBUG_KEYSTORE_BASE64 != ''
         run: echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
@@ -128,7 +136,7 @@ jobs:
           echo "Missing DEBUG_KEYSTORE_BASE64 repository secret."
           exit 1
       - name: Build debug APK
-        run: gradle --no-daemon --stacktrace -PMUSIC_API_BASE_URL="$MUSIC_API_BASE_URL" :app:assembleDebug
+        run: ./gradlew --no-daemon --stacktrace -PMUSIC_API_BASE_URL="$MUSIC_API_BASE_URL" :app:assembleDebug
       - name: Verify Google Sign-In signing fingerprints
         run: |
           set -euo pipefail
