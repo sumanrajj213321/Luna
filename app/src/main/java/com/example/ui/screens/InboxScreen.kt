@@ -2375,7 +2375,7 @@ fun FamilyInboxChatScreen(
                     photoPayload["replyToId"] = target["messageId"] as? String ?: ""
                     photoPayload["replyToSenderId"] = target["senderId"] as? String ?: ""
                     photoPayload["replyToSenderName"] = target["senderName"] as? String ?: "Member"
-                    photoPayload["replyToText"] = (target["text"] as? String ?: if (target["type"] == "IMAGE") "Photo" else "Voice note").take(300)
+                    photoPayload["replyToText"] = (target["text"] as? String).orEmpty().ifBlank { when (target["type"] as? String) { "IMAGE" -> "Photo"; "VOICE" -> "Voice note"; else -> "Message" } }.take(300)
                 }
                 db.collection("families").document(familyId).collection("messages").add(photoPayload)
                     .addOnSuccessListener { sending = false; replyTarget = null }
@@ -2435,7 +2435,7 @@ fun FamilyInboxChatScreen(
             payload["replyToId"] = target["messageId"] as? String ?: ""
             payload["replyToSenderId"] = target["senderId"] as? String ?: ""
             payload["replyToSenderName"] = target["senderName"] as? String ?: "Member"
-            payload["replyToText"] = (target["text"] as? String ?: if (target["type"] == "IMAGE") "Photo" else "Voice note").take(300)
+            payload["replyToText"] = (target["text"] as? String).orEmpty().ifBlank { when (target["type"] as? String) { "IMAGE" -> "Photo"; "VOICE" -> "Voice note"; else -> "Message" } }.take(300)
         }
         db.collection("families").document(familyId).collection("messages").add(payload)
             .addOnSuccessListener { messageText = ""; replyTarget = null; sending = false }
@@ -2579,7 +2579,7 @@ fun FamilyInboxChatScreen(
                                     voicePayload["replyToId"] = target["messageId"] as? String ?: ""
                                     voicePayload["replyToSenderId"] = target["senderId"] as? String ?: ""
                                     voicePayload["replyToSenderName"] = target["senderName"] as? String ?: "Member"
-                                    voicePayload["replyToText"] = (target["text"] as? String ?: if (target["type"] == "IMAGE") "Photo" else "Voice note").take(300)
+                                    voicePayload["replyToText"] = (target["text"] as? String).orEmpty().ifBlank { when (target["type"] as? String) { "IMAGE" -> "Photo"; "VOICE" -> "Voice note"; else -> "Message" } }.take(300)
                                 }
                                 db.collection("families").document(familyId).collection("messages").add(voicePayload)
                                     .addOnSuccessListener { sending = false; file.delete(); recordingFile = null; recordingStartedAt = 0L; replyTarget = null }
