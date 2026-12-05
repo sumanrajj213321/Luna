@@ -288,7 +288,7 @@ export default {
         const uploaded = await dbbyte(env, "/upload", { method: "POST", body });
         const result = await uploaded.json().catch(() => ({})) as any;
         if (!uploaded.ok) return reply({ error: result.error || "Community upload failed." }, uploaded.status, h);
-        return reply({ id: result.name || storedName, title, artist, size: Number(result.size || file.size), contentType: type, uploadedBy: uid }, 201, h);
+        return reply({ id: result.name || storedName, title, artist, contributorName, size: Number(result.size || file.size), contentType: type, uploadedBy: uid }, 201, h);
       }
 
       if (url.pathname === "/v1/music" && request.method === "GET") {
