@@ -202,6 +202,31 @@ fun ProfileScreen(
     var showSetupGuide by remember { mutableStateOf(false) }
     var uploadingMoment by remember(profile.userId) { mutableStateOf(false) }
     var coverLoadFailed by remember(profile.coverUrl) { mutableStateOf(false) }
+    var familyTaillight by remember(profile.userId) { mutableStateOf("") }
+
+    DisposableEffect(profile.userId) {
+        val db = FirebaseFirestore.getInstance()
+        var familyRegistration: com.google.firebase.firestore.ListenerRegistration? = null
+        val membershipRegistration = db.collection("users").document(profile.userId)
+            .collection("family").document("current")
+            .addSnapshotListener { membership, _ ->
+                familyRegistration?.remove()
+                familyRegistration = null
+                val familyId = membership?.getString("familyId").orEmpty()
+                if (familyId.isBlank()) {
+                    familyTaillight = ""
+                } else {
+                    familyRegistration = db.collection("families").document(familyId)
+                        .addSnapshotListener { familySnapshot, _ ->
+                            familyTaillight = familySnapshot?.getString("familyTaillight")?.trim().orEmpty()
+                        }
+                }
+            }
+        onDispose {
+            membershipRegistration.remove()
+            familyRegistration?.remove()
+        }
+    }
     var firestoreCoverBitmap by remember(profile.userId, profile.coverUrl) { mutableStateOf<Bitmap?>(null) }
     val isFirestoreCover = profile.coverUrl.startsWith("firestore-cover://")
 
@@ -419,6 +444,19 @@ fun ProfileScreen(
                         )
                         BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
+                        if (familyTaillight.isNotBlank()) {
+                            Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFFFE8F2)) {
+                                Text(
+                                    text = familyTaillight,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                    color = Color(0xFF9D3268),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
