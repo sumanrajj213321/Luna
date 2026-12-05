@@ -928,25 +928,14 @@ private fun HomeCategoryTile(
                     cornerRadius = CornerRadius(10.dp.toPx())
                 )
                 if (isRanking) {
-                    val gold = Color(0xFFFFB51B)
-                    val bronze = Color(0xFFB86A27)
-                    // Three podium blocks and medal portraits.
-                    drawRoundRect(gold.copy(alpha = 0.72f), Offset(w * .39f, h * .59f), Size(w * .22f, h * .30f), CornerRadius(5.dp.toPx()))
-                    drawRoundRect(bronze.copy(alpha = .58f), Offset(w * .16f, h * .68f), Size(w * .22f, h * .21f), CornerRadius(5.dp.toPx()))
-                    drawRoundRect(bronze.copy(alpha = .58f), Offset(w * .62f, h * .68f), Size(w * .22f, h * .21f), CornerRadius(5.dp.toPx()))
-                    listOf(.27f, .50f, .73f).forEachIndexed { index, x ->
-                        val cy = if (index == 1) .57f else .63f
-                        val radius = h * if (index == 1) .205f else .17f
-                        drawCircle(Color(0xFFFFF4D5), radius, Offset(w * x, h * cy))
-                        drawCircle(if (index == 1) gold else Color(0xFFB9D3E8), radius * .92f, Offset(w * x, h * cy), style = Stroke(2.4.dp.toPx()))
-                    }
-                    // Small crown above the winner.
+                    // Keep the lower caption zone clear; portraits are rendered above it.
+                    val gold = Color(0xFFFFC928)
                     val crown = Path().apply {
-                        moveTo(w*.43f,h*.31f); lineTo(w*.40f,h*.20f); lineTo(w*.47f,h*.25f)
-                        lineTo(w*.50f,h*.16f); lineTo(w*.53f,h*.25f); lineTo(w*.60f,h*.20f)
-                        lineTo(w*.57f,h*.31f); close()
+                        moveTo(w*.43f,h*.35f); lineTo(w*.40f,h*.24f); lineTo(w*.47f,h*.29f)
+                        lineTo(w*.50f,h*.20f); lineTo(w*.53f,h*.29f); lineTo(w*.60f,h*.24f)
+                        lineTo(w*.57f,h*.35f); close()
                     }
-                    drawPath(crown, Color(0xFFFFC928))
+                    drawPath(crown, gold.copy(alpha = .75f))
                 } else if (isFamily) {
                     // Three friendly portrait medallions with a shared crown.
                     val centers = listOf(.30f, .50f, .70f)
@@ -987,30 +976,25 @@ private fun HomeCategoryTile(
                 }
             }
             if (isRanking && topUsers.isNotEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    // Ranks 4–6 sit slightly behind the front three, like the reference.
+                Box(Modifier.fillMaxSize()) {
+                    // Back row: ranks 4–6 peek out above and behind the podium leaders.
                     Row(
-                        modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.88f).offset(y = 13.dp),
+                        modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.86f).offset(y = (-1).dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         topUsers.drop(3).take(3).forEachIndexed { index, user ->
-                            HomeRankingPortrait(user = user, rank = index + 4, size = 27.dp, modifier = Modifier.weight(1f))
+                            HomeRankingPortrait(user = user, rank = index + 4, size = 25.dp, modifier = Modifier.weight(1f))
                         }
                     }
-                    // Top three stay in the foreground; no TOP 1/2/3 text labels.
+                    // Front row sits higher so the "Top Gifters" caption remains fully readable.
                     Row(
-                        modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.94f).offset(y = (-2).dp),
+                        modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.94f).offset(y = (-13).dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         topUsers.take(3).forEachIndexed { index, user ->
-                            HomeRankingPortrait(
-                                user = user,
-                                rank = index + 1,
-                                size = if (index == 1) 43.dp else 39.dp,
-                                modifier = Modifier.weight(1f)
-                            )
+                            HomeRankingPortrait(user = user, rank = index + 1, size = if (index == 1) 38.dp else 34.dp, modifier = Modifier.weight(1f))
                         }
                     }
                 }
