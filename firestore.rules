@@ -2013,7 +2013,7 @@ service cloud.firestore {
         allow create: if isSignedIn() && request.auth.uid == userId &&
           request.resource.data.userId == userId &&
           ((request.resource.data.role == 'Owner' &&
-            get(/databases/$(database)/documents/families/$(familyId)).data.ownerId == request.auth.uid) ||
+            getAfter(/databases/$(database)/documents/families/$(familyId)).data.ownerId == request.auth.uid) ||
            (request.resource.data.role == 'Member' &&
             existsAfter(/databases/$(database)/documents/users/$(userId)/family/current) &&
             getAfter(/databases/$(database)/documents/users/$(userId)/family/current).data.familyId == familyId));
