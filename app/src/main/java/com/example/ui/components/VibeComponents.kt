@@ -527,7 +527,7 @@ fun VibeAvatar(
             }
             AsyncImage(
                 model = ImageRequest.Builder(avatarContext)
-                    .data(R.drawable.file_00000000_a00082089c21024ec3637ee2)
+                    .data(R.drawable.file_00000000a00082089c21024ec3637ee2)
                     .crossfade(false)
                     .build(),
                 imageLoader = purpleMusicFrameLoader,
