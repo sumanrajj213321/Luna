@@ -76,8 +76,7 @@ fun FamilyTaillight(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .align(Alignment.Center)
-                .fillMaxWidth(0.48f)
-                .fillMaxHeight(0.24f)
+                .fillMaxWidth(0.66f)
                 .offset(y = (-1).dp)
                 .shadow(
                     elevation = 5.dp,
