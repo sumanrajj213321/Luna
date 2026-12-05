@@ -43,6 +43,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var familyId by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
     var uploadingCover by remember { mutableStateOf(false) }
     val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         val id = familyId
@@ -67,7 +68,6 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var tags by remember { mutableStateOf("Make Friends, Newbie-friendly") }
     var bulletin by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
     var selectedTab by remember { mutableStateOf("Daily") }
     var familyMessages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var chatText by remember { mutableStateOf("") }
