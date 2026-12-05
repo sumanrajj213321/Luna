@@ -364,7 +364,7 @@ export default {
 
       if (url.pathname.startsWith("/v1/music/") && request.method === "GET") {
         const requestedName = decodeURIComponent(url.pathname.slice("/v1/music/".length));
-        const isCommunityTrack = /^community_[A-Za-z0-9_-]{1,32}_[A-Fa-f0-9-]{36}_[A-Za-z0-9._-]+_[A-Za-z0-9._-]+\.(mp3|m4a|aac|ogg|oga|opus|flac|wav)$/i.test(requestedName);
+        const isCommunityTrack = /^community_[A-Za-z0-9_-]{1,32}_[A-Fa-f0-9-]{36}_[A-Za-z0-9._-]+_[A-Za-z0-9._-]+_[A-Za-z0-9._-]+\.(mp3|m4a|aac|ogg|oga|opus|flac|wav)$/i.test(requestedName);
         if (isCommunityTrack) {
           const roomId = url.searchParams.get("roomId") || "";
           if (!/^[A-Za-z0-9_-]{1,128}$/.test(roomId)) return reply({ error: "Join the room to listen to its music." }, 403, h);
