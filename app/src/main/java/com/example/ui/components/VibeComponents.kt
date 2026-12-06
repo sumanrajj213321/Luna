@@ -2501,34 +2501,64 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
             Surface(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 38.dp, start = 16.dp, end = 16.dp)
-                    .fillMaxWidth(0.94f),
-                color = Color.Black.copy(alpha = 0.72f),
-                shape = RoundedCornerShape(22.dp),
-                border = BorderStroke(1.dp, accent.copy(alpha = 0.9f))
+                    .padding(top = 38.dp, start = 0.dp, end = 0.dp)
+                    .fillMaxWidth(0.98f),
+                color = Color.Transparent,
+                shape = RoundedCornerShape(topEnd = 18.dp, bottomEnd = 18.dp),
+                shadowElevation = 8.dp
             ) {
-                Column(
-                    Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                Row(
+                    modifier = Modifier
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xFF8B20E8), Color(0xFF3157E8), Color(0xFF00BBD5))
+                            ),
+                            shape = RoundedCornerShape(topEnd = 18.dp, bottomEnd = 18.dp)
+                        )
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
-                    Text(
-                        text = "${event.senderName}  →  ${event.recipientName}",
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    VibeAvatar(
+                        avatarUrl = event.senderAvatarUrl,
+                        username = event.senderName,
+                        size = 42.dp
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        Text(
+                            text = event.senderName,
+                            color = Color(0xFFFFE34D),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Send to ${event.recipientName}",
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    GiftCatalogArtwork(
+                        gift = GiftCatalogItem(
+                            id = event.giftId,
+                            name = event.giftName,
+                            coinCost = event.coinCost
+                        ),
+                        modifier = Modifier.size(48.dp)
                     )
                     Text(
-                        text = "Sent ${event.giftName}  ×${event.quantity}",
-                        color = accent,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = "×${event.quantity}",
+                        color = Color(0xFFFFD34D),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1
                     )
                 }
             }
