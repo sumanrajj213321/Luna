@@ -1299,7 +1299,6 @@ private fun ChatDetailScreen(
                             if (msg.text.isNotBlank()) {
                                 Text(
                                     text = msg.text,
-                                    style = MaterialTheme.typography.bodyMedium,
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
