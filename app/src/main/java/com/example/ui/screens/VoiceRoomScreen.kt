@@ -674,31 +674,40 @@ internal fun VoiceRoomStageContent(
                                 unfocusedPlaceholderColor = Color.White.copy(alpha = 0.72f),
                                 cursorColor = Color.White
                             ),
-                            trailingIcon = {
-                                if (chatInput.isNotBlank()) {
-                                    IconButton(
-                                        onClick = {
-                                            onSendRoomMessage(chatInput)
-                                            chatInput = ""
-                                            focusManager.clearFocus()
-                                            keyboardController?.hide()
-                                        },
-                                        modifier = Modifier.testTag("room_send_chat_button")
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.Send,
-                                            contentDescription = "Send chat message",
-                                            tint = VibeViolet
-                                        )
-                                    }
-                                }
-                            },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(54.dp)
                                 .onFocusChanged { isChatInputFocused = it.isFocused }
                                 .testTag("room_chat_input")
                         )
+
+                        if (chatInput.isNotBlank()) {
+                            Surface(
+                                shape = CircleShape,
+                                color = VibePink,
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .testTag("room_send_chat_button")
+                                    .clickable {
+                                        val message = chatInput.trim()
+                                        if (message.isNotEmpty()) {
+                                            onSendRoomMessage(message)
+                                            chatInput = ""
+                                            focusManager.clearFocus()
+                                            keyboardController?.hide()
+                                        }
+                                    }
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Send,
+                                        contentDescription = "Send chat message",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                            }
+                        }
 
                         // Animated reactions are sent to the signed-in user's occupied seat.
                         // Match the compact outlined smiley control from the reference room toolbar.
