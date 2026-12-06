@@ -1932,17 +1932,114 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         "gift_dragon_flight", "gift_vibe_universe" -> listOf(Color(0xFF9B70F5), Color(0xFF22215D))
         else -> listOf(Color(0xFF42D5C7), Color(0xFF3153A5))
     }
+    val giftMotion = rememberInfiniteTransition(label = "gift-artwork-motion")
+    val giftPulse by giftMotion.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "gift-artwork-pulse"
+    )
+    val giftTilt by giftMotion.animateFloat(
+        initialValue = -5f,
+        targetValue = 5f,
+        animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "gift-artwork-tilt"
+    )
     Box(modifier = modifier.clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(colors))) {
     Canvas(modifier = Modifier.fillMaxSize()) {
         val c = Offset(size.width * 0.5f, size.height * 0.48f)
         val u = size.minDimension * 0.22f
         val white = Color.White
         val gold = Color(0xFFFFE6A3)
+        drawCircle(colors.first().copy(alpha = 0.12f + (giftPulse - 0.94f) * 0.35f), u * 2.05f * giftPulse, c, style = Stroke(2.dp.toPx()))
+        rotate(giftTilt, pivot = c) {
         fun diamond(x: Float, y: Float, r: Float, color: Color) {
             val p = Path().apply { moveTo(x,y-r); lineTo(x+r*0.72f,y); lineTo(x,y+r); lineTo(x-r*0.72f,y); close() }
             drawPath(p,color); drawLine(white,Offset(x,y-r),Offset(x,y+r),1.2.dp.toPx())
         }
         when (gift.id) {
+            "gift_lollipop" -> {
+                drawLine(Color(0xFFFFE8C7), Offset(c.x, c.y + u * 0.25f), Offset(c.x + u * 0.18f, c.y + u * 1.65f), u * 0.22f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawCircle(Color(0xFFFF4F9A), u * 0.9f, Offset(c.x, c.y - u * 0.45f))
+                drawCircle(Color(0xFFFFC8E1), u * 0.62f, Offset(c.x - u * 0.12f, c.y - u * 0.58f), style = Stroke(u * 0.12f))
+                drawCircle(gold, u * 0.16f, Offset(c.x + u * 0.42f, c.y - u * 0.78f))
+            }
+            "gift_rose" -> {
+                drawLine(Color(0xFF4DB879), Offset(c.x, c.y + u * 0.1f), Offset(c.x - u * 0.12f, c.y + u * 1.55f), u * 0.16f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                for (i in 0..5) {
+                    val a = i * (Math.PI.toFloat() / 3f)
+                    drawCircle(if (i % 2 == 0) Color(0xFFE92865) else Color(0xFFFF6B91), u * 0.42f, Offset(c.x + cos(a) * u * 0.42f, c.y - u * 0.45f + sin(a) * u * 0.42f))
+                }
+                drawCircle(Color(0xFFFFD3E2), u * 0.2f, Offset(c.x, c.y - u * 0.45f))
+            }
+            "gift_teddy_bear" -> {
+                val fur = Color(0xFFB9774C)
+                drawCircle(fur, u * 0.42f, Offset(c.x - u * 0.72f, c.y - u * 0.78f))
+                drawCircle(fur, u * 0.42f, Offset(c.x + u * 0.72f, c.y - u * 0.78f))
+                drawOval(fur, Offset(c.x - u * 1.02f, c.y - u * 0.78f), androidx.compose.ui.geometry.Size(u * 2.04f, u * 2.25f))
+                drawCircle(Color(0xFFFFD5B6), u * 0.52f, Offset(c.x, c.y - u * 0.25f))
+                drawCircle(Color(0xFF38231E), u * 0.09f, Offset(c.x - u * 0.28f, c.y - u * 0.38f))
+                drawCircle(Color(0xFF38231E), u * 0.09f, Offset(c.x + u * 0.28f, c.y - u * 0.38f))
+                drawCircle(Color(0xFFFF4E83), u * 0.34f, Offset(c.x, c.y + u * 0.68f))
+                drawCircle(gold, u * 0.12f, Offset(c.x, c.y + u * 0.68f))
+            }
+            "gift_kiss_you" -> {
+                val lip = Path().apply { moveTo(c.x, c.y + u * 0.9f); cubicTo(c.x-u*1.9f,c.y-u*0.1f,c.x-u*1.1f,c.y-u*1.1f,c.x,c.y-u*0.42f); cubicTo(c.x+u*1.1f,c.y-u*1.1f,c.x+u*1.9f,c.y-u*0.1f,c.x,c.y+u*0.9f) }
+                drawPath(lip, Color(0xFFE92F78)); drawPath(lip, Color(0xFFFFB5CE), style = Stroke(u * 0.09f))
+                drawCircle(white.copy(alpha = 0.8f), u * 0.12f, Offset(c.x-u*0.55f,c.y-u*0.35f))
+            }
+            "gift_ice_cream" -> {
+                val cone = Path().apply { moveTo(c.x-u*0.7f,c.y+u*0.05f); lineTo(c.x+u*0.7f,c.y+u*0.05f); lineTo(c.x,c.y+u*1.65f); close() }
+                drawPath(cone, Color(0xFFD99B55)); drawLine(Color(0xFFFFDDA7),Offset(c.x-u*0.4f,c.y+u*0.45f),Offset(c.x+u*0.32f,c.y+u*1.25f),u*0.08f)
+                drawCircle(Color(0xFFFF8BB8),u*0.72f,Offset(c.x,c.y-u*0.42f)); drawCircle(Color(0xFFFFD3E7),u*0.5f,Offset(c.x-u*0.2f,c.y-u*0.62f))
+                drawCircle(Color(0xFFB88BFF),u*0.2f,Offset(c.x+u*0.48f,c.y-u*0.9f))
+            }
+            "gift_bouquet" -> {
+                drawLine(Color(0xFF4AAB72),Offset(c.x-u*0.45f,c.y+u*0.3f),Offset(c.x,c.y+u*1.6f),u*0.13f)
+                drawLine(Color(0xFF4AAB72),Offset(c.x+u*0.45f,c.y+u*0.3f),Offset(c.x,c.y+u*1.6f),u*0.13f)
+                for(i in 0..6){val a=i*Math.PI.toFloat()/3.5f;val p=Offset(c.x+cos(a)*u*0.8f,c.y-u*0.6f+sin(a)*u*0.65f);drawCircle(if(i%2==0)Color(0xFFFF6B9D) else Color(0xFFFFD1E0),u*0.4f,p)}
+                drawLine(gold,Offset(c.x-u*0.7f,c.y+u*0.45f),Offset(c.x+u*0.7f,c.y+u*0.45f),u*0.1f)
+            }
+            "gift_diamond_ring" -> {
+                drawCircle(gold,u*1.02f,c,style=Stroke(u*0.22f))
+                drawCircle(Color(0xFF8DEBFF),u*0.62f,Offset(c.x,c.y-u*0.6f))
+                diamond(c.x,c.y-u*0.72f,u*0.62f,white)
+                drawLine(Color(0xFFB8F5FF),Offset(c.x-u*0.35f,c.y-u*0.8f),Offset(c.x+u*0.35f,c.y-u*0.8f),u*0.1f)
+            }
+            "gift_neon_beat" -> {
+                drawRoundRect(Color(0xFF25204F),Offset(c.x-u*1.3f,c.y-u*0.7f),androidx.compose.ui.geometry.Size(u*2.6f,u*1.7f),androidx.compose.ui.geometry.CornerRadius(u*0.5f))
+                drawArc(Color(0xFFB78BFF),190f,160f,false,Offset(c.x-u*0.95f,c.y-u*1.45f),androidx.compose.ui.geometry.Size(u*1.9f,u*2.1f),style=Stroke(u*0.24f))
+                drawArc(Color(0xFF4BE7FF),190f,160f,false,Offset(c.x-u*0.65f,c.y-u*1.15f),androidx.compose.ui.geometry.Size(u*1.3f,u*1.65f),style=Stroke(u*0.14f))
+                for(i in -1..1)drawLine(gold,Offset(c.x+i*u*0.45f,c.y-u*0.2f),Offset(c.x+i*u*0.45f,c.y+u*0.5f),u*0.1f)
+            }
+            "gift_crystal_wolf" -> {
+                val head=Path().apply{moveTo(c.x,c.y-u*1.25f);lineTo(c.x-u*1.05f,c.y-u*0.5f);lineTo(c.x-u*0.85f,c.y+u*0.72f);lineTo(c.x,c.y+u*1.2f);lineTo(c.x+u*0.85f,c.y+u*0.72f);lineTo(c.x+u*1.05f,c.y-u*0.5f);close()}
+                drawPath(head,Color(0xFF49D7F1));drawPath(head,Color(0xFFB7F7FF),style=Stroke(u*0.1f))
+                drawLine(Color(0xFF173B72),Offset(c.x-u*0.7f,c.y-u*0.15f),Offset(c.x-u*0.12f,c.y+u*0.1f),u*0.12f)
+                drawLine(Color(0xFF173B72),Offset(c.x+u*0.7f,c.y-u*0.15f),Offset(c.x+u*0.12f,c.y+u*0.1f),u*0.12f)
+                diamond(c.x,c.y+u*0.52f,u*0.22f,white)
+            }
+            "gift_moonlight_yacht" -> {
+                val hull=Path().apply{moveTo(c.x-u*1.5f,c.y+u*0.35f);lineTo(c.x+u*1.5f,c.y+u*0.35f);lineTo(c.x+u*0.95f,c.y+u*1.0f);lineTo(c.x-u*0.95f,c.y+u*1.0f);close()}
+                drawPath(hull,Color(0xFFB6EFFF));drawPath(hull,gold,style=Stroke(u*0.1f))
+                drawLine(white,Offset(c.x,c.y-u*1.25f),Offset(c.x,c.y+u*0.3f),u*0.1f)
+                val sail=Path().apply{moveTo(c.x+u*0.08f,c.y-u*1.15f);lineTo(c.x+u*1.1f,c.y+u*0.1f);lineTo(c.x+u*0.08f,c.y+u*0.1f);close()}
+                drawPath(sail,Color(0xFF83DFFF));drawLine(gold,Offset(c.x-u*1.2f,c.y+u*1.25f),Offset(c.x+u*1.2f,c.y+u*1.25f),u*0.08f)
+            }
+            "gift_sunset_love" -> {
+                drawCircle(Color(0xFFFF9A78),u*0.92f,Offset(c.x,c.y-u*0.35f))
+                drawRect(Color(0xFF6E3A8E),Offset(c.x-u*1.45f,c.y+u*0.1f),androidx.compose.ui.geometry.Size(u*2.9f,u*0.95f))
+                for(i in -1..1)drawLine(Color(0xFFFFD0A1),Offset(c.x+i*u*0.7f,c.y+u*0.15f),Offset(c.x+i*u*0.7f,c.y+u*0.95f),u*0.06f)
+            }
+            "gift_royal_vows" -> {
+                drawCircle(gold,u*0.95f,Offset(c.x-u*0.48f,c.y))
+                drawCircle(Color(0xFF8B1E3F),u*0.76f,Offset(c.x+u*0.48f,c.y))
+                drawCircle(Color(0xFFFFE6A3),u*0.18f,Offset(c.x,c.y-u*0.92f));diamond(c.x,c.y-u*1.25f,u*0.38f,white)
+            }
+            "gift_prism_muse" -> {
+                for(i in 0..5){val a=i*Math.PI.toFloat()/3f;val p=Path().apply{moveTo(c.x,c.y);lineTo(c.x+cos(a)*u*1.45f,c.y+sin(a)*u*1.45f);lineTo(c.x+cos(a+0.5f)*u*0.8f,c.y+sin(a+0.5f)*u*0.8f);close()};drawPath(p,listOf(Color(0xFFFF7EC5),Color(0xFF8DEBFF),Color(0xFFB48CFF))[i%3])}
+                drawCircle(white,u*0.2f,c)
+            }
             "gift_aurora_bloom" -> {
                 for(i in 0..7){val a=i*Math.PI.toFloat()/4f;drawCircle(Color(0xFFFFD5F0),u*0.5f,Offset(c.x+kotlin.math.cos(a)*u*0.72f,c.y+kotlin.math.sin(a)*u*0.72f))}
                 drawCircle(gold,u*0.4f,c);drawLine(white,Offset(c.x,c.y+u*0.4f),Offset(c.x,c.y+u*1.6f),3.dp.toPx())
@@ -2009,14 +2106,7 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
             else -> diamond(c.x,c.y,u,white)
         }
         for(i in 0..3)drawCircle(white.copy(alpha=0.75f),1.8.dp.toPx(),Offset(size.width*(0.16f+i*0.22f),size.height*(0.16f+(i%2)*0.68f)))
-    }
-    if (gift.emoji.isNotBlank()) {
-        Text(
-            text = gift.emoji,
-            modifier = Modifier.align(Alignment.Center),
-            fontSize = 38.sp,
-            lineHeight = 42.sp
-        )
+        }
     }
 }
 
@@ -2092,7 +2182,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(if (videoGift) 6900 else if (royalRide || diamondHelicopter) 8500 else 5000, easing = LinearEasing)
+            animationSpec = tween(if (videoGift) 6900 else if (royalRide) 8500 else 5000, easing = LinearEasing)
         )
     }
 
