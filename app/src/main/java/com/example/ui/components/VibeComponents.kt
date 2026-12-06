@@ -83,6 +83,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -2121,6 +2122,19 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
     var videoReady by remember(event?.id) { mutableStateOf(false) }
     var videoLoadFailed by remember(event?.id) { mutableStateOf(false) }
     val progress = remember { Animatable(0f) }
+    val giftEntrance = rememberInfiniteTransition(label = "gift_burst_artwork")
+    val giftScale by giftEntrance.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.07f,
+        animationSpec = infiniteRepeatable(tween(720, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "gift_burst_scale"
+    )
+    val giftRotation by giftEntrance.animateFloat(
+        initialValue = -3.5f,
+        targetValue = 3.5f,
+        animationSpec = infiniteRepeatable(tween(1450, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "gift_burst_rotation"
+    )
     val currentOnFinished by rememberUpdatedState(onFinished)
     val exoPlayer = remember(event?.id) {
         if (videoGift) {
@@ -2356,7 +2370,15 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                 if (!videoGift && !couple) {
                     GiftCatalogArtwork(
                         gift = GiftCatalogItem(id = event.giftId, name = event.giftName, coinCost = event.coinCost),
-                        modifier = Modifier.align(Alignment.Center).size(230.dp)
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .graphicsLayer {
+                                scaleX = giftScale
+                                scaleY = giftScale
+                                rotationZ = giftRotation
+                                translationY = -progress.value * 18.dp.toPx()
+                            }
+                            .size(230.dp)
                     )
                 }
             }
