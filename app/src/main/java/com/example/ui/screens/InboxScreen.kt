@@ -1215,13 +1215,33 @@ private fun ChatDetailScreen(
                                 }
                             }
                             if (msg.type == "VOICE" && msg.voiceData.isNotBlank()) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    IconButton(onClick = { if (playingVoice == msg.id) { voicePlayer?.pause(); playingVoice = null } else playVoice(msg) }) {
-                                        Icon(Icons.Filled.PlayArrow, contentDescription = "Play voice note", tint = if (isMine) Color.White else VibeCyan)
+                                val voiceTint = if (isMine) Color.White else VibeCyan
+                                Row(
+                                    modifier = Modifier.widthIn(min = 190.dp, max = 250.dp).padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    IconButton(
+                                        onClick = { if (playingVoice == msg.id) { voicePlayer?.pause(); playingVoice = null } else playVoice(msg) },
+                                        modifier = Modifier.size(42.dp).background(voiceTint.copy(alpha = 0.14f), CircleShape)
+                                    ) {
+                                        Icon(if (playingVoice == msg.id) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                            contentDescription = if (playingVoice == msg.id) "Pause voice note" else "Play voice note",
+                                            tint = voiceTint)
                                     }
-                                    Column {
-                                        Text(if (playingVoice == msg.id) "Playing voice note…" else "Voice note", color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface)
-                                        Text((msg.voiceDurationMs / 1000L).coerceAtLeast(1L).toString() + " sec", style = MaterialTheme.typography.labelSmall)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().height(28.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            listOf(8, 15, 11, 21, 13, 25, 17, 10, 22, 14, 8, 19, 24, 12, 17, 9, 21, 13, 7, 16).forEach { bar ->
+                                                Box(Modifier.weight(1f).height(bar.dp).clip(CircleShape).background(voiceTint.copy(alpha = 0.85f)))
+                                            }
+                                        }
+                                        val seconds = (msg.voiceDurationMs / 1000L).coerceAtLeast(1L)
+                                        Text(String.format(Locale.US, "%d:%02d", seconds / 60L, seconds % 60L),
+                                            style = MaterialTheme.typography.labelSmall, color = voiceTint.copy(alpha = 0.85f))
                                     }
                                 }
                             }
