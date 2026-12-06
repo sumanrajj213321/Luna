@@ -1216,7 +1216,9 @@ private fun ChatDetailScreen(
                                         Text("SPECIAL GIFT", color = VibeGold, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelMedium)
                                         GiftCatalogArtwork(
                                             gift = GiftCatalogItem(id = msg.giftId, name = msg.giftName.ifBlank { "Virtual Gift" }),
-                                            modifier = Modifier.size(132.dp)
+                                            modifier = Modifier
+                                                .offset(y = giftFloat.dp)
+                                                .size(148.dp)
                                         )
                                         Text(msg.giftName.ifBlank { "Virtual Gift" }, color = Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
                                         if (msg.giftQuantity > 1L) Text("Combo ×${msg.giftQuantity}", color = VibeCyan, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
