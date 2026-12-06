@@ -125,7 +125,7 @@ fun RoomGiftStoreSheet(
         mutableStateOf(initialRecipientId.isNullOrBlank())
     }
     val giftOptions = remember(gifts) { gifts.distinctBy { it.id } }
-    val giftCategories = remember { listOf("All", "Daily", "Love", "Premium") }
+    val giftCategories = remember { listOf("All", "Daily", "Love", "Premium", "VIP") }
     var selectedCategory by remember { mutableStateOf("All") }
     val visibleGifts = remember(giftOptions, selectedCategory) {
         if (selectedCategory == "All") giftOptions
@@ -294,7 +294,7 @@ fun RoomGiftStoreSheet(
                 )
             }.getOrDefault(Long.MAX_VALUE)
             val canAfford = giftToSend != null && currentUser.coinBalance >= totalCost &&
-                (sendToAll || recipientToSend != null)
+                (stageRecipients.isNotEmpty() && (sendToAll || recipientToSend != null))
 
             if (giftToSend != null) {
                 val previewCharms = totalCost / com.example.data.model.CharmProgression.COINS_PER_CHARM
