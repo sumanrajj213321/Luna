@@ -2615,6 +2615,7 @@ fun FamilyInboxChatScreen(
                         if (!mine) Text(item["senderName"] as? String ?: "Family member",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Box {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = if (recalled) MaterialTheme.colorScheme.surfaceVariant else if (mine) VibeEmerald else MaterialTheme.colorScheme.surfaceVariant,
@@ -2707,6 +2708,7 @@ fun FamilyInboxChatScreen(
                                     .update("deletedFor", FieldValue.arrayUnion(currentUser.userId))
                                     .addOnFailureListener { sendError = it.localizedMessage ?: "Could not delete message." }
                             })
+                        }
                         }
                     }
 
