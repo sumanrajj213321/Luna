@@ -1156,7 +1156,7 @@ private fun ChatDetailScreen(
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = when {
-                            isMine -> Color.Transparent
+                            isMine -> VibeViolet
                             isOfficialBotMessage -> VibeGold.copy(alpha = 0.10f)
                             else -> MaterialTheme.colorScheme.surfaceVariant
                         },
@@ -1300,7 +1300,7 @@ private fun ChatDetailScreen(
                                 Text(
                                     text = msg.text,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             if (timeText.isNotEmpty()) {
