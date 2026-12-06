@@ -671,7 +671,8 @@ service cloud.firestore {
     }
 
     function defaultGiftUnitPrice(giftId) {
-      return giftId == 'gift_kiss_you' ? 100 :
+      return giftId == 'gift_crown_of_hearts' ? 5000 :
+             giftId == 'gift_kiss_you' ? 100 :
              giftId == 'gift_aurora_bloom' ? 20 :
              giftId == 'gift_starfall' ? 45 :
              giftId == 'gift_crystal_wave' ? 90 :
@@ -694,7 +695,9 @@ service cloud.firestore {
 
     function isTrustedGiftPrice(data) {
       let catalogPath = /databases/$(database)/documents/gifts_catalog/$(data.giftId);
-      return data.giftId == 'gift_kiss_you'
+      return data.giftId == 'gift_crown_of_hearts'
+        ? data.coinCost == 5000 * data.quantity
+        : data.giftId == 'gift_kiss_you'
         ? data.coinCost == 100 * data.quantity
         : data.giftId == 'gift_sunset_love'
           ? data.coinCost == 19999 * data.quantity
