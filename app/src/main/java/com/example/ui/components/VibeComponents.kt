@@ -2139,8 +2139,9 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
 @Composable
 fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val couple = event?.giftId == "gift_couple_kiss"
     val kissYou = event?.giftId == "gift_kiss_you"
+    // Kiss You uses the two-character kiss sequence as well as its uploaded artwork.
+    val couple = event?.giftId == "gift_couple_kiss" || kissYou
     val royalRide = event?.giftId == "gift_royal_ride"
     // Video gifts play their exact uploaded source videos.
     val videoGift = event?.giftId in setOf("gift_sunset_love", "gift_royal_vows", "gift_enchanted_heart", "gift_sunlit_dream", "gift_prism_muse")
@@ -2423,9 +2424,12 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                         for(ring in 1..4) drawCircle(accent.copy(alpha=0.18f-ring*0.025f),w*(0.12f+ring*0.12f+progress.value*0.08f),Offset(w*0.5f,h*0.49f),style=Stroke(width=2.5f.dp.toPx()))
                     }
                     if (couple) {
-                        val approach=(progress.value*1.45f).coerceIn(0f,1f)
-                        val lx=w*(0.25f+0.19f*approach); val rx=w*(0.75f-0.19f*approach)
-                        val y=h*0.43f; val r=w*0.075f; val lean=if(progress.value>0.72f) r*0.16f else 0f
+                        val approach=(progress.value*1.55f).coerceIn(0f,1f)
+                        // Bring both characters close enough for a clear mutual kiss.
+                        val lx=w*(0.25f+0.205f*approach); val rx=w*(0.75f-0.205f*approach)
+                        val y=h*0.43f; val r=w*0.075f
+                        val kissProgress=((progress.value-0.68f)/0.32f).coerceIn(0f,1f)
+                        val lean=r*(0.16f+0.28f*kotlin.math.sin(kissProgress*Math.PI.toFloat()))
                         drawOval(Color(0xFF5A2D58),Offset(lx-r*1.05f,y-r*1.25f),androidx.compose.ui.geometry.Size(r*2.1f,r*2.55f))
                         drawCircle(Color(0xFFFFD8C8),r*0.88f,Offset(lx+lean,y))
                         drawOval(Color(0xFF3A234C),Offset(lx-r,y-r*1.12f),androidx.compose.ui.geometry.Size(r*2f,r*0.82f))
@@ -2436,9 +2440,16 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                         drawOval(Color(0xFF20243D),Offset(rx-r,y-r*1.08f),androidx.compose.ui.geometry.Size(r*2f,r*0.72f))
                         drawCircle(Color(0xFF27304A),r*0.075f,Offset(rx-r*0.3f,y)); drawCircle(Color(0xFF27304A),r*0.075f,Offset(rx+r*0.3f,y))
                         drawRoundRect(Color(0xFF5B8DDA),Offset(rx-r*1.12f,y+r*0.92f),androidx.compose.ui.geometry.Size(r*2.24f,h*0.28f),androidx.compose.ui.geometry.CornerRadius(r*0.55f))
-                        if(progress.value>0.72f) {
-                            val glow=(progress.value-0.72f)/0.28f
-                            drawCircle(Color(0xFFFFA7CF).copy(alpha=glow),r*0.25f,Offset(w*0.5f,y+r*0.2f))
+                        if(progress.value>0.68f) {
+                            val glow=kissProgress
+                            // Tiny heart appears exactly as their faces meet.
+                            val heartSize=r*(0.18f+0.20f*glow)
+                            val heart=Path().apply {
+                                moveTo(w*0.5f,y+r*0.24f)
+                                cubicTo(w*0.5f-heartSize*1.8f,y-heartSize*0.2f,w*0.5f-heartSize,y-heartSize*1.8f,w*0.5f,y-heartSize*0.72f)
+                                cubicTo(w*0.5f+heartSize,y-heartSize*1.8f,w*0.5f+heartSize*1.8f,y-heartSize*0.2f,w*0.5f,y+r*0.24f)
+                            }
+                            drawPath(heart,Color(0xFFFF6FAE).copy(alpha=glow))
                             for(i in 0..8) { val angle=i*(Math.PI.toFloat()*2f/9f); val rad=r*(1.3f+glow*0.8f); drawCircle(Color(0xFFFFC4DF).copy(alpha=glow),r*0.055f,Offset(w*0.5f+kotlin.math.cos(angle)*rad,y+kotlin.math.sin(angle)*rad)) }
                         }
                     } else {
