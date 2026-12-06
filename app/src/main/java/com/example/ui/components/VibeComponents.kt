@@ -97,12 +97,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import android.net.Uri
-import android.graphics.Bitmap
-import android.graphics.Canvas as AndroidCanvas
-import android.graphics.Movie
-import android.graphics.Paint
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.runtime.withFrameNanos
 import android.widget.VideoView
 import android.view.View
 import androidx.compose.ui.platform.testTag
@@ -148,62 +142,7 @@ import kotlinx.coroutines.tasks.await
  * glossy gold face, raised rim and curved C emblem.
  */
 @Composable
-private fun PurpleMusicFrameOverlay(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    var frame by remember { mutableStateOf<ImageBitmap?>(null) }
-
-    LaunchedEffect(context) {
-        val movie = runCatching {
-            context.resources.openRawResource(R.drawable.file_00000000a00082089c21024ec3637ee2).use {
-                Movie.decodeStream(it)
-            }
-        }.getOrNull() ?: return@LaunchedEffect
-        val width = movie.width().coerceAtLeast(1)
-        val height = movie.height().coerceAtLeast(1)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = AndroidCanvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        val duration = movie.duration().coerceAtLeast(100)
-        val startedAt = android.os.SystemClock.uptimeMillis()
-
-        while (true) {
-            val elapsed = (android.os.SystemClock.uptimeMillis() - startedAt).toInt()
-            movie.setTime(elapsed % duration)
-            canvas.drawColor(android.graphics.Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
-            movie.draw(canvas, 0f, 0f, paint)
-
-            val pixels = IntArray(width * height)
-            bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-            for (i in pixels.indices) {
-                val color = pixels[i]
-                val red = android.graphics.Color.red(color)
-                val green = android.graphics.Color.green(color)
-                val blue = android.graphics.Color.blue(color)
-                // The source GIF has an opaque black canvas; make only near-black
-                // background pixels transparent so the avatar shows through.
-                if (red <= 24 && green <= 24 && blue <= 24) {
-                    pixels[i] = android.graphics.Color.TRANSPARENT
-                }
-            }
-            bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
-            frame = bitmap.asImageBitmap()
-            withFrameNanos { }
-        }
-    }
-
-    frame?.let {
-        Image(
-            bitmap = it,
-            contentDescription = "Purple Music animated profile frame",
-            modifier = modifier,
-            contentScale = ContentScale.Fit
-        )
-    }
-}
-
-/**
- * Shared VibePlay coin artwork. The single and pile variants use the same
-
+fun VibeCoinIcon(modifier: Modifier = Modifier, pile: Boolean = false) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
@@ -581,8 +520,20 @@ fun VibeAvatar(
             NewYear2027FrameOverlay(Modifier.align(Alignment.Center).requiredSize(size * 1.82f), pulseAlpha)
         }
         if (isPurpleMusicFrame) {
-            PurpleMusicFrameOverlay(
-                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.82f)
+            val purpleMusicFrameLoader = remember(avatarContext) {
+                ImageLoader.Builder(avatarContext)
+                    .components { add(GifDecoder.Factory()) }
+                    .build()
+            }
+            AsyncImage(
+                model = ImageRequest.Builder(avatarContext)
+                    .data(R.drawable.file_00000000a00082089c21024ec3637ee2)
+                    .crossfade(false)
+                    .build(),
+                imageLoader = purpleMusicFrameLoader,
+                contentDescription = "Purple Music animated profile frame",
+                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.82f),
+                contentScale = ContentScale.Fit
             )
         }
         if (isNeonCyanFrame) {
