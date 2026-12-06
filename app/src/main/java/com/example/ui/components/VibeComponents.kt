@@ -1920,17 +1920,23 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         return
     }
     if (gift.id == "gift_kiss_you") {
-        Image(
-            painter = painterResource(R.drawable.couple_kiss_thumbnail),
+        // Use the exact uploaded animated GIF in the catalogue tile as well;
+        // this avoids a mismatched/stretched hand-made thumbnail.
+        val kissYouGifLoader = remember(context) {
+            ImageLoader.Builder(context)
+                .components { add(GifDecoder.Factory()) }
+                .build()
+        }
+        AsyncImage(
+            model = ImageRequest.Builder(context)
+                .data(R.drawable.file_0000000009ac82089a3a470baa548d83)
+                .crossfade(false)
+                .build(),
+            imageLoader = kissYouGifLoader,
             contentDescription = gift.name,
-            modifier = modifier,
+            modifier = modifier.clip(RoundedCornerShape(10.dp)),
             contentScale = ContentScale.Fit
         )
-        return
-    }
-    if (gift.id == "gift_sunset_love") {
-        Image(painter = painterResource(R.drawable.couple_kiss_thumbnail), contentDescription = gift.name,
-            modifier = modifier.clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
         return
     }
     // Distinct premium palettes keep every gift recognizable in the catalog.
