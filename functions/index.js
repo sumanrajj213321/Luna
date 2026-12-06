@@ -22,7 +22,7 @@ exports.equipShopFrame = onCall({ region: "asia-south1" }, async (request) => {
   }
   const frameId = request.data && request.data.frameId;
   if (frameId !== null && frameId !== "" &&
-      frameId !== "super_admin_frame" &&
+      frameId !== "super_admin_frame" && frameId !== "__unequip_super_admin_frame" &&
       (typeof frameId !== "string" || !Object.prototype.hasOwnProperty.call(SHOP_FRAME_PRICES, frameId))) {
     throw new HttpsError("invalid-argument", "Invalid frame item.");
   }
@@ -33,13 +33,13 @@ exports.equipShopFrame = onCall({ region: "asia-south1" }, async (request) => {
     const snap = await tx.get(userRef);
     if (!snap.exists) throw new HttpsError("not-found", "Profile not found.");
     const profile = snap.data();
-    if (frameId === "super_admin_frame") {
+    if (frameId === "super_admin_frame" || frameId === "__unequip_super_admin_frame") {
       const vibeId = String(profile.vibeId || "").trim().toUpperCase().replace(/^VP-/, "");
       if (vibeId !== "102033") {
         throw new HttpsError("permission-denied", "This frame is reserved for the official account.");
       }
       tx.update(userRef, {
-        officialFrameEquipped: true,
+        officialFrameEquipped: frameId === "super_admin_frame",
         updatedAt: FieldValue.serverTimestamp()
       });
     } else if (frameId === null || frameId === "") {
