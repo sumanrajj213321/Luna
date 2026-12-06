@@ -1918,6 +1918,27 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         )
         return
     }
+    if (gift.id == "gift_diamond_helicopter") {
+        Canvas(modifier = modifier.clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Color(0xFF402B13), Color(0xFF101B36))))) {
+            val gold = Color(0xFFFFD76A)
+            val bright = Color(0xFFFFF0B8)
+            val cx = size.width * 0.48f
+            val cy = size.height * 0.53f
+            val u = size.minDimension
+            drawOval(Color(0xFF05070D).copy(alpha = 0.45f), Offset(cx-u*0.34f,cy+u*0.19f), androidx.compose.ui.geometry.Size(u*0.72f,u*0.1f))
+            drawRoundRect(gold, Offset(cx-u*0.28f,cy-u*0.10f), androidx.compose.ui.geometry.Size(u*0.52f,u*0.25f), androidx.compose.ui.geometry.CornerRadius(u*0.11f))
+            drawRoundRect(Color(0xFF172B48), Offset(cx-u*0.10f,cy-u*0.08f), androidx.compose.ui.geometry.Size(u*0.19f,u*0.19f), androidx.compose.ui.geometry.CornerRadius(u*0.07f))
+            drawLine(gold,Offset(cx+u*0.23f,cy-u*0.01f),Offset(cx+u*0.40f,cy-u*0.16f),u*0.055f)
+            drawCircle(gold,u*0.045f,Offset(cx+u*0.41f,cy-u*0.17f))
+            drawLine(bright,Offset(cx-u*0.05f,cy-u*0.12f),Offset(cx-u*0.05f,cy-u*0.31f),u*0.035f)
+            drawLine(bright,Offset(cx-u*0.32f,cy-u*0.31f),Offset(cx+u*0.24f,cy-u*0.31f),u*0.025f)
+            drawLine(gold,Offset(cx-u*0.17f,cy+u*0.14f),Offset(cx-u*0.25f,cy+u*0.23f),u*0.035f)
+            drawLine(gold,Offset(cx+u*0.14f,cy+u*0.14f),Offset(cx+u*0.23f,cy+u*0.23f),u*0.035f)
+            drawLine(bright,Offset(cx-u*0.24f,cy+u*0.23f),Offset(cx+u*0.25f,cy+u*0.23f),u*0.025f)
+            for(i in 0..7) drawCircle(bright.copy(alpha=0.8f),u*0.018f,Offset(size.width*(0.12f+i*0.105f),size.height*(0.16f+(i%3)*0.12f)))
+        }
+        return
+    }
     if (gift.id == "gift_sunset_love") {
         Image(painter = painterResource(R.drawable.couple_kiss_thumbnail), contentDescription = gift.name,
             modifier = modifier.clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
@@ -2016,6 +2037,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
     val context = LocalContext.current
     val couple = event?.giftId == "gift_couple_kiss"
     val royalRide = event?.giftId == "gift_royal_ride"
+    val diamondHelicopter = event?.giftId == "gift_diamond_helicopter"
     // Video gifts play their exact uploaded source videos.
     val videoGift = event?.giftId in setOf("gift_sunset_love", "gift_royal_vows", "gift_enchanted_heart", "gift_sunlit_dream", "gift_prism_muse")
     var videoUrl by remember(event?.id) { mutableStateOf<String?>(null) }
@@ -2083,7 +2105,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(if (videoGift) 6900 else if (royalRide) 8500 else 5000, easing = LinearEasing)
+            animationSpec = tween(if (videoGift) 6900 else if (royalRide || diamondHelicopter) 8500 else 5000, easing = LinearEasing)
         )
     }
 
@@ -2102,14 +2124,14 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
             } else {
                 // Gift visuals must never request or emit STREAM_MUSIC audio:
                 // keep the shared room song uninterrupted while the animation runs.
-                delay(if (active.giftId == "gift_royal_ride") 8500L else 5000L)
+                delay(if (active.giftId == "gift_royal_ride" || active.giftId == "gift_diamond_helicopter") 8500L else 5000L)
                 onFinished()
             }
         }
     }
 
     if (event != null) {
-        val accent = if (royalRide) Color(0xFFFFD98A) else if (couple || videoGift) Color(0xFFFF8DBB) else when (event.giftId) {
+        val accent = if (royalRide || diamondHelicopter) Color(0xFFFFD98A) else if (couple || videoGift) Color(0xFFFF8DBB) else when (event.giftId) {
             "gift_love_promise", "gift_moonlight_dance" -> Color(0xFFFF78B7)
             "gift_royal_phoenix", "gift_galaxy_crown" -> Color(0xFFFFC857)
             "gift_crystal_wave", "gift_ocean_palace", "gift_diamond_rain" -> Color(0xFF55DDF5)
@@ -2169,6 +2191,52 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                         },
                         onRelease = { view -> view.player = null }
                     )
+                }
+            } else if (diamondHelicopter) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val w = size.width
+                    val h = size.height
+                    val t = progress.value
+                    val gold = Color(0xFFFFD76A)
+                    val bright = Color(0xFFFFF1B8)
+                    val glow = Color(0xFFFFC857)
+                    drawRect(Brush.verticalGradient(listOf(Color(0xFF090D20), Color(0xFF25172C), Color(0xFF090D20))))
+                    drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.28f), Color.Transparent), Offset(w * 0.5f, h * 0.46f), w * 0.72f), w * 0.72f, Offset(w * 0.5f, h * 0.46f))
+                    for (i in 0..90) {
+                        val x = ((i * 73) % 997) / 997f * w
+                        val y = ((i * 137) % 991) / 991f * h
+                        val twinkle = 0.25f + 0.75f * kotlin.math.abs(kotlin.math.sin(t * 7f + i * 0.31f))
+                        drawCircle(bright.copy(alpha = twinkle), (1.2f + (i % 3)) * density, Offset(x, y))
+                    }
+                    val travel = ((t - 0.05f) / 0.88f).coerceIn(0f, 1f)
+                    val cx = -w * 0.35f + w * 1.55f * travel
+                    val cy = h * (0.43f + 0.025f * kotlin.math.sin(t * 10f))
+                    val u = w * 0.42f
+                    drawOval(Color.Black.copy(alpha = 0.4f), Offset(cx-u*0.42f,cy+u*0.27f), androidx.compose.ui.geometry.Size(u*0.95f,u*0.13f))
+                    // Golden helicopter body and glass cabin.
+                    drawRoundRect(gold, Offset(cx-u*0.34f,cy-u*0.14f), androidx.compose.ui.geometry.Size(u*0.62f,u*0.31f), androidx.compose.ui.geometry.CornerRadius(u*0.13f))
+                    drawRoundRect(Color(0xFF19334D), Offset(cx-u*0.12f,cy-u*0.12f), androidx.compose.ui.geometry.Size(u*0.24f,u*0.25f), androidx.compose.ui.geometry.CornerRadius(u*0.08f))
+                    drawRoundRect(bright, Offset(cx-u*0.29f,cy-u*0.10f), androidx.compose.ui.geometry.Size(u*0.11f,u*0.19f), androidx.compose.ui.geometry.CornerRadius(u*0.04f))
+                    // Tail boom and tail rotor.
+                    drawLine(gold, Offset(cx+u*0.25f,cy-u*0.01f), Offset(cx+u*0.68f,cy-u*0.19f), u*0.075f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                    drawCircle(gold,u*0.08f,Offset(cx+u*0.69f,cy-u*0.19f))
+                    drawLine(bright,Offset(cx+u*0.69f,cy-u*0.32f),Offset(cx+u*0.69f,cy-u*0.06f),u*0.025f)
+                    drawLine(bright,Offset(cx+u*0.57f,cy-u*0.19f),Offset(cx+u*0.81f,cy-u*0.19f),u*0.025f)
+                    // Main rotor spins as the helicopter crosses the screen.
+                    val rotorAngle = t * 42f
+                    val rotorCx = cx-u*0.02f
+                    val rotorCy = cy-u*0.22f
+                    drawLine(bright,Offset(rotorCx,rotorCy),Offset(rotorCx+kotlin.math.cos(rotorAngle)*u*0.52f,rotorCy+kotlin.math.sin(rotorAngle)*u*0.52f),u*0.035f)
+                    drawLine(gold,Offset(rotorCx,rotorCy),Offset(rotorCx-kotlin.math.cos(rotorAngle)*u*0.52f,rotorCy-kotlin.math.sin(rotorAngle)*u*0.52f),u*0.035f)
+                    // Landing skids.
+                    drawLine(gold,Offset(cx-u*0.19f,cy+u*0.16f),Offset(cx-u*0.28f,cy+u*0.31f),u*0.035f)
+                    drawLine(gold,Offset(cx+u*0.15f,cy+u*0.16f),Offset(cx+u*0.25f,cy+u*0.31f),u*0.035f)
+                    drawLine(bright,Offset(cx-u*0.34f,cy+u*0.31f),Offset(cx+u*0.31f,cy+u*0.31f),u*0.028f)
+                    for (i in 0..20) {
+                        val px = cx-u*0.6f+((i*47)%113)/113f*u*1.5f
+                        val py = cy-u*(0.45f+((i*31)%100)/100f)
+                        drawCircle(if(i%2==0) gold else Color.White.copy(alpha=0.8f),(1.4f+(i%3))*density,Offset(px,py))
+                    }
                 }
             } else if (royalRide) {
                 Canvas(Modifier.fillMaxSize()) {
