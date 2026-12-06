@@ -669,7 +669,7 @@ class UserRepository(
                     }
                     vipExpiry
                 } else {
-                    val durationDays = if (itemId == "new_year_2027") 30L else 7L
+                    val durationDays = when (itemId) { "purple_music" -> 3L; "new_year_2027" -> 30L; else -> 7L }
                     Timestamp(Date(now.toDate().time + durationDays * 24L * 60L * 60L * 1000L))
                 }
 
