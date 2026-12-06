@@ -1,7 +1,0 @@
-name = "yuna-room-backgrounds"
-main = "src/index.ts"
-compatibility_date = "2026-11-24"
-workers_dev = true
-[vars]
-FIREBASE_PROJECT_ID = "vibeplay-anshu"
-ALLOWED_ORIGINS = "*"
