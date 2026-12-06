@@ -2649,8 +2649,7 @@ fun FamilyInboxChatScreen(
                                 "firestore-avatar://" + (item["senderId"] as? String).orEmpty()
                             },
                             username = item["senderName"] as? String ?: "Member",
-                            size = 45.dp,
-                            userId = item["senderId"] as? String
+                            size = 45.dp
                         )
                         Spacer(Modifier.width(7.dp))
                     }
@@ -2661,7 +2660,7 @@ fun FamilyInboxChatScreen(
                         Box {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            color = if (mine) VibeViolet else MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { activeMenuId = id })
                         ) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -2711,7 +2710,8 @@ fun FamilyInboxChatScreen(
                                             }
                                         }
                                     }
-                                    else -> Text(item["text"] as? String ?: "", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                                    else -> Text(item["text"] as? String ?: "", style = MaterialTheme.typography.bodyLarge,
+                                        color = if (mine) Color.White else MaterialTheme.colorScheme.onSurface)
                                 }
                             }
                         }
@@ -2761,8 +2761,7 @@ fun FamilyInboxChatScreen(
                                 currentUser.avatarUrl.ifBlank { "firestore-avatar://" + currentUser.userId }
                             },
                             username = currentUser.username,
-                            size = 45.dp,
-                            userId = currentUser.userId
+                            size = 45.dp
                         )
                     }
                 }
