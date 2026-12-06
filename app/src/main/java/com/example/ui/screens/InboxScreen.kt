@@ -2588,7 +2588,9 @@ fun FamilyInboxChatScreen(
                         }
                     } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not finish voice note."; recording = false; recordingStartedAt = 0L; try { recordingFile?.delete() } catch (_: Exception) {} }
                 }
-            }) { Text(if (recording) "■" else "🎙", color = if (recording) Color.Red else VibeEmerald) }
+            }, modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("family_chat_voice_note_button")) {
+                Icon(if (recording) Icons.Filled.Stop else Icons.Filled.Mic, contentDescription = if (recording) "Stop and send voice note" else "Record voice note", tint = VibeCyan)
+            }
             IconButton(enabled = messageText.isNotBlank() && !sending, onClick = ::sendFamilyText) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send Family message", tint = VibeEmerald)
             }
