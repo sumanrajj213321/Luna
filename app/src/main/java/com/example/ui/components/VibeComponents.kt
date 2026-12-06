@@ -2238,12 +2238,32 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
     }
 
     if (event != null) {
-        val accent = if (royalRide) Color(0xFFFFD98A) else if (couple || videoGift) Color(0xFFFF8DBB) else when (event.giftId) {
-            "gift_love_promise", "gift_moonlight_dance" -> Color(0xFFFF78B7)
-            "gift_royal_phoenix", "gift_galaxy_crown" -> Color(0xFFFFC857)
-            "gift_crystal_wave", "gift_ocean_palace", "gift_diamond_rain" -> Color(0xFF55DDF5)
-            "gift_dragon_flight", "gift_vibe_universe" -> Color(0xFFB58BFF)
-            else -> Color(0xFF8B9CFF)
+        val accent = when {
+            royalRide -> Color(0xFFFFD98A)
+            couple -> Color(0xFFFF8DBB)
+            else -> when (event.giftId) {
+                "gift_lollipop" -> Color(0xFFFF72B6)
+                "gift_red_rose" -> Color(0xFFE84A68)
+                "gift_teddy_bear" -> Color(0xFFD69A62)
+                "gift_kiss_you" -> Color(0xFFFF7FAE)
+                "gift_ice_cream" -> Color(0xFFE5A5FF)
+                "gift_rose_bouquet" -> Color(0xFFFF5D91)
+                "gift_diamond_ring" -> Color(0xFF9ADFFF)
+                "gift_neon_beat" -> Color(0xFFB46BFF)
+                "gift_crystal_wolf" -> Color(0xFF55DDF5)
+                "gift_royal_phoenix" -> Color(0xFFFFA640)
+                "gift_moonlight_yacht" -> Color(0xFF63DCEB)
+                "gift_galaxy_crown" -> Color(0xFFFFC857)
+                "gift_dragon_flight" -> Color(0xFFB58BFF)
+                "gift_ocean_palace" -> Color(0xFF45D8D0)
+                "gift_sunset_love" -> Color(0xFFFFB36B)
+                "gift_royal_vows" -> Color(0xFFFFD76A)
+                "gift_prism_muse" -> Color(0xFFE0A7FF)
+                "gift_love_promise", "gift_moonlight_dance" -> Color(0xFFFF78B7)
+                "gift_crystal_wave", "gift_diamond_rain" -> Color(0xFF55DDF5)
+                "gift_vibe_universe" -> Color(0xFFB58BFF)
+                else -> Color(0xFF8B9CFF)
+            }
         }
         Box(
             modifier.fillMaxSize().zIndex(100f)
