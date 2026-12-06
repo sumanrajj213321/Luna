@@ -512,8 +512,7 @@ fun InboxScreen(
                                     username = displayName,
                                     size = 64.dp,
                                     vipLevel = if (conv.isGroupChat) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
-                                    online = isOnline,
-                                    frameColorArgb = if (conv.isGroupChat) null else peerProfile?.let { profile -> VibeShopCatalog.frames.firstOrNull { it.id == profile.activeFrameId && profile.isFrameActive(it.id) }?.colorArgb }
+                                    online = isOnline
                                 )
                                 if (conv.isGroupChat) {
                                     Surface(
@@ -1679,7 +1678,7 @@ private fun NewChatPickerSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        VibeAvatar(user.avatarUrl, user.username, size = 44.dp, vipLevel = if (user.isVipActive) user.vipLevel else 0L, frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == user.activeFrameId && user.isFrameActive(it.id) }?.colorArgb)
+                        VibeAvatar(user.avatarUrl, user.username, size = 44.dp, vipLevel = if (user.isVipActive) user.vipLevel else 0L)
                         Column {
                             Text(user.username, fontWeight = FontWeight.SemiBold)
                             Text(user.vibeId, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1793,7 +1792,7 @@ fun CreateGroupSheet(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            VibeAvatar(member.avatarUrl, member.username, size = 45.dp, vipLevel = if (member.isVipActive) member.vipLevel else 0L, frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == member.activeFrameId && member.isFrameActive(it.id) }?.colorArgb)
+                            VibeAvatar(member.avatarUrl, member.username, size = 45.dp, vipLevel = if (member.isVipActive) member.vipLevel else 0L)
                             Column {
                                 Text(member.username, fontWeight = FontWeight.SemiBold)
                                 if (member.vibeId.isNotBlank()) {
