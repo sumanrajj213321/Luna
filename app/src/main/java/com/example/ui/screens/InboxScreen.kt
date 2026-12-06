@@ -1142,6 +1142,7 @@ private fun ChatDetailScreen(
                             )
                         }
                     }
+                    Box {
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = when {
@@ -1297,6 +1298,38 @@ private fun ChatDetailScreen(
                                 )
                             }
                         }
+                    }
+                    val menuOpen = selectedActionMessage?.id == msg.id
+                    DropdownMenu(
+                        expanded = menuOpen,
+                        onDismissRequest = { selectedActionMessage = null },
+                        modifier = Modifier.background(Color.White).widthIn(min = 180.dp)
+                    ) {
+                        DropdownMenuItem(text = { Text("Copy", color = Color.Black) }, onClick = {
+                            val clipboard = voiceContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Message", msg.text))
+                            selectedActionMessage = null
+                        })
+                        DropdownMenuItem(text = { Text("Reply", color = Color.Black) }, onClick = {
+                            replyTarget = msg
+                            selectedActionMessage = null
+                        })
+                        val canRecall = isMine && !msg.recalled && msg.createdAt?.toDate()?.time?.let { System.currentTimeMillis() - it <= 180_000L } == true
+                        if (canRecall) DropdownMenuItem(text = { Text("Recall", color = Color.Black) }, onClick = {
+                            FirebaseFirestore.getInstance().collection("conversations").document(conversation.id).collection("messages").document(msg.id)
+                                .update(mapOf("recalled" to true, "text" to "Message recalled", "imageData" to "", "imageUri" to "", "voiceData" to ""))
+                            selectedActionMessage = null
+                        })
+                        if (!isMine) DropdownMenuItem(text = { Text("Report", color = Color.Black) }, onClick = {
+                            selectedActionMessage = null
+                            showReportDialog = true
+                        })
+                        DropdownMenuItem(text = { Text("Delete for me", color = Color.Black) }, onClick = {
+                            FirebaseFirestore.getInstance().collection("conversations").document(conversation.id).collection("messages").document(msg.id)
+                                .update("deletedFor", FieldValue.arrayUnion(currentUser.userId))
+                            selectedActionMessage = null
+                        })
+                    }
                     }
                 }
             }
@@ -1476,30 +1509,7 @@ private fun ChatDetailScreen(
         }
     }
 
-    selectedActionMessage?.let { actionMessage ->
-        val mine = actionMessage.senderId == currentUser.userId
-        val createdAt = actionMessage.createdAt?.toDate()?.time ?: 0L
-        val canRecall = mine && !actionMessage.recalled && createdAt > 0L && System.currentTimeMillis() - createdAt <= 180_000L
-        AlertDialog(
-            onDismissRequest = { selectedActionMessage = null },
-            title = { Text("Message options") },
-            text = { Text("Choose an action for this message.") },
-            confirmButton = { Column {
-                TextButton(onClick = { replyTarget = actionMessage; selectedActionMessage = null }) { Text("Reply") }
-                if (canRecall) TextButton(onClick = {
-                    FirebaseFirestore.getInstance().collection("conversations").document(conversation.id).collection("messages").document(actionMessage.id)
-                        .update(mapOf("recalled" to true, "text" to "Message recalled", "imageData" to "", "imageUri" to "", "voiceData" to ""))
-                    selectedActionMessage = null
-                }) { Text("Recall for everyone") }
-                TextButton(onClick = {
-                    FirebaseFirestore.getInstance().collection("conversations").document(conversation.id).collection("messages").document(actionMessage.id)
-                        .update("deletedFor", FieldValue.arrayUnion(currentUser.userId))
-                    selectedActionMessage = null
-                }) { Text("Delete for me") }
-            } },
-            dismissButton = { TextButton(onClick = { selectedActionMessage = null }) { Text("Cancel") } }
-        )
-    }
+
     if (showGiftPicker && !isGroup) {
         ModalBottomSheet(onDismissRequest = { showGiftPicker = false }) {
             Column(
