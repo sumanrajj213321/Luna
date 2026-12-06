@@ -832,11 +832,9 @@ object VibeCatalogDefaults {
         GiftCatalogItem(id = "gift_galaxy_crown", name = "Galaxy Crown", category = "VIP", coinCost = 150000L, emoji = "👑", accentColorHex = "#C59BFF"),
         GiftCatalogItem(id = "gift_dragon_flight", name = "Dragon Flight", category = "VIP", coinCost = 790000L, emoji = "🐉", accentColorHex = "#B58BFF"),
         GiftCatalogItem(id = "gift_ocean_palace", name = "Ocean Palace", category = "VIP", coinCost = 250000L, emoji = "🏰", accentColorHex = "#37D9E8"),
-        GiftCatalogItem(id = "gift_vibe_universe", name = "Vibe Universe", category = "VIP", coinCost = 100000L, emoji = "🌌", accentColorHex = "#B58BFF"),
         GiftCatalogItem(id = "gift_sunset_love", name = "Sunset Love", category = "Love", coinCost = 40000L, emoji = "🌅", accentColorHex = "#F9A8D4"),
         GiftCatalogItem(id = "gift_royal_vows", name = "Royal Vows", category = "Love", coinCost = 30000L, emoji = "💖", accentColorHex = "#D4AF37"),
-        GiftCatalogItem(id = "gift_sunlit_dream", name = "Sunlit Dream", category = "Special", coinCost = 50000L, emoji = "✨", accentColorHex = "#F6C779"),
-        GiftCatalogItem(id = "gift_prism_muse", name = "Prism Muse", category = "Special", coinCost = 100000L, emoji = "🦋", accentColorHex = "#B78BFF")
+        GiftCatalogItem(id = "gift_prism_muse", name = "Prism Muse", category = "VIP", coinCost = 100000L, emoji = "🦋", accentColorHex = "#B78BFF")
     )
 
     val vipTiers = listOf(
