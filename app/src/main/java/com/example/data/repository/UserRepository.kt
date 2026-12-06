@@ -730,6 +730,21 @@ class UserRepository(
                 val snapshot = transaction.get(profileRef)
                 require(snapshot.exists()) { "Profile not found." }
                 val frameId = itemId?.takeIf { it.isNotBlank() }
+                if (frameId == "super_admin_frame") {
+                    val officialVibeId = snapshot.getString("vibeId").orEmpty()
+                        .trim().uppercase().removePrefix("VP-")
+                    require(officialVibeId == "102033") {
+                        "This frame is reserved for the official account."
+                    }
+                    transaction.update(
+                        profileRef,
+                        mapOf(
+                            "activeFrameId" to frameId,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                    return@runTransaction
+                }
                 if (frameId == null) {
                     transaction.update(
                         profileRef,
