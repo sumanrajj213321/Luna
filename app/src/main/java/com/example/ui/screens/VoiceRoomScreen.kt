@@ -686,21 +686,22 @@ internal fun VoiceRoomStageContent(
                         )
 
                         if (chatInput.isNotBlank()) {
-                            IconButton(
-                                onClick = {
-                                    val message = chatInput.trim()
-                                    if (message.isNotEmpty()) {
-                                        onSendRoomMessage(message)
-                                        chatInput = ""
-                                        chatInputFocusRequester.requestFocus()
-                                        keyboardController?.show()
-                                    }
-                                },
-                                enabled = chatInput.isNotBlank(),
+                            Box(
                                 modifier = Modifier
                                     .size(44.dp)
-                                    .background(VibePink, CircleShape)
-                                    .testTag("room_send_chat_button")
+                                    .clip(CircleShape)
+                                    .background(VibePink)
+                                    .clickable {
+                                        val message = chatInput.trim()
+                                        if (message.isNotEmpty()) {
+                                            onSendRoomMessage(message)
+                                            chatInput = ""
+                                            chatInputFocusRequester.requestFocus()
+                                            keyboardController?.show()
+                                        }
+                                    }
+                                    .testTag("room_send_chat_button"),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Send,
@@ -1364,36 +1365,30 @@ internal fun VoiceRoomStageContent(
                                 horizontalArrangement = Arrangement.spacedBy(9.dp)
                             ) {
                                 if (msg.type != "SYSTEM") {
-                                    val hideOwnIdentityWhileTyping =
-                                        (isImeVisible || isChatInputFocused) && msg.senderId == currentUser.userId
-                                    if (!hideOwnIdentityWhileTyping) {
-                                        VibeAvatar(
-                                            avatarUrl = msg.senderAvatarUrl,
-                                            username = msg.senderName,
-                                            size = 36.dp,
-                                            vipLevel = msg.senderVipLevel
-                                        )
-                                    }
+                                    VibeAvatar(
+                                        avatarUrl = msg.senderAvatarUrl,
+                                        username = msg.senderName,
+                                        size = 36.dp,
+                                        vipLevel = msg.senderVipLevel
+                                    )
                                     Column(
                                         modifier = Modifier.weight(1f),
                                         verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
-                                        if (!hideOwnIdentityWhileTyping) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                VipShiningNameText(
-                                                    text = msg.senderName.ifBlank { "User" },
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            VipShiningNameText(
+                                                text = msg.senderName.ifBlank { "User" },
                                                 vipLevel = msg.senderVipLevel,
                                                 modifier = Modifier.weight(1f),
                                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
-                                                if (msg.senderVipLevel > 0) {
-                                                    VipMiniBadge(msg.senderVipLevel)
-                                                }
+                                            if (msg.senderVipLevel > 0) {
+                                                VipMiniBadge(msg.senderVipLevel)
                                             }
                                         }
                                         Text(
