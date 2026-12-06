@@ -2469,7 +2469,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                     }
                     AsyncImage(
                         model = ImageRequest.Builder(context)
-                            .data(R.drawable.file_0000000009ac8208a3a470baa548d83)
+                            .data(R.drawable.file_0000000009ac82089a3a470baa548d83)
                             .crossfade(false)
                             .build(),
                         imageLoader = kissYouGifLoader,
