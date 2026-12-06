@@ -2608,7 +2608,7 @@ fun FamilyInboxChatScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
                     if (!mine) {
                         VibeAvatar(avatarUrl = item["senderAvatarUrl"] as? String ?: "",
-                            username = item["senderName"] as? String ?: "Member", size = 40.dp)
+                            username = item["senderName"] as? String ?: "Member", size = 38.dp)
                         Spacer(Modifier.width(7.dp))
                     }
                     Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start, modifier = Modifier.widthIn(max = 290.dp)) {
