@@ -991,8 +991,7 @@ internal fun VoiceRoomStageContent(
                 // 3. THE STRICT 9-SEAT STAGE (1 Host Seat + 8 Regular Speaker Seats)
                 Surface(
                     shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                    color = Color.Transparent,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("nine_seat_stage")
