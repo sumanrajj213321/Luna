@@ -686,31 +686,28 @@ internal fun VoiceRoomStageContent(
                         )
 
                         if (chatInput.isNotBlank()) {
-                            Surface(
-                                shape = CircleShape,
-                                color = VibePink,
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .testTag("room_send_chat_button")
-                                    .clickable {
-                                        val message = chatInput.trim()
-                                        if (message.isNotEmpty()) {
-                                            onSendRoomMessage(message)
-                                            chatInput = ""
-                                            chatInputFocusRequester.requestFocus()
-                                            keyboardController?.show()
-                                            // Keep focus and the software keyboard active for consecutive messages.
-                                        }
+                            IconButton(
+                                onClick = {
+                                    val message = chatInput.trim()
+                                    if (message.isNotEmpty()) {
+                                        onSendRoomMessage(message)
+                                        chatInput = ""
+                                        chatInputFocusRequester.requestFocus()
+                                        keyboardController?.show()
                                     }
+                                },
+                                enabled = chatInput.isNotBlank(),
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .background(VibePink, CircleShape)
+                                    .testTag("room_send_chat_button")
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.Send,
-                                        contentDescription = "Send chat message",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                    contentDescription = "Send chat message",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(19.dp)
+                                )
                             }
                         }
 
@@ -1049,6 +1046,7 @@ internal fun VoiceRoomStageContent(
                                 emojiEventId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.id
                                     ?.takeIf { it.isNotBlank() }
                                     ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
+                                hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
                                 onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
                             )
                             if (currentRoom.partnerSeatEnabled) {
@@ -2784,6 +2782,7 @@ private fun HostSeatTile(
     relationshipActive: Boolean = false,
     activeEmojiId: String = "",
     emojiEventId: String = "",
+    hideIdentity: Boolean = false,
     onClick: () -> Unit
 ) {
     Column(
@@ -2843,14 +2842,16 @@ private fun HostSeatTile(
                 AnimatedSeatEmoji(activeEmojiId, emojiEventId, Modifier.align(Alignment.TopCenter))
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
-        VipShiningNameText(
-            text = seat.occupantName,
-            vipLevel = seat.occupantVipLevel,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        if (!hideIdentity) {
+            Spacer(modifier = Modifier.height(6.dp))
+            VipShiningNameText(
+                text = seat.occupantName,
+                vipLevel = seat.occupantVipLevel,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
