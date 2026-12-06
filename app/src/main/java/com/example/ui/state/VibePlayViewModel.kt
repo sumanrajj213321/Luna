@@ -225,14 +225,8 @@ class VibePlayViewModel(
                     .associateBy { it.id }
                 VibeCatalogDefaults.defaultGifts.map { defaultGift ->
                     val remoteGift = curatedById[defaultGift.id]
-                    when (defaultGift.id) {
-                        "gift_sunset_love" -> (remoteGift ?: defaultGift).copy(coinCost = 19999L)
-                        "gift_royal_vows" -> (remoteGift ?: defaultGift).copy(coinCost = 99999L)
-                        "gift_sunlit_dream" -> (remoteGift ?: defaultGift).copy(coinCost = 29999L)
-                        "gift_prism_muse" -> (remoteGift ?: defaultGift).copy(coinCost = 49999L)
-                        "gift_diamond_helicopter" -> (remoteGift ?: defaultGift).copy(coinCost = 1000L)
-                        else -> remoteGift ?: defaultGift
-                    }
+                    // Keep curated prices authoritative so stale Firestore values cannot overwrite them.
+                    defaultGift.copy(active = remoteGift?.active ?: true)
                 }
             }
             .catch { error ->
