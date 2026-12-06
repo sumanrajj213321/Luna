@@ -784,10 +784,17 @@ internal fun VoiceRoomStageContent(
             // The in-room animated backdrop is independent from the room cover
             // shown on room cards and discovery surfaces.
             if (!currentRoom.pkEnabled) {
-                AnimatedRoomBackground(
-                    backgroundKey = currentRoom.roomBackgroundKey,
-                    modifier = Modifier.fillMaxSize()
-                )
+                if (currentRoom.roomBackgroundKey == "purple_animation") {
+                    RoomVideoBackground(
+                        url = "https://yuna-room-backgrounds.sumanraj213321.workers.dev/v1/room-backgrounds/purple_animation",
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    AnimatedRoomBackground(
+                        backgroundKey = currentRoom.roomBackgroundKey,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             } else {
                 Box(
                     modifier = Modifier.fillMaxSize().background(
