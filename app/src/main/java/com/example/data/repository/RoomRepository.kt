@@ -19,6 +19,7 @@ import com.example.data.model.PartnerSeatState
 import com.example.data.model.RoomMusicState
 import com.example.data.model.SpeakerRequest
 import com.example.data.model.UserProfile
+import com.example.data.model.VibeCatalogDefaults
 import com.example.data.model.VibeShopCatalog
 import com.example.data.model.VoiceRoom
 import com.example.data.model.VoiceSeat
