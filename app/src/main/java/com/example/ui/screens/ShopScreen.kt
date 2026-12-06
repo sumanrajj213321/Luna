@@ -147,7 +147,26 @@ fun ShopScreen(
                         repeat(3 - badgeRow.size) { Spacer(modifier = Modifier.weight(1f)) }
                     }
                 }
-                1 -> items(visibleFrames.chunked(4)) { frameRow ->
+                1 -> {
+                    if (profile.vibeId.trim().uppercase().removePrefix("VP-") == "102033") {
+                        item(key = "official_admin_frame_toggle") {
+                            val equipped = profile.activeFrameId == "super_admin_frame"
+                            FrameGridCard(
+                                modifier = Modifier.fillMaxWidth(0.48f),
+                                title = "Official Frame",
+                                price = 0L,
+                                accent = Color(0xFF8B2BFF),
+                                status = if (equipped) "Unequip" else "Equip",
+                                enabled = true,
+                                onClick = {
+                                    onEquip("FRAME", if (equipped) null else "super_admin_frame")
+                                },
+                                avatarUrl = profile.avatarUrl,
+                                frameColorArgb = 0xFF8B2BFF
+                            )
+                        }
+                    }
+                    items(visibleFrames.chunked(4)) { frameRow ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -182,6 +201,7 @@ fun ShopScreen(
                         }
                         repeat(4 - frameRow.size) { Spacer(modifier = Modifier.weight(1f)) }
                     }
+                }
                 }
             }
             if (selectedTab == 2) {
