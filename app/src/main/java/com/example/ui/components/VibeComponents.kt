@@ -532,7 +532,7 @@ fun VibeAvatar(
                     .build(),
                 imageLoader = purpleMusicFrameLoader,
                 contentDescription = "Purple Music animated profile frame",
-                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.62f),
+                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.48f),
                 contentScale = ContentScale.Fit
             )
         }
