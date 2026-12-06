@@ -56,6 +56,8 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MarkChatUnread
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
@@ -132,6 +134,7 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.Timestamp
 import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.delay
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -783,6 +786,8 @@ private fun ChatDetailScreen(
     var replyTarget by remember { mutableStateOf<DirectMessage?>(null) }
     val voiceContext = androidx.compose.ui.platform.LocalContext.current
     var voiceRecording by remember { mutableStateOf(false) }
+    var voicePaused by remember { mutableStateOf(false) }
+    var voiceElapsedMs by remember { mutableStateOf(0L) }
     var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var voiceFile by remember { mutableStateOf<java.io.File?>(null) }
     var voiceStart by remember { mutableStateOf(0L) }
@@ -797,17 +802,17 @@ private fun ChatDetailScreen(
                 rec.setAudioSource(MediaRecorder.AudioSource.MIC); rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
                 rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC); rec.setAudioEncodingBitRate(24000); rec.setAudioSamplingRate(22050)
                 rec.setOutputFile(file.absolutePath); rec.prepare(); rec.start()
-                voiceRecorder = rec; voiceFile = file; voiceStart = android.os.SystemClock.elapsedRealtime(); voiceRecording = true
-                voiceStatus = "Recording… tap stop to send"
+                voiceRecorder = rec; voiceFile = file; voiceStart = android.os.SystemClock.elapsedRealtime(); voiceElapsedMs = 0L; voicePaused = false; voiceRecording = true
+                voiceStatus = ""
             } catch (e: Exception) { voiceStatus = e.localizedMessage ?: "Recording failed." }
         } else voiceStatus = "Microphone permission is required."
     }
     fun stopAndSendVoice() {
         val rec = voiceRecorder ?: return
         val file = voiceFile
-        val duration = (android.os.SystemClock.elapsedRealtime() - voiceStart).coerceIn(1L, 120000L)
+        val duration = voiceElapsedMs.coerceIn(1L, 120000L)
         try {
-            rec.stop(); rec.release(); voiceRecorder = null; voiceRecording = false
+            rec.stop(); rec.release(); voiceRecorder = null; voiceRecording = false; voicePaused = false
             if (file == null || !file.exists() || file.length() == 0L) { voiceStatus = "Voice note is empty."; return }
             val encoded = Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
             if (encoded.length > 700000) { voiceStatus = "Voice note too large; record a shorter note."; file.delete(); return }
@@ -823,6 +828,37 @@ private fun ChatDetailScreen(
                 .addOnFailureListener { err -> voiceStatus = err.localizedMessage ?: "Voice note send failed."; file.delete() }
         } catch (e: Exception) { try { rec.release() } catch (_: Exception) {}; voiceRecorder = null; voiceRecording = false; voiceStatus = e.localizedMessage ?: "Voice note failed."; file?.delete() }
     }
+    fun cancelVoiceRecording() {
+        try { voiceRecorder?.run { reset(); release() } } catch (_: Exception) {}
+        voiceRecorder = null
+        voiceRecording = false
+        voicePaused = false
+        voiceElapsedMs = 0L
+        voiceFile?.delete()
+        voiceFile = null
+        voiceStatus = ""
+    }
+
+    fun toggleVoicePause() {
+        val recorder = voiceRecorder ?: return
+        try {
+            if (voicePaused) {
+                if (android.os.Build.VERSION.SDK_INT >= 24) recorder.resume()
+                voicePaused = false
+            } else if (android.os.Build.VERSION.SDK_INT >= 24) {
+                recorder.pause()
+                voicePaused = true
+            }
+        } catch (e: Exception) { voiceStatus = e.localizedMessage ?: "Could not pause recording." }
+    }
+
+    LaunchedEffect(voiceRecording, voicePaused) {
+        while (voiceRecording && !voicePaused) {
+            delay(250)
+            voiceElapsedMs = (voiceElapsedMs + 250L).coerceAtMost(120000L)
+        }
+    }
+
     fun playVoice(message: DirectMessage) {
         try {
             voicePlayer?.release()
@@ -1322,7 +1358,33 @@ private fun ChatDetailScreen(
                 }
             }
         }
-        Row(
+        if (voiceRecording) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).testTag("chat_voice_recording_panel"),
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    IconButton(onClick = { cancelVoiceRecording() }, modifier = Modifier.size(44.dp).background(VibeCoral.copy(alpha = 0.14f), CircleShape)) {
+                        Icon(Icons.Filled.Delete, contentDescription = "Discard voice note", tint = VibeCoral)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                        Text(if (voicePaused) "Recording paused" else "Recording voice note…", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+                        Text(String.format(Locale.US, "%d:%02d", voiceElapsedMs / 60000L, (voiceElapsedMs / 1000L) % 60L), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = { toggleVoicePause() }, modifier = Modifier.size(44.dp)) {
+                        Icon(if (voicePaused) Icons.Filled.PlayArrow else Icons.Filled.Pause, contentDescription = if (voicePaused) "Resume recording" else "Pause recording", tint = VibeCyan)
+                    }
+                    IconButton(onClick = { stopAndSendVoice() }, modifier = Modifier.size(48.dp).background(VibeEmerald, CircleShape)) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send voice note", tint = Color.White)
+                    }
+                }
+            }
+        } else Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1344,9 +1406,9 @@ private fun ChatDetailScreen(
                 Icon(Icons.Filled.Image, contentDescription = "Share image", tint = VibeCyan)
             }
 
-            IconButton(onClick = { if (voiceRecording) stopAndSendVoice() else voicePermission.launch(android.Manifest.permission.RECORD_AUDIO) },
+            IconButton(onClick = { voicePermission.launch(android.Manifest.permission.RECORD_AUDIO) },
                 modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_voice_note_button")) {
-                Icon(if (voiceRecording) Icons.Filled.Stop else Icons.Filled.Mic, contentDescription = "Record or send voice note", tint = VibeCyan)
+                Icon(Icons.Filled.Mic, contentDescription = "Record voice note", tint = VibeCyan)
             }
             if (!isGroup) {
                 IconButton(
