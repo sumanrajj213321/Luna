@@ -2242,7 +2242,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
             } else {
                 // Gift visuals must never request or emit STREAM_MUSIC audio:
                 // keep the shared room song uninterrupted while the animation runs.
-                delay(if (active.giftId == "gift_royal_ride") 8500L else 5000L)
+                delay(if (active.giftId == "gift_royal_ride") 8500L else if (active.giftId == "gift_kiss_you") 6700L else 5000L)
                 onFinished()
             }
         }
@@ -2423,7 +2423,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                         }
                         for(ring in 1..4) drawCircle(accent.copy(alpha=0.18f-ring*0.025f),w*(0.12f+ring*0.12f+progress.value*0.08f),Offset(w*0.5f,h*0.49f),style=Stroke(width=2.5f.dp.toPx()))
                     }
-                    if (couple) {
+                    if (couple && !kissYou) {
                         val approach=(progress.value*1.55f).coerceIn(0f,1f)
                         // Bring both characters close enough for a clear mutual kiss.
                         val lx=w*(0.25f+0.205f*approach); val rx=w*(0.75f-0.205f*approach)
@@ -2459,7 +2459,29 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                             for(i in 0..11) { val angle=i*(Math.PI.toFloat()*2f/12f); val inner=g*1.35f; val outer=g*(1.8f+progress.value*0.45f); drawLine(accent,Offset(center.x+kotlin.math.cos(angle)*inner,center.y+kotlin.math.sin(angle)*inner),Offset(center.x+kotlin.math.cos(angle)*outer,center.y+kotlin.math.sin(angle)*outer),strokeWidth=3.dp.toPx()) }
                     }
                 }
-                if (!videoGift && !couple) {
+                if (kissYou) {
+                    // Render the uploaded transparent 6.7-second GIF itself.
+                    // Do not draw the old placeholder couple underneath it.
+                    val kissYouGifLoader = remember(context) {
+                        ImageLoader.Builder(context)
+                            .components { add(GifDecoder.Factory()) }
+                            .build()
+                    }
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(R.drawable.file_0000000009ac8208a3a470baa548d83)
+                            .crossfade(false)
+                            .build(),
+                        imageLoader = kissYouGifLoader,
+                        contentDescription = "Kiss You animated couple gift",
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp)
+                            .height(300.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                } else if (!videoGift && !couple) {
                     GiftCatalogArtwork(
                         gift = GiftCatalogItem(id = event.giftId, name = event.giftName, coinCost = event.coinCost),
                         modifier = Modifier
