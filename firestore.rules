@@ -202,7 +202,8 @@ service cloud.firestore {
     // --- Validation Helpers ---
 
     function shopFramePrice(itemId) {
-      return itemId == 'neon_cyan' ? 15000 :
+      return itemId == 'purple_music' ? 1000 :
+             itemId == 'neon_cyan' ? 15000 :
              itemId == 'rose_gold' ? 25000 :
              itemId == 'royal_gold' ? 40000 :
              itemId == 'galaxy' ? 60000 :
@@ -333,7 +334,14 @@ service cloud.firestore {
     }
 
     function isValidFrameEquip(data, oldData) {
-      return data.activeFrameId is string &&
+      let changed = data.diff(oldData).affectedKeys();
+      let officialToggle = changed.hasOnly(['officialFrameEquipped', 'updatedAt']) &&
+        data.activeFrameId == oldData.activeFrameId &&
+        data.officialFrameEquipped is bool &&
+        (data.officialFrameEquipped == false ||
+          (oldData.vibeId is string && oldData.vibeId.matches('(?i)(VP-)?102033')));
+      let shopToggle = changed.hasOnly(['activeFrameId', 'updatedAt']) &&
+        data.activeFrameId is string &&
         data.activeFrameId.size() <= 40 &&
         data.coinBalance == oldData.coinBalance &&
         data.vipLevel == oldData.vipLevel &&
@@ -342,8 +350,8 @@ service cloud.firestore {
            data.activeFrameId in data.ownedFrameIds &&
            data.frameExpiresAt is map &&
            data.frameExpiresAt[data.activeFrameId] is timestamp &&
-           data.frameExpiresAt[data.activeFrameId] > request.time)) &&
-        data.diff(oldData).affectedKeys().hasOnly(['activeFrameId', 'updatedAt']);
+           data.frameExpiresAt[data.activeFrameId] > request.time));
+      return data.updatedAt == request.time && (officialToggle || shopToggle);
     }
 
     function isValidLegacyFramePurchase(data, oldData) {
@@ -355,7 +363,8 @@ service cloud.firestore {
         ? oldData.frameExpiresAt : {};
       let oldExpiry = alreadyOwned && data.activeFrameId in oldExpiryMap
         ? oldExpiryMap[data.activeFrameId] : null;
-      let durationDays = data.activeFrameId == 'new_year_2027' ? 30 : 7;
+      let durationDays = data.activeFrameId == 'new_year_2027' ? 30 :
+                         data.activeFrameId == 'purple_music' ? 3 : 7;
       let expectedExpiry = request.time + duration.value(durationDays, 'd');
       return data.activeFrameId is string &&
         price >= 0 &&
