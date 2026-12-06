@@ -1927,11 +1927,11 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
     // Distinct premium palettes keep every gift recognizable in the catalog.
     val colors = when (gift.id) {
         "gift_lollipop" -> listOf(Color(0xFFFF82B8), Color(0xFF8E2B78))
-        "gift_rose" -> listOf(Color(0xFFFF647F), Color(0xFF6E183D))
+        "gift_red_rose", "gift_rose" -> listOf(Color(0xFFFF647F), Color(0xFF6E183D))
         "gift_teddy_bear" -> listOf(Color(0xFFE9B77D), Color(0xFF75452F))
         "gift_kiss_you" -> listOf(Color(0xFFFF78AE), Color(0xFF7C235B))
         "gift_ice_cream" -> listOf(Color(0xFFFFC2E2), Color(0xFF8A5AC2))
-        "gift_bouquet" -> listOf(Color(0xFFFFA6C8), Color(0xFF7D315F))
+        "gift_rose_bouquet", "gift_bouquet" -> listOf(Color(0xFFFFA6C8), Color(0xFF7D315F))
         "gift_diamond_ring" -> listOf(Color(0xFFB9F5FF), Color(0xFF315D9C))
         "gift_neon_beat" -> listOf(Color(0xFFB37BFF), Color(0xFF321B78))
         "gift_crystal_wolf" -> listOf(Color(0xFF76F0FF), Color(0xFF174C78))
@@ -1981,7 +1981,7 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
                 drawCircle(Color(0xFFFFC8E1), u * 0.62f, Offset(c.x - u * 0.12f, c.y - u * 0.58f), style = Stroke(u * 0.12f))
                 drawCircle(gold, u * 0.16f, Offset(c.x + u * 0.42f, c.y - u * 0.78f))
             }
-            "gift_rose" -> {
+            "gift_red_rose", "gift_rose" -> {
                 drawLine(Color(0xFF4DB879), Offset(c.x, c.y + u * 0.1f), Offset(c.x - u * 0.12f, c.y + u * 1.55f), u * 0.16f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
                 for (i in 0..5) {
                     val a = i * (Math.PI.toFloat() / 3f)
@@ -2011,7 +2011,7 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
                 drawCircle(Color(0xFFFF8BB8),u*0.72f,Offset(c.x,c.y-u*0.42f)); drawCircle(Color(0xFFFFD3E7),u*0.5f,Offset(c.x-u*0.2f,c.y-u*0.62f))
                 drawCircle(Color(0xFFB88BFF),u*0.2f,Offset(c.x+u*0.48f,c.y-u*0.9f))
             }
-            "gift_bouquet" -> {
+            "gift_rose_bouquet", "gift_bouquet" -> {
                 drawLine(Color(0xFF4AAB72),Offset(c.x-u*0.45f,c.y+u*0.3f),Offset(c.x,c.y+u*1.6f),u*0.13f)
                 drawLine(Color(0xFF4AAB72),Offset(c.x+u*0.45f,c.y+u*0.3f),Offset(c.x,c.y+u*1.6f),u*0.13f)
                 for(i in 0..6){val a=i*Math.PI.toFloat()/3.5f;val p=Offset(c.x+cos(a)*u*0.8f,c.y-u*0.6f+sin(a)*u*0.65f);drawCircle(if(i%2==0)Color(0xFFFF6B9D) else Color(0xFFFFD1E0),u*0.4f,p)}
