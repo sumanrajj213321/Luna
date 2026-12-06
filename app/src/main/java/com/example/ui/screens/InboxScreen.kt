@@ -2424,6 +2424,8 @@ fun FamilyInboxChatScreen(
     var replyTarget by remember { mutableStateOf<Map<String, Any>?>(null) }
     var activeMenuId by remember { mutableStateOf<String?>(null) }
     var recording by remember { mutableStateOf(false) }
+    var recordingPaused by remember { mutableStateOf(false) }
+    var recordingElapsedMs by remember { mutableStateOf(0L) }
     var recorder by remember { mutableStateOf<android.media.MediaRecorder?>(null) }
     var recordingFile by remember { mutableStateOf<java.io.File?>(null) }
     var recordingStartedAt by remember { mutableStateOf(0L) }
@@ -2484,9 +2486,63 @@ fun FamilyInboxChatScreen(
                 recorder = mediaRecorder
                 recordingFile = file
                 recordingStartedAt = android.os.SystemClock.elapsedRealtime()
+                recordingElapsedMs = 0L
+                recordingPaused = false
                 recording = true
             } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not start voice recording." }
         } else sendError = "Microphone permission is required to record a voice note."
+    }
+
+    LaunchedEffect(recording, recordingPaused) {
+        while (recording && !recordingPaused) {
+            kotlinx.coroutines.delay(250)
+            recordingElapsedMs = (recordingElapsedMs + 250L).coerceAtMost(120000L)
+        }
+    }
+
+    fun discardFamilyRecording() {
+        try { recorder?.run { reset(); release() } } catch (_: Exception) {}
+        recorder = null; recording = false; recordingPaused = false
+        recordingElapsedMs = 0L; recordingStartedAt = 0L
+        try { recordingFile?.delete() } catch (_: Exception) {}
+        recordingFile = null
+    }
+
+    fun toggleFamilyRecordingPause() {
+        val activeRecorder = recorder ?: return
+        if (android.os.Build.VERSION.SDK_INT < 24) return
+        try {
+            if (recordingPaused) { activeRecorder.resume(); recordingPaused = false }
+            else { activeRecorder.pause(); recordingPaused = true }
+        } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not pause recording." }
+    }
+
+    fun sendFamilyVoiceRecording() {
+        try {
+            recorder?.stop(); recorder?.release(); recorder = null
+            recording = false; recordingPaused = false
+            val file = recordingFile ?: return
+            if (!file.exists()) return
+            val durationMs = recordingElapsedMs.coerceIn(1L, 120000L)
+            val encoded = Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
+            if (encoded.length > 700000) { sendError = "Voice note is too large. Record a shorter note."; discardFamilyRecording(); return }
+            sending = true
+            val voicePayload = mutableMapOf<String, Any>(
+                "senderId" to currentUser.userId, "senderName" to currentUser.username,
+                "senderAvatarUrl" to currentUser.avatarUrl, "text" to "", "type" to "VOICE",
+                "voiceData" to encoded, "voiceDurationMs" to durationMs,
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+            replyTarget?.let { target ->
+                voicePayload["replyToId"] = target["messageId"] as? String ?: ""
+                voicePayload["replyToSenderId"] = target["senderId"] as? String ?: ""
+                voicePayload["replyToSenderName"] = target["senderName"] as? String ?: "Member"
+                voicePayload["replyToText"] = (target["text"] as? String).orEmpty().ifBlank { when (target["type"] as? String) { "IMAGE" -> "Photo"; "VOICE" -> "Voice note"; else -> "Message" } }.take(300)
+            }
+            db.collection("families").document(familyId).collection("messages").add(voicePayload)
+                .addOnSuccessListener { sending = false; file.delete(); recordingFile = null; recordingStartedAt = 0L; recordingElapsedMs = 0L; replyTarget = null }
+                .addOnFailureListener { sending = false; sendError = it.localizedMessage ?: "Voice note could not be sent." }
+        } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not finish voice note."; discardFamilyRecording() }
     }
 
     DisposableEffect(familyId) {
@@ -2628,50 +2684,38 @@ fun FamilyInboxChatScreen(
                 TextButton(onClick = { replyTarget = null }) { Text("Cancel") }
             }
         }
-        Row(Modifier.fillMaxWidth().imePadding().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (recording) {
+            Surface(Modifier.fillMaxWidth().imePadding().padding(horizontal = 10.dp, vertical = 8.dp).testTag("family_chat_voice_recording_panel"),
+                shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconButton(onClick = ::discardFamilyRecording, modifier = Modifier.size(44.dp).background(VibeCoral.copy(alpha = .14f), CircleShape)) {
+                        Icon(Icons.Filled.Delete, contentDescription = "Discard voice note", tint = VibeCoral)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(if (recordingPaused) "Recording paused" else "Recording voice note…", style = MaterialTheme.typography.labelMedium)
+                        Text(String.format(Locale.US, "%d:%02d", recordingElapsedMs / 60000L, (recordingElapsedMs / 1000L) % 60L),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = ::toggleFamilyRecordingPause, modifier = Modifier.size(44.dp)) {
+                        Icon(if (recordingPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                            contentDescription = if (recordingPaused) "Resume recording" else "Pause recording", tint = VibeCyan)
+                    }
+                    IconButton(onClick = ::sendFamilyVoiceRecording, modifier = Modifier.size(48.dp).background(VibeEmerald, CircleShape)) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send voice note", tint = Color.White)
+                    }
+                }
+            }
+        } else Row(Modifier.fillMaxWidth().imePadding().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !sending) {
                 Icon(Icons.Default.Image, contentDescription = "Send photo", tint = VibeEmerald)
             }
             OutlinedTextField(value = messageText, onValueChange = { messageText = it.take(1000) },
                 modifier = Modifier.weight(1f), placeholder = { Text("Message your Family...") },
                 shape = RoundedCornerShape(24.dp), maxLines = 4)
-            IconButton(onClick = {
-                if (!recording) {
-                    if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                        recordPermission.launch(android.Manifest.permission.RECORD_AUDIO)
-                    } else recordPermission.launch(android.Manifest.permission.RECORD_AUDIO)
-                } else {
-                    try {
-                        recorder?.stop(); recorder?.release(); recorder = null; recording = false
-                        val file = recordingFile
-                        if (file != null && file.exists()) {
-                            val durationMs = (android.os.SystemClock.elapsedRealtime() - recordingStartedAt).coerceIn(0L, 120_000L)
-                            val bytes = file.readBytes()
-                            val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
-                            if (encoded.length > 700000) sendError = "Voice note is too large. Record a shorter note."
-                            else {
-                                sending = true
-                                val voicePayload = mutableMapOf<String, Any>(
-                                    "senderId" to currentUser.userId, "senderName" to currentUser.username,
-                                    "senderAvatarUrl" to currentUser.avatarUrl, "text" to "", "type" to "VOICE",
-                                    "voiceData" to encoded, "voiceDurationMs" to durationMs,
-                                    "createdAt" to FieldValue.serverTimestamp()
-                                )
-                                replyTarget?.let { target ->
-                                    voicePayload["replyToId"] = target["messageId"] as? String ?: ""
-                                    voicePayload["replyToSenderId"] = target["senderId"] as? String ?: ""
-                                    voicePayload["replyToSenderName"] = target["senderName"] as? String ?: "Member"
-                                    voicePayload["replyToText"] = (target["text"] as? String).orEmpty().ifBlank { when (target["type"] as? String) { "IMAGE" -> "Photo"; "VOICE" -> "Voice note"; else -> "Message" } }.take(300)
-                                }
-                                db.collection("families").document(familyId).collection("messages").add(voicePayload)
-                                    .addOnSuccessListener { sending = false; file.delete(); recordingFile = null; recordingStartedAt = 0L; replyTarget = null }
-                                    .addOnFailureListener { sending = false; sendError = it.localizedMessage ?: "Voice note could not be sent." }
-                            }
-                        }
-                    } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not finish voice note."; recording = false; recordingStartedAt = 0L; try { recordingFile?.delete() } catch (_: Exception) {} }
-                }
-            }, modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("family_chat_voice_note_button")) {
-                Icon(if (recording) Icons.Filled.Stop else Icons.Filled.Mic, contentDescription = if (recording) "Stop and send voice note" else "Record voice note", tint = VibeCyan)
+            IconButton(onClick = { recordPermission.launch(android.Manifest.permission.RECORD_AUDIO) },
+                modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("family_chat_voice_note_button")) {
+                Icon(Icons.Filled.Mic, contentDescription = "Record voice note", tint = VibeCyan)
             }
             IconButton(enabled = messageText.isNotBlank() && !sending, onClick = ::sendFamilyText) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send Family message", tint = VibeEmerald)
