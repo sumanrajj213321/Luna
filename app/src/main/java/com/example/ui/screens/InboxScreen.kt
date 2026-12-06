@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -2610,7 +2611,18 @@ fun FamilyInboxChatScreen(
             .addOnFailureListener { sending = false; sendError = it.localizedMessage ?: "Message could not be sent." }
     }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    val familyChatListState = rememberLazyListState()
+    val visibleFamilyMessages = messages.filter {
+        !(it["deletedFor"] as? List<*>)?.contains(currentUser.userId).orFalse()
+    }
+
+    LaunchedEffect(visibleFamilyMessages.size) {
+        if (visibleFamilyMessages.isNotEmpty()) {
+            familyChatListState.animateScrollToItem(visibleFamilyMessages.lastIndex)
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
             VibeAvatar(avatarUrl = familyCoverUrl, username = familyName, size = 42.dp)
@@ -2621,8 +2633,13 @@ fun FamilyInboxChatScreen(
             }
         }
         Divider()
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            items(messages.filter { !(it["deletedFor"] as? List<*>)?.contains(currentUser.userId).orFalse() },
+        LazyColumn(
+            state = familyChatListState,
+            modifier = Modifier.weight(1f).fillMaxWidth().imeNestedScroll(),
+            contentPadding = PaddingValues(14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            items(visibleFamilyMessages,
                 key = { it["messageId"] as? String ?: it.hashCode().toString() }) { item ->
                 val id = item["messageId"] as? String ?: ""
                 val mine = item["senderId"] == currentUser.userId
@@ -2752,7 +2769,7 @@ fun FamilyInboxChatScreen(
             }
         }
         if (recording) {
-            Surface(Modifier.fillMaxWidth().imePadding().padding(horizontal = 10.dp, vertical = 8.dp).testTag("family_chat_voice_recording_panel"),
+            Surface(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp).testTag("family_chat_voice_recording_panel"),
                 shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2773,7 +2790,7 @@ fun FamilyInboxChatScreen(
                     }
                 }
             }
-        } else Row(Modifier.fillMaxWidth().imePadding().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        } else Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !sending) {
                 Icon(Icons.Default.Image, contentDescription = "Send photo", tint = VibeEmerald)
             }
