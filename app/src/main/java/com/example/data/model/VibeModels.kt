@@ -511,6 +511,8 @@ data class RoomMessage(
     val senderName: String = "",
     val senderAvatarUrl: String = "",
     val senderVipLevel: Long = 0L,
+    val senderFrameColorArgb: Long? = null,
+    val senderSuperAdminFrame: Boolean = false,
     val senderGender: String = "UNSPECIFIED",
     val text: String = "",
     val type: String = "TEXT",
