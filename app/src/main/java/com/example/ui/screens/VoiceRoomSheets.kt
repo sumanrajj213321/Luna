@@ -107,17 +107,31 @@ import com.example.ui.theme.VibeViolet
 fun RoomGiftStoreSheet(
     currentUser: UserProfile,
     stage: VoiceStage,
+    onlineMembers: List<RoomOnlineMember> = emptyList(),
     gifts: List<GiftCatalogItem>,
     initialRecipientId: String? = null,
     onDismiss: () -> Unit,
     onSendGift: (recipientId: String, recipientName: String, gift: GiftCatalogItem, quantity: Long) -> Unit
 ) {
-    val stageRecipients = remember(stage) {
-        (listOf(stage.hostSeat) + stage.speakerSeats).filter { it.isOccupied }
+    val stageRecipients = remember(stage, onlineMembers) {
+        onlineMembers.filter { it.userId.isNotBlank() }.distinctBy { it.userId }.ifEmpty {
+            (listOf(stage.hostSeat) + stage.speakerSeats)
+                .filter { it.isOccupied }
+                .map { seat ->
+                    RoomOnlineMember(
+                        userId = seat.occupantId,
+                        username = seat.occupantName,
+                        avatarUrl = seat.occupantAvatarUrl,
+                        vipLevel = seat.occupantVipLevel,
+                        stageRole = if (seat.isHostSeat) "HOST" else "SPEAKER",
+                        seatIndex = seat.seatIndex.toInt()
+                    )
+                }
+        }
     }
     var selectedRecipient by remember(stageRecipients, initialRecipientId) {
         mutableStateOf(
-            stageRecipients.firstOrNull { it.occupantId == initialRecipientId }
+            stageRecipients.firstOrNull { it.userId == initialRecipientId }
                 ?: stageRecipients.firstOrNull()
         )
     }
@@ -181,8 +195,8 @@ fun RoomGiftStoreSheet(
                         modifier = Modifier.testTag("gift_recipient_all")
                     )
                 }
-                items(stageRecipients, key = { it.seatIndex }) { seat ->
-                    val selected = !sendToAll && selectedRecipient?.occupantId == seat.occupantId
+                items(stageRecipients, key = { it.userId }) { seat ->
+                    val selected = !sendToAll && selectedRecipient?.userId == seat.userId
                     FilterChip(
                         selected = selected,
                         onClick = { selectedRecipient = seat; sendToAll = false },
@@ -192,13 +206,13 @@ fun RoomGiftStoreSheet(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 VibeAvatar(
-                                    avatarUrl = seat.occupantAvatarUrl,
-                                    username = seat.occupantName,
+                                    avatarUrl = seat.avatarUrl,
+                                    username = seat.username,
                                     size = 24.dp,
-                                    vipLevel = seat.occupantVipLevel
+                                    vipLevel = seat.vipLevel
                                 )
                                 Text(
-                                    if (seat.isHostSeat) "Host · ${seat.occupantName}" else seat.occupantName,
+                                    if (seat.stageRole == "HOST") "Host · ${seat.username}" else seat.username,
                                     color = Color.White,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -322,10 +336,10 @@ fun RoomGiftStoreSheet(
                     if (giftToSend != null && recipientToSend != null) {
                         if (sendToAll) {
                             stageRecipients.forEach { recipient ->
-                                onSendGift(recipient.occupantId, recipient.occupantName, giftToSend, selectedQuantity)
+                                onSendGift(recipient.userId, recipient.username, giftToSend, selectedQuantity)
                             }
                         } else if (recipientToSend != null) {
-                            onSendGift(recipientToSend.occupantId, recipientToSend.occupantName, giftToSend, selectedQuantity)
+                            onSendGift(recipientToSend.userId, recipientToSend.username, giftToSend, selectedQuantity)
                         }
                         onDismiss()
                     }
