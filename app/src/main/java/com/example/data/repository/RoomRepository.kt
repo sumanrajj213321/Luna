@@ -512,7 +512,7 @@ class RoomRepository(
             .snapshots()
             .map { snapshot ->
                 snapshot.toObjects(GiftCatalogItem::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                    .filter { it.id in setOf("gift_sunset_love", "gift_royal_vows", "gift_sunlit_dream", "gift_prism_muse", "gift_diamond_helicopter") }
+                    .filter { gift -> VibeCatalogDefaults.defaultGifts.any { it.id == gift.id } }
                     .sortedBy { it.coinCost }
             }
 
