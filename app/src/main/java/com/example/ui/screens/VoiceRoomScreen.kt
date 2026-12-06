@@ -693,8 +693,7 @@ internal fun VoiceRoomStageContent(
                                         if (message.isNotEmpty()) {
                                             onSendRoomMessage(message)
                                             chatInput = ""
-                                            focusManager.clearFocus()
-                                            keyboardController?.hide()
+                                            // Keep the input focused and the keyboard open for consecutive messages.
                                         }
                                     }
                             ) {
@@ -1361,30 +1360,36 @@ internal fun VoiceRoomStageContent(
                                 horizontalArrangement = Arrangement.spacedBy(9.dp)
                             ) {
                                 if (msg.type != "SYSTEM") {
-                                    VibeAvatar(
-                                        avatarUrl = msg.senderAvatarUrl,
-                                        username = msg.senderName,
-                                        size = 36.dp,
-                                        vipLevel = msg.senderVipLevel
-                                    )
+                                    val hideOwnIdentityWhileTyping =
+                                        isImeVisible && msg.senderId == currentUser.userId
+                                    if (!hideOwnIdentityWhileTyping) {
+                                        VibeAvatar(
+                                            avatarUrl = msg.senderAvatarUrl,
+                                            username = msg.senderName,
+                                            size = 36.dp,
+                                            vipLevel = msg.senderVipLevel
+                                        )
+                                    }
                                     Column(
                                         modifier = Modifier.weight(1f),
                                         verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            VipShiningNameText(
-                                                text = msg.senderName.ifBlank { "User" },
+                                        if (!hideOwnIdentityWhileTyping) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                VipShiningNameText(
+                                                    text = msg.senderName.ifBlank { "User" },
                                                 vipLevel = msg.senderVipLevel,
                                                 modifier = Modifier.weight(1f),
                                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
-                                            if (msg.senderVipLevel > 0) {
-                                                VipMiniBadge(msg.senderVipLevel)
+                                                if (msg.senderVipLevel > 0) {
+                                                    VipMiniBadge(msg.senderVipLevel)
+                                                }
                                             }
                                         }
                                         Text(
