@@ -2415,6 +2415,7 @@ private fun VisitorsCenterScreen(
 }
 
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FamilyInboxChatScreen(
     familyId: String,
