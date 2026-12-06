@@ -1339,6 +1339,16 @@ private fun ChatDetailScreen(
                             selectedActionMessage = null
                         })
                     }
+                    if (isMine && msg.senderId.isNotBlank()) {
+                        Spacer(Modifier.width(6.dp))
+                        Box(modifier = Modifier.testTag("dm_sender_avatar_${msg.id}")) {
+                            VibeAvatar(
+                                avatarUrl = senderAvatar,
+                                username = senderName,
+                                size = 45.dp
+                            )
+                        }
+                    }
                     }
                 }
             }
@@ -2723,7 +2733,14 @@ fun FamilyInboxChatScreen(
                         }
                         }
                     }
-
+                    if (mine) {
+                        Spacer(Modifier.width(7.dp))
+                        VibeAvatar(
+                            avatarUrl = item["senderAvatarUrl"] as? String ?: currentUser.avatarUrl,
+                            username = currentUser.username,
+                            size = 45.dp
+                        )
+                    }
                 }
             }
         }
