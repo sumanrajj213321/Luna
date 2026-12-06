@@ -2646,8 +2646,14 @@ fun FamilyInboxChatScreen(
                 val recalled = item["recalled"] == true
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
                     if (!mine) {
-                        VibeAvatar(avatarUrl = item["senderAvatarUrl"] as? String ?: "",
-                            username = item["senderName"] as? String ?: "Member", size = 45.dp)
+                        VibeAvatar(
+                            avatarUrl = (item["senderAvatarUrl"] as? String).orEmpty().ifBlank {
+                                "firestore-avatar://" + (item["senderId"] as? String).orEmpty()
+                            },
+                            username = item["senderName"] as? String ?: "Member",
+                            size = 45.dp,
+                            userId = item["senderId"] as? String
+                        )
                         Spacer(Modifier.width(7.dp))
                     }
                     Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start, modifier = Modifier.widthIn(max = 290.dp)) {
@@ -2753,9 +2759,12 @@ fun FamilyInboxChatScreen(
                     if (mine) {
                         Spacer(Modifier.width(7.dp))
                         VibeAvatar(
-                            avatarUrl = item["senderAvatarUrl"] as? String ?: currentUser.avatarUrl,
+                            avatarUrl = (item["senderAvatarUrl"] as? String).orEmpty().ifBlank {
+                                currentUser.avatarUrl.ifBlank { "firestore-avatar://" + currentUser.userId }
+                            },
                             username = currentUser.username,
-                            size = 45.dp
+                            size = 45.dp,
+                            userId = currentUser.userId
                         )
                     }
                 }
