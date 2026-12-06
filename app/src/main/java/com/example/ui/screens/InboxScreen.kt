@@ -78,6 +78,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -794,7 +795,14 @@ private fun ChatDetailScreen(
     var voiceFile by remember { mutableStateOf<java.io.File?>(null) }
     var voiceStart by remember { mutableStateOf(0L) }
     var playingVoice by remember { mutableStateOf<String?>(null) }
+    var voiceProgressMs by remember { mutableStateOf(0L) }
     var voicePlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    LaunchedEffect(playingVoice) {
+        while (playingVoice != null) {
+            voiceProgressMs = voicePlayer?.currentPosition?.toLong() ?: 0L
+            kotlinx.coroutines.delay(100L)
+        }
+    }
     var voiceStatus by remember { mutableStateOf("") }
     val voicePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
@@ -954,7 +962,7 @@ private fun ChatDetailScreen(
                     VibeAvatar(
                         avatarUrl = headerAvatar,
                         username = headerTitle,
-                        size = 45.dp,
+                        size = 50.dp,
                         vipLevel = if (isGroup) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
                         online = if (isGroup) false else (peerProfile?.let { it.online && it.showOnlineStatus } ?: false)
                     )
@@ -1148,7 +1156,7 @@ private fun ChatDetailScreen(
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = when {
-                            isMine -> VibeViolet
+                            isMine -> Color.Transparent
                             isOfficialBotMessage -> VibeGold.copy(alpha = 0.10f)
                             else -> MaterialTheme.colorScheme.surfaceVariant
                         },
@@ -1220,7 +1228,7 @@ private fun ChatDetailScreen(
                             if (msg.type == "VOICE" && msg.voiceData.isNotBlank()) {
                                 val voiceTint = if (isMine) Color.White else VibeCyan
                                 Row(
-                                    modifier = Modifier.widthIn(min = 190.dp, max = 250.dp).padding(vertical = 2.dp),
+                                    modifier = Modifier.widthIn(min = 220.dp, max = 290.dp).padding(vertical = 2.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                                 ) {
@@ -1242,8 +1250,11 @@ private fun ChatDetailScreen(
                                                 Box(Modifier.weight(1f).height(bar.dp).clip(CircleShape).background(voiceTint.copy(alpha = 0.85f)))
                                             }
                                         }
-                                        val seconds = (msg.voiceDurationMs / 1000L).coerceAtLeast(1L)
-                                        Text(String.format(Locale.US, "%d:%02d", seconds / 60L, seconds % 60L),
+                                        val totalMs = msg.voiceDurationMs.coerceAtLeast(1000L)
+                                        val elapsedMs = if (playingVoice == msg.id) voiceProgressMs.coerceAtMost(totalMs) else 0L
+                                        val remainingMs = (totalMs - elapsedMs).coerceAtLeast(0L)
+                                        LinearProgressIndicator(progress = { (elapsedMs.toFloat() / totalMs).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(3.dp), color = voiceTint, trackColor = voiceTint.copy(alpha = .2f))
+                                        Text("${String.format(Locale.US, "%d:%02d", elapsedMs / 60000L, (elapsedMs / 1000L) % 60L)} / ${String.format(Locale.US, "%d:%02d", remainingMs / 60000L, (remainingMs / 1000L) % 60L)}",
                                             style = MaterialTheme.typography.labelSmall, color = voiceTint.copy(alpha = 0.85f))
                                     }
                                 }
@@ -1289,7 +1300,8 @@ private fun ChatDetailScreen(
                                 Text(
                                     text = msg.text,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             if (timeText.isNotEmpty()) {
@@ -2619,7 +2631,7 @@ fun FamilyInboxChatScreen(
                         Box {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = if (recalled) MaterialTheme.colorScheme.surfaceVariant else if (mine) VibeEmerald else MaterialTheme.colorScheme.surfaceVariant,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { activeMenuId = id })
                         ) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -2669,7 +2681,7 @@ fun FamilyInboxChatScreen(
                                             }
                                         }
                                     }
-                                    else -> Text(item["text"] as? String ?: "", color = if (mine) Color.White else MaterialTheme.colorScheme.onSurface)
+                                    else -> Text(item["text"] as? String ?: "", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                                 }
                             }
                         }
