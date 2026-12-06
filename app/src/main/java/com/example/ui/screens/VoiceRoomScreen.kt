@@ -1384,7 +1384,7 @@ internal fun VoiceRoomStageContent(
                                     VibeAvatar(
                                         avatarUrl = msg.senderAvatarUrl,
                                         username = msg.senderName,
-                                        size = 36.dp,
+                                        size = 48.dp,
                                         vipLevel = msg.senderVipLevel
                                     )
                                     Column(
@@ -1399,7 +1399,7 @@ internal fun VoiceRoomStageContent(
                                                 text = msg.senderName.ifBlank { "User" },
                                                 vipLevel = msg.senderVipLevel,
                                                 modifier = Modifier.weight(1f, fill = false),
-                                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
