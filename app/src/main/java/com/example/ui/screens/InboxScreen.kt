@@ -1151,7 +1151,7 @@ private fun ChatDetailScreen(
                             )
                         }
                     }
-                    Box {
+                    Box(modifier = Modifier.wrapContentSize(Alignment.BottomEnd)) {
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = when {
@@ -1159,7 +1159,7 @@ private fun ChatDetailScreen(
                             isOfficialBotMessage -> VibeGold.copy(alpha = 0.10f)
                             else -> MaterialTheme.colorScheme.surfaceVariant
                         },
-                        modifier = Modifier.widthIn(max = 230.dp).combinedClickable(onClick = {}, onLongClick = { if (!isOfficialBotMessage) selectedActionMessage = msg })
+                        modifier = Modifier.widthIn(max = 210.dp).combinedClickable(onClick = {}, onLongClick = { if (!isOfficialBotMessage) selectedActionMessage = msg })
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             if (msg.senderId.isNotBlank() && !isMine) {
