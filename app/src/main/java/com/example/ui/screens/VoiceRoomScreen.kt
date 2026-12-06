@@ -574,19 +574,18 @@ internal fun VoiceRoomStageContent(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         bottomBar = {
             Surface(
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 4.dp,
-                shadowElevation = 8.dp,
+                color = Color.Transparent,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .imePadding()
                     .testTag("room_bottom_control_bar")
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -601,10 +600,15 @@ internal fun VoiceRoomStageContent(
                             singleLine = true,
                             shape = RoundedCornerShape(24.dp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                focusedBorderColor = VibeViolet,
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                focusedBorderColor = Color.White.copy(alpha = 0.72f),
+                                unfocusedBorderColor = Color.White.copy(alpha = 0.42f),
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedPlaceholderColor = Color.White.copy(alpha = 0.72f),
+                                unfocusedPlaceholderColor = Color.White.copy(alpha = 0.72f),
+                                cursorColor = Color.White
                             ),
                             trailingIcon = {
                                 if (chatInput.isNotBlank()) {
@@ -865,6 +869,7 @@ internal fun VoiceRoomStageContent(
                                 text = currentRoom.title.ifBlank { "Voice Room" },
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                                 style = MaterialTheme.typography.titleMedium,
+                                color = Color.White,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
