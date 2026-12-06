@@ -22,29 +22,46 @@ exports.equipShopFrame = onCall({ region: "asia-south1" }, async (request) => {
   }
   const frameId = request.data && request.data.frameId;
   if (frameId !== null && frameId !== "" &&
+      frameId !== "super_admin_frame" &&
       (typeof frameId !== "string" || !Object.prototype.hasOwnProperty.call(SHOP_FRAME_PRICES, frameId))) {
     throw new HttpsError("invalid-argument", "Invalid frame item.");
   }
 
   const userRef = db.collection("users").doc(request.auth.uid);
+  let resultFrameId = "";
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(userRef);
     if (!snap.exists) throw new HttpsError("not-found", "Profile not found.");
-    if (frameId !== null && frameId !== "") {
-      const profile = snap.data();
+    const profile = snap.data();
+    if (frameId === "super_admin_frame") {
+      const vibeId = String(profile.vibeId || "").trim().toUpperCase().replace(/^VP-/, "");
+      if (vibeId !== "102033") {
+        throw new HttpsError("permission-denied", "This frame is reserved for the official account.");
+      }
+      tx.update(userRef, {
+        officialFrameEquipped: true,
+        updatedAt: FieldValue.serverTimestamp()
+      });
+    } else if (frameId === null || frameId === "") {
+      tx.update(userRef, {
+        activeFrameId: "",
+        updatedAt: FieldValue.serverTimestamp()
+      });
+    } else {
       const owned = Array.isArray(profile.ownedFrameIds) ? profile.ownedFrameIds : [];
       const expiry = profile.frameExpiresAt && profile.frameExpiresAt[frameId];
       if (!owned.includes(frameId) || !expiry || typeof expiry.toMillis !== "function" ||
           expiry.toMillis() <= Date.now()) {
         throw new HttpsError("failed-precondition", "This item has expired. Purchase it again.");
       }
+      tx.update(userRef, {
+        activeFrameId: frameId,
+        updatedAt: FieldValue.serverTimestamp()
+      });
     }
-    tx.update(userRef, {
-      activeFrameId: frameId || "",
-      updatedAt: FieldValue.serverTimestamp()
-    });
+    resultFrameId = frameId || "";
   });
-  return { success: true, activeFrameId: frameId || "" };
+  return { success: true, activeFrameId: resultFrameId };
 });
 
 
