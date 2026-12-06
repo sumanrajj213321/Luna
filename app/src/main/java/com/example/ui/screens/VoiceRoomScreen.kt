@@ -122,6 +122,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import java.nio.ByteBuffer
@@ -650,7 +651,10 @@ internal fun VoiceRoomStageContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .imePadding()
-                     .align(Alignment.BottomCenter)
+                    .align(Alignment.BottomCenter)
+                    // Keep the keyboard toolbar above the full-screen room content.
+                    // This preserves drawing and touch priority while the IME is visible.
+                    .zIndex(2f)
                     .testTag("room_bottom_control_bar")
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
