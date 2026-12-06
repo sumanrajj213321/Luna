@@ -297,7 +297,7 @@ fun RoomGiftStoreSheet(
                 (stageRecipients.isNotEmpty() && (sendToAll || recipientToSend != null))
 
             if (giftToSend != null) {
-                val previewCharms = totalCost / com.example.data.model.CharmProgression.COINS_PER_CHARM
+                val previewCharms = ((giftToSend.coinCost * selectedQuantity) / com.example.data.model.CharmProgression.COINS_PER_CHARM)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
@@ -310,7 +310,7 @@ fun RoomGiftStoreSheet(
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         CharmEmblem(level = 1, size = 22.dp)
-                        Text("Get +$previewCharms ${if (previewCharms == 1L) "Charm" else "Charms"}", color = Color(0xFF65FFF0), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall)
+                        Text("Each recipient gets +$previewCharms ${if (previewCharms == 1L) "Charm" else "Charms"}", color = Color(0xFF65FFF0), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.weight(1f))
                         Text("10 Gold Coins = 1 Charm", color = Color(0xFFB7D7DF), style = MaterialTheme.typography.labelSmall)
                     }
