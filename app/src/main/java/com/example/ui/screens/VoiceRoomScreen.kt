@@ -1378,7 +1378,8 @@ internal fun VoiceRoomStageContent(
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                // Extra room keeps the decorative avatar frame clear of the sender name.
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 if (msg.type != "SYSTEM") {
                                     VibeAvatar(
