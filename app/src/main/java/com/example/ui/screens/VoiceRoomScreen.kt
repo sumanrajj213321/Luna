@@ -151,6 +151,7 @@ import com.example.data.model.VoiceRoom
 import com.example.data.model.VoiceSeat
 import com.example.data.model.VoiceStage
 import com.example.ui.components.GiftBurstOverlay
+import com.example.ui.components.FamilyTaillight
 import com.example.ui.components.ReportUserOrRoomDialog
 import com.example.ui.components.VibeAvatar
 import com.example.ui.components.VibeCoinIcon
@@ -1393,11 +1394,14 @@ internal fun VoiceRoomStageContent(
                                             VipShiningNameText(
                                                 text = msg.senderName.ifBlank { "User" },
                                                 vipLevel = msg.senderVipLevel,
-                                                modifier = Modifier.weight(1f),
+                                                modifier = Modifier.weight(1f, fill = false),
                                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
+                                            if (msg.senderId.isNotBlank()) {
+                                                RoomSenderFamilyTaillight(senderId = msg.senderId)
+                                            }
                                             if (msg.senderVipLevel > 0) {
                                                 VipMiniBadge(msg.senderVipLevel)
                                             }
@@ -3444,3 +3448,45 @@ private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
     }
 }
 
+
+
+@Composable
+private fun RoomSenderFamilyTaillight(senderId: String) {
+    var taillightName by remember(senderId) { mutableStateOf("") }
+
+    DisposableEffect(senderId) {
+        var familyListener: ListenerRegistration? = null
+        val membershipListener = FirebaseFirestore.getInstance()
+            .collection("users")
+            .document(senderId)
+            .collection("family")
+            .document("current")
+            .addSnapshotListener { membership, _ ->
+                val familyId = membership?.getString("familyId").orEmpty()
+                familyListener?.remove()
+                familyListener = null
+                if (familyId.isBlank()) {
+                    taillightName = ""
+                } else {
+                    familyListener = FirebaseFirestore.getInstance()
+                        .collection("families")
+                        .document(familyId)
+                        .addSnapshotListener { family, _ ->
+                            taillightName = family?.getString("familyTaillight").orEmpty().trim()
+                        }
+                }
+            }
+        onDispose {
+            membershipListener.remove()
+            familyListener?.remove()
+        }
+    }
+
+    if (taillightName.isNotBlank()) {
+        FamilyTaillight(
+            name = taillightName,
+            modifier = Modifier.width(76.dp).height(25.dp),
+            textSize = 9.sp
+        )
+    }
+}
