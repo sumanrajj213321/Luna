@@ -163,7 +163,7 @@ fun ShopScreen(
                                 (profile.isVipActive && effectiveVipLevel == requiredVipLevel)
                             FrameGridCard(
                                 modifier = Modifier.weight(1f),
-                                title = item.title,
+                                title = if (item.id == "purple_music") "Purple Music" else item.title,
                                 price = item.coinPrice,
                                 accent = Color(item.colorArgb),
                                 status = when {
@@ -266,6 +266,9 @@ private fun FrameGridCard(
                 maxLines = 2,
                 minLines = 2
             )
+            if (title == "Purple Music") {
+                Text("3D", style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.ExtraBold)
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 VibeCoinIcon(modifier = Modifier.size(14.dp))
                 Text("$price", style = MaterialTheme.typography.labelSmall, color = VibeGold, fontWeight = FontWeight.Bold, maxLines = 1)
