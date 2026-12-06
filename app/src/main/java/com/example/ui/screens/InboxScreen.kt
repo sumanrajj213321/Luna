@@ -1530,12 +1530,15 @@ private fun ChatDetailScreen(
 
 
     if (showGiftPicker && !isGroup) {
-        ModalBottomSheet(onDismissRequest = { showGiftPicker = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { showGiftPicker = false },
+            containerColor = Color(0xFF17131F)
+        ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Send a gift to $headerTitle", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Send a gift to $headerTitle", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("Your current balance: ${currentUser.coinBalance} coins", style = MaterialTheme.typography.bodySmall, color = VibeGold)
                 Text("Combo quantity", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 Row(
@@ -1567,7 +1570,8 @@ private fun ChatDetailScreen(
                     items(activeGifts, key = { it.id }) { gift ->
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            color = Color(0xFF25202D),
+                            border = BorderStroke(1.dp, VibePink.copy(alpha = 0.28f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
