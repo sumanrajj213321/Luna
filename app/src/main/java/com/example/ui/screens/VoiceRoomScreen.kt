@@ -1385,7 +1385,9 @@ internal fun VoiceRoomStageContent(
                                         avatarUrl = msg.senderAvatarUrl,
                                         username = msg.senderName,
                                         size = 48.dp,
-                                        vipLevel = msg.senderVipLevel
+                                        vipLevel = msg.senderVipLevel,
+                                    frameColorArgb = msg.senderFrameColorArgb,
+                                    superAdminFrame = msg.senderSuperAdminFrame
                                     )
                                     Column(
                                         modifier = Modifier.weight(1f),
@@ -2979,7 +2981,7 @@ private fun SpeakerSeatTile(
             Surface(
                 modifier = Modifier.size(72.dp),
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
+                color = Color(0xFF32145F).copy(alpha = 0.22f),
                 border = BorderStroke(
                     width = 1.dp,
                     color = if (seat.seatLocked) VibePink.copy(alpha = 0.55f) else VibeCyan.copy(alpha = 0.55f)
