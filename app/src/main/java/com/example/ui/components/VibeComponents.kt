@@ -2353,6 +2353,12 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                             for(i in 0..11) { val angle=i*(Math.PI.toFloat()*2f/12f); val inner=g*1.35f; val outer=g*(1.8f+progress.value*0.45f); drawLine(accent,Offset(center.x+kotlin.math.cos(angle)*inner,center.y+kotlin.math.sin(angle)*inner),Offset(center.x+kotlin.math.cos(angle)*outer,center.y+kotlin.math.sin(angle)*outer),strokeWidth=3.dp.toPx()) }
                     }
                 }
+                if (!videoGift && !couple) {
+                    GiftCatalogArtwork(
+                        gift = GiftCatalogItem(id = event.giftId, name = event.giftName, coinCost = event.coinCost),
+                        modifier = Modifier.align(Alignment.Center).size(230.dp)
+                    )
+                }
             }
 
             Surface(
