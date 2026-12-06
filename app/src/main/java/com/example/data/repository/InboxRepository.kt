@@ -407,7 +407,7 @@ class InboxRepository(
                     "updatedAt" to FieldValue.serverTimestamp()
                 ))
                 val giftLabel = if (safeQty > 1L) "${safeQty}x " else ""
-                val messageText = "🎁 Sent $giftLabel${gift.emoji} ${gift.name} to $recipientName!"
+                val messageText = "Sent $giftLabel${gift.name} to $recipientName!"
                 tx.set(giftRef, mapOf(
                     "senderId" to uid,
                     "senderName" to sender.username,
