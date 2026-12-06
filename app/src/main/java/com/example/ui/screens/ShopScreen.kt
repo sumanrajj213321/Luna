@@ -150,7 +150,7 @@ fun ShopScreen(
                 1 -> {
                     if (profile.vibeId.trim().uppercase().removePrefix("VP-") == "102033") {
                         item(key = "official_admin_frame_toggle") {
-                            val equipped = profile.activeFrameId == "super_admin_frame"
+                            val equipped = profile.officialFrameEquipped
                             FrameGridCard(
                                 modifier = Modifier.fillMaxWidth(0.48f),
                                 title = "Official Frame",
@@ -159,10 +159,11 @@ fun ShopScreen(
                                 status = if (equipped) "Unequip" else "Equip",
                                 enabled = true,
                                 onClick = {
-                                    onEquip("FRAME", if (equipped) null else "super_admin_frame")
+                                    onEquip("FRAME", if (equipped) "__unequip_super_admin_frame" else "super_admin_frame")
                                 },
                                 avatarUrl = profile.avatarUrl,
-                                frameColorArgb = 0xFF8B2BFF
+                                frameColorArgb = 0xFF8B2BFF,
+                                officialFramePreview = true
                             )
                         }
                     }
@@ -259,7 +260,8 @@ private fun FrameGridCard(
     enabled: Boolean,
     onClick: () -> Unit,
     avatarUrl: String,
-    frameColorArgb: Long
+    frameColorArgb: Long,
+    officialFramePreview: Boolean = false
 ) {
     Surface(
         modifier = modifier,
@@ -276,7 +278,8 @@ private fun FrameGridCard(
                 avatarUrl = avatarUrl,
                 username = "Preview",
                 size = 48.dp,
-                frameColorArgb = frameColorArgb
+                frameColorArgb = frameColorArgb,
+                superAdminFrame = officialFramePreview
             )
             Text(
                 text = title,
