@@ -98,6 +98,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
@@ -422,6 +424,7 @@ internal fun VoiceRoomStageContent(
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val chatInputFocusRequester = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val chatListState = rememberLazyListState()
@@ -677,6 +680,7 @@ internal fun VoiceRoomStageContent(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(54.dp)
+                                .focusRequester(chatInputFocusRequester)
                                 .onFocusChanged { isChatInputFocused = it.isFocused }
                                 .testTag("room_chat_input")
                         )
@@ -693,7 +697,9 @@ internal fun VoiceRoomStageContent(
                                         if (message.isNotEmpty()) {
                                             onSendRoomMessage(message)
                                             chatInput = ""
-                                            // Keep the input focused and the keyboard open for consecutive messages.
+                                            chatInputFocusRequester.requestFocus()
+                                            keyboardController?.show()
+                                            // Keep focus and the software keyboard active for consecutive messages.
                                         }
                                     }
                             ) {
@@ -1361,7 +1367,7 @@ internal fun VoiceRoomStageContent(
                             ) {
                                 if (msg.type != "SYSTEM") {
                                     val hideOwnIdentityWhileTyping =
-                                        isImeVisible && msg.senderId == currentUser.userId
+                                        (isImeVisible || isChatInputFocused) && msg.senderId == currentUser.userId
                                     if (!hideOwnIdentityWhileTyping) {
                                         VibeAvatar(
                                             avatarUrl = msg.senderAvatarUrl,
