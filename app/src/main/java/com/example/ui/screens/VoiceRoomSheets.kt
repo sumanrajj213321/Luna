@@ -246,10 +246,10 @@ fun RoomGiftStoreSheet(
                     val isSelected = selectedGift?.id == gift.id
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isSelected) VibeViolet.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        color = if (isSelected) Color(0xFF302044) else Color(0xFF211B2D),
                         border = BorderStroke(
                             width = if (isSelected) 2.dp else 1.dp,
-                            color = if (isSelected) VibePink else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                            color = if (isSelected) VibePink else Color(0xFF655A70)
                         ),
                         modifier = Modifier
                             .clickable { selectedGift = gift }
@@ -264,6 +264,7 @@ fun RoomGiftStoreSheet(
                             Text(
                                 text = gift.name,
                                 style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFF4EDF8),
                                 maxLines = 1,
                                 textAlign = TextAlign.Center
                             )
@@ -325,8 +326,6 @@ fun RoomGiftStoreSheet(
                     ) {
                         CharmEmblem(level = 1, size = 22.dp)
                         Text("Each recipient gets +$previewCharms ${if (previewCharms == 1L) "Charm" else "Charms"}", color = Color(0xFF65FFF0), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall)
-                        Spacer(Modifier.weight(1f))
-                        Text("10 Gold Coins = 1 Charm", color = Color(0xFFB7D7DF), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
