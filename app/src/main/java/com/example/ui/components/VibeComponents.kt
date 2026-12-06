@@ -2499,14 +2499,37 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
             }
 
             Surface(
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 38.dp),
-                color = Color.Black.copy(alpha = 0.58f),
-                shape = RoundedCornerShape(30.dp),
-                border = BorderStroke(1.dp, accent.copy(alpha = 0.8f))
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 38.dp, start = 16.dp, end = 16.dp)
+                    .fillMaxWidth(0.94f),
+                color = Color.Black.copy(alpha = 0.72f),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.9f))
             ) {
-                Column(Modifier.padding(horizontal = 22.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("GIFT SENT BY", color = accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-                    Text(event.senderName, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                Column(
+                    Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "${event.senderName}  →  ${event.recipientName}",
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Sent ${event.giftName}  ×${event.quantity}",
+                        color = accent,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
             Column(
