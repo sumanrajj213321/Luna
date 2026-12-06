@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# Serialize both workflows because they deploy rules to the same Firebase project.
+concurrency:
+  group: firebase-firestore-rules-deploy-vibeplay-anshu
+  cancel-in-progress: false
+
 jobs:
   deploy-firestore-rules:
     runs-on: ubuntu-latest
