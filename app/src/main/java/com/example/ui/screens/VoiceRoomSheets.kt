@@ -556,14 +556,10 @@ fun HostSettingsSheet(
                                 Box(
                                     modifier = Modifier.fillMaxWidth().height(82.dp)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(Color(0xFF25133D)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibePink)
-                                    Text("VIDEO", color = Color.White, fontWeight = FontWeight.Bold)
-                                }
+                                        .background(Color(0xFF25133D))
+                                )
                                 Text(
-                                    "Purple Video Background",
+                                    "Violet Dreams",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (selected) VibeCyan else MaterialTheme.colorScheme.onSurface,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
