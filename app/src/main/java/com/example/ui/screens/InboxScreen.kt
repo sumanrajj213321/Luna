@@ -1322,10 +1322,6 @@ private fun ChatDetailScreen(
                                 .update(mapOf("recalled" to true, "text" to "Message recalled", "imageData" to "", "imageUri" to "", "voiceData" to ""))
                             selectedActionMessage = null
                         })
-                        if (!isMine) DropdownMenuItem(text = { Text("Report", color = Color.Black) }, onClick = {
-                            selectedActionMessage = null
-                            showReportDialog = true
-                        })
                         DropdownMenuItem(text = { Text("Delete for me", color = Color.Black) }, onClick = {
                             FirebaseFirestore.getInstance().collection("conversations").document(conversation.id).collection("messages").document(msg.id)
                                 .update("deletedFor", FieldValue.arrayUnion(currentUser.userId))
