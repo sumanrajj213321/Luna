@@ -786,7 +786,7 @@ internal fun VoiceRoomStageContent(
             if (!currentRoom.pkEnabled) {
                 if (currentRoom.roomBackgroundKey == "purple_animation") {
                     RoomVideoBackground(
-                        url = "https://yuna-room-backgrounds.sumanraj213321.workers.dev/v1/room-backgrounds/purple_animation",
+                        url = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/media/room-backgrounds/purple_animation.mp4",
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
