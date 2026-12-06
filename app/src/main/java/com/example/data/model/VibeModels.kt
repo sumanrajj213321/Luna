@@ -124,6 +124,7 @@ data class UserProfile(
     val titleExpiresAt: Map<String, Timestamp> = emptyMap(),
     val ownedFrameIds: List<String> = emptyList(),
     val activeFrameId: String = "",
+    val officialFrameEquipped: Boolean = false,
     val frameExpiresAt: Map<String, Timestamp> = emptyMap(),
     val ownedBadgeIds: List<String> = emptyList(),
     val activeBadgeIds: List<String> = emptyList(),
