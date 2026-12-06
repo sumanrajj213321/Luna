@@ -1924,13 +1924,29 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
             modifier = modifier.clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
         return
     }
+    // Distinct premium palettes keep every gift recognizable in the catalog.
     val colors = when (gift.id) {
+        "gift_lollipop" -> listOf(Color(0xFFFF82B8), Color(0xFF8E2B78))
+        "gift_rose" -> listOf(Color(0xFFFF647F), Color(0xFF6E183D))
+        "gift_teddy_bear" -> listOf(Color(0xFFE9B77D), Color(0xFF75452F))
+        "gift_kiss_you" -> listOf(Color(0xFFFF78AE), Color(0xFF7C235B))
+        "gift_ice_cream" -> listOf(Color(0xFFFFC2E2), Color(0xFF8A5AC2))
+        "gift_bouquet" -> listOf(Color(0xFFFFA6C8), Color(0xFF7D315F))
+        "gift_diamond_ring" -> listOf(Color(0xFFB9F5FF), Color(0xFF315D9C))
+        "gift_neon_beat" -> listOf(Color(0xFFB37BFF), Color(0xFF321B78))
+        "gift_crystal_wolf" -> listOf(Color(0xFF76F0FF), Color(0xFF174C78))
+        "gift_royal_phoenix" -> listOf(Color(0xFFFFD36D), Color(0xFF9C351F))
+        "gift_moonlight_yacht" -> listOf(Color(0xFF83E8F4), Color(0xFF173D68))
+        "gift_galaxy_crown" -> listOf(Color(0xFFFFD879), Color(0xFF552B91))
+        "gift_dragon_flight" -> listOf(Color(0xFFB99AFF), Color(0xFF34206F))
+        "gift_ocean_palace" -> listOf(Color(0xFF72F2E9), Color(0xFF14528B))
+        "gift_sunset_love" -> listOf(Color(0xFFFFB36B), Color(0xFF9D3D72))
         "gift_royal_vows" -> listOf(Color(0xFFFFD76A), Color(0xFF8B1E3F))
+        "gift_prism_muse" -> listOf(Color(0xFFE0A7FF), Color(0xFF5137A8))
         "gift_royal_ride" -> listOf(Color(0xFFFFD76A), Color(0xFF173B45))
         "gift_couple_kiss", "gift_love_promise", "gift_moonlight_dance" -> listOf(Color(0xFFFF8DBB), Color(0xFF713A91))
-        "gift_royal_phoenix", "gift_galaxy_crown" -> listOf(Color(0xFFFFC857), Color(0xFF8138A8))
-        "gift_crystal_wave", "gift_diamond_rain", "gift_ocean_palace" -> listOf(Color(0xFF37D9E8), Color(0xFF2450A4))
-        "gift_dragon_flight", "gift_vibe_universe" -> listOf(Color(0xFF9B70F5), Color(0xFF22215D))
+        "gift_crystal_wave", "gift_diamond_rain" -> listOf(Color(0xFF37D9E8), Color(0xFF2450A4))
+        "gift_vibe_universe" -> listOf(Color(0xFF9B70F5), Color(0xFF22215D))
         else -> listOf(Color(0xFF42D5C7), Color(0xFF3153A5))
     }
     val giftMotion = rememberInfiniteTransition(label = "gift-artwork-motion")
