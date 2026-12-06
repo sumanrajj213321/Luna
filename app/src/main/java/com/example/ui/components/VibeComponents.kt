@@ -2243,11 +2243,11 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
             couple -> Color(0xFFFF8DBB)
             else -> when (event.giftId) {
                 "gift_lollipop" -> Color(0xFFFF72B6)
-                "gift_red_rose" -> Color(0xFFE84A68)
+                "gift_red_rose", "gift_rose" -> Color(0xFFE84A68)
                 "gift_teddy_bear" -> Color(0xFFD69A62)
                 "gift_kiss_you" -> Color(0xFFFF7FAE)
                 "gift_ice_cream" -> Color(0xFFE5A5FF)
-                "gift_rose_bouquet" -> Color(0xFFFF5D91)
+                "gift_rose_bouquet", "gift_bouquet" -> Color(0xFFFF5D91)
                 "gift_diamond_ring" -> Color(0xFF9ADFFF)
                 "gift_neon_beat" -> Color(0xFFB46BFF)
                 "gift_crystal_wolf" -> Color(0xFF55DDF5)
