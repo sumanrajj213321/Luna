@@ -121,6 +121,9 @@ fun RoomGiftStoreSheet(
                 ?: stageRecipients.firstOrNull()
         )
     }
+    var sendToAll by remember(stageRecipients, initialRecipientId) {
+        mutableStateOf(initialRecipientId.isNullOrBlank())
+    }
     val giftOptions = remember(gifts) { gifts.distinctBy { it.id } }
     val giftCategories = remember { listOf("All", "Daily", "Love", "Premium") }
     var selectedCategory by remember { mutableStateOf("All") }
@@ -137,7 +140,7 @@ fun RoomGiftStoreSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = Color(0xFF17131F)
     ) {
         Column(
             modifier = Modifier
@@ -150,7 +153,7 @@ fun RoomGiftStoreSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Send Gifts", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Send Gifts", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = VibeGold.copy(alpha = 0.16f)
@@ -168,13 +171,21 @@ fun RoomGiftStoreSheet(
                 }
             }
 
-            Text("Recipient on Stage", style = MaterialTheme.typography.labelLarge)
+            Text("Choose Recipient", color = Color(0xFFD9D1E8), style = MaterialTheme.typography.labelLarge)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    FilterChip(
+                        selected = sendToAll,
+                        onClick = { sendToAll = true },
+                        label = { Text("All") },
+                        modifier = Modifier.testTag("gift_recipient_all")
+                    )
+                }
                 items(stageRecipients, key = { it.seatIndex }) { seat ->
-                    val selected = selectedRecipient?.occupantId == seat.occupantId
+                    val selected = !sendToAll && selectedRecipient?.occupantId == seat.occupantId
                     FilterChip(
                         selected = selected,
-                        onClick = { selectedRecipient = seat },
+                        onClick = { selectedRecipient = seat; sendToAll = false },
                         label = {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -188,6 +199,7 @@ fun RoomGiftStoreSheet(
                                 )
                                 Text(
                                     if (seat.isHostSeat) "Host · ${seat.occupantName}" else seat.occupantName,
+                                    color = Color.White,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -274,8 +286,15 @@ fun RoomGiftStoreSheet(
 
             val giftToSend = selectedGift
             val recipientToSend = selectedRecipient
-            val totalCost = (giftToSend?.coinCost ?: 0L) * selectedQuantity
-            val canAfford = giftToSend != null && currentUser.coinBalance >= totalCost
+            val recipientCount = if (sendToAll) stageRecipients.size.coerceAtLeast(1) else 1
+            val totalCost = runCatching {
+                java.lang.Math.multiplyExact(
+                    java.lang.Math.multiplyExact(giftToSend?.coinCost ?: 0L, selectedQuantity),
+                    recipientCount.toLong()
+                )
+            }.getOrDefault(Long.MAX_VALUE)
+            val canAfford = giftToSend != null && currentUser.coinBalance >= totalCost &&
+                (sendToAll || recipientToSend != null)
 
             if (giftToSend != null) {
                 val previewCharms = totalCost / com.example.data.model.CharmProgression.COINS_PER_CHARM
@@ -301,11 +320,17 @@ fun RoomGiftStoreSheet(
             Button(
                 onClick = {
                     if (giftToSend != null && recipientToSend != null) {
-                        onSendGift(recipientToSend.occupantId, recipientToSend.occupantName, giftToSend, selectedQuantity)
+                        if (sendToAll) {
+                            stageRecipients.forEach { recipient ->
+                                onSendGift(recipient.occupantId, recipient.occupantName, giftToSend, selectedQuantity)
+                            }
+                        } else if (recipientToSend != null) {
+                            onSendGift(recipientToSend.occupantId, recipientToSend.occupantName, giftToSend, selectedQuantity)
+                        }
                         onDismiss()
                     }
                 },
-                enabled = canAfford && recipientToSend != null,
+                enabled = canAfford && (sendToAll || recipientToSend != null),
                 colors = ButtonDefaults.buttonColors(containerColor = VibePink),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -315,8 +340,9 @@ fun RoomGiftStoreSheet(
                 val qtyPrefix = if (selectedQuantity > 1L) "${selectedQuantity}x " else ""
                 Text(
                     text = when {
-                        giftToSend == null || recipientToSend == null -> "Select Gift & Recipient"
+                        giftToSend == null || (!sendToAll && recipientToSend == null) -> "Select Gift & Recipient"
                         !canAfford -> "Insufficient Coins ($totalCost needed)"
+                        sendToAll -> "Send to All · $totalCost Coins"
                         else -> "Send $qtyPrefix${giftToSend.name} ($totalCost Coins)"
                     },
                     fontWeight = FontWeight.Bold
