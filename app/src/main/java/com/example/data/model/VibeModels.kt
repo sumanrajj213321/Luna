@@ -688,7 +688,8 @@ data class GiftBurstEvent(
     val giftName: String,
     val coinCost: Long,
     val giftId: String = "",
-    val quantity: Long = 1L
+    val quantity: Long = 1L,
+    val senderAvatarUrl: String = ""
 )
 
 /**
