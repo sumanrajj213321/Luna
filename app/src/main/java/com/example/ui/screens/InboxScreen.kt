@@ -954,7 +954,7 @@ private fun ChatDetailScreen(
                     VibeAvatar(
                         avatarUrl = headerAvatar,
                         username = headerTitle,
-                        size = 40.dp,
+                        size = 45.dp,
                         vipLevel = if (isGroup) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
                         online = if (isGroup) false else (peerProfile?.let { it.online && it.showOnlineStatus } ?: false)
                     )
@@ -1140,7 +1140,7 @@ private fun ChatDetailScreen(
                             VibeAvatar(
                                 avatarUrl = senderAvatar,
                                 username = senderName,
-                                size = 38.dp
+                                size = 45.dp
                             )
                         }
                     }
@@ -1772,7 +1772,7 @@ fun CreateGroupSheet(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            VibeAvatar(member.avatarUrl, member.username, size = 40.dp, vipLevel = if (member.isVipActive) member.vipLevel else 0L, frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == member.activeFrameId && member.isFrameActive(it.id) }?.colorArgb)
+                            VibeAvatar(member.avatarUrl, member.username, size = 45.dp, vipLevel = if (member.isVipActive) member.vipLevel else 0L, frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == member.activeFrameId && member.isFrameActive(it.id) }?.colorArgb)
                             Column {
                                 Text(member.username, fontWeight = FontWeight.SemiBold)
                                 if (member.vibeId.isNotBlank()) {
@@ -2007,7 +2007,7 @@ private fun GroupInfoSheet(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        VibeAvatar(memberAvatar, memberName, size = 38.dp, vipLevel = profile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
+                        VibeAvatar(memberAvatar, memberName, size = 45.dp, vipLevel = profile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
                         Column {
                             VipShiningNameText(
                                 text = memberName,
@@ -2608,7 +2608,7 @@ fun FamilyInboxChatScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
                     if (!mine) {
                         VibeAvatar(avatarUrl = item["senderAvatarUrl"] as? String ?: "",
-                            username = item["senderName"] as? String ?: "Member", size = 38.dp)
+                            username = item["senderName"] as? String ?: "Member", size = 45.dp)
                         Spacer(Modifier.width(7.dp))
                     }
                     Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start, modifier = Modifier.widthIn(max = 290.dp)) {
