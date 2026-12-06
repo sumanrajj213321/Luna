@@ -1921,7 +1921,7 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
     }
     if (gift.id == "gift_kiss_you") {
         Image(
-            painter = painterResource(R.drawable.file_00000000b5348208a6238f0c6b3f6795),
+            painter = painterResource(R.drawable.couple_kiss_thumbnail),
             contentDescription = gift.name,
             modifier = modifier,
             contentScale = ContentScale.Fit
