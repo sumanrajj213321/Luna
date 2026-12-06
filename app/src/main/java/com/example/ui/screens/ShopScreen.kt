@@ -151,22 +151,28 @@ fun ShopScreen(
                     if (profile.vibeId.trim().uppercase().removePrefix("VP-") == "102033") {
                         item(key = "official_admin_frame_toggle") {
                             val equipped = profile.officialFrameEquipped
-                            FrameGridCard(
-                                modifier = Modifier.fillMaxWidth(0.48f),
-                                title = "Official Frame",
-                                price = 0L,
-                                accent = Color(0xFF8B2BFF),
-                                status = if (equipped) "Unequip" else "Equip",
-                                enabled = true,
-                                onClick = {
-                                    onEquip("FRAME", if (equipped) "__unequip_super_admin_frame" else "super_admin_frame")
-                                },
-                                avatarUrl = profile.avatarUrl,
-                                frameColorArgb = 0xFF8B2BFF,
-                                officialFramePreview = true
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                FrameGridCard(
+                                    modifier = Modifier.weight(1f),
+                                    title = "Official Frame",
+                                    price = 0L,
+                                    accent = Color(0xFF8B2BFF),
+                                    status = if (equipped) "Unequip" else "Equip",
+                                    enabled = true,
+                                    onClick = {
+                                        onEquip("FRAME", if (equipped) "__unequip_super_admin_frame" else "super_admin_frame")
+                                    },
+                                    avatarUrl = profile.avatarUrl,
+                                    frameColorArgb = 0xFF8B2BFF,
+                                    officialFramePreview = true
+                                )
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
                         }
-                    }
                     items(visibleFrames.chunked(4)) { frameRow ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
