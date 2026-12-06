@@ -2102,7 +2102,6 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
                     drawCircle(gold.copy(alpha=0.9f),2.dp.toPx(),Offset(px,py))
                 }
             }
-            "gift_royal_vows" -> { drawCircle(gold,u*1.05f,Offset(c.x-u*0.48f,c.y)); drawCircle(Color(0xFF8B1E3F),u*0.82f,Offset(c.x+u*0.48f,c.y)); drawCircle(Color(0xFFFFE6A3),u*0.2f,Offset(c.x,c.y-u*0.92f)); diamond(c.x,c.y-u*1.35f,u*0.42f,white) }
             else -> diamond(c.x,c.y,u,white)
         }
         for(i in 0..3)drawCircle(white.copy(alpha=0.75f),1.8.dp.toPx(),Offset(size.width*(0.16f+i*0.22f),size.height*(0.16f+(i%2)*0.68f)))
