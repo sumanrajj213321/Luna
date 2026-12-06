@@ -2621,25 +2621,40 @@ fun FamilyInboxChatScreen(
                                             contentDescription = "Family photo", modifier = Modifier.size(190.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
                                     }
                                     item["type"] == "VOICE" -> {
-                                        Text(if (playingMessageId == id) "Playing voice note…" else "▶ Voice note · ${((item["voiceDurationMs"] as? Number)?.toLong() ?: 0L) / 1000}s",
-                                            color = if (mine) Color.White else MaterialTheme.colorScheme.onSurface)
-                                        TextButton(onClick = {
-                                            try {
-                                                if (playingMessageId == id) { player?.stop(); player?.release(); player = null; playingMessageId = null }
-                                                else {
-                                                    player?.release()
-                                                    val bytes = Base64.decode(item["voiceData"] as? String ?: "", Base64.DEFAULT)
-                                                    val file = java.io.File(context.cacheDir, "family_play_${id}.m4a")
-                                                    file.writeBytes(bytes)
-                                                    player = android.media.MediaPlayer().apply {
-                                                        setDataSource(file.absolutePath)
-                                                        setOnCompletionListener { playingMessageId = null; release(); player = null }
-                                                        prepare(); start()
+                                        val voiceColor = if (mine) Color.White else VibeEmerald
+                                        Row(Modifier.widthIn(min = 190.dp, max = 250.dp).padding(vertical = 2.dp),
+                                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                            IconButton(onClick = {
+                                                try {
+                                                    if (playingMessageId == id) { player?.stop(); player?.release(); player = null; playingMessageId = null }
+                                                    else {
+                                                        player?.release()
+                                                        val bytes = Base64.decode(item["voiceData"] as? String ?: "", Base64.DEFAULT)
+                                                        val file = java.io.File(context.cacheDir, "family_play_${id}.m4a")
+                                                        file.writeBytes(bytes)
+                                                        player = android.media.MediaPlayer().apply {
+                                                            setDataSource(file.absolutePath)
+                                                            setOnCompletionListener { playingMessageId = null; release(); player = null }
+                                                            prepare(); start()
+                                                        }
+                                                        playingMessageId = id
                                                     }
-                                                    playingMessageId = id
+                                                } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not play voice note." }
+                                            }, modifier = Modifier.size(42.dp).background(voiceColor.copy(alpha = .14f), CircleShape)) {
+                                                Icon(if (playingMessageId == id) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                                    contentDescription = if (playingMessageId == id) "Stop voice note" else "Play voice note", tint = voiceColor)
+                                            }
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                Row(Modifier.fillMaxWidth().height(28.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                    listOf(8, 15, 11, 21, 13, 25, 17, 10, 22, 14, 8, 19, 24, 12, 17, 9, 21, 13, 7, 16).forEach { bar ->
+                                                        Box(Modifier.weight(1f).height(bar.dp).clip(CircleShape).background(voiceColor.copy(alpha = .85f)))
+                                                    }
                                                 }
-                                            } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not play voice note." }
-                                        }) { Text(if (playingMessageId == id) "Stop" else "Play", color = if (mine) Color.White else VibeEmerald) }
+                                                val duration = ((item["voiceDurationMs"] as? Number)?.toLong() ?: 0L).coerceAtLeast(1000L)
+                                                Text(String.format(Locale.US, "%d:%02d", duration / 60000L, (duration / 1000L) % 60L),
+                                                    style = MaterialTheme.typography.labelSmall, color = voiceColor.copy(alpha = .85f))
+                                            }
+                                        }
                                     }
                                     else -> Text(item["text"] as? String ?: "", color = if (mine) Color.White else MaterialTheme.colorScheme.onSurface)
                                 }
