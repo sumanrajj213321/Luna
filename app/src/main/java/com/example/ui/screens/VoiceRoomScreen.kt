@@ -672,8 +672,7 @@ internal fun VoiceRoomStageContent(
                                     if (message.isNotEmpty()) {
                                         onSendRoomMessage(message)
                                         chatInput = ""
-                                        chatInputFocusRequester.requestFocus()
-                                        keyboardController?.show()
+                                        keyboardController?.hide()
                                     }
                                 }
                             ),
@@ -704,8 +703,7 @@ internal fun VoiceRoomStageContent(
                                     if (message.isNotEmpty()) {
                                         onSendRoomMessage(message)
                                         chatInput = ""
-                                        chatInputFocusRequester.requestFocus()
-                                        keyboardController?.show()
+                                        keyboardController?.hide()
                                     }
                                 },
                                 enabled = chatInput.isNotBlank(),
