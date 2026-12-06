@@ -1625,6 +1625,7 @@ internal fun VoiceRoomStageContent(
         RoomGiftStoreSheet(
             currentUser = currentUser,
             stage = currentStage,
+            onlineMembers = onlineUsers,
             gifts = activeGifts,
             initialRecipientId = preselectedGiftRecipientId,
             onDismiss = {
