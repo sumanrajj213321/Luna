@@ -815,12 +815,28 @@ object VibeShopCatalog {
 }
 
 object VibeCatalogDefaults {
+    // Curated gift ladder: affordable reactions through rare premium room gifts.
+    // The same catalog powers both Voice Room and Inbox gifting.
     val defaultGifts = listOf(
-        GiftCatalogItem(id = "gift_sunset_love", name = "Sunset Love", category = "Love", coinCost = 19999L, accentColorHex = "#F9A8D4"),
-        GiftCatalogItem(id = "gift_royal_vows", name = "Royal Vows", category = "Love", coinCost = 99999L, accentColorHex = "#D4AF37"),
-        GiftCatalogItem(id = "gift_sunlit_dream", name = "Sunlit Dream", category = "Special", coinCost = 29999L, accentColorHex = "#F6C779"),
-        GiftCatalogItem(id = "gift_prism_muse", name = "Prism Muse", category = "Special", coinCost = 49999L, accentColorHex = "#B78BFF"),
-        GiftCatalogItem(id = "gift_diamond_helicopter", name = "Diamond Helicopter", category = "VIP", coinCost = 1000L, emoji = "🚁", accentColorHex = "#FFD76A")
+        GiftCatalogItem(id = "gift_lollipop", name = "Lollipop", category = "Daily", coinCost = 10L, emoji = "🍭", accentColorHex = "#FF78B7"),
+        GiftCatalogItem(id = "gift_rose", name = "Red Rose", category = "Love", coinCost = 50L, emoji = "🌹", accentColorHex = "#F04F83"),
+        GiftCatalogItem(id = "gift_teddy_bear", name = "Teddy Bear", category = "Daily", coinCost = 70L, emoji = "🧸", accentColorHex = "#D89B65"),
+        GiftCatalogItem(id = "gift_kiss_you", name = "Kiss You", category = "Love", coinCost = 100L, emoji = "💋", accentColorHex = "#FF4E91"),
+        GiftCatalogItem(id = "gift_ice_cream", name = "Ice Cream", category = "Daily", coinCost = 10L, emoji = "🍦", accentColorHex = "#F8A5D0"),
+        GiftCatalogItem(id = "gift_bouquet", name = "Rose Bouquet", category = "Love", coinCost = 200L, emoji = "💐", accentColorHex = "#F5A1C7"),
+        GiftCatalogItem(id = "gift_diamond_ring", name = "Diamond Ring", category = "Premium", coinCost = 199L, emoji = "💍", accentColorHex = "#9DEBFF"),
+        GiftCatalogItem(id = "gift_neon_beat", name = "Neon Beat", category = "Premium", coinCost = 2999L, emoji = "🎧", accentColorHex = "#9C7BFF"),
+        GiftCatalogItem(id = "gift_crystal_wolf", name = "Crystal Wolf", category = "VIP", coinCost = 10000L, emoji = "🐺", accentColorHex = "#54DDF5"),
+        GiftCatalogItem(id = "gift_royal_phoenix", name = "Royal Phoenix", category = "VIP", coinCost = 8000L, emoji = "🦅", accentColorHex = "#FFC857"),
+        GiftCatalogItem(id = "gift_moonlight_yacht", name = "Moonlight Yacht", category = "VIP", coinCost = 50000L, emoji = "🛥️", accentColorHex = "#79DDF5"),
+        GiftCatalogItem(id = "gift_galaxy_crown", name = "Galaxy Crown", category = "VIP", coinCost = 150000L, emoji = "👑", accentColorHex = "#C59BFF"),
+        GiftCatalogItem(id = "gift_dragon_flight", name = "Dragon Flight", category = "VIP", coinCost = 790000L, emoji = "🐉", accentColorHex = "#B58BFF"),
+        GiftCatalogItem(id = "gift_ocean_palace", name = "Ocean Palace", category = "VIP", coinCost = 250000L, emoji = "🏰", accentColorHex = "#37D9E8"),
+        GiftCatalogItem(id = "gift_vibe_universe", name = "Vibe Universe", category = "VIP", coinCost = 100000L, emoji = "🌌", accentColorHex = "#B58BFF"),
+        GiftCatalogItem(id = "gift_sunset_love", name = "Sunset Love", category = "Love", coinCost = 40000L, emoji = "🌅", accentColorHex = "#F9A8D4"),
+        GiftCatalogItem(id = "gift_royal_vows", name = "Royal Vows", category = "Love", coinCost = 30000L, emoji = "💖", accentColorHex = "#D4AF37"),
+        GiftCatalogItem(id = "gift_sunlit_dream", name = "Sunlit Dream", category = "Special", coinCost = 50000L, emoji = "✨", accentColorHex = "#F6C779"),
+        GiftCatalogItem(id = "gift_prism_muse", name = "Prism Muse", category = "Special", coinCost = 100000L, emoji = "🦋", accentColorHex = "#B78BFF")
     )
 
     val vipTiers = listOf(
