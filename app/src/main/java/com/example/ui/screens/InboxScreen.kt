@@ -1140,7 +1140,7 @@ private fun ChatDetailScreen(
                             VibeAvatar(
                                 avatarUrl = senderAvatar,
                                 username = senderName,
-                                size = 30.dp
+                                size = 38.dp
                             )
                         }
                     }
@@ -1168,7 +1168,7 @@ private fun ChatDetailScreen(
                                     VipShiningNameText(
                                         text = senderName,
                                         vipLevel = senderVipLevel,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                                     )
                                     VipMiniBadge(senderVipLevel)
                                 }
@@ -2608,14 +2608,17 @@ fun FamilyInboxChatScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
                     if (!mine) {
                         VibeAvatar(avatarUrl = item["senderAvatarUrl"] as? String ?: "",
-                            username = item["senderName"] as? String ?: "Member", size = 32.dp)
-                        Spacer(Modifier.width(6.dp))
+                            username = item["senderName"] as? String ?: "Member", size = 40.dp)
+                        Spacer(Modifier.width(7.dp))
                     }
                     Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start, modifier = Modifier.widthIn(max = 290.dp)) {
-                        Text(item["senderName"] as? String ?: "Family member", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (!mine) Text(item["senderName"] as? String ?: "Family member",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = if (recalled) MaterialTheme.colorScheme.surfaceVariant else if (mine) VibeEmerald else MaterialTheme.colorScheme.surfaceVariant
+                            color = if (recalled) MaterialTheme.colorScheme.surfaceVariant else if (mine) VibeEmerald else MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { activeMenuId = id })
                         ) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 val replyText = item["replyToText"] as? String ?: ""
@@ -2668,35 +2671,45 @@ fun FamilyInboxChatScreen(
                                 }
                             }
                         }
-                        Box {
-                            TextButton(onClick = { activeMenuId = id }) { Text("⋮", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            androidx.compose.material3.DropdownMenu(expanded = activeMenuId == id, onDismissRequest = { activeMenuId = null }) {
-                                androidx.compose.material3.DropdownMenuItem(text = { Text("Reply") }, onClick = { replyTarget = item; activeMenuId = null })
-                                if (mine && !recalled) {
-                                    androidx.compose.material3.DropdownMenuItem(text = { Text("Recall") }, onClick = {
-                                        activeMenuId = null
-                                        val created = item["createdAt"] as? com.google.firebase.Timestamp
-                                        val within = created != null && System.currentTimeMillis() - created.toDate().time <= 180000L
-                                        if (!within) sendError = "You can recall a message only within 3 minutes."
-                                        else db.collection("families").document(familyId).collection("messages").document(id)
-                                            .update(mapOf("recalled" to true, "text" to "Message recalled", "imageData" to "", "voiceData" to ""))
-                                            .addOnFailureListener { sendError = it.localizedMessage ?: "Could not recall message." }
-                                    })
+                        androidx.compose.material3.DropdownMenu(
+                            expanded = activeMenuId == id,
+                            onDismissRequest = { activeMenuId = null },
+                            modifier = Modifier.background(Color.White)
+                        ) {
+                            androidx.compose.material3.DropdownMenuItem(text = { Text("Copy", color = Color.Black) }, onClick = {
+                                val copied = when (item["type"] as? String) {
+                                    "VOICE" -> "Voice note"
+                                    "IMAGE" -> "Photo"
+                                    else -> item["text"] as? String ?: ""
                                 }
-                                androidx.compose.material3.DropdownMenuItem(text = { Text("Delete for me") }, onClick = {
+                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Message", copied))
+                                activeMenuId = null
+                            })
+                            androidx.compose.material3.DropdownMenuItem(text = { Text("Reply", color = Color.Black) }, onClick = {
+                                replyTarget = item
+                                activeMenuId = null
+                            })
+                            if (mine && !recalled) {
+                                androidx.compose.material3.DropdownMenuItem(text = { Text("Recall", color = Color.Black) }, onClick = {
                                     activeMenuId = null
-                                    db.collection("families").document(familyId).collection("messages").document(id)
-                                        .update("deletedFor", FieldValue.arrayUnion(currentUser.userId))
-                                        .addOnFailureListener { sendError = it.localizedMessage ?: "Could not delete message." }
+                                    val created = item["createdAt"] as? com.google.firebase.Timestamp
+                                    val within = created != null && System.currentTimeMillis() - created.toDate().time <= 180000L
+                                    if (!within) sendError = "You can recall a message only within 3 minutes."
+                                    else db.collection("families").document(familyId).collection("messages").document(id)
+                                        .update(mapOf("recalled" to true, "text" to "Message recalled", "imageData" to "", "voiceData" to ""))
+                                        .addOnFailureListener { sendError = it.localizedMessage ?: "Could not recall message." }
                                 })
                             }
+                            androidx.compose.material3.DropdownMenuItem(text = { Text("Delete for me", color = Color.Black) }, onClick = {
+                                activeMenuId = null
+                                db.collection("families").document(familyId).collection("messages").document(id)
+                                    .update("deletedFor", FieldValue.arrayUnion(currentUser.userId))
+                                    .addOnFailureListener { sendError = it.localizedMessage ?: "Could not delete message." }
+                            })
                         }
                     }
-                    if (mine) {
-                        Spacer(Modifier.width(6.dp))
-                        VibeAvatar(avatarUrl = item["senderAvatarUrl"] as? String ?: "",
-                            username = item["senderName"] as? String ?: "Member", size = 32.dp)
-                    }
+
                 }
             }
         }
