@@ -25,6 +25,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.firestore.snapshots
 import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.CancellationException
@@ -630,63 +631,13 @@ class UserRepository(
                 return Result.success(Unit)
             }
             require(category == "FRAME") { "Unsupported shop category." }
-            val item = com.example.data.model.VibeShopCatalog.frames.firstOrNull { it.id == itemId }
-                ?: throw IllegalArgumentException("Invalid frame item.")
-            val profileRef = db.collection("users").document(uid)
-            db.runTransaction { transaction ->
-                val snapshot = transaction.get(profileRef)
-                require(snapshot.exists()) { "Profile not found." }
-                val ownedFrames = (snapshot.get("ownedFrameIds") as? List<*>)
-                    ?.filterIsInstance<String>() ?: emptyList()
-                val frameExpiries = (snapshot.get("frameExpiresAt") as? Map<*, *>)
-                    ?.entries
-                    ?.mapNotNull { entry ->
-                        val key = entry.key as? String ?: return@mapNotNull null
-                        val value = entry.value ?: return@mapNotNull null
-                        key to value
-                    }
-                    ?.toMap()
-                    ?.toMutableMap() ?: mutableMapOf()
-                val existingExpiry = frameExpiries[itemId] as? Timestamp
-                require(itemId !in ownedFrames || existingExpiry == null || !existingExpiry.toDate().after(Date())) {
-                    "You already own this frame."
-                }
-                val coinBalance = snapshot.getLong("coinBalance") ?: 0L
-                require(coinBalance >= item.coinPrice) { "Insufficient coins. Need ${item.coinPrice} coins." }
-
-                val vipMatch = Regex("^(?:vip_dragon_|vip_gold_banner_)([1-8])$").matchEntire(itemId)
-                val now = Timestamp.now()
-                val frameExpiry = if (vipMatch != null) {
-                    val requiredLevel = vipMatch.groupValues[1].toInt()
-                    val storedVipLevel = snapshot.getLong("vipLevel") ?: 0L
-                    val currentVipLevel = storedVipLevel.coerceIn(1L, 8L).toInt()
-                    val vipExpiry = snapshot.getTimestamp("vipExpiresAt")
-                    require(storedVipLevel > 0L && currentVipLevel == requiredLevel) {
-                        "This frame is exclusive to VIP $requiredLevel."
-                    }
-                    require(vipExpiry != null && vipExpiry.toDate().after(Date())) {
-                        "An active VIP subscription is required for this frame."
-                    }
-                    vipExpiry
-                } else {
-                    val durationDays = when (itemId) { "purple_music" -> 3L; "new_year_2027" -> 30L; else -> 7L }
-                    Timestamp(Date(now.toDate().time + durationDays * 24L * 60L * 60L * 1000L))
-                }
-
-                frameExpiries[itemId] = frameExpiry
-
-                transaction.update(
-                    profileRef,
-                    mapOf(
-                        "coinBalance" to (coinBalance - item.coinPrice),
-                        "ownedFrameIds" to (ownedFrames + itemId),
-                        "activeFrameId" to itemId,
-                        "frameExpiresAt" to frameExpiries,
-                        "lastFramePurchaseAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                )
-            }.await()
+            require(com.example.data.model.VibeShopCatalog.frames.any { it.id == itemId }) {
+                "Invalid frame item."
+            }
+            FirebaseFunctions.getInstance("asia-south1")
+                .getHttpsCallable("purchaseShopFrame")
+                .call(mapOf("frameId" to itemId))
+                .await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -726,52 +677,11 @@ class UserRepository(
                 return Result.success(Unit)
             }
             require(category == "FRAME") { "Unsupported shop category." }
-            db.runTransaction { transaction ->
-                val snapshot = transaction.get(profileRef)
-                require(snapshot.exists()) { "Profile not found." }
-                val frameId = itemId?.takeIf { it.isNotBlank() }
-                if (frameId == "super_admin_frame") {
-                    val officialVibeId = snapshot.getString("vibeId").orEmpty()
-                        .trim().uppercase().removePrefix("VP-")
-                    require(officialVibeId == "102033") {
-                        "This frame is reserved for the official account."
-                    }
-                    transaction.update(
-                        profileRef,
-                        mapOf(
-                            "activeFrameId" to frameId,
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        )
-                    )
-                    return@runTransaction
-                }
-                if (frameId == null) {
-                    transaction.update(
-                        profileRef,
-                        mapOf(
-                            "activeFrameId" to "",
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        )
-                    )
-                } else {
-                    require(com.example.data.model.VibeShopCatalog.frames.any { it.id == frameId }) {
-                        "Invalid frame item."
-                    }
-                    val ownedFrames = (snapshot.get("ownedFrameIds") as? List<*>)
-                        ?.filterIsInstance<String>() ?: emptyList()
-                    require(frameId in ownedFrames) { "Purchase this frame before equipping it." }
-                    val frameExpiries = snapshot.get("frameExpiresAt") as? Map<*, *>
-                    val expiry = frameExpiries?.get(frameId) as? Timestamp
-                    require(expiry != null && expiry.toDate().after(Date())) { "This frame has expired." }
-                    transaction.update(
-                        profileRef,
-                        mapOf(
-                            "activeFrameId" to frameId,
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        )
-                    )
-                }
-            }.await()
+            val frameId = itemId?.takeIf { it.isNotBlank() }
+            FirebaseFunctions.getInstance("asia-south1")
+                .getHttpsCallable("equipShopFrame")
+                .call(mapOf("frameId" to frameId))
+                .await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
