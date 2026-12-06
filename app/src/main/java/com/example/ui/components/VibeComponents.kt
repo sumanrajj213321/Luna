@@ -1932,7 +1932,8 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         "gift_dragon_flight", "gift_vibe_universe" -> listOf(Color(0xFF9B70F5), Color(0xFF22215D))
         else -> listOf(Color(0xFF42D5C7), Color(0xFF3153A5))
     }
-    Canvas(modifier = modifier.clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(colors))) {
+    Box(modifier = modifier.clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(colors))) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
         val c = Offset(size.width * 0.5f, size.height * 0.48f)
         val u = size.minDimension * 0.22f
         val white = Color.White
@@ -2008,6 +2009,14 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
             else -> diamond(c.x,c.y,u,white)
         }
         for(i in 0..3)drawCircle(white.copy(alpha=0.75f),1.8.dp.toPx(),Offset(size.width*(0.16f+i*0.22f),size.height*(0.16f+(i%2)*0.68f)))
+    }
+    if (gift.emoji.isNotBlank()) {
+        Text(
+            text = gift.emoji,
+            modifier = Modifier.align(Alignment.Center),
+            fontSize = 38.sp,
+            lineHeight = 42.sp
+        )
     }
 }
 
