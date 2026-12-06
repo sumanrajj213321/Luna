@@ -1919,6 +1919,24 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         )
         return
     }
+    if (gift.id == "gift_crown_of_hearts") {
+        val crownGifLoader = remember(context) {
+            ImageLoader.Builder(context)
+                .components { add(GifDecoder.Factory()) }
+                .build()
+        }
+        AsyncImage(
+            model = ImageRequest.Builder(context)
+                .data(R.drawable.file_000000000a888208ae22fcd66a6b05a2)
+                .crossfade(false)
+                .build(),
+            imageLoader = crownGifLoader,
+            contentDescription = gift.name,
+            modifier = modifier.clip(RoundedCornerShape(10.dp)),
+            contentScale = ContentScale.Fit
+        )
+        return
+    }
     if (gift.id == "gift_kiss_you") {
         // Use the exact uploaded animated GIF in the catalogue tile as well;
         // this avoids a mismatched/stretched hand-made thumbnail.
@@ -2146,6 +2164,7 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
 fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val kissYou = event?.giftId == "gift_kiss_you"
+    val crownOfHearts = event?.giftId == "gift_crown_of_hearts"
     // Kiss You uses the two-character kiss sequence as well as its uploaded artwork.
     val couple = event?.giftId == "gift_couple_kiss" || kissYou
     val royalRide = event?.giftId == "gift_royal_ride"
@@ -2248,7 +2267,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
             } else {
                 // Gift visuals must never request or emit STREAM_MUSIC audio:
                 // keep the shared room song uninterrupted while the animation runs.
-                delay(if (active.giftId == "gift_royal_ride") 8500L else if (active.giftId == "gift_kiss_you") 6700L else 5000L)
+                delay(if (active.giftId == "gift_royal_ride") 8500L else if (active.giftId == "gift_kiss_you") 6700L else if (active.giftId == "gift_crown_of_hearts") 6000L else 5000L)
                 onFinished()
             }
         }
@@ -2458,7 +2477,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                             drawPath(heart,Color(0xFFFF6FAE).copy(alpha=glow))
                             for(i in 0..8) { val angle=i*(Math.PI.toFloat()*2f/9f); val rad=r*(1.3f+glow*0.8f); drawCircle(Color(0xFFFFC4DF).copy(alpha=glow),r*0.055f,Offset(w*0.5f+kotlin.math.cos(angle)*rad,y+kotlin.math.sin(angle)*rad)) }
                         }
-                    } else if (!kissYou) {
+                    } else if (!kissYou && !crownOfHearts) {
                                             val center=Offset(w*0.5f,h*0.48f); val g=w*(0.13f+0.035f*kotlin.math.sin(progress.value*Math.PI.toFloat()))
                             val shape=Path().apply { moveTo(center.x,center.y-g); lineTo(center.x+g*0.72f,center.y); lineTo(center.x,center.y+g); lineTo(center.x-g*0.72f,center.y); close() }
                             drawPath(shape,accent); drawPath(shape,Color.White.copy(alpha=0.85f),style=Stroke(width=3.dp.toPx()))
@@ -2485,6 +2504,24 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                             .fillMaxWidth()
                             .padding(horizontal = 8.dp)
                             .height(300.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                } else if (crownOfHearts) {
+                    val crownGifLoader = remember(context) {
+                        ImageLoader.Builder(context)
+                            .components { add(GifDecoder.Factory()) }
+                            .build()
+                    }
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(R.drawable.file_000000000a888208ae22fcd66a6b05a2)
+                            .crossfade(false)
+                            .build(),
+                        imageLoader = crownGifLoader,
+                        contentDescription = "Crown of Hearts animated gift",
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(280.dp),
                         contentScale = ContentScale.Fit
                     )
                 } else if (!videoGift && !couple) {
