@@ -22,6 +22,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import com.example.data.model.GlobalGiftAnnouncement
@@ -39,6 +40,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -552,13 +554,16 @@ private fun AuthenticatedVibePlayApp(
 
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val useNavigationRail = maxWidth >= 600.dp
+                // Compact layouts: let the editor reclaim space while the keyboard is open.
+                val density = LocalDensity.current
+                val isImeVisible = WindowInsets.ime.getBottom(density) > 0
 
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     contentWindowInsets = WindowInsets.systemBars,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     bottomBar = {
-                        if (showTopLevelNav && !isVoiceRoomScreen && !useNavigationRail) {
+                        if (showTopLevelNav && !isVoiceRoomScreen && !useNavigationRail && !isImeVisible) {
                             NavigationBar(
                                 containerColor = Color.White,
                                 tonalElevation = 0.dp
@@ -597,6 +602,7 @@ private fun AuthenticatedVibePlayApp(
                             .fillMaxSize()
                             .padding(innerPadding)
                             .consumeWindowInsets(innerPadding)
+                            .imePadding()
                     ) {
                         if (showTopLevelNav && !isVoiceRoomScreen && useNavigationRail) {
                             NavigationRail(modifier = Modifier.fillMaxHeight()) {
