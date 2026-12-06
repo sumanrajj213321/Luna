@@ -1155,7 +1155,7 @@ private fun ChatDetailScreen(
                         modifier = Modifier.widthIn(max = 280.dp).combinedClickable(onClick = {}, onLongClick = { if (!isOfficialBotMessage) selectedActionMessage = msg })
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            if (msg.senderId.isNotBlank() && (isGroup || !isMine)) {
+                            if (msg.senderId.isNotBlank() && !isMine) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
