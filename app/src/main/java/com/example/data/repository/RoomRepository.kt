@@ -2429,6 +2429,8 @@ class RoomRepository(
                     "senderName" to safeSenderName,
                     "senderAvatarUrl" to sender.avatarUrl.take(500),
                     "senderVipLevel" to sender.vipLevel.coerceIn(0L, 30L),
+                    "senderFrameColorArgb" to VibeShopCatalog.frames.firstOrNull { it.id == sender.activeFrameId && sender.isFrameActive(it.id) }?.colorArgb,
+                    "senderSuperAdminFrame" to (sender.vibeId.trim().uppercase().removePrefix("VP-") == "102033" && sender.officialFrameEquipped),
                     "text" to cleanText,
                     "type" to "TEXT",
                     "createdAt" to FieldValue.serverTimestamp()
