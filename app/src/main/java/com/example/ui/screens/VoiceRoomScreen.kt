@@ -665,6 +665,18 @@ internal fun VoiceRoomStageContent(
                             onValueChange = { chatInput = it.take(400) },
                             placeholder = { Text("Type...", maxLines = 1, fontSize = 14.sp) },
                             singleLine = true,
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
+                            keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                                onSend = {
+                                    val message = chatInput.trim()
+                                    if (message.isNotEmpty()) {
+                                        onSendRoomMessage(message)
+                                        chatInput = ""
+                                        chatInputFocusRequester.requestFocus()
+                                        keyboardController?.show()
+                                    }
+                                }
+                            ),
                             shape = RoundedCornerShape(24.dp),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = Color.Transparent,
@@ -686,27 +698,28 @@ internal fun VoiceRoomStageContent(
                         )
 
                         if (chatInput.isNotBlank()) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(VibePink)
-                                    .clickable {
-                                        val message = chatInput.trim()
-                                        if (message.isNotEmpty()) {
-                                            onSendRoomMessage(message)
-                                            chatInput = ""
-                                            chatInputFocusRequester.requestFocus()
-                                            keyboardController?.show()
-                                        }
+                            Button(
+                                onClick = {
+                                    val message = chatInput.trim()
+                                    if (message.isNotEmpty()) {
+                                        onSendRoomMessage(message)
+                                        chatInput = ""
+                                        chatInputFocusRequester.requestFocus()
+                                        keyboardController?.show()
                                     }
-                                    .testTag("room_send_chat_button"),
-                                contentAlignment = Alignment.Center
+                                },
+                                enabled = chatInput.isNotBlank(),
+                                modifier = Modifier.size(48.dp).testTag("room_send_chat_button"),
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(0.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = VibePink,
+                                    contentColor = Color.White
+                                )
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Send,
                                     contentDescription = "Send chat message",
-                                    tint = Color.White,
                                     modifier = Modifier.size(19.dp)
                                 )
                             }
