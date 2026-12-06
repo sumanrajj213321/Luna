@@ -575,7 +575,70 @@ internal fun VoiceRoomStageContent(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = Color.Transparent,
-        bottomBar = {
+
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            // The in-room animated backdrop is independent from the room cover
+            // shown on room cards and discovery surfaces.
+            if (!currentRoom.pkEnabled) {
+                if (currentRoom.roomBackgroundKey == "purple_animation") {
+                    RoomVideoBackground(
+                        url = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/media/room-backgrounds/purple_animation.mp4",
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    AnimatedRoomBackground(
+                        backgroundKey = currentRoom.roomBackgroundKey,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFF101044), Color(0xFF30105B), Color(0xFF100A35), Color(0xFF090821))
+                        )
+                    )
+                ) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val points = listOf(
+                            Offset(size.width * 0.08f, size.height * 0.08f),
+                            Offset(size.width * 0.84f, size.height * 0.12f),
+                            Offset(size.width * 0.22f, size.height * 0.38f),
+                            Offset(size.width * 0.92f, size.height * 0.57f),
+                            Offset(size.width * 0.12f, size.height * 0.78f),
+                            Offset(size.width * 0.72f, size.height * 0.91f)
+                        )
+                        points.forEachIndexed { index, point ->
+                            drawCircle(
+                                color = if (index % 2 == 0) Color(0xFF62DFFF).copy(alpha = 0.20f) else Color(0xFFFF69C7).copy(alpha = 0.22f),
+                                radius = (2 + index % 3).dp.toPx(),
+                                center = point
+                            )
+                        }
+                    }
+                }
+            }
+            if (!currentRoom.pkEnabled) {
+                Box(
+                    modifier = Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0xFF0B0A20).copy(alpha = 0.05f),
+                                VibeViolet.copy(alpha = 0.035f),
+                                Color(0xFF080918).copy(alpha = 0.12f)
+                            )
+                        )
+                    )
+                )
+            }
+
+            // Keep the chat and room controls over the animated room background,
+            // including when the keyboard is hidden or shown.
             Surface(
                 color = Color.Transparent,
                 tonalElevation = 0.dp,
@@ -583,6 +646,7 @@ internal fun VoiceRoomStageContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .imePadding()
+                     .align(Alignment.BottomCenter)
                     .testTag("room_bottom_control_bar")
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -778,72 +842,12 @@ internal fun VoiceRoomStageContent(
                     }
                 }
             }
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            // The in-room animated backdrop is independent from the room cover
-            // shown on room cards and discovery surfaces.
-            if (!currentRoom.pkEnabled) {
-                if (currentRoom.roomBackgroundKey == "purple_animation") {
-                    RoomVideoBackground(
-                        url = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/media/room-backgrounds/purple_animation.mp4",
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    AnimatedRoomBackground(
-                        backgroundKey = currentRoom.roomBackgroundKey,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            } else {
-                Box(
-                    modifier = Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            listOf(Color(0xFF101044), Color(0xFF30105B), Color(0xFF100A35), Color(0xFF090821))
-                        )
-                    )
-                ) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val points = listOf(
-                            Offset(size.width * 0.08f, size.height * 0.08f),
-                            Offset(size.width * 0.84f, size.height * 0.12f),
-                            Offset(size.width * 0.22f, size.height * 0.38f),
-                            Offset(size.width * 0.92f, size.height * 0.57f),
-                            Offset(size.width * 0.12f, size.height * 0.78f),
-                            Offset(size.width * 0.72f, size.height * 0.91f)
-                        )
-                        points.forEachIndexed { index, point ->
-                            drawCircle(
-                                color = if (index % 2 == 0) Color(0xFF62DFFF).copy(alpha = 0.20f) else Color(0xFFFF69C7).copy(alpha = 0.22f),
-                                radius = (2 + index % 3).dp.toPx(),
-                                center = point
-                            )
-                        }
-                    }
-                }
-            }
-            if (!currentRoom.pkEnabled) {
-                Box(
-                    modifier = Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color(0xFF0B0A20).copy(alpha = 0.05f),
-                                VibeViolet.copy(alpha = 0.035f),
-                                Color(0xFF080918).copy(alpha = 0.12f)
-                            )
-                        )
-                    )
-                )
-            }
 
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                    .padding(bottom = 82.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // 1. Top Room Bar — room category stays visible; the 9-seat label is removed.
