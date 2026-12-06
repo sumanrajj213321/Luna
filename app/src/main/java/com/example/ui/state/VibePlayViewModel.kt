@@ -230,6 +230,7 @@ class VibePlayViewModel(
                         "gift_royal_vows" -> (remoteGift ?: defaultGift).copy(coinCost = 99999L)
                         "gift_sunlit_dream" -> (remoteGift ?: defaultGift).copy(coinCost = 29999L)
                         "gift_prism_muse" -> (remoteGift ?: defaultGift).copy(coinCost = 49999L)
+                        "gift_diamond_helicopter" -> (remoteGift ?: defaultGift).copy(coinCost = 1000L)
                         else -> remoteGift ?: defaultGift
                     }
                 }
