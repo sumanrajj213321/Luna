@@ -1919,6 +1919,15 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         )
         return
     }
+    if (gift.id == "gift_kiss_you") {
+        Image(
+            painter = painterResource(R.drawable.file_00000000b5348208a6238f0c6b3f6795),
+            contentDescription = gift.name,
+            modifier = modifier,
+            contentScale = ContentScale.Fit
+        )
+        return
+    }
     if (gift.id == "gift_sunset_love") {
         Image(painter = painterResource(R.drawable.couple_kiss_thumbnail), contentDescription = gift.name,
             modifier = modifier.clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
@@ -2131,6 +2140,7 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
 fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val couple = event?.giftId == "gift_couple_kiss"
+    val kissYou = event?.giftId == "gift_kiss_you"
     val royalRide = event?.giftId == "gift_royal_ride"
     // Video gifts play their exact uploaded source videos.
     val videoGift = event?.giftId in setOf("gift_sunset_love", "gift_royal_vows", "gift_enchanted_heart", "gift_sunlit_dream", "gift_prism_muse")
@@ -2267,7 +2277,13 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
         }
         Box(
             modifier.fillMaxSize().zIndex(100f)
-                .then(if (videoGift && videoUrl != null && !videoLoadFailed) Modifier.background(Color.Black) else Modifier.background(Brush.verticalGradient(if (royalRide) listOf(Color(0xFF061A27), Color(0xFF123B38), Color(0xFF302C3E), Color(0xFF080F1C)) else listOf(Color(0xFF08091E), Color(0xFF171039), Color(0xFF260F36), Color(0xFF08091E)))))
+                .then(
+                when {
+                    kissYou -> Modifier.background(Color.Transparent)
+                    videoGift && videoUrl != null && !videoLoadFailed -> Modifier.background(Color.Black)
+                    else -> Modifier.background(Brush.verticalGradient(if (royalRide) listOf(Color(0xFF061A27), Color(0xFF123B38), Color(0xFF302C3E), Color(0xFF080F1C)) else listOf(Color(0xFF08091E), Color(0xFF171039), Color(0xFF260F36), Color(0xFF08091E))))
+                }
+            )
         ) {
             if (videoGift && videoUrl != null && !videoLoadFailed) {
                 // Draw an animated fallback immediately underneath the invisible
@@ -2370,13 +2386,42 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                 // and fall back to it if the clip cannot be loaded.
                 Canvas(Modifier.fillMaxSize()) {
                     val w=size.width; val h=size.height
-                    drawRect(Brush.radialGradient(listOf(accent.copy(alpha=0.34f),Color.Transparent),Offset(w*0.5f,h*0.48f),w*0.78f))
-                    for(i in 0..70) {
-                        val x=((i*73)%997)/997f*w; val y=((i*137)%991)/991f*h
-                        val drift=((progress.value*1.8f+i*0.11f)%1f)
-                        drawCircle(if(i%3==0) accent.copy(alpha=0.78f) else Color.White.copy(alpha=0.55f),(2f+(i%4)*1.2f)*density,Offset(x,(y-drift*h*0.18f+h)%h))
+                    if (kissYou) {
+                        val center = Offset(w * 0.5f, h * 0.48f)
+                        val pulse = 0.92f + 0.08f * kotlin.math.sin(progress.value * Math.PI.toFloat() * 6f)
+                        drawCircle(Color(0xFFFF6FAE).copy(alpha = 0.10f), w * 0.30f * pulse, center)
+                        for (i in 0..26) {
+                            val phase = (progress.value * 1.25f + i * 0.071f) % 1f
+                            val x = w * (0.12f + ((i * 47) % 83) / 100f)
+                            val y = h * (0.78f - phase * 0.66f)
+                            val size = (2.5f + (i % 4) * 1.4f) * density
+                            val alpha = (1f - phase) * 0.8f
+                            if (i % 3 == 0) {
+                                val heart = Path().apply {
+                                    moveTo(x, y + size)
+                                    cubicTo(x - size * 1.8f, y - size * 0.2f, x - size, y - size * 1.7f, x, y - size * 0.7f)
+                                    cubicTo(x + size, y - size * 1.7f, x + size * 1.8f, y - size * 0.2f, x, y + size)
+                                }
+                                drawPath(heart, Color(0xFFFF8DBB).copy(alpha = alpha))
+                            } else {
+                                drawCircle(Color.White.copy(alpha = alpha), size * 0.55f, Offset(x, y))
+                            }
+                        }
+                        for (i in 0..7) {
+                            val angle = i * (Math.PI.toFloat() * 2f / 8f) + progress.value * 0.9f
+                            val radius = w * (0.17f + (i % 2) * 0.045f)
+                            val sparkle = Offset(center.x + kotlin.math.cos(angle) * radius, center.y + kotlin.math.sin(angle) * radius)
+                            drawCircle(Color(0xFFFFD9EC).copy(alpha = 0.45f + 0.45f * kotlin.math.abs(kotlin.math.sin(progress.value * 8f + i))), (2f + i % 3) * density, sparkle)
+                        }
+                    } else {
+                        drawRect(Brush.radialGradient(listOf(accent.copy(alpha=0.34f),Color.Transparent),Offset(w*0.5f,h*0.48f),w*0.78f))
+                        for(i in 0..70) {
+                            val x=((i*73)%997)/997f*w; val y=((i*137)%991)/991f*h
+                            val drift=((progress.value*1.8f+i*0.11f)%1f)
+                            drawCircle(if(i%3==0) accent.copy(alpha=0.78f) else Color.White.copy(alpha=0.55f),(2f+(i%4)*1.2f)*density,Offset(x,(y-drift*h*0.18f+h)%h))
+                        }
+                        for(ring in 1..4) drawCircle(accent.copy(alpha=0.18f-ring*0.025f),w*(0.12f+ring*0.12f+progress.value*0.08f),Offset(w*0.5f,h*0.49f),style=Stroke(width=2.5f.dp.toPx()))
                     }
-                    for(ring in 1..4) drawCircle(accent.copy(alpha=0.18f-ring*0.025f),w*(0.12f+ring*0.12f+progress.value*0.08f),Offset(w*0.5f,h*0.49f),style=Stroke(width=2.5f.dp.toPx()))
                     if (couple) {
                         val approach=(progress.value*1.45f).coerceIn(0f,1f)
                         val lx=w*(0.25f+0.19f*approach); val rx=w*(0.75f-0.19f*approach)
@@ -2409,12 +2454,13 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                         modifier = Modifier
                             .align(Alignment.Center)
                             .graphicsLayer {
-                                scaleX = giftScale
-                                scaleY = giftScale
-                                rotationZ = giftRotation
-                                translationY = -progress.value * 18.dp.toPx()
+                                scaleX = if (kissYou) 0.92f + 0.10f * kotlin.math.sin(progress.value * Math.PI.toFloat() * 6f) else giftScale
+                                scaleY = if (kissYou) 0.92f + 0.10f * kotlin.math.sin(progress.value * Math.PI.toFloat() * 6f) else giftScale
+                                rotationZ = if (kissYou) 1.5f * kotlin.math.sin(progress.value * Math.PI.toFloat() * 4f) else giftRotation
+                                translationY = if (kissYou) -progress.value * 22.dp.toPx() else -progress.value * 18.dp.toPx()
+                                alpha = if (kissYou) (1f - (progress.value - 0.88f).coerceAtLeast(0f) / 0.12f).coerceIn(0f, 1f) else 1f
                             }
-                            .size(230.dp)
+                            .size(if (kissYou) 300.dp else 230.dp)
                     )
                 }
             }
