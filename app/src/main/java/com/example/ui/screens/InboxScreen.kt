@@ -1213,7 +1213,7 @@ private fun ChatDetailScreen(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
-                                        Text("✨ SPECIAL GIFT ✨", color = VibeGold, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelMedium)
+                                        Text("SPECIAL GIFT", color = VibeGold, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelMedium)
                                         GiftCatalogArtwork(
                                             gift = GiftCatalogItem(id = msg.giftId, name = msg.giftName.ifBlank { "Virtual Gift" }),
                                             modifier = Modifier.size(132.dp)
