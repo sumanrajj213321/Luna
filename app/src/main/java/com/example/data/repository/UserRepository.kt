@@ -634,10 +634,32 @@ class UserRepository(
             require(com.example.data.model.VibeShopCatalog.frames.any { it.id == itemId }) {
                 "Invalid frame item."
             }
-            FirebaseFunctions.getInstance("asia-south1")
-                .getHttpsCallable("purchaseShopFrame")
-                .call(mapOf("frameId" to itemId))
-                .await()
+            val frame = com.example.data.model.VibeShopCatalog.frames.first { it.id == itemId }
+            val profileRef = db.collection("users").document(uid)
+            db.runTransaction { transaction ->
+                val snapshot = transaction.get(profileRef)
+                require(snapshot.exists()) { "Profile not found." }
+                val owned = (snapshot.get("ownedFrameIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                val expiryMap = (snapshot.get("frameExpiresAt") as? Map<*, *>)?.entries
+                    ?.mapNotNull { (key, value) -> (key as? String)?.let { it to value } }?.toMap()?.toMutableMap()
+                    ?: mutableMapOf()
+                val oldExpiry = expiryMap[itemId] as? Timestamp
+                require(oldExpiry == null || oldExpiry.toDate().time <= System.currentTimeMillis()) {
+                    "You already own this frame."
+                }
+                val coins = snapshot.getLong("coinBalance") ?: 0L
+                require(coins >= frame.coinPrice) { "Insufficient coins. Need ${frame.coinPrice} coins." }
+                val expiry = Timestamp(java.util.Date(System.currentTimeMillis() + 3L * 24L * 60L * 60L * 1000L))
+                expiryMap[itemId] = expiry
+                transaction.update(profileRef, mapOf(
+                    "coinBalance" to (coins - frame.coinPrice),
+                    "ownedFrameIds" to (owned + itemId).distinct(),
+                    "activeFrameId" to itemId,
+                    "frameExpiresAt" to expiryMap,
+                    "lastFramePurchaseAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -677,11 +699,38 @@ class UserRepository(
                 return Result.success(Unit)
             }
             require(category == "FRAME") { "Unsupported shop category." }
-            val frameId = itemId?.takeIf { it.isNotBlank() }
-            FirebaseFunctions.getInstance("asia-south1")
-                .getHttpsCallable("equipShopFrame")
-                .call(mapOf("frameId" to frameId))
-                .await()
+            if (itemId == "super_admin_frame" || itemId == "__unequip_super_admin_frame") {
+                val profileRef = db.collection("users").document(uid)
+                db.runTransaction { transaction ->
+                    val snapshot = transaction.get(profileRef)
+                    require(snapshot.exists()) { "Profile not found." }
+                    val vibeId = (snapshot.getString("vibeId") ?: "").uppercase().removePrefix("VP-")
+                    require(vibeId == "102033") { "Official frame is reserved for the official account." }
+                    transaction.update(profileRef, mapOf(
+                        "officialFrameEquipped" to (itemId == "super_admin_frame"),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                }.await()
+            } else {
+                val frameId = itemId?.takeIf { it.isNotBlank() } ?: ""
+                val profileRef = db.collection("users").document(uid)
+                db.runTransaction { transaction ->
+                    val snapshot = transaction.get(profileRef)
+                    require(snapshot.exists()) { "Profile not found." }
+                    if (frameId.isNotEmpty()) {
+                        val owned = (snapshot.get("ownedFrameIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                        val expiryMap = snapshot.get("frameExpiresAt") as? Map<*, *> ?: emptyMap<Any, Any>()
+                        val expiry = expiryMap[frameId] as? Timestamp
+                        require(frameId in owned && expiry != null && expiry.toDate().time > System.currentTimeMillis()) {
+                            "Purchase this frame before equipping it."
+                        }
+                    }
+                    transaction.update(profileRef, mapOf(
+                        "activeFrameId" to frameId,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                }.await()
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
