@@ -62,6 +62,8 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.MusicNote
@@ -72,6 +74,8 @@ import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -422,6 +426,7 @@ internal fun VoiceRoomStageContent(
 ) {
     var showPkRanking by remember { mutableStateOf(false) }
     var showRoomExitSheet by remember { mutableStateOf(false) }
+    BackHandler { showRoomExitSheet = true }
     var pkVictoryResult by remember { mutableStateOf<PkVictoryResult?>(null) }
     var pkVictoryDismissedAt by remember { mutableStateOf<Long?>(null) }
     var pkClockNow by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -1055,13 +1060,22 @@ internal fun VoiceRoomStageContent(
                             onClick = { showRoomInfo = true },
                             modifier = Modifier.size(32.dp).testTag("room_online_users_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.People,
-                                contentDescription = "Online users",
-                                tint = VibeCyan,
-                                modifier = Modifier.size(23.dp)
-                            )
+                            Icon(imageVector = Icons.Filled.People, contentDescription = "Online users", tint = VibeCyan, modifier = Modifier.size(23.dp))
                         }
+                        IconButton(
+                            onClick = {
+                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                    putExtra(Intent.EXTRA_TEXT, "Join my VibePlay voice room \"${currentRoom.title}\" (Room ID: ${currentRoom.id})!")
+                                    type = "text/plain"
+                                }
+                                context.startActivity(Intent.createChooser(sendIntent, "Share Voice Room"))
+                            },
+                            modifier = Modifier.size(32.dp).testTag("room_share_button_top")
+                        ) { Icon(Icons.Filled.Share, contentDescription = "Share room", tint = VibeCyan) }
+                        IconButton(
+                            onClick = { showRoomExitSheet = true },
+                            modifier = Modifier.size(32.dp).testTag("leave_room_button")
+                        ) { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Exit room", tint = VibeCoral) }
                         if (currentRoom.locked) {
                             Icon(Icons.Filled.Lock, contentDescription = "Locked", tint = VibePink, modifier = Modifier.size(16.dp))
                         }
@@ -1107,20 +1121,6 @@ internal fun VoiceRoomStageContent(
                                 }
                             }
                             RoomGiftRankingStrip(giftTransactions, onOpenUserProfile)
-                            IconButton(
-                                onClick = {
-                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                        putExtra(
-                                            Intent.EXTRA_TEXT,
-                                            "Join my VibePlay voice room \"${currentRoom.title}\" (Room ID: ${currentRoom.id})!"
-                                        )
-                                        type = "text/plain"
-                                    }
-                                    context.startActivity(Intent.createChooser(sendIntent, "Share Voice Room"))
-                                },
-                                modifier = Modifier.testTag("room_share_button")
-                            ) { Icon(Icons.Filled.Share, contentDescription = "Share room") }
-
                             if (isManager) {
                                 IconButton(
                                     onClick = { showHostSettings = true },
@@ -1135,12 +1135,6 @@ internal fun VoiceRoomStageContent(
                                 ) { Icon(Icons.Filled.Flag, contentDescription = "Report room") }
                             }
 
-                            IconButton(
-                                onClick = { showRoomExitSheet = true },
-                                modifier = Modifier.testTag("leave_room_button")
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Leave room", tint = VibeCoral)
-                            }
                         }
                     }
                 }
@@ -1768,54 +1762,36 @@ internal fun VoiceRoomStageContent(
     }
 
     if (showRoomExitSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showRoomExitSheet = false },
-            containerColor = Color(0xFF24102F),
-            contentColor = Color(0xFFF5EAF8),
-            dragHandle = null
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(22.dp)
-            ) {
-                Text(
-                    currentRoom.title,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                        .clickable {
-                            showRoomExitSheet = false
-                            onLeaveRoom()
-                        }.padding(vertical = 12.dp, horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(18.dp)
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = VibeCoral, modifier = Modifier.size(30.dp))
-                    Column {
-                        Text("Leave room", style = MaterialTheme.typography.titleLarge)
-                        Text("Voice will disconnect", color = Color(0xFFCDBBD2))
+        val exitPulse = rememberInfiniteTransition(label = "room_exit_actions")
+        val exitScale by exitPulse.animateFloat(0.97f, 1.03f, infiniteRepeatable(tween(1050, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "room_exit_action_scale")
+        Dialog(onDismissRequest = { showRoomExitSheet = false }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.78f)), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(58.dp)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(
+                            Modifier.size(132.dp).graphicsLayer { scaleX = exitScale; scaleY = exitScale }
+                                .shadow(22.dp, CircleShape).clip(CircleShape)
+                                .background(Brush.verticalGradient(listOf(Color(0xFFFFF34A), Color(0xFFFFC400), Color(0xFFFFA900))))
+                                .border(2.dp, Color(0xFFFFF6A0), CircleShape)
+                                .clickable { showRoomExitSheet = false; onMinimizeToPip() }
+                                .testTag("room_keep_minimize_button"),
+                            contentAlignment = Alignment.Center
+                        ) { Icon(Icons.Filled.KeyboardArrowUp, "Keep room open in background", tint = Color(0xFF332400), modifier = Modifier.size(58.dp)) }
+                        Text("Keep", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Medium)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(
+                            Modifier.size(132.dp).graphicsLayer { scaleX = exitScale; scaleY = exitScale }
+                                .shadow(22.dp, CircleShape).clip(CircleShape)
+                                .background(Brush.verticalGradient(listOf(Color(0xFFFFF34A), Color(0xFFFFC400), Color(0xFFFFA900))))
+                                .border(2.dp, Color(0xFFFFF6A0), CircleShape)
+                                .clickable { showRoomExitSheet = false; onLeaveRoom() }
+                                .testTag("room_confirm_exit_button"),
+                            contentAlignment = Alignment.Center
+                        ) { Icon(Icons.Filled.PowerSettingsNew, "Exit room", tint = Color(0xFF332400), modifier = Modifier.size(58.dp)) }
+                        Text("Exit", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Medium)
                     }
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                        .clickable {
-                            showRoomExitSheet = false
-                            onMinimizeToPip()
-                        }.padding(vertical = 12.dp, horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(18.dp)
-                ) {
-                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Color(0xFF00D5E8), modifier = Modifier.size(30.dp))
-                    Column {
-                        Text("Minimize", style = MaterialTheme.typography.titleLarge)
-                        Text("Room will stay in a small popup", color = Color(0xFFCDBBD2))
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
             }
         }
     }
