@@ -700,7 +700,7 @@ internal fun VoiceRoomStageContent(
                             ),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(44.dp)
+                                .height(52.dp)
                                 .focusRequester(chatInputFocusRequester)
                                 .onFocusChanged { isChatInputFocused = it.isFocused }
                                 .testTag("room_chat_input")
@@ -902,15 +902,35 @@ internal fun VoiceRoomStageContent(
                             ),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(
-                                text = currentRoom.title.ifBlank { "Voice Room" },
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = currentRoom.title.ifBlank { "Voice Room" },
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(7.dp),
+                                    color = VibeCyan.copy(alpha = 0.16f),
+                                    border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.55f))
+                                ) {
+                                    Text(
+                                        text = "Chat",
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        color = VibeCyan,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
                         RoomLevelBadge(
                             level = roomLevel,
@@ -933,14 +953,6 @@ internal fun VoiceRoomStageContent(
                             Icon(Icons.Filled.Lock, contentDescription = "Locked", tint = VibePink, modifier = Modifier.size(16.dp))
                         }
                     }
-
-                    Text(
-                        text = currentRoom.category.substringBefore("·").trim().ifBlank { currentRoom.category },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = VibeCyan,
-                        maxLines = 1,
-                        modifier = Modifier.testTag("room_category_text")
-                    )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
