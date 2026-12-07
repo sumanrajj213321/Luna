@@ -10,6 +10,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -108,6 +110,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -448,9 +451,11 @@ internal fun VoiceRoomStageContent(
     var comboGift by remember(currentRoom.id) { mutableStateOf<Triple<String, String, GiftCatalogItem>?>(null) }
     var comboCount by remember(currentRoom.id) { mutableStateOf(0) }
     var comboTimerToken by remember(currentRoom.id) { mutableStateOf(0) }
+    val comboCountdown = remember(comboTimerToken) { Animatable(0f) }
     LaunchedEffect(comboTimerToken) {
         if (comboTimerToken > 0) {
-            delay(8_000L)
+            comboCountdown.snapTo(0f)
+            comboCountdown.animateTo(1f, animationSpec = tween(4_000, easing = LinearEasing))
             comboGift = null
             comboCount = 0
         }
@@ -1481,29 +1486,59 @@ internal fun VoiceRoomStageContent(
             // Gift animations are independent of the optional VIP effects toggle.
             GiftBurstOverlay(event = giftBurst, onFinished = onClearGiftBurst, modifier = Modifier.fillMaxSize())
             comboGift?.let { combo ->
-                Surface(
+                Box(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .padding(end = 12.dp)
+                        .padding(end = 10.dp)
+                        .size(88.dp)
                         .zIndex(100f)
+                        .testTag("room_gift_combo_button")
                         .clickable {
                             onSendGift(combo.first, combo.second, combo.third, 1L)
                             comboCount += 1
                             comboTimerToken += 1
-                        }
-                        .testTag("room_gift_combo_button"),
-                    shape = RoundedCornerShape(22.dp),
-                    color = Color(0xFF12C9B8),
-                    border = BorderStroke(2.dp, Color.White.copy(alpha = 0.85f)),
-                    shadowElevation = 8.dp
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    // Four-second shrinking countdown ring, refreshed on every tap.
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val stroke = 5.dp.toPx()
+                        drawArc(
+                            color = Color.White.copy(alpha = 0.22f),
+                            startAngle = -90f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            style = Stroke(width = stroke)
+                        )
+                        drawArc(
+                            color = Color(0xFF70F4D2),
+                            startAngle = -90f,
+                            sweepAngle = 360f * (1f - comboCountdown.value.coerceIn(0f, 1f)),
+                            useCenter = false,
+                            style = Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        )
+                    }
+                    Surface(
+                        modifier = Modifier.size(70.dp),
+                        shape = CircleShape,
+                        color = Color(0xFF123D55),
+                        border = BorderStroke(2.dp, Color(0xFF8AF7E0)),
+                        shadowElevation = 12.dp
                     ) {
-                        Text("Combo", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge)
-                        Text("×$comboCount", color = Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall)
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(top = 7.dp, bottom = 5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CardGiftcard,
+                                contentDescription = "Combo gift",
+                                tint = Color(0xFFFFD66B),
+                                modifier = Modifier.size(31.dp)
+                            )
+                            Text("COMBO", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall)
+                            Text("×$comboCount", color = Color(0xFF8AF7E0), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                 }
             }
