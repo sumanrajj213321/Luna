@@ -1038,43 +1038,14 @@ private fun HomeRankingPortrait(
     size: Dp,
     modifier: Modifier = Modifier
 ) {
-    val frame = when (rank) {
-        1, 4 -> Color(0xFFFFD56A)
-        2, 5 -> Color(0xFF8BCBFF)
-        else -> Color(0xFFE79BFF)
-    }
-    val glow = when (rank) {
-        1, 4 -> Color(0xFF3C8DFF)
-        2, 5 -> Color(0xFF3B8FFF)
-        else -> Color(0xFFB83DFF)
-    }
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val wing = Path().apply {
-                moveTo(w*.18f,h*.42f); lineTo(w*.02f,h*.18f); lineTo(w*.30f,h*.25f)
-                lineTo(w*.50f,h*.12f); lineTo(w*.70f,h*.25f); lineTo(w*.98f,h*.18f)
-                lineTo(w*.82f,h*.42f); lineTo(w*.78f,h*.78f); lineTo(w*.22f,h*.78f); close()
-            }
-            drawPath(wing, glow.copy(alpha = if (rank > 3) .58f else .82f))
-            drawPath(wing, frame.copy(alpha = if (rank > 3) .72f else 1f), style = Stroke(width = 2.dp.toPx()))
-            drawCircle(frame, w*.34f, Offset(w*.5f,h*.47f))
-            drawCircle(glow, w*.29f, Offset(w*.5f,h*.47f))
-            val crown = Path().apply {
-                moveTo(w*.34f,h*.20f); lineTo(w*.30f,h*.04f); lineTo(w*.44f,h*.14f)
-                lineTo(w*.50f,h*.01f); lineTo(w*.56f,h*.14f); lineTo(w*.70f,h*.04f)
-                lineTo(w*.66f,h*.20f); close()
-            }
-            drawPath(crown, frame)
-        }
-        VibeAvatar(
-            avatarUrl = user.avatarUrl,
-            username = user.username,
-            size = size * .53f,
-            vipLevel = if (user.isVipActive) user.vipLevel else 0L
-        )
-    }
+    // Keep the original simple three-DP look: no oversized crown/wings podium frame.
+    VibeAvatar(
+        avatarUrl = user.avatarUrl,
+        username = user.username,
+        size = size * 0.82f,
+        vipLevel = if (user.isVipActive) user.vipLevel else 0L,
+        modifier = modifier
+    )
 }
 
 @Composable
