@@ -1925,17 +1925,11 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         return
     }
     if (gift.id == "gift_royal_garden") {
-        val royalGardenGifLoader = remember(context) {
-            ImageLoader.Builder(context)
-                .components { add(GifDecoder.Factory()) }
-                .build()
-        }
         AsyncImage(
             model = ImageRequest.Builder(context)
                 .data(giftGifSourceUrl(gift.id))
                 .crossfade(false)
                 .build(),
-            imageLoader = royalGardenGifLoader,
             contentDescription = gift.name,
             modifier = modifier.clip(RoundedCornerShape(10.dp)),
             contentScale = ContentScale.Fit
@@ -1945,17 +1939,11 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
     if (gift.id == "gift_kiss_you") {
         // Use the exact uploaded animated GIF in the catalogue tile as well;
         // this avoids a mismatched/stretched hand-made thumbnail.
-        val kissYouGifLoader = remember(context) {
-            ImageLoader.Builder(context)
-                .components { add(GifDecoder.Factory()) }
-                .build()
-        }
         AsyncImage(
             model = ImageRequest.Builder(context)
                 .data(R.drawable.file_0000000009ac82089a3a470baa548d83)
                 .crossfade(false)
                 .build(),
-            imageLoader = kissYouGifLoader,
             contentDescription = gift.name,
             modifier = modifier.clip(RoundedCornerShape(10.dp)),
             contentScale = ContentScale.Fit
@@ -1987,19 +1975,9 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         "gift_vibe_universe" -> listOf(Color(0xFF9B70F5), Color(0xFF22215D))
         else -> listOf(Color(0xFF42D5C7), Color(0xFF3153A5))
     }
-    val giftMotion = rememberInfiniteTransition(label = "gift-artwork-motion")
-    val giftPulse by giftMotion.animateFloat(
-        initialValue = 0.94f,
-        targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "gift-artwork-pulse"
-    )
-    val giftTilt by giftMotion.animateFloat(
-        initialValue = -5f,
-        targetValue = 5f,
-        animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "gift-artwork-tilt"
-    )
+    // Gift catalogue artwork stays still; only the send overlay animates.
+    val giftPulse = 1f
+    val giftTilt = 0f
     Box(modifier = modifier.clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(colors))) {
     Canvas(modifier = Modifier.fillMaxSize()) {
         val c = Offset(size.width * 0.5f, size.height * 0.48f)
@@ -2526,7 +2504,8 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                         contentDescription = "Royal Garden animated gift",
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .size(280.dp),
+                            .fillMaxWidth(0.94f)
+                            .height(460.dp),
                         contentScale = ContentScale.Fit
                     )
                 } else if (!videoGift && !couple) {
