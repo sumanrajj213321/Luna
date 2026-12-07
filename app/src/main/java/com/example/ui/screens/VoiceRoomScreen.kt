@@ -1318,51 +1318,40 @@ internal fun VoiceRoomStageContent(
                             ) {
                                 currentStage.speakerSeats.chunked(4).forEach { rowSeats ->
                                     Row(
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceEvenly,
                                         verticalAlignment = Alignment.Top
                                     ) {
-                                        rowSeats.chunked(2).forEach { pair ->
-                                            Row(
+                                        rowSeats.forEach { seat ->
+                                            SpeakerSeatTile(
+                                                seat = seat,
+                                                isRoomAdmin = seat.isOccupied && currentRoom.isRoomAdmin(seat.occupantId),
+                                                isSpeaking = seat.isOccupied && !seat.muted && agoraUidForUser(seat.occupantId) in activeSpeakerUids,
+                                                roomMusic = roomMusic,
+                                                relationshipActive = false,
+                                                activeEmojiId = recentSeatEmojis[seat.occupantId]?.emojiId
+                                                    ?.takeIf { it.isNotBlank() }
+                                                    ?: localSeatEmojiId.takeIf { localSeatEmojiTargetId == seat.occupantId }.orEmpty(),
+                                                emojiEventId = recentSeatEmojis[seat.occupantId]?.id
+                                                    ?.takeIf { it.isNotBlank() }
+                                                    ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == seat.occupantId }.orEmpty(),
                                                 modifier = Modifier.weight(1f),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.Center
-                                            ) {
-                                                pair.forEachIndexed { pairIndex, seat ->
-                                                    SpeakerSeatTile(
-                                                        seat = seat,
-                                                        isRoomAdmin = seat.isOccupied && currentRoom.isRoomAdmin(seat.occupantId),
-                                                        isSpeaking = seat.isOccupied && !seat.muted && agoraUidForUser(seat.occupantId) in activeSpeakerUids,
-                                                        roomMusic = roomMusic,
-                                                        relationshipActive = false,
-                                                        activeEmojiId = recentSeatEmojis[seat.occupantId]?.emojiId
-                                                            ?.takeIf { it.isNotBlank() }
-                                                            ?: localSeatEmojiId.takeIf { localSeatEmojiTargetId == seat.occupantId }.orEmpty(),
-                                                        emojiEventId = recentSeatEmojis[seat.occupantId]?.id
-                                                            ?.takeIf { it.isNotBlank() }
-                                                            ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == seat.occupantId }.orEmpty(),
-                                                        modifier = Modifier.weight(1f),
-                                                        onClick = {
-                                                            when {
-                                                                seat.isOccupied -> activeSeatDialog = seat
-                                                                isManager && mySeat != null && !isOwner -> {
-                                                                    if (seat.seatLocked) scope.launch { snackbarHostState.showSnackbar("Seat is locked.") }
-                                                                    else if (!hasAudioPermission) { pendingSeatAfterPermission = seat.seatIndex.toInt(); micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
-                                                                    else onJoinSpeakerSeat(seat.seatIndex.toInt())
-                                                                }
-                                                                isManager -> { inviteTargetSeatIndex = seat.seatIndex.toInt(); showSeatActionSheet = true }
-                                                                mySeat != null -> scope.launch { snackbarHostState.showSnackbar("You are already speaking on a seat.") }
-                                                                seat.seatLocked -> scope.launch { snackbarHostState.showSnackbar("Seat is locked.") }
-                                                                !hasAudioPermission -> { pendingSeatAfterPermission = seat.seatIndex.toInt(); micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
-                                                                else -> onJoinSpeakerSeat(seat.seatIndex.toInt())
-                                                            }
+                                                onClick = {
+                                                    when {
+                                                        seat.isOccupied -> activeSeatDialog = seat
+                                                        isManager && mySeat != null && !isOwner -> {
+                                                            if (seat.seatLocked) scope.launch { snackbarHostState.showSnackbar("Seat is locked.") }
+                                                            else if (!hasAudioPermission) { pendingSeatAfterPermission = seat.seatIndex.toInt(); micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+                                                            else onJoinSpeakerSeat(seat.seatIndex.toInt())
                                                         }
-                                                    )
-                                                    if (pairIndex == 0) {
-                                                        SeatPairHeartbeatVeins(Modifier.width(28.dp).height(44.dp), pairsPerRow = 1)
+                                                        isManager -> { inviteTargetSeatIndex = seat.seatIndex.toInt(); showSeatActionSheet = true }
+                                                        mySeat != null -> scope.launch { snackbarHostState.showSnackbar("You are already speaking on a seat.") }
+                                                        seat.seatLocked -> scope.launch { snackbarHostState.showSnackbar("Seat is locked.") }
+                                                        !hasAudioPermission -> { pendingSeatAfterPermission = seat.seatIndex.toInt(); micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+                                                        else -> onJoinSpeakerSeat(seat.seatIndex.toInt())
                                                     }
                                                 }
-                                            }
+                                            )
                                         }
                                     }
                                 }
