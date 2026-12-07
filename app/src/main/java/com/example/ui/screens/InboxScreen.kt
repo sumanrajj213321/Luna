@@ -725,6 +725,24 @@ fun InboxScreen(
                                             ).addOnFailureListener { error ->
                                                 android.util.Log.w("VibePlay", "Unable to hide inbox conversation", error)
                                             }
+                                            // Clear the existing history only for this account. Shared message documents
+                                            // remain intact for every other participant.
+                                            FirebaseFirestore.getInstance().collection("conversations").document(conv.id)
+                                                .collection("messages").get()
+                                                .addOnSuccessListener { snapshot ->
+                                                    snapshot.documents.chunked(450).forEach { chunk ->
+                                                        val batch = FirebaseFirestore.getInstance().batch()
+                                                        chunk.forEach { message ->
+                                                            batch.update(message.reference, "deletedFor", FieldValue.arrayUnion(currentUser.userId))
+                                                        }
+                                                        batch.commit().addOnFailureListener { error ->
+                                                            android.util.Log.w("VibePlay", "Unable to clear conversation history for this user", error)
+                                                        }
+                                                    }
+                                                }
+                                                .addOnFailureListener { error ->
+                                                    android.util.Log.w("VibePlay", "Unable to load conversation history for per-user deletion", error)
+                                                }
                                             conversationMenuId = null
                                         }
                                     )
