@@ -170,6 +170,8 @@ service cloud.firestore {
 
 
     function isNotAlreadyOnAnotherSpeakerSeat(roomId, seatIndex) {
+      // Check the other regular seats in the atomic batch. Partner-seat
+      // exclusivity is enforced by the partner-seat create/update rules.
       return (seatIndex == '1' || getAfter(/databases/$(database)/documents/rooms/$(roomId)/seats/1).data.occupantId != request.auth.uid) &&
              (seatIndex == '2' || getAfter(/databases/$(database)/documents/rooms/$(roomId)/seats/2).data.occupantId != request.auth.uid) &&
              (seatIndex == '3' || getAfter(/databases/$(database)/documents/rooms/$(roomId)/seats/3).data.occupantId != request.auth.uid) &&
@@ -177,9 +179,7 @@ service cloud.firestore {
              (seatIndex == '5' || getAfter(/databases/$(database)/documents/rooms/$(roomId)/seats/5).data.occupantId != request.auth.uid) &&
              (seatIndex == '6' || getAfter(/databases/$(database)/documents/rooms/$(roomId)/seats/6).data.occupantId != request.auth.uid) &&
              (seatIndex == '7' || getAfter(/databases/$(database)/documents/rooms/$(roomId)/seats/7).data.occupantId != request.auth.uid) &&
-             (seatIndex == '8' || getAfter(/databases/$(database)/documents/rooms/$(roomId)/seats/8).data.occupantId != request.auth.uid) &&
-             (!existsAfter(/databases/$(database)/documents/rooms/$(roomId)/partner_seat/current) ||
-              getAfter(/databases/$(database)/documents/rooms/$(roomId)/partner_seat/current).data.occupantId != request.auth.uid);
+             (seatIndex == '8' || getAfter(/databases/$(database)/documents/rooms/$(roomId)/seats/8).data.occupantId != request.auth.uid);
     }
     function isDirectSpeakerSeatJoin(roomId, roomData) {
       let seatIndex = ('lastSpeakerSeatJoinSeatIndex' in roomData) ? roomData.lastSpeakerSeatJoinSeatIndex : -1;
@@ -1564,7 +1564,12 @@ service cloud.firestore {
           (isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
            (seatIndex == '0' ||
             incoming().occupantId == existing().occupantId ||
-            incoming().occupantId == '')) ||
+            incoming().occupantId == '' ||
+            (seatIndex != '0' &&
+             existing().occupantId == '' &&
+             incoming().occupantId == request.auth.uid &&
+             !isRoomOwner(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
+             isNotAlreadyOnAnotherSpeakerSeat(roomId, seatIndex)))) ||
           (seatIndex != '0' && (
             (existing().occupantId == request.auth.uid &&
              (incoming().occupantId == request.auth.uid || incoming().occupantId == '') &&
