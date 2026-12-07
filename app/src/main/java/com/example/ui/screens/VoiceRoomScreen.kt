@@ -3142,17 +3142,19 @@ private fun SpeakerSeatTile(
                         userId = seat.occupantId
                     )
                     if (relationshipActive) RelationshipHeartCharm(Modifier.align(Alignment.TopEnd))
-                    Surface(
-                        shape = CircleShape,
-                        color = if (seat.muted) VibeCoral else VibeEmerald,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.surface)
-                    ) {
-                        Icon(
-                            imageVector = if (seat.muted) Icons.Filled.MicOff else Icons.Filled.Mic,
-                            contentDescription = if (seat.muted) "Muted" else "Unmuted",
-                            tint = Color.White,
-                            modifier = Modifier.padding(3.dp).size(11.dp)
-                        )
+                    if (seat.muted) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White,
+                            border = BorderStroke(1.dp, Color(0xFFE7E0D7))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.MicOff,
+                                contentDescription = "Muted",
+                                tint = VibeCyan,
+                                modifier = Modifier.padding(3.dp).size(11.dp)
+                            )
+                        }
                     }
                 }
                 if (activeEmojiId.isNotBlank()) {
@@ -3219,35 +3221,23 @@ private fun SpeakerSeatTile(
                 )
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    // Always show the same empty-chair placeholder as the reference,
-                    // whether this seat is available or locked. Lock state is communicated by
-                    // the seat action/toast, not by changing the seat icon.
-                    Canvas(Modifier.size(34.dp)) {
-                            val chair = Color(0xFFE2DEDB).copy(alpha = 0.92f)
-                            drawRoundRect(chair, topLeft = Offset(size.width * 0.25f, size.height * 0.12f),
-                                size = androidx.compose.ui.geometry.Size(size.width * 0.50f, size.height * 0.40f),
-                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(7f, 7f))
-                            drawRoundRect(chair, topLeft = Offset(size.width * 0.17f, size.height * 0.49f),
-                                size = androidx.compose.ui.geometry.Size(size.width * 0.66f, size.height * 0.22f),
-                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(5f, 5f))
-                            drawRoundRect(chair, topLeft = Offset(size.width * 0.27f, size.height * 0.68f),
-                                size = androidx.compose.ui.geometry.Size(size.width * 0.12f, size.height * 0.22f),
-                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f))
-                            drawRoundRect(chair, topLeft = Offset(size.width * 0.61f, size.height * 0.68f),
-                                size = androidx.compose.ui.geometry.Size(size.width * 0.12f, size.height * 0.22f),
-                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f))
-                    }
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = "Empty speaker seat",
+                        tint = Color(0xFFE7E0D7),
+                        modifier = Modifier.size(27.dp)
+                    )
                     if (seat.muted) {
                         Surface(
                             modifier = Modifier.align(Alignment.BottomEnd).size(20.dp),
                             shape = CircleShape,
-                            color = VibeCoral,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.surface)
+                            color = Color.White,
+                            border = BorderStroke(1.dp, Color(0xFFE7E0D7))
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.MicOff,
-                                contentDescription = "Empty seat microphone muted",
-                                tint = Color.White,
+                                contentDescription = "Seat microphone muted",
+                                tint = VibeCyan,
                                 modifier = Modifier.padding(3.dp).size(14.dp)
                             )
                         }
