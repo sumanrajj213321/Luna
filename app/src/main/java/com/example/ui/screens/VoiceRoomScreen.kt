@@ -893,23 +893,44 @@ internal fun VoiceRoomStageContent(
                                     .testTag("room_open_gifts_button")
                             ) {
                                 val giftMotion = rememberInfiniteTransition(label = "gift_box_open_close")
-                                val giftTilt by giftMotion.animateFloat(
-                                    initialValue = -9f,
-                                    targetValue = 9f,
+                                val lidAngle by giftMotion.animateFloat(
+                                    initialValue = 0f,
+                                    targetValue = -38f,
                                     animationSpec = infiniteRepeatable(
-                                        animation = tween(650, easing = FastOutSlowInEasing),
+                                        animation = tween(520, easing = FastOutSlowInEasing),
                                         repeatMode = RepeatMode.Reverse
                                     ),
-                                    label = "gift_box_tilt"
+                                    label = "gift_box_lid_angle"
+                                )
+                                val sparkleAlpha by giftMotion.animateFloat(
+                                    initialValue = 0.25f,
+                                    targetValue = 1f,
+                                    animationSpec = infiniteRepeatable(
+                                        animation = tween(420, easing = FastOutSlowInEasing),
+                                        repeatMode = RepeatMode.Reverse
+                                    ),
+                                    label = "gift_box_sparkle"
                                 )
                                 Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
-                                    Text("✦", Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-1).dp), color = Color(0xFFFFE7A3), fontSize = 9.sp)
-                                    Text("✧", Modifier.align(Alignment.BottomStart).offset(x = 1.dp, y = 1.dp), color = Color.White, fontSize = 8.sp)
+                                    Text("✦", Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-2).dp), color = Color(0xFFFFE7A3).copy(alpha = sparkleAlpha), fontSize = 10.sp)
+                                    Text("✧", Modifier.align(Alignment.TopStart).offset(x = (-1).dp, y = 1.dp), color = Color.White.copy(alpha = sparkleAlpha), fontSize = 8.sp)
                                     Icon(
                                         imageVector = Icons.Filled.CardGiftcard,
                                         contentDescription = "Send gift",
                                         tint = Color.White,
-                                        modifier = Modifier.size(21.dp).graphicsLayer { rotationZ = giftTilt }
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Box(
+                                        Modifier
+                                            .align(Alignment.TopCenter)
+                                            .offset(y = 4.dp)
+                                            .width(17.dp)
+                                            .height(5.dp)
+                                            .graphicsLayer {
+                                                rotationZ = lidAngle
+                                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.08f, 1f)
+                                            }
+                                            .background(Color(0xFFFFD66B), RoundedCornerShape(2.dp))
                                     )
                                 }
                             }
