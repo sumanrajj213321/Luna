@@ -1600,8 +1600,10 @@ class RoomRepository(
                 val loadedRoom = roomSnap.toObject(VoiceRoom::class.java)
                     ?: throw IllegalStateException("Room not found.")
                 check(loadedRoom.isManager(uid)) { "Only the Room Owner or Room Admin can moderate Partner Seat." }
-                check(partnerSnap.exists()) { "Partner Seat is empty." }
-                check(occupantId.isNotBlank()) { "Partner Seat is empty." }
+                check(partnerSnap.exists()) { "Partner Seat is not initialized." }
+                if (remove) {
+                    check(occupantId.isNotBlank()) { "Partner Seat is empty." }
+                }
                 val changes = if (remove) {
                     mapOf(
                         "occupantId" to "",
