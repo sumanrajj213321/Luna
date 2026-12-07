@@ -2189,7 +2189,7 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: Modifier = Modifier) {
+fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOverride: Long? = null, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val kissYou = event?.giftId == "gift_kiss_you"
     val royalGarden = event?.giftId == "gift_royal_garden"
@@ -2655,7 +2655,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                         modifier = Modifier.size(48.dp)
                     )
                     Text(
-                        text = "×${event.quantity}",
+                        text = "×${quantityOverride ?: event.quantity}",
                         color = Color(0xFFFFD34D),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Black,
