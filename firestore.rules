@@ -169,6 +169,17 @@ service cloud.firestore {
 
 
 
+    function isRoomSpeakerOccupant(roomId, userId) {
+      return (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/1) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/1).data.occupantId == userId) ||
+             (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/2) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/2).data.occupantId == userId) ||
+             (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/3) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/3).data.occupantId == userId) ||
+             (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/4) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/4).data.occupantId == userId) ||
+             (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/5) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/5).data.occupantId == userId) ||
+             (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/6) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/6).data.occupantId == userId) ||
+             (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/7) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/7).data.occupantId == userId) ||
+             (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/8) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/8).data.occupantId == userId);
+    }
+
     function isNotAlreadyOnAnotherSpeakerSeat(roomId, seatIndex) {
       // Check the other regular seats in the atomic batch. Partner-seat
       // exclusivity is enforced by the partner-seat create/update rules.
@@ -1767,8 +1778,11 @@ service cloud.firestore {
                                     incoming().userId == request.auth.uid &&
                                     !isRoomMemberBanned(roomId)) ||
                                    (isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
-                                    exists(/databases/$(database)/documents/rooms/$(roomId)/partner_seat/current) &&
-                                    get(/databases/$(database)/documents/rooms/$(roomId)/partner_seat/current).data.occupantId == listenerId)
+                                    (
+                                      (exists(/databases/$(database)/documents/rooms/$(roomId)/partner_seat/current) &&
+                                       get(/databases/$(database)/documents/rooms/$(roomId)/partner_seat/current).data.occupantId == listenerId) ||
+                                      isRoomSpeakerOccupant(roomId, listenerId)
+                                    ))
                                  ) &&
                                  incoming().userId == listenerId &&
                                  isValidRoomListener(incoming()) &&
