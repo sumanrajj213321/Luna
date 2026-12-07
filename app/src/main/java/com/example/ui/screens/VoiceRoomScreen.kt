@@ -918,7 +918,7 @@ internal fun VoiceRoomStageContent(
                                     label = "gift_box_lid_angle"
                                 )
                                 val sparkleAlpha by giftMotion.animateFloat(
-                                    initialValue = 0.25f,
+                                    initialValue = 0.18f,
                                     targetValue = 1f,
                                     animationSpec = infiniteRepeatable(
                                         animation = tween(420, easing = FastOutSlowInEasing),
@@ -926,26 +926,42 @@ internal fun VoiceRoomStageContent(
                                     ),
                                     label = "gift_box_sparkle"
                                 )
+                                val sparkleRise by giftMotion.animateFloat(
+                                    initialValue = 5f,
+                                    targetValue = -5f,
+                                    animationSpec = infiniteRepeatable(
+                                        animation = tween(520, easing = FastOutSlowInEasing),
+                                        repeatMode = RepeatMode.Reverse
+                                    ),
+                                    label = "gift_box_sparkle_rise"
+                                )
                                 Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
-                                    Text("✦", Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-2).dp), color = Color(0xFFFFE7A3).copy(alpha = sparkleAlpha), fontSize = 10.sp)
-                                    Text("✧", Modifier.align(Alignment.TopStart).offset(x = (-1).dp, y = 1.dp), color = Color.White.copy(alpha = sparkleAlpha), fontSize = 8.sp)
-                                    Icon(
-                                        imageVector = Icons.Filled.CardGiftcard,
-                                        contentDescription = "Send gift",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(22.dp)
+                                    Text("✦", Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = sparkleRise.dp), color = Color(0xFFFFE7A3).copy(alpha = sparkleAlpha), fontSize = 10.sp)
+                                    Text("✧", Modifier.align(Alignment.TopStart).offset(x = (-1).dp, y = (-sparkleRise).dp), color = Color.White.copy(alpha = sparkleAlpha), fontSize = 9.sp)
+                                    Text("✧", Modifier.align(Alignment.TopCenter).offset(y = (-7).dp + sparkleRise.dp), color = Color(0xFFFFD66B).copy(alpha = sparkleAlpha), fontSize = 8.sp)
+                                    Box(
+                                        Modifier.align(Alignment.Center).offset(y = 3.dp).width(19.dp).height(13.dp)
+                                            .background(Color(0xFFFFD66B), RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
                                     )
                                     Box(
-                                        Modifier
-                                            .align(Alignment.TopCenter)
-                                            .offset(y = 4.dp)
-                                            .width(17.dp)
-                                            .height(5.dp)
+                                        Modifier.align(Alignment.Center).offset(y = 3.dp).width(4.dp).height(13.dp)
+                                            .background(Color(0xFFFFF1C2), RoundedCornerShape(1.dp))
+                                    )
+                                    Box(
+                                        Modifier.align(Alignment.Center).offset(y = (-5).dp).width(23.dp).height(5.dp)
                                             .graphicsLayer {
                                                 rotationZ = lidAngle
                                                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.08f, 1f)
                                             }
-                                            .background(Color(0xFFFFD66B), RoundedCornerShape(2.dp))
+                                            .background(Color(0xFFFFE7A3), RoundedCornerShape(2.dp))
+                                    )
+                                    Box(
+                                        Modifier.align(Alignment.Center).offset(y = (-5).dp).width(4.dp).height(5.dp)
+                                            .graphicsLayer {
+                                                rotationZ = lidAngle
+                                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.08f, 1f)
+                                            }
+                                            .background(Color(0xFFFFB52E), RoundedCornerShape(1.dp))
                                     )
                                 }
                             }
