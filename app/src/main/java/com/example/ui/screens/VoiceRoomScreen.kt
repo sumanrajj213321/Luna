@@ -1556,15 +1556,24 @@ internal fun VoiceRoomStageContent(
                                             if (msg.senderVipLevel > 0) {
                                                 VipMiniBadge(msg.senderVipLevel)
                                             }
-                                            Text(
-                                                text = msg.text,
-                                                modifier = Modifier.weight(1f),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = Color.White,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
                                         }
+                                        // Keep the message on its own line beneath the sender name
+                                        // and badges, matching the original room-chat layout.
+                                        Text(
+                                            text = msg.text,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(top = 1.dp)
+                                                .testTag("room_chat_message_text"),
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontSize = 14.sp,
+                                                lineHeight = 18.sp,
+                                                fontWeight = FontWeight.Medium
+                                            ),
+                                            color = Color.White,
+                                            maxLines = 3,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                         if (msg.type == "GIFT") {
                                             Text(
                                                 text = "Get Charms +${CharmProgression.fromReceivedGiftCoins(msg.giftCoins)}",
@@ -3736,47 +3745,94 @@ private fun roomLevelPalette(level: Long): List<Color> = when (((level - 1L).coe
 
 @Composable
 private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
-    val pulse = rememberInfiniteTransition(label = "room_level_crest_pulse")
+    val pulse = rememberInfiniteTransition(label = "room_level_laurel_glow")
     val glow by pulse.animateFloat(
-        initialValue = 0.42f, targetValue = 0.92f,
-        animationSpec = infiniteRepeatable(tween(1350, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "room_level_crest_glow"
+        initialValue = 0.55f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(1700, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
+        ),
+        label = "room_level_laurel_alpha"
     )
-    Box(modifier = modifier.size(58.dp).testTag("room_level_crest"), contentAlignment = Alignment.Center) {
+    Box(
+        modifier = modifier.size(58.dp).testTag("room_level_crest"),
+        contentAlignment = Alignment.Center
+    ) {
         Canvas(Modifier.fillMaxSize()) {
-            val c = center
-            val r = size.minDimension * 0.39f
-            val gold = Brush.sweepGradient(listOf(Color(0xFF6D4B9D), Color(0xFFFFE7A5), Color(0xFFB58A54), Color(0xFF6D4B9D)))
-            drawArc(gold, 118f, 124f, false, Offset(c.x-r,c.y-r), Size(r*2f,r*2f), style = Stroke(width=2.6.dp.toPx(), cap=StrokeCap.Round))
-            drawArc(gold, 298f, 124f, false, Offset(c.x-r,c.y-r), Size(r*2f,r*2f), style = Stroke(width=2.6.dp.toPx(), cap=StrokeCap.Round))
-            for (side in listOf(-1f, 1f)) for (i in 0..4) {
-                val angle = Math.toRadians((145.0 + i * 22.0) * side)
-                val x = c.x + kotlin.math.cos(angle).toFloat() * r
-                val y = c.y + kotlin.math.sin(angle).toFloat() * r
-                drawOval(Brush.linearGradient(listOf(Color(0xFFFFF0BC), Color(0xFF9D70C8))),
-                    Offset(x-2.2.dp.toPx(),y-4.dp.toPx()), Size(4.4.dp.toPx(),8.dp.toPx()))
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val gold = Brush.linearGradient(
+                listOf(Color(0xFFFFF2C4), Color(0xFFD5A64D), Color(0xFF8B5A24))
+            )
+            val paleGold = Color(0xFFFFE7A6)
+            val radiusX = size.width * 0.39f
+            val radiusY = size.height * 0.43f
+
+            // Twin laurel branches framing the crystal, like the supplied reference.
+            for (side in listOf(-1f, 1f)) {
+                val branch = Path().apply {
+                    moveTo(cx + side * radiusX * 0.12f, cy + radiusY * 0.82f)
+                    cubicTo(
+                        cx + side * radiusX * 1.02f, cy + radiusY * 0.55f,
+                        cx + side * radiusX * 1.10f, cy - radiusY * 0.45f,
+                        cx + side * radiusX * 0.20f, cy - radiusY * 0.98f
+                    )
+                }
+                drawPath(branch, gold, style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round))
+                for (i in 0..5) {
+                    val t = i / 5f
+                    val x = cx + side * (radiusX * (0.22f + 0.66f * kotlin.math.sin(t * Math.PI).toFloat()))
+                    val y = cy + radiusY * (0.72f - t * 1.48f)
+                    drawOval(
+                        brush = Brush.linearGradient(listOf(Color(0xFFFFF4D0), Color(0xFFB8873E))),
+                        topLeft = Offset(x - 2.0.dp.toPx(), y - 3.8.dp.toPx()),
+                        size = Size(4.0.dp.toPx(), 7.6.dp.toPx())
+                    )
+                }
             }
-            drawCircle(Color(0xFFB66CFF).copy(alpha=glow*0.22f), r*0.96f, c)
-            val gem = androidx.compose.ui.graphics.Path().apply {
-                moveTo(c.x,c.y-r*0.78f); lineTo(c.x+r*0.63f,c.y-r*0.08f)
-                lineTo(c.x,c.y+r*0.78f); lineTo(c.x-r*0.63f,c.y-r*0.08f); close()
+
+            // Soft violet halo and faceted amethyst centerpiece.
+            drawCircle(Color(0xFFB56BFF).copy(alpha = glow * 0.22f), size.minDimension * 0.35f, Offset(cx, cy))
+            val gem = Path().apply {
+                moveTo(cx, cy - size.height * 0.34f)
+                lineTo(cx + size.width * 0.25f, cy - size.height * 0.08f)
+                lineTo(cx + size.width * 0.20f, cy + size.height * 0.20f)
+                lineTo(cx, cy + size.height * 0.34f)
+                lineTo(cx - size.width * 0.20f, cy + size.height * 0.20f)
+                lineTo(cx - size.width * 0.25f, cy - size.height * 0.08f)
+                close()
             }
-            drawPath(gem, Brush.linearGradient(listOf(Color(0xFFFFD8FF),Color(0xFFB45BFF),Color(0xFF54218F))))
-            drawPath(gem, Color(0xFFFFE7B0).copy(alpha=0.9f), style=Stroke(width=1.3.dp.toPx()))
+            drawPath(
+                gem,
+                Brush.linearGradient(
+                    listOf(Color(0xFFF4D9FF), Color(0xFFB85CFF), Color(0xFF6422A5), Color(0xFF35105F))
+                )
+            )
+            drawPath(gem, paleGold.copy(alpha = 0.95f), style = Stroke(width = 1.3.dp.toPx()))
+            val facet = Path().apply {
+                moveTo(cx, cy - size.height * 0.34f)
+                lineTo(cx, cy + size.height * 0.34f)
+                lineTo(cx - size.width * 0.25f, cy - size.height * 0.08f)
+                close()
+            }
+            drawPath(facet, Color.White.copy(alpha = 0.16f))
         }
-        Column(horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.Center) {
-            Text("✦", color=Color(0xFFFFF0C2), fontSize=8.sp, lineHeight=8.sp)
-            Text(level.toString(), color=Color.White, fontSize=15.sp, lineHeight=16.sp,
-                fontWeight=FontWeight.Black,
-                style=MaterialTheme.typography.labelLarge.copy(
-                    shadow=androidx.compose.ui.graphics.Shadow(Color(0xFF2B0D4F), blurRadius=5f)
-                ))
-            Text("ROOM", color=Color(0xFFFFE6B1), fontSize=6.sp, lineHeight=7.sp,
-                fontWeight=FontWeight.Black, letterSpacing=0.8.sp)
-        }
+        Text(
+            text = level.coerceIn(1L, RoomLevelProgression.MAX_LEVEL).toString(),
+            color = Color.White,
+            fontSize = 15.sp,
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.Black,
+            style = MaterialTheme.typography.labelLarge.copy(
+                shadow = androidx.compose.ui.graphics.Shadow(
+                    Color(0xFF2B0D4F),
+                    blurRadius = 5f
+                )
+            )
+        )
     }
 }
-
 
 @Composable
 private fun RoomSenderFamilyTaillight(senderId: String) {
