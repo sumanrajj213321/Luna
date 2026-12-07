@@ -67,6 +67,7 @@ import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WorkspacePremium
@@ -891,12 +892,26 @@ internal fun VoiceRoomStageContent(
                                     .fillMaxSize()
                                     .testTag("room_open_gifts_button")
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.CardGiftcard,
-                                    contentDescription = "Send gift",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
+                                val giftMotion = rememberInfiniteTransition(label = "gift_box_open_close")
+                                val giftTilt by giftMotion.animateFloat(
+                                    initialValue = -9f,
+                                    targetValue = 9f,
+                                    animationSpec = infiniteRepeatable(
+                                        animation = tween(650, easing = FastOutSlowInEasing),
+                                        repeatMode = RepeatMode.Reverse
+                                    ),
+                                    label = "gift_box_tilt"
                                 )
+                                Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                                    Text("✦", Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-1).dp), color = Color(0xFFFFE7A3), fontSize = 9.sp)
+                                    Text("✧", Modifier.align(Alignment.BottomStart).offset(x = 1.dp, y = 1.dp), color = Color.White, fontSize = 8.sp)
+                                    Icon(
+                                        imageVector = Icons.Filled.CardGiftcard,
+                                        contentDescription = "Send gift",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(21.dp).graphicsLayer { rotationZ = giftTilt }
+                                    )
+                                }
                             }
                         }
                     }
@@ -1011,7 +1026,7 @@ internal fun VoiceRoomStageContent(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Icon(Icons.Filled.People, contentDescription = "Online users", tint = VibeCyan, modifier = Modifier.size(17.dp))
+                                    Icon(Icons.Filled.Person, contentDescription = "Online users", tint = VibeCyan, modifier = Modifier.size(17.dp))
                                     Text(
                                         text = "${computedOnlineUsers.size}",
                                         style = MaterialTheme.typography.labelMedium,
@@ -1442,7 +1457,7 @@ internal fun VoiceRoomStageContent(
                             onOpenUserProfile != null
                         Surface(
                             shape = RoundedCornerShape(4.dp),
-                            color = bgColor,
+                            color = Color.Transparent,
                             modifier = if (canOpenProfile) {
                                 Modifier
                                     .clickable { onOpenUserProfile!!(msg.senderId) }
@@ -1452,7 +1467,7 @@ internal fun VoiceRoomStageContent(
                             }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = 2.dp, vertical = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
@@ -3249,14 +3264,6 @@ private fun SpeakerSeatTile(
                         )
                     }
                 }
-            }
-            if (isRoomAdmin) {
-                Text(
-                    text = "Admin",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = VibeGold,
-                    fontWeight = FontWeight.Bold
-                )
             }
         } else {
             Box(modifier = Modifier.size(60.dp), contentAlignment = Alignment.Center) {
