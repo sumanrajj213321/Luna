@@ -37,6 +37,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -597,13 +599,20 @@ internal fun VoiceRoomStageContent(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState) { snackbarData ->
-                Snackbar(
-                    snackbarData = snackbarData,
-                    containerColor = Color.White,
-                    contentColor = Color.Black,
-                    actionColor = Color.Black,
-                    dismissActionContentColor = Color.Black
-                )
+                Surface(
+                    shape = RoundedCornerShape(11.dp),
+                    color = Color.White,
+                    shadowElevation = 6.dp,
+                    modifier = Modifier.widthIn(max = 280.dp)
+                ) {
+                    Text(
+                        text = snackbarData.visuals.message,
+                        color = Color.Black,
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                    )
+                }
             }
         },
         containerColor = Color.Transparent,
@@ -3133,15 +3142,16 @@ private fun SpeakerSeatTile(
                     if (relationshipActive) RelationshipHeartCharm(Modifier.align(Alignment.TopEnd))
                     if (seat.muted) {
                         Surface(
+                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = 5.dp).size(21.dp),
                             shape = CircleShape,
-                            color = Color.White,
-                            border = BorderStroke(1.dp, Color(0xFFE7E0D7))
+                            color = VibeCoral,
+                            border = BorderStroke(1.dp, Color.White)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.MicOff,
-                                contentDescription = "Muted",
-                                tint = VibeCyan,
-                                modifier = Modifier.padding(3.dp).size(11.dp)
+                                contentDescription = "Microphone muted",
+                                tint = Color.White,
+                                modifier = Modifier.padding(4.dp).size(13.dp)
                             )
                         }
                     }
@@ -3200,36 +3210,53 @@ private fun SpeakerSeatTile(
                 )
             }
         } else {
-            Surface(
-                modifier = Modifier.size(48.dp),
-                shape = CircleShape,
-                color = Color(0xFFBDB8B5).copy(alpha = 0.30f),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = Color(0xFFD8D2CF).copy(alpha = 0.24f)
-                )
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = "Empty speaker seat",
-                        tint = Color(0xFFE7E0D7),
-                        modifier = Modifier.size(27.dp)
+            Box(modifier = Modifier.size(60.dp), contentAlignment = Alignment.Center) {
+                Surface(
+                    modifier = Modifier.size(48.dp),
+                    shape = CircleShape,
+                    color = Color(0xFFBDB8B5).copy(alpha = 0.30f),
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = Color(0xFFD8D2CF).copy(alpha = 0.24f)
                     )
-                    if (seat.muted) {
-                        Surface(
-                            modifier = Modifier.align(Alignment.BottomEnd).size(20.dp),
-                            shape = CircleShape,
-                            color = Color.White,
-                            border = BorderStroke(1.dp, Color(0xFFE7E0D7))
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.MicOff,
-                                contentDescription = "Seat microphone muted",
-                                tint = VibeCyan,
-                                modifier = Modifier.padding(3.dp).size(14.dp)
-                            )
-                        }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = "Empty speaker seat",
+                            tint = Color(0xFFE7E0D7),
+                            modifier = Modifier.size(27.dp)
+                        )
+                    }
+                }
+                if (seat.seatLocked) {
+                    Surface(
+                        modifier = Modifier.align(Alignment.TopEnd).offset(x = 1.dp, y = (-1).dp).size(19.dp),
+                        shape = CircleShape,
+                        color = VibePink,
+                        border = BorderStroke(1.dp, Color.White)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = "Seat locked",
+                            tint = Color.White,
+                            modifier = Modifier.padding(4.dp).size(11.dp)
+                        )
+                    }
+                }
+                if (seat.muted) {
+                    Surface(
+                        modifier = Modifier.align(Alignment.BottomEnd).offset(x = 1.dp, y = 1.dp).size(21.dp),
+                        shape = CircleShape,
+                        color = VibeCoral,
+                        border = BorderStroke(1.dp, Color.White)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.MicOff,
+                            contentDescription = "Seat microphone muted",
+                            tint = Color.White,
+                            modifier = Modifier.padding(4.dp).size(13.dp)
+                        )
                     }
                 }
             }
