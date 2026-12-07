@@ -1484,7 +1484,7 @@ internal fun VoiceRoomStageContent(
                 )
             }
             // Gift animations are independent of the optional VIP effects toggle.
-            GiftBurstOverlay(event = giftBurst, onFinished = onClearGiftBurst, modifier = Modifier.fillMaxSize())
+            GiftBurstOverlay(event = giftBurst, onFinished = onClearGiftBurst, quantityOverride = if (comboGift != null) comboCount.toLong() else null, modifier = Modifier.fillMaxSize())
             comboGift?.let { combo ->
                 val comboMotion = rememberInfiniteTransition(label = "combo_button_motion")
                 val comboPulse by comboMotion.animateFloat(
@@ -1504,8 +1504,8 @@ internal fun VoiceRoomStageContent(
                 )
                 Box(
                     modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = 8.dp)
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 10.dp, bottom = 190.dp)
                         .size(94.dp)
                         .zIndex(100f)
                         .testTag("room_gift_combo_button")
