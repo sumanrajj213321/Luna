@@ -1131,9 +1131,9 @@ internal fun VoiceRoomStageContent(
                                             // Managers use the same Invite Speaker sheet for the partner
                                             // seat as they do for regular speaker seats, whether occupied or not.
                                             isManager -> {
-                                                showPartnerSeatActions = false
                                                 showSeatActionSheet = false
-                                                inviteTargetSeatIndex = 9
+                                                inviteTargetSeatIndex = null
+                                                showPartnerSeatActions = true
                                             }
                                             partnerSeat?.occupantId == currentUser.userId -> onLeavePartnerSeat()
                                             currentRoom.partnerSeatLocked -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is locked.") }
@@ -2166,69 +2166,82 @@ internal fun VoiceRoomStageContent(
         )
     }
 
-    if (showPartnerSeatActions && partnerSeat?.isOccupied == true && isManager) {
-        AlertDialog(
+    if (showPartnerSeatActions && isManager) {
+        ModalBottomSheet(
             onDismissRequest = { showPartnerSeatActions = false },
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    VibeAvatar(partnerSeat.occupantAvatarUrl, partnerSeat.occupantName, size = 42.dp, vipLevel = partnerSeat.occupantVipLevel)
-                    Column {
-                        Text(partnerSeat.occupantName, style = MaterialTheme.typography.titleMedium)
-                        Text("Partner Seat", style = MaterialTheme.typography.labelSmall, color = VibeCyan)
-                    }
+            containerColor = Color.White,
+            contentColor = Color.Black
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    "Partner Seat",
+                    modifier = Modifier.padding(vertical = 14.dp),
+                    color = Color(0xFF202124),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                HorizontalDivider(color = Color(0xFFE6E6E6))
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(62.dp)
+                        .clickable {
+                            val locked = !currentRoom.partnerSeatLocked
+                            FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id)
+                                .update(mapOf(
+                                    "partnerSeatLocked" to locked,
+                                    "updatedAt" to FieldValue.serverTimestamp()
+                                ))
+                                .addOnFailureListener { error ->
+                                    scope.launch { snackbarHostState.showSnackbar(error.localizedMessage ?: "Partner Seat lock update failed") }
+                                }
+                            showPartnerSeatActions = false
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        if (currentRoom.partnerSeatLocked) "Open Seat" else "Close Seat",
+                        color = Color(0xFF202124),
+                        fontSize = 17.sp
+                    )
                 }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = {
-                            showPartnerSeatActions = false
-                            onModeratePartnerSeat(!partnerSeat.muted, false)
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(if (partnerSeat.muted) Icons.Filled.Mic else Icons.Filled.MicOff, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(if (partnerSeat.muted) "Unmute Microphone" else "Mute Microphone")
-                    }
-                    TextButton(
-                        onClick = {
-                            showPartnerSeatActions = false
-                            onOpenUserProfile?.invoke(partnerSeat.occupantId)
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("View Profile") }
-                    OutlinedButton(
-                        onClick = {
-                            onModeratePartnerSeat(null, true)
+                HorizontalDivider(color = Color(0xFFE6E6E6))
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(62.dp)
+                        .clickable(enabled = partnerSeat?.isOccupied == true) {
+                            partnerSeat?.let { onModeratePartnerSeat(!it.muted, false) }
                             showPartnerSeatActions = false
                         },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Filled.PersonOff, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Lift Up · Remove from Seat")
-                    }
-                    if (isManager && (isOwner || !currentRoom.isRoomAdmin(partnerSeat.occupantId))) {
-                        OutlinedButton(
-                            onClick = {
-                                onKickMember(partnerSeat.occupantId)
-                                showPartnerSeatActions = false
-                            },
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = VibeCoral),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Filled.Block, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Kick from Room")
-                        }
-                    }
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        if (partnerSeat?.isOccupied == true && partnerSeat.muted) "Unmute" else "Mute (Occupied seat only)",
+                        color = if (partnerSeat?.isOccupied == true) Color(0xFF202124) else Color(0xFFB7B7B7),
+                        fontSize = 17.sp
+                    )
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showPartnerSeatActions = false }) { Text("Close") }
+                HorizontalDivider(color = Color(0xFFE6E6E6))
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(62.dp)
+                        .clickable {
+                            showPartnerSeatActions = false
+                            inviteTargetSeatIndex = 9
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Invite", color = Color(0xFF202124), fontSize = 17.sp)
+                }
+                HorizontalDivider(color = Color(0xFFE6E6E6))
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(62.dp)
+                        .clickable { showPartnerSeatActions = false },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Cancel", color = Color(0xFF777777), fontSize = 17.sp)
+                }
             }
-        )
+        }
     }
 
     activeSeatDialog?.let { seat ->
@@ -2757,7 +2770,7 @@ private fun PartnerSeatTile(
     Column(
         modifier = modifier
             .clickable(
-                enabled = (isManager && partnerSeat?.isOccupied != true) || (!isOwner && (!isLocked || isMySeat)),
+                enabled = isManager || (!isOwner && (!isLocked || isMySeat)),
                 onClick = onClick
             )
             .testTag("dedicated_partner_seat"),
