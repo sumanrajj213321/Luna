@@ -165,44 +165,49 @@ fun RoomGiftStoreSheet(
                 .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            // Compact recipient strip, matching the reference video's avatar row.
+            // Compact recipient avatar strip, matching the reference video's top row.
             Row(
-                modifier = Modifier.fillMaxWidth().height(38.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                modifier = Modifier.fillMaxWidth().height(40.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                if (selectedRecipient != null && !sendToAll) {
-                    VibeAvatar(
-                        avatarUrl = selectedRecipient?.avatarUrl.orEmpty(),
-                        username = selectedRecipient?.username.orEmpty(),
-                        size = 34.dp,
-                        vipLevel = selectedRecipient?.vipLevel ?: 0
-                    )
-                    Text(
-                        selectedRecipient?.username.orEmpty(),
-                        color = Color(0xFFF4EDF8),
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        modifier = Modifier.weight(1f)
-                    )
-                } else {
-                    Text("All recipients", color = Color(0xFFF4EDF8), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                }
-                Surface(shape = RoundedCornerShape(50), color = VibeGold.copy(alpha = 0.15f)) {
-                    Row(Modifier.padding(horizontal = 9.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        VibeCoinIcon(Modifier.size(17.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("${currentUser.coinBalance}", color = VibeGold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    }
-                }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                LazyRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     item {
                         Text(
-                            if (sendToAll) "All" else "Change",
-                            color = VibeCyan,
-                            modifier = Modifier.clickable { sendToAll = !sendToAll }.padding(horizontal = 5.dp, vertical = 7.dp),
+                            "All",
+                            color = if (sendToAll) VibeCyan else Color(0xFFAAA2B5),
+                            modifier = Modifier
+                                .background(if (sendToAll) Color(0xFF263847) else Color(0xFF302A3A), RoundedCornerShape(20.dp))
+                                .clickable { sendToAll = true }
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
                             style = MaterialTheme.typography.labelSmall
                         )
+                    }
+                    items(stageRecipients, key = { it.userId }) { member ->
+                        VibeAvatar(
+                            avatarUrl = member.avatarUrl,
+                            username = member.username,
+                            size = 31.dp,
+                            vipLevel = member.vipLevel,
+                            modifier = Modifier
+                                .border(
+                                    width = if (!sendToAll && selectedRecipient?.userId == member.userId) 2.dp else 0.dp,
+                                    color = VibePink,
+                                    shape = CircleShape
+                                )
+                                .clickable { selectedRecipient = member; sendToAll = false }
+                                .padding(2.dp)
+                        )
+                    }
+                }
+                Surface(shape = RoundedCornerShape(50), color = VibeGold.copy(alpha = 0.15f)) {
+                    Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        VibeCoinIcon(Modifier.size(16.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text("${currentUser.coinBalance}", color = VibeGold, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     }
                 }
             }
