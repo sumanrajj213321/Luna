@@ -671,7 +671,7 @@ service cloud.firestore {
     }
 
     function defaultGiftUnitPrice(giftId) {
-      return giftId == 'gift_crown_of_hearts' ? 5000 :
+      return giftId == 'gift_royal_garden' ? 9999 :
              giftId == 'gift_kiss_you' ? 100 :
              giftId == 'gift_aurora_bloom' ? 20 :
              giftId == 'gift_starfall' ? 45 :
@@ -695,8 +695,8 @@ service cloud.firestore {
 
     function isTrustedGiftPrice(data) {
       let catalogPath = /databases/$(database)/documents/gifts_catalog/$(data.giftId);
-      return data.giftId == 'gift_crown_of_hearts'
-        ? data.coinCost == 5000 * data.quantity
+      return data.giftId == 'gift_royal_garden'
+        ? data.coinCost == 9999 * data.quantity
         : data.giftId == 'gift_kiss_you'
         ? data.coinCost == 100 * data.quantity
         : data.giftId == 'gift_sunset_love'
@@ -785,7 +785,7 @@ service cloud.firestore {
 
     function isValidGiftCatalogItem(data) {
       return data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
-             data.category in ['Popular', 'Luxury', 'Romantic', 'Party'] &&
+             data.category in ['Popular', 'Luxury', 'Romantic', 'Party', 'Premium', 'VIP', 'Love', 'Daily', 'Special'] &&
              data.coinCost is int && data.coinCost >= 1 && data.coinCost <= 1000000 &&
              data.emoji is string && data.emoji.size() >= 1 && data.emoji.size() <= 16 &&
              (!('accentColorHex' in data) || (data.accentColorHex is string && data.accentColorHex.size() <= 12)) &&
