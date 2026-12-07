@@ -494,6 +494,7 @@ internal fun VoiceRoomStageContent(
         if (mySeatInvitation?.status == "INVITED") showInvitationDialog = true
     }
     var inviteTargetSeatIndex by remember { mutableStateOf<Int?>(null) }
+    var showSeatActionSheet by remember { mutableStateOf(false) }
     var activeSeatDialog by remember { mutableStateOf<VoiceSeat?>(null) }
     var showPartnerSeatActions by remember { mutableStateOf(false) }
     var reportTarget by remember { mutableStateOf<Triple<String, String, String>?>(null) }
@@ -1299,7 +1300,7 @@ internal fun VoiceRoomStageContent(
                                                     onClick = {
                                                         when {
                                                             seat.isOccupied -> activeSeatDialog = seat
-                                                            isManager -> inviteTargetSeatIndex = seat.seatIndex.toInt()
+                                                            isManager -> { inviteTargetSeatIndex = seat.seatIndex.toInt(); showSeatActionSheet = true }
                                                             mySeat != null -> scope.launch { snackbarHostState.showSnackbar("You are already speaking on a seat.") }
                                                             seat.seatLocked -> scope.launch { snackbarHostState.showSnackbar("Seat is locked.") }
                                                             !hasAudioPermission -> { pendingSeatAfterPermission = seat.seatIndex.toInt(); micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
@@ -1789,7 +1790,7 @@ internal fun VoiceRoomStageContent(
     }
 
     inviteTargetSeatIndex?.let { seatIndex ->
-        if (isManager) {
+        if (isManager && !showSeatActionSheet) {
             val targetSeat = currentStage.speakerSeats.firstOrNull { it.seatIndex.toInt() == seatIndex }
             InviteSpeakerSheet(
                 targetSeatIndex = seatIndex,
@@ -1826,6 +1827,46 @@ internal fun VoiceRoomStageContent(
                     }
                 },
                 onDismiss = { inviteTargetSeatIndex = null }
+            )
+        }
+    }
+
+    if (showSeatActionSheet && isManager) {
+        val seatIndex = inviteTargetSeatIndex
+        val targetSeat = seatIndex?.let { index -> currentStage.speakerSeats.firstOrNull { it.seatIndex.toInt() == index } }
+        if (seatIndex != null && targetSeat != null) {
+            SeatManagerActionSheet(
+                seatIndex = seatIndex,
+                isLocked = targetSeat.seatLocked,
+                isOccupied = targetSeat.isOccupied,
+                showTakeSeat = !isOwner && currentRoom.isRoomAdmin(currentUser.userId) && !targetSeat.isOccupied,
+                onCloseSeat = {
+                    onToggleSeatLock(targetSeat, !targetSeat.seatLocked)
+                    showSeatActionSheet = false
+                    inviteTargetSeatIndex = null
+                },
+                onMute = {
+                    if (targetSeat.isOccupied) onToggleSeatMute(targetSeat)
+                    showSeatActionSheet = false
+                    inviteTargetSeatIndex = null
+                },
+                onInvite = {
+                    showSeatActionSheet = false
+                },
+                onTakeSeat = {
+                    showSeatActionSheet = false
+                    inviteTargetSeatIndex = null
+                    if (!hasAudioPermission) {
+                        pendingSeatAfterPermission = seatIndex
+                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    } else {
+                        onJoinSpeakerSeat(seatIndex)
+                    }
+                },
+                onDismiss = {
+                    showSeatActionSheet = false
+                    inviteTargetSeatIndex = null
+                }
             )
         }
     }
