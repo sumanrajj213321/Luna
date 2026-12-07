@@ -347,15 +347,34 @@ fun HomeScreen(
         // Two-column live-room grid. Keep the existing room join/password flow.
         when (val state = roomsState) {
             is UiState.Success -> {
-                val visibleRooms = state.data
+                val allLiveRooms = state.data
                     .filter { it.status.equals("LIVE", ignoreCase = true) }
                     .sortedWith(compareByDescending<VoiceRoom> { it.featured }
                         .thenByDescending { it.listenerCount + it.activeSpeakersCount })
-                if (visibleRooms.isNotEmpty()) {
+                val visibleRooms = allLiveRooms.filter { room ->
+                    selectedCategory == RoomCategory.ALL ||
+                        room.category.equals(selectedCategory.label, ignoreCase = true)
+                }
+                if (allLiveRooms.isNotEmpty()) {
                     item(key = "home_popular_rooms_title") {
                         SectionTitle("Popular Rooms", "${visibleRooms.size} live")
                     }
-                    items(
+                    item(key = "home_room_category_filters") {
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(RoomCategory.entries) { category ->
+                                FilterChip(
+                                    selected = selectedCategory == category,
+                                    onClick = { selectedCategory = category },
+                                    label = { Text(category.label) }
+                                )
+                            }
+                        }
+                    }
+                    if (visibleRooms.isNotEmpty()) items(
                         visibleRooms.chunked(2),
                         key = { row -> "home_room_row_${row.first().id}" }
                     ) { roomRow ->
