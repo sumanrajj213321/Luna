@@ -445,6 +445,16 @@ internal fun VoiceRoomStageContent(
     var chatInput by remember { mutableStateOf("") }
     var isChatInputFocused by remember { mutableStateOf(false) }
     var showGiftSheet by remember { mutableStateOf(false) }
+    var comboGift by remember(currentRoom.id) { mutableStateOf<Triple<String, String, GiftCatalogItem>?>(null) }
+    var comboCount by remember(currentRoom.id) { mutableStateOf(0) }
+    var comboTimerToken by remember(currentRoom.id) { mutableStateOf(0) }
+    LaunchedEffect(comboTimerToken) {
+        if (comboTimerToken > 0) {
+            delay(5_000L)
+            comboGift = null
+            comboCount = 0
+        }
+    }
     var showEmojiPicker by remember { mutableStateOf(false) }
     var localSeatEmojiTargetId by remember { mutableStateOf("") }
     var localSeatEmojiId by remember { mutableStateOf("") }
@@ -1470,6 +1480,32 @@ internal fun VoiceRoomStageContent(
             }
             // Gift animations are independent of the optional VIP effects toggle.
             GiftBurstOverlay(event = giftBurst, onFinished = onClearGiftBurst, modifier = Modifier.fillMaxSize())
+            comboGift?.let { combo ->
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 16.dp, bottom = 142.dp)
+                        .clickable {
+                            onSendGift(combo.first, combo.second, combo.third, 1L)
+                            comboCount += 1
+                            comboTimerToken += 1
+                        }
+                        .testTag("room_gift_combo_button"),
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color(0xFF12C9B8),
+                    border = BorderStroke(2.dp, Color.White.copy(alpha = 0.85f)),
+                    shadowElevation = 8.dp
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        Text("Combo", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge)
+                        Text("×$comboCount", color = Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall)
+                    }
+                }
+            }
         }
     }
 
@@ -1634,6 +1670,11 @@ internal fun VoiceRoomStageContent(
             },
             onSendGift = { recId, recName, gift, qty ->
                 onSendGift(recId, recName, gift, qty)
+            },
+            onComboAvailable = { recId, recName, gift ->
+                comboGift = Triple(recId, recName, gift)
+                comboCount = 1
+                comboTimerToken += 1
             }
         )
     }
