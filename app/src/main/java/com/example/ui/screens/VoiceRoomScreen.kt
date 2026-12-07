@@ -1892,6 +1892,7 @@ internal fun VoiceRoomStageContent(
                 seatIndex = seatIndex,
                 isLocked = targetSeat.seatLocked,
                 isOccupied = targetSeat.isOccupied,
+                isMuted = targetSeat.muted,
                 showTakeSeat = isRoomAdmin && !targetSeat.isOccupied,
                 onCloseSeat = {
                     onToggleSeatLock(targetSeat, !targetSeat.seatLocked)
@@ -3234,6 +3235,21 @@ private fun SpeakerSeatTile(
                             drawRoundRect(chair, topLeft = Offset(size.width * 0.61f, size.height * 0.68f),
                                 size = androidx.compose.ui.geometry.Size(size.width * 0.12f, size.height * 0.22f),
                                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f))
+                    }
+                    if (seat.muted) {
+                        Surface(
+                            modifier = Modifier.align(Alignment.BottomEnd).size(20.dp),
+                            shape = CircleShape,
+                            color = VibeCoral,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.surface)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.MicOff,
+                                contentDescription = "Empty seat microphone muted",
+                                tint = Color.White,
+                                modifier = Modifier.padding(3.dp).size(14.dp)
+                            )
+                        }
                     }
                 }
             }
