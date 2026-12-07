@@ -165,6 +165,7 @@ import com.example.ui.components.ReportUserOrRoomDialog
 import com.example.ui.components.VibeAvatar
 import com.example.ui.components.VibeCoinIcon
 import com.example.ui.components.VipMiniBadge
+import com.example.ui.components.LevelBadge
 import com.example.ui.components.VipShiningNameText
 import com.example.ui.components.VipEntranceOverlay
 import com.example.ui.components.coverDrawableRes
@@ -1546,10 +1547,9 @@ internal fun VoiceRoomStageContent(
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
-                                            if (msg.senderVibeId.isNotBlank()) {
-                                                Text("ID ${msg.senderVibeId}", color = Color(0xFFB9C5E8), style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                                            }
-                                            Text("Lv.${msg.senderLevel.coerceAtLeast(1L)}", color = Color(0xFFFFD78A), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                            LevelBadge(
+                                                level = msg.senderLevel.coerceAtLeast(1L)
+                                            )
                                             if (msg.senderId.isNotBlank()) {
                                                 RoomSenderFamilyTaillight(senderId = msg.senderId)
                                             }
@@ -1560,7 +1560,7 @@ internal fun VoiceRoomStageContent(
                                                 text = msg.text,
                                                 modifier = Modifier.weight(1f),
                                                 style = MaterialTheme.typography.bodySmall,
-                                                color = if (msg.type == "GIFT") VibeGold else MaterialTheme.colorScheme.onSurface,
+                                                color = Color.White,
                                                 maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis
                                             )
