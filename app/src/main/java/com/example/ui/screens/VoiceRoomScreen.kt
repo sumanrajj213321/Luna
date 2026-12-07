@@ -851,28 +851,43 @@ internal fun VoiceRoomStageContent(
                             }
                         }
 
-                        // Room controls: managers can open the online member list; seated users can manage their seat.
-                        if (isManager || mySeat != null) {
-                            val controlTint = if (isManager) VibeGold else Color.White
+                        // Bottom square menu for managers; seated members retain their seat controls.
+                        if (isManager) {
+                            val menuPulse = rememberInfiniteTransition(label = "bottom_room_menu_pulse")
+                            val menuGlow by menuPulse.animateFloat(
+                                0.72f, 1f,
+                                infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                                label = "bottom_room_menu_glow"
+                            )
                             Surface(
-                                shape = CircleShape,
-                                color = if (isManager) MaterialTheme.colorScheme.surfaceVariant else VibeEmerald,
-                                modifier = Modifier.size(40.dp)
+                                modifier = Modifier.size(42.dp).clickable { showRoomControlMenu = true }.testTag("room_control_menu_button"),
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color(0xFF10172F),
+                                border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(
+                                    Color(0xFF43E8FF).copy(alpha = menuGlow),
+                                    Color(0xFFFF4FCB).copy(alpha = menuGlow),
+                                    Color(0xFFFFC96B).copy(alpha = menuGlow)
+                                ))),
+                                shadowElevation = 8.dp
                             ) {
+                                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("♫", color = Color(0xFF61E8FF), fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                        Text("PK", color = Color(0xFFFF9B58), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("♡", color = Color(0xFFFFC96B), fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                        Text("⚙", color = Color(0xFFB9A5FF), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                    }
+                                }
+                            }
+                        } else if (mySeat != null) {
+                            Surface(shape = CircleShape, color = VibeEmerald, modifier = Modifier.size(40.dp)) {
                                 IconButton(
-                                    onClick = {
-                                        if (isManager) showOnlineMembers = true else activeSeatDialog = mySeat
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .testTag(if (isManager) "host_online_members_button" else "my_speaker_seat_button")
+                                    onClick = { activeSeatDialog = mySeat },
+                                    modifier = Modifier.fillMaxSize().testTag("my_speaker_seat_button")
                                 ) {
-                                    Icon(
-                                        imageVector = if (isManager) Icons.Filled.People else Icons.Filled.MoreVert,
-                                        contentDescription = if (isManager) "Online room members" else "Manage my speaker seat",
-                                        tint = controlTint,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                    Icon(Icons.Filled.MoreVert, contentDescription = "Manage my speaker seat", tint = Color.White, modifier = Modifier.size(20.dp))
                                 }
                             }
                         }
@@ -1054,26 +1069,6 @@ internal fun VoiceRoomStageContent(
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.testTag("room_online_count_text")
                                     )
-                                }
-                            }
-                            val menuPulse = rememberInfiniteTransition(label = "room_control_menu_pulse")
-                            val menuGlow by menuPulse.animateFloat(0.72f, 1f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "room_control_menu_glow")
-                            Surface(
-                                modifier = Modifier.size(42.dp).clickable { showRoomControlMenu = true }.testTag("room_control_menu_button"),
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color(0xFF10172F),
-                                border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color(0xFF43E8FF).copy(alpha = menuGlow), Color(0xFFFF4FCB).copy(alpha = menuGlow), Color(0xFFFFC96B).copy(alpha = menuGlow)))),
-                                shadowElevation = 8.dp
-                            ) {
-                                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text("♫", color = Color(0xFF61E8FF), fontSize = 12.sp, fontWeight = FontWeight.Black)
-                                        Text("PK", color = Color(0xFFFF9B58), fontSize = 9.sp, fontWeight = FontWeight.Black)
-                                    }
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text("♡", color = Color(0xFFFFC96B), fontSize = 12.sp, fontWeight = FontWeight.Black)
-                                        Text("⚙", color = Color(0xFFB9A5FF), fontSize = 11.sp, fontWeight = FontWeight.Black)
-                                    }
                                 }
                             }
                             RoomGiftRankingStrip(giftTransactions, onOpenUserProfile)
