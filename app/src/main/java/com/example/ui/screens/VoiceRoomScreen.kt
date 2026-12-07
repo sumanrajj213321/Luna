@@ -1531,7 +1531,7 @@ internal fun VoiceRoomStageContent(
                         )
                         drawCircle(Color(0x3326D8F4), radius * 0.91f, center, style = Stroke(7.dp.toPx()))
                         drawCircle(Color(0x5538E9D1), radius * 0.78f, center, style = Stroke(3.dp.toPx()))
-                        drawContext.transform.rotate(comboOrbit, center) {
+                        rotate(comboOrbit, center) {
                             drawArc(
                                 brush = Brush.sweepGradient(
                                     listOf(Color(0xFF70F6E4), Color(0xFF47B8F3), Color(0xFFFFE56B), Color(0xFF70F6E4)),
