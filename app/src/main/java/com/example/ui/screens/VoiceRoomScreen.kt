@@ -2437,7 +2437,7 @@ private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: I
             // 18dp extra gap between paired seats.
             val horizontalInset = 6f * d
             val normalGap = 10f * d
-            val pairGap = 18f * d
+            val pairGap = 38f * d // 18dp spacer + 10dp row spacing on both sides
             val tileWidth = (size.width - horizontalInset * 2f - normalGap * 3f - pairGap * 2f) / 4f
             val centers = (0..3).map { index ->
                 horizontalInset + tileWidth * index + normalGap * index +
