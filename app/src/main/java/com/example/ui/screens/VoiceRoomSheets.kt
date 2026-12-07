@@ -111,7 +111,8 @@ fun RoomGiftStoreSheet(
     gifts: List<GiftCatalogItem>,
     initialRecipientId: String? = null,
     onDismiss: () -> Unit,
-    onSendGift: (recipientId: String, recipientName: String, gift: GiftCatalogItem, quantity: Long) -> Unit
+    onSendGift: (recipientId: String, recipientName: String, gift: GiftCatalogItem, quantity: Long) -> Unit,
+    onComboAvailable: (recipientId: String, recipientName: String, gift: GiftCatalogItem) -> Unit = { _, _, _ -> }
 ) {
     val stageRecipients = remember(stage, onlineMembers) {
         onlineMembers.filter { it.userId.isNotBlank() }.distinctBy { it.userId }.ifEmpty {
@@ -339,6 +340,7 @@ fun RoomGiftStoreSheet(
                             }
                         } else if (recipientToSend != null) {
                             onSendGift(recipientToSend.userId, recipientToSend.username, giftToSend, selectedQuantity)
+                            onComboAvailable(recipientToSend.userId, recipientToSend.username, giftToSend)
                         }
                         onDismiss()
                     }
