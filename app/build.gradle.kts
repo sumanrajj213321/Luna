@@ -143,7 +143,7 @@ val generateGiftAnimationPosters by tasks.registering {
     writeMostCompleteFrame(royalGardenGif.asFile, gardenPng.get().asFile)
   }
 }
-android.sourceSets.getByName("main").res.srcDir(giftPosterGeneratedResDir)
+android.sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("generated/res/giftAnimationPosters").get().asFile)
 tasks.named("preBuild").configure { dependsOn(generateGiftAnimationPosters) }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
