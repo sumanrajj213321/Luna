@@ -91,6 +91,37 @@ android {
   }
 }
 
+// Generate the Kiss You catalogue thumbnail from frame 0 of the exact animated GIF
+// used by GiftBurstOverlay. This guarantees the static tile always matches the animation.
+val kissYouGeneratedResDir = layout.buildDirectory.dir("generated/res/kissYouThumbnail")
+val generateKissYouThumbnail by tasks.registering {
+  val sourceGif = layout.projectDirectory.file("src/main/res/drawable-nodpi/file_0000000009ac82089a3a470baa548d83.gif")
+  val outputPng = kissYouGeneratedResDir.map { it.file("drawable-nodpi/kiss_you_thumbnail.png") }
+  inputs.file(sourceGif)
+  outputs.file(outputPng)
+  doLast {
+    val imageInput = javax.imageio.ImageIO.createImageInputStream(sourceGif.asFile)
+      ?: error("Unable to open Kiss You animation GIF")
+    try {
+      val reader = javax.imageio.ImageIO.getImageReaders(imageInput).asSequence().firstOrNull()
+        ?: error("No GIF image reader available for Kiss You animation")
+      try {
+        reader.input = imageInput
+        val firstFrame = reader.read(0)
+        val target = outputPng.get().asFile
+        target.parentFile.mkdirs()
+        javax.imageio.ImageIO.write(firstFrame, "png", target)
+      } finally {
+        reader.dispose()
+      }
+    } finally {
+      imageInput.close()
+    }
+  }
+}
+android.sourceSets.getByName("main").res.srcDir(kissYouGeneratedResDir)
+tasks.named("preBuild").configure { dependsOn(generateKissYouThumbnail) }
+
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
 secrets {
