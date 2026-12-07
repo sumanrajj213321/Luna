@@ -710,8 +710,8 @@ internal fun VoiceRoomStageContent(
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = Color.Transparent,
                                 unfocusedContainerColor = Color.Transparent,
-                                focusedBorderColor = Color.White.copy(alpha = 0.72f),
-                                unfocusedBorderColor = Color.White.copy(alpha = 0.42f),
+                                focusedBorderColor = Color.Transparent,
+                                unfocusedBorderColor = Color.Transparent,
                                 focusedTextColor = Color.White,
                                 unfocusedTextColor = Color.White,
                                 focusedPlaceholderColor = Color.White.copy(alpha = 0.72f),
@@ -721,6 +721,10 @@ internal fun VoiceRoomStageContent(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(52.dp)
+                                .border(
+                                    BorderStroke(1.4.dp, Brush.linearGradient(listOf(VibeCyan, VibePink, VibeViolet))),
+                                    RoundedCornerShape(24.dp)
+                                )
                                 .focusRequester(chatInputFocusRequester)
                                 .onFocusChanged { isChatInputFocused = it.isFocused }
                                 .testTag("room_chat_input")
