@@ -236,7 +236,7 @@ fun HomeScreen(
                             Text(
                                 text = "${currentUser.coinBalance}",
                                 style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.Bold,
                                 color = Color(0xFF30263F),
                                 maxLines = 1
                             )
