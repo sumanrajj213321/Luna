@@ -1254,6 +1254,11 @@ internal fun VoiceRoomStageContent(
                                     onSeatClick = { seat ->
                                         when {
                                             seat.isOccupied -> activeSeatDialog = seat
+                                            isManager && mySeat != null && !isOwner -> {
+                                                if (seat.seatLocked) scope.launch { snackbarHostState.showSnackbar("Seat is locked.") }
+                                                else if (!hasAudioPermission) { pendingSeatAfterPermission = seat.seatIndex.toInt(); micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+                                                else onJoinSpeakerSeat(seat.seatIndex.toInt())
+                                            }
                                             isManager -> inviteTargetSeatIndex = seat.seatIndex.toInt()
                                             mySeat != null -> scope.launch { snackbarHostState.showSnackbar("You are already speaking on a seat.") }
                                             seat.seatLocked -> scope.launch { snackbarHostState.showSnackbar("Seat is locked.") }
@@ -1319,6 +1324,11 @@ internal fun VoiceRoomStageContent(
                                                     onClick = {
                                                         when {
                                                             seat.isOccupied -> activeSeatDialog = seat
+                                                            isManager && mySeat != null && !isOwner -> {
+                                                                if (seat.seatLocked) scope.launch { snackbarHostState.showSnackbar("Seat is locked.") }
+                                                                else if (!hasAudioPermission) { pendingSeatAfterPermission = seat.seatIndex.toInt(); micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+                                                                else onJoinSpeakerSeat(seat.seatIndex.toInt())
+                                                            }
                                                             isManager -> { inviteTargetSeatIndex = seat.seatIndex.toInt(); showSeatActionSheet = true }
                                                             mySeat != null -> scope.launch { snackbarHostState.showSnackbar("You are already speaking on a seat.") }
                                                             seat.seatLocked -> scope.launch { snackbarHostState.showSnackbar("Seat is locked.") }
