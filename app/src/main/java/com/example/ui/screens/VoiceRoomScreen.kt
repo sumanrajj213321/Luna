@@ -2433,20 +2433,36 @@ private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: I
             // PK team panel connectors remain between the two team seat groups.
             listOf(Offset(size.width * 0.20f, y) to Offset(size.width * 0.80f, y))
         } else {
-            // Match the four weighted seat tiles plus the two deliberate 18dp
-            // pair gaps. Start/end at the 72dp seat-circle outer edges so the
-            // heartbeat wire never crosses through either seat.
+            // Match the row's 6dp outer padding, 10dp normal spacing and
+            // 18dp extra gap between paired seats.
             val horizontalInset = 6f * d
+            val normalGap = 10f * d
             val pairGap = 18f * d
-            val tileWidth = (size.width - horizontalInset * 2f - pairGap * 2f) / 4f
-            val firstCenter = horizontalInset + tileWidth / 2f
-            val secondCenter = firstCenter + tileWidth + pairGap
-            val thirdCenter = secondCenter + tileWidth
-            val fourthCenter = thirdCenter + tileWidth + pairGap
+            val tileWidth = (size.width - horizontalInset * 2f - normalGap * 3f - pairGap * 2f) / 4f
+            val centers = (0..3).map { index ->
+                horizontalInset + tileWidth * index + normalGap * index +
+                    pairGap * (index / 2) + tileWidth / 2f
+            }
             val radius = 36f * d
+            val pairCenters = listOf(centers[0] to centers[1], centers[2] to centers[3])
+            pairCenters.forEach { (left, right) ->
+                drawRoundRect(
+                    color = Color(0xFFD8D2CF).copy(alpha = 0.13f),
+                    topLeft = Offset(left, y - 23f * d),
+                    size = androidx.compose.ui.geometry.Size(right - left, 46f * d),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(24f * d, 24f * d)
+                )
+                drawRoundRect(
+                    color = Color(0xFFE8E1DE).copy(alpha = 0.16f),
+                    topLeft = Offset(left, y - 23f * d),
+                    size = androidx.compose.ui.geometry.Size(right - left, 46f * d),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(24f * d, 24f * d),
+                    style = Stroke(width = 1f * d)
+                )
+            }
             listOf(
-                Offset(firstCenter + radius, y) to Offset(secondCenter - radius, y),
-                Offset(thirdCenter + radius, y) to Offset(fourthCenter - radius, y)
+                Offset(centers[0] + radius, y) to Offset(centers[1] - radius, y),
+                Offset(centers[2] + radius, y) to Offset(centers[3] - radius, y)
             )
         }
         pairs.forEach { (start, end) ->
@@ -3173,19 +3189,38 @@ private fun SpeakerSeatTile(
             Surface(
                 modifier = Modifier.size(72.dp),
                 shape = CircleShape,
-                color = Color(0xFF32145F).copy(alpha = 0.22f),
+                color = Color(0xFFBDB8B5).copy(alpha = 0.30f),
                 border = BorderStroke(
                     width = 1.dp,
-                    color = if (seat.seatLocked) VibePink.copy(alpha = 0.55f) else VibeCyan.copy(alpha = 0.55f)
+                    color = Color(0xFFD8D2CF).copy(alpha = 0.24f)
                 )
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (seat.seatLocked) Icons.Filled.Lock else Icons.Filled.Add,
-                        contentDescription = if (seat.seatLocked) "Locked speaker seat ${seat.seatIndex}" else "Open speaker seat ${seat.seatIndex} · Tap to join",
-                        tint = if (seat.seatLocked) VibePink else VibeCyan,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    if (seat.seatLocked) {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = "Locked speaker seat ${seat.seatIndex}",
+                            tint = Color(0xFFE7E1DE),
+                            modifier = Modifier.size(25.dp)
+                        )
+                    } else {
+                        // Neutral chair silhouette, matching the reference room's empty seats.
+                        Canvas(Modifier.size(34.dp)) {
+                            val chair = Color(0xFFE2DEDB).copy(alpha = 0.92f)
+                            drawRoundRect(chair, topLeft = Offset(size.width * 0.25f, size.height * 0.12f),
+                                size = androidx.compose.ui.geometry.Size(size.width * 0.50f, size.height * 0.40f),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(7f, 7f))
+                            drawRoundRect(chair, topLeft = Offset(size.width * 0.17f, size.height * 0.49f),
+                                size = androidx.compose.ui.geometry.Size(size.width * 0.66f, size.height * 0.22f),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(5f, 5f))
+                            drawRoundRect(chair, topLeft = Offset(size.width * 0.27f, size.height * 0.68f),
+                                size = androidx.compose.ui.geometry.Size(size.width * 0.12f, size.height * 0.22f),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f))
+                            drawRoundRect(chair, topLeft = Offset(size.width * 0.61f, size.height * 0.68f),
+                                size = androidx.compose.ui.geometry.Size(size.width * 0.12f, size.height * 0.22f),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f))
+                        }
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(4.dp))
