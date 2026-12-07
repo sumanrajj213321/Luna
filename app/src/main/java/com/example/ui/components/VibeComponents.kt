@@ -2475,7 +2475,6 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                     if (kissYou) {
                         val center = Offset(w * 0.5f, h * 0.48f)
                         val pulse = 0.92f + 0.08f * kotlin.math.sin(progress.value * Math.PI.toFloat() * 6f)
-                        drawCircle(Color(0xFFFF6FAE).copy(alpha = 0.10f), w * 0.30f * pulse, center)
                         for (i in 0..26) {
                             val phase = (progress.value * 1.25f + i * 0.071f) % 1f
                             val x = w * (0.12f + ((i * 47) % 83) / 100f)
@@ -2500,13 +2499,11 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                             drawCircle(Color(0xFFFFD9EC).copy(alpha = 0.45f + 0.45f * kotlin.math.abs(kotlin.math.sin(progress.value * 8f + i))), (2f + i % 3) * density, sparkle)
                         }
                     } else {
-                        drawRect(Brush.radialGradient(listOf(accent.copy(alpha=0.34f),Color.Transparent),Offset(w*0.5f,h*0.48f),w*0.78f))
                         for(i in 0..70) {
                             val x=((i*73)%997)/997f*w; val y=((i*137)%991)/991f*h
                             val drift=((progress.value*1.8f+i*0.11f)%1f)
                             drawCircle(if(i%3==0) accent.copy(alpha=0.78f) else Color.White.copy(alpha=0.55f),(2f+(i%4)*1.2f)*density,Offset(x,(y-drift*h*0.18f+h)%h))
                         }
-                        for(ring in 1..4) drawCircle(accent.copy(alpha=0.18f-ring*0.025f),w*(0.12f+ring*0.12f+progress.value*0.08f),Offset(w*0.5f,h*0.49f),style=Stroke(width=2.5f.dp.toPx()))
                     }
                     if (couple && !kissYou) {
                         val approach=(progress.value*1.55f).coerceIn(0f,1f)
