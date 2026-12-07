@@ -1977,11 +1977,8 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         return
     }
     if (gift.id == "gift_royal_garden") {
-        AsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(giftGifSourceUrl(gift.id))
-                .crossfade(false)
-                .build(),
+        Image(
+            painter = painterResource(R.drawable.royal_garden_thumbnail),
             contentDescription = gift.name,
             modifier = modifier.clip(RoundedCornerShape(10.dp)),
             contentScale = ContentScale.Fit
@@ -1989,16 +1986,12 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         return
     }
     if (gift.id == "gift_kiss_you") {
-        // Use the dedicated JPEG poster in the catalogue. Coil's default loader
-        // does not decode animated GIFs unless a GifDecoder is explicitly added.
-        AsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(R.drawable.kiss_you_thumbnail)
-                .crossfade(false)
-                .build(),
+        // Static poster is generated from the fullest-reveal frame of the exact GIF.
+        Image(
+            painter = painterResource(R.drawable.kiss_you_thumbnail),
             contentDescription = gift.name,
             modifier = modifier.clip(RoundedCornerShape(10.dp)),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Fit
         )
         return
     }
