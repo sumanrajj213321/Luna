@@ -1055,11 +1055,26 @@ internal fun VoiceRoomStageContent(
                                 }
                             }
                         }
-                        IconButton(
-                            onClick = { showRoomInfo = true },
-                            modifier = Modifier.size(32.dp).testTag("room_online_users_button")
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
+                            modifier = Modifier
+                                .clickable { showOnlineMembers = true }
+                                .testTag("room_listeners_pill")
                         ) {
-                            Icon(imageVector = Icons.Filled.People, contentDescription = "Online users", tint = VibeCyan, modifier = Modifier.size(23.dp))
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(Icons.Filled.Person, contentDescription = "Online users", tint = VibeCyan, modifier = Modifier.size(17.dp))
+                                Text(
+                                    text = "${computedOnlineUsers.size}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.testTag("room_online_count_text")
+                                )
+                            }
                         }
                         IconButton(
                             onClick = {
@@ -1098,27 +1113,6 @@ internal fun VoiceRoomStageContent(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
-                                modifier = Modifier
-                                    .clickable { showOnlineMembers = true }
-                                    .testTag("room_listeners_pill")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(Icons.Filled.Person, contentDescription = "Online users", tint = VibeCyan, modifier = Modifier.size(17.dp))
-                                    Text(
-                                        text = "${computedOnlineUsers.size}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.testTag("room_online_count_text")
-                                    )
-                                }
-                            }
                             RoomGiftRankingStrip(giftTransactions, onOpenUserProfile)
                             if (isManager) {
                                 IconButton(
@@ -1499,16 +1493,15 @@ internal fun VoiceRoomStageContent(
                             msg.type != "GIFT" &&
                             msg.senderId.isNotBlank() &&
                             onOpenUserProfile != null
-                        Surface(
-                            shape = RoundedCornerShape(4.dp),
-                            color = Color.Transparent,
+                        Box(
                             modifier = if (canOpenProfile) {
                                 Modifier
                                     .clickable { onOpenUserProfile!!(msg.senderId) }
                                     .testTag("room_chat_msg_${msg.id}")
                             } else {
                                 Modifier
-                            }
+                            },
+                            contentAlignment = Alignment.CenterStart
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 2.dp, vertical = 3.dp),
@@ -3720,80 +3713,38 @@ private fun roomLevelPalette(level: Long): List<Color> = when (((level - 1L).coe
 
 @Composable
 private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
-    val pulse = rememberInfiniteTransition(label = "room_level_laurel_glow")
-    val glow by pulse.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(1100, easing = FastOutSlowInEasing),
-            RepeatMode.Reverse
-        ),
-        label = "room_level_laurel_alpha"
+    // Crest remains still; only small light particles drift outward and fade.
+    val particles = rememberInfiniteTransition(label = "room_level_sparkles")
+    val phase by particles.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1900, easing = LinearEasing), RepeatMode.Restart),
+        label = "room_level_sparkle_phase"
     )
-    val sway by pulse.animateFloat(
-        initialValue = -3f,
-        targetValue = 3f,
-        animationSpec = infiniteRepeatable(
-            tween(1800, easing = FastOutSlowInEasing),
-            RepeatMode.Reverse
-        ),
-        label = "room_level_crest_sway"
-    )
-    val shimmer by pulse.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.95f,
-        animationSpec = infiniteRepeatable(
-            tween(900, easing = FastOutSlowInEasing),
-            RepeatMode.Reverse
-        ),
-        label = "room_level_crest_shimmer"
-    )
-    Box(
-        modifier = modifier
-            .size(42.dp)
-            .graphicsLayer {
-                rotationZ = sway
-                scaleX = 1f + shimmer * 0.035f
-                scaleY = 1f + shimmer * 0.035f
-            }
-            .testTag("room_level_crest"),
-        contentAlignment = Alignment.Center
-    ) {
+    Box(modifier = modifier.size(42.dp).testTag("room_level_crest"), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val cx = size.width / 2f
             val cy = size.height / 2f
-            val gold = Brush.linearGradient(
-                listOf(Color(0xFFFFF2C4), Color(0xFFD5A64D), Color(0xFF8B5A24))
-            )
+            val gold = Brush.linearGradient(listOf(Color(0xFFFFF2C4), Color(0xFFD5A64D), Color(0xFF8B5A24)))
             val paleGold = Color(0xFFFFE7A6)
             val radiusX = size.width * 0.39f
             val radiusY = size.height * 0.43f
-
-            // Twin laurel branches framing the crystal, like the supplied reference.
             for (side in listOf(-1f, 1f)) {
                 val branch = Path().apply {
                     moveTo(cx + side * radiusX * 0.12f, cy + radiusY * 0.82f)
-                    cubicTo(
-                        cx + side * radiusX * 1.02f, cy + radiusY * 0.55f,
+                    cubicTo(cx + side * radiusX * 1.02f, cy + radiusY * 0.55f,
                         cx + side * radiusX * 1.10f, cy - radiusY * 0.45f,
-                        cx + side * radiusX * 0.20f, cy - radiusY * 0.98f
-                    )
+                        cx + side * radiusX * 0.20f, cy - radiusY * 0.98f)
                 }
                 drawPath(branch, gold, style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round))
                 for (i in 0..5) {
-                    val t = i / 5f
-                    val x = cx + side * (radiusX * (0.22f + 0.66f * kotlin.math.sin(t * Math.PI).toFloat()))
-                    val y = cy + radiusY * (0.72f - t * 1.48f)
-                    drawOval(
-                        brush = Brush.linearGradient(listOf(Color(0xFFFFF4D0), Color(0xFFB8873E))),
-                        topLeft = Offset(x - 2.0.dp.toPx(), y - 3.8.dp.toPx()),
-                        size = Size(4.0.dp.toPx(), 7.6.dp.toPx())
-                    )
+                    val f = i / 5f
+                    val x = cx + side * (radiusX * (0.22f + 0.66f * kotlin.math.sin(f * Math.PI).toFloat()))
+                    val y = cy + radiusY * (0.72f - f * 1.48f)
+                    drawOval(Brush.linearGradient(listOf(Color(0xFFFFF4D0), Color(0xFFB8873E))),
+                        Offset(x - 2.dp.toPx(), y - 3.8.dp.toPx()), Size(4.dp.toPx(), 7.6.dp.toPx()))
                 }
             }
-
-            // Soft violet halo and faceted amethyst centerpiece.
-            drawCircle(Color(0xFFB56BFF).copy(alpha = glow * 0.22f), size.minDimension * 0.35f, Offset(cx, cy))
+            drawCircle(Color(0xFFB56BFF).copy(alpha = 0.18f), size.minDimension * 0.35f, Offset(cx, cy))
             val gem = Path().apply {
                 moveTo(cx, cy - size.height * 0.34f)
                 lineTo(cx + size.width * 0.25f, cy - size.height * 0.08f)
@@ -3803,12 +3754,7 @@ private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
                 lineTo(cx - size.width * 0.25f, cy - size.height * 0.08f)
                 close()
             }
-            drawPath(
-                gem,
-                Brush.linearGradient(
-                    listOf(Color(0xFFF4D9FF), Color(0xFFB85CFF), Color(0xFF6422A5), Color(0xFF35105F))
-                )
-            )
+            drawPath(gem, Brush.linearGradient(listOf(Color(0xFFF4D9FF), Color(0xFFB85CFF), Color(0xFF6422A5), Color(0xFF35105F))))
             drawPath(gem, paleGold.copy(alpha = 0.95f), style = Stroke(width = 1.3.dp.toPx()))
             val facet = Path().apply {
                 moveTo(cx, cy - size.height * 0.34f)
@@ -3817,20 +3763,24 @@ private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
                 close()
             }
             drawPath(facet, Color.White.copy(alpha = 0.16f))
+            for (i in 0 until 8) {
+                val p = (phase + i * 0.125f) % 1f
+                val angle = i * (Math.PI / 4.0) - Math.PI / 8.0
+                val radius = size.minDimension * (0.30f + 0.15f * p)
+                val x = cx + kotlin.math.cos(angle).toFloat() * radius
+                val y = cy + kotlin.math.sin(angle).toFloat() * radius
+                val a = (1f - p) * 0.9f
+                val ray = (1f + (1f - p) * 1.1f).dp.toPx()
+                val c = if (i % 2 == 0) Color(0xFFFFE8A3) else Color(0xFFE7B8FF)
+                drawCircle(c.copy(alpha = a), 0.75.dp.toPx(), Offset(x, y))
+                drawLine(c.copy(alpha = a), Offset(x - ray, y), Offset(x + ray, y), 0.7.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(c.copy(alpha = a), Offset(x, y - ray), Offset(x, y + ray), 0.7.dp.toPx(), cap = StrokeCap.Round)
+            }
         }
-        Text(
-            text = level.coerceIn(1L, RoomLevelProgression.MAX_LEVEL).toString(),
-            color = Color.White,
-            fontSize = 15.sp,
-            lineHeight = 16.sp,
-            fontWeight = FontWeight.Black,
+        Text(level.coerceIn(1L, RoomLevelProgression.MAX_LEVEL).toString(), color = Color.White,
+            fontSize = 15.sp, lineHeight = 16.sp, fontWeight = FontWeight.Black,
             style = MaterialTheme.typography.labelLarge.copy(
-                shadow = androidx.compose.ui.graphics.Shadow(
-                    Color(0xFF2B0D4F),
-                    blurRadius = 5f
-                )
-            )
-        )
+                shadow = androidx.compose.ui.graphics.Shadow(Color(0xFF2B0D4F), blurRadius = 5f)))
     }
 }
 
