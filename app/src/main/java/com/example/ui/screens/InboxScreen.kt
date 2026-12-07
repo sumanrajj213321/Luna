@@ -185,6 +185,22 @@ fun InboxScreen(
     var familyChatName by remember { mutableStateOf("Family") }
     var familyChatCover by remember { mutableStateOf("") }
     var familyChatOpen by remember { mutableStateOf(false) }
+    var conversationMenuId by remember { mutableStateOf<String?>(null) }
+    var hiddenConversationIds by remember(currentUser.userId) { mutableStateOf<Set<String>>(emptySet()) }
+    var mutedConversationIds by remember(currentUser.userId) { mutableStateOf<Set<String>>(emptySet()) }
+
+    // Per-user inbox preferences: hiding or muting a chat never changes it for other participants.
+    DisposableEffect(currentUser.userId) {
+        val accountRef = FirebaseFirestore.getInstance().collection("users")
+            .document(currentUser.userId).collection("private").document("account")
+        val listener = accountRef.addSnapshotListener { snapshot, _ ->
+            @Suppress("UNCHECKED_CAST")
+            hiddenConversationIds = (snapshot?.get("hiddenConversationIds") as? List<String>).orEmpty().toSet()
+            @Suppress("UNCHECKED_CAST")
+            mutedConversationIds = (snapshot?.get("mutedConversationIds") as? List<String>).orEmpty().toSet()
+        }
+        onDispose { listener.remove() }
+    }
 
     DisposableEffect(currentUser.userId) {
         val db = FirebaseFirestore.getInstance()
@@ -292,10 +308,12 @@ fun InboxScreen(
         blockedUserIds,
         searchQuery,
         activeUsers,
-        pinnedSet
+        pinnedSet,
+        hiddenConversationIds
     ) {
         conversations
             .filter { conv ->
+                conv.id !in hiddenConversationIds &&
                 if (conv.isGroupChat) {
                     searchQuery.isBlank() ||
                         conv.groupName.contains(searchQuery, ignoreCase = true) ||
@@ -496,7 +514,10 @@ fun InboxScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSelectConversation(conv.id) }
+                            .combinedClickable(
+                                onClick = { onSelectConversation(conv.id) },
+                                onLongClick = { conversationMenuId = conv.id }
+                            )
                             .testTag("conversation_${conv.id}")
                     ) {
                         Row(
@@ -601,25 +622,62 @@ fun InboxScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (isUnread) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(10.dp)
-                                            .clip(CircleShape)
-                                            .background(VibePink)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                }
-                                IconButton(
-                                    onClick = { onTogglePinConversation(conv.id, !isPinned) },
-                                    modifier = Modifier.testTag("pin_conversation_${conv.id}")
+                            if (isUnread) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(VibePink)
+                                )
+                            }
+                            Box {
+                                DropdownMenu(
+                                    expanded = conversationMenuId == conv.id,
+                                    onDismissRequest = { conversationMenuId = null },
+                                    modifier = Modifier.background(Color.White)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.PushPin,
-                                        contentDescription = if (isPinned) "Unpin chat" else "Pin chat",
-                                        tint = if (isPinned) VibeGold else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                                        modifier = Modifier.size(18.dp)
+                                    DropdownMenuItem(
+                                        text = { Text(if (isPinned) "Unpin" else "Pin", color = Color.Black) },
+                                        leadingIcon = { Icon(Icons.Filled.PushPin, contentDescription = null, tint = VibeViolet) },
+                                        onClick = {
+                                            onTogglePinConversation(conv.id, !isPinned)
+                                            conversationMenuId = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Delete", color = Color.Black) },
+                                        leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = VibeCoral) },
+                                        onClick = {
+                                            val accountRef = FirebaseFirestore.getInstance().collection("users")
+                                                .document(currentUser.userId).collection("private").document("account")
+                                            accountRef.set(
+                                                mapOf("hiddenConversationIds" to FieldValue.arrayUnion(conv.id)),
+                                                com.google.firebase.firestore.SetOptions.merge()
+                                            ).addOnFailureListener { error ->
+                                                android.util.Log.w("VibePlay", "Unable to hide inbox conversation", error)
+                                            }
+                                            conversationMenuId = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (conv.id in mutedConversationIds) "Unmute Notifications" else "Mute Notifications", color = Color.Black) },
+                                        leadingIcon = { Icon(Icons.Filled.Notifications, contentDescription = null, tint = VibeCyan) },
+                                        onClick = {
+                                            val accountRef = FirebaseFirestore.getInstance().collection("users")
+                                                .document(currentUser.userId).collection("private").document("account")
+                                            val fieldValue = if (conv.id in mutedConversationIds) {
+                                                FieldValue.arrayRemove(conv.id)
+                                            } else {
+                                                FieldValue.arrayUnion(conv.id)
+                                            }
+                                            accountRef.set(
+                                                mapOf("mutedConversationIds" to fieldValue),
+                                                com.google.firebase.firestore.SetOptions.merge()
+                                            ).addOnFailureListener { error ->
+                                                android.util.Log.w("VibePlay", "Unable to update inbox mute preference", error)
+                                            }
+                                            conversationMenuId = null
+                                        }
                                     )
                                 }
                             }
