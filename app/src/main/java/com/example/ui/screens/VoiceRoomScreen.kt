@@ -1290,16 +1290,19 @@ internal fun VoiceRoomStageContent(
 
                             }
                         } else {
-                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
                                 currentStage.speakerSeats.chunked(4).forEach { rowSeats ->
                                     Box(Modifier.fillMaxWidth()) {
                                         SeatPairHeartbeatVeins(Modifier.fillMaxWidth().height(82.dp))
                                         Row(
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 1.dp),
-                                            horizontalArrangement = Arrangement.Start,
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                                             verticalAlignment = Alignment.Top
                                         ) {
-                                            rowSeats.forEachIndexed { index, seat ->
+                                            rowSeats.forEach { seat ->
                                                 SpeakerSeatTile(
                                                     seat = seat,
                                                     isRoomAdmin = seat.isOccupied && currentRoom.isRoomAdmin(seat.occupantId),
@@ -1324,9 +1327,6 @@ internal fun VoiceRoomStageContent(
                                                         }
                                                     }
                                                 )
-                                                if (index == 1 && rowSeats.size == 4) {
-                                                    Spacer(Modifier.weight(1f))
-                                                }
                                             }
                                         }
                                     }
