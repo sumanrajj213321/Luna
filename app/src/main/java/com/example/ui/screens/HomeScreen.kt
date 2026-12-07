@@ -979,12 +979,12 @@ private fun HomeCategoryTile(
                 Box(Modifier.fillMaxSize()) {
                     // Show only the original three podium gifter portraits.
                     Row(
-                        modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.94f).offset(y = (-13).dp),
+                        modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.94f).offset(y = 7.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         topUsers.take(3).forEachIndexed { index, user ->
-                            HomeRankingPortrait(user = user, rank = index + 1, size = if (index == 1) 49.dp else 44.dp, modifier = Modifier.weight(1f))
+                            HomeRankingPortrait(user = user, rank = index + 1, size = if (index == 1) 43.dp else 39.dp, modifier = Modifier.weight(1f))
                         }
                     }
                 }
