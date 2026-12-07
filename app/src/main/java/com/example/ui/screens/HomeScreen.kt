@@ -222,21 +222,39 @@ fun HomeScreen(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = VibeGold.copy(alpha = 0.16f),
-                        border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.55f))
+                        color = Color(0xFFFFF9F0),
+                        border = BorderStroke(1.5.dp, Color(0xFFFFD59A)),
+                        modifier = Modifier.testTag("home_coin_balance")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(start = 9.dp, end = 5.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
-                            VibeCoinIcon(modifier = Modifier.size(24.dp))
+                            // Keep the original Yuna coin artwork; only update the balance-pill styling.
+                            VibeCoinIcon(modifier = Modifier.size(27.dp))
                             Text(
                                 text = "${currentUser.coinBalance}",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = VibeGold
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = Color(0xFF30263F),
+                                maxLines = 1
                             )
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .background(Color(0xFFFF9818), CircleShape)
+                                    .clickable { onOpenShop() }
+                                    .testTag("home_coin_recharge_button"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Add,
+                                    contentDescription = "Recharge coins",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(23.dp)
+                                )
+                            }
                         }
                     }
 
