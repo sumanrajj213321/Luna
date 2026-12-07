@@ -203,7 +203,7 @@ fun GiftRankingScreen(
                                 modifier = Modifier.align(Alignment.TopCenter).clickable { onOpenUserProfile(topThree[0]) },
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                RankingAvatar(user = topThree[0], rank = 1, size = 126.dp)
+                                RankingAvatar(user = topThree[0], rank = 1, size = 112.dp)
                                 Text(
                                     topThree[0].username,
                                     color = Color.White,
@@ -244,7 +244,7 @@ fun GiftRankingScreen(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
-                                        RankingAvatar(user = user, rank = rank, size = 94.dp)
+                                        RankingAvatar(user = user, rank = rank, size = 86.dp)
                                         Text(
                                             user.username,
                                             color = Color.White,
