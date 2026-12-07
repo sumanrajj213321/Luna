@@ -1993,7 +1993,7 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         // does not decode animated GIFs unless a GifDecoder is explicitly added.
         AsyncImage(
             model = ImageRequest.Builder(context)
-                .data(R.drawable.couple_kiss_thumbnail)
+                .data(R.drawable.kiss_you_thumbnail)
                 .crossfade(false)
                 .build(),
             contentDescription = gift.name,
