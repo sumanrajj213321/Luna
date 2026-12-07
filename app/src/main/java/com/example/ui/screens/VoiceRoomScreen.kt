@@ -859,6 +859,16 @@ internal fun VoiceRoomStageContent(
                                 infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
                                 label = "bottom_room_menu_glow"
                             )
+                            val menuTilt by menuPulse.animateFloat(
+                                -2.5f, 2.5f,
+                                infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                                label = "bottom_room_menu_tilt"
+                            )
+                            val menuScale by menuPulse.animateFloat(
+                                0.96f, 1.04f,
+                                infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                                label = "bottom_room_menu_scale"
+                            )
                             Surface(
                                 modifier = Modifier.size(42.dp).clickable { showRoomControlMenu = true }.testTag("room_control_menu_button"),
                                 shape = RoundedCornerShape(12.dp),
@@ -870,7 +880,15 @@ internal fun VoiceRoomStageContent(
                                 ))),
                                 shadowElevation = 8.dp
                             ) {
-                                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                Column(
+                                    Modifier.fillMaxSize().graphicsLayer {
+                                        rotationZ = menuTilt
+                                        scaleX = menuScale
+                                        scaleY = menuScale
+                                    },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text("♫", color = Color(0xFF61E8FF), fontSize = 12.sp, fontWeight = FontWeight.Black)
                                         Text("PK", color = Color(0xFFFF9B58), fontSize = 9.sp, fontWeight = FontWeight.Black)
