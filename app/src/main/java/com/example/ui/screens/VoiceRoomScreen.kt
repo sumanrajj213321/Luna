@@ -1057,7 +1057,7 @@ internal fun VoiceRoomStageContent(
                         }
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
+                            color = Color.Transparent,
                             modifier = Modifier
                                 .clickable { showOnlineMembers = true }
                                 .testTag("room_listeners_pill")
