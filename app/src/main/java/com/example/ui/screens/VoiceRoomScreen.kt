@@ -1738,11 +1738,11 @@ internal fun VoiceRoomStageContent(
     if (showRoomExitSheet) {
         Dialog(onDismissRequest = { showRoomExitSheet = false }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             Box(Modifier.fillMaxSize().background(Color(0xE6090718)), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(54.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(46.dp)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Box(
-                            Modifier.size(132.dp)
-                                .shadow(26.dp, CircleShape, ambientColor = Color(0xFFB94DFF), spotColor = Color(0xFFFF67D4))
+                            Modifier.size(116.dp)
+                                .shadow(22.dp, CircleShape, ambientColor = Color(0xFFB94DFF), spotColor = Color(0xFFFF67D4))
                                 .clip(CircleShape)
                                 .background(Brush.linearGradient(listOf(Color(0xFFFFD6F5), Color(0xFFC34DFF), Color(0xFF6425B8))))
                                 .border(3.dp, Brush.linearGradient(listOf(Color(0xFFFFF0C2), Color(0xFFFF72D2), Color(0xFFFFD88A))), CircleShape)
@@ -1751,15 +1751,15 @@ internal fun VoiceRoomStageContent(
                             contentAlignment = Alignment.Center
                         ) {
                             Box(Modifier.fillMaxSize().padding(8.dp).border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape))
-                            Icon(Icons.Filled.KeyboardArrowUp, "Keep room open in background", tint = Color(0xFF351044), modifier = Modifier.size(62.dp))
+                            Icon(Icons.Filled.KeyboardArrowUp, "Keep room open in background", tint = Color(0xFF351044), modifier = Modifier.size(54.dp))
                         }
-                        Text("Keep", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                        Text("Keep", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleLarge.copy(shadow = androidx.compose.ui.graphics.Shadow(Color(0xFFB94DFF), blurRadius = 12f)))
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Box(
-                            Modifier.size(132.dp)
-                                .shadow(26.dp, CircleShape, ambientColor = Color(0xFFFFC76A), spotColor = Color(0xFFFF83D0))
+                            Modifier.size(116.dp)
+                                .shadow(22.dp, CircleShape, ambientColor = Color(0xFFFFC76A), spotColor = Color(0xFFFF83D0))
                                 .clip(CircleShape)
                                 .background(Brush.linearGradient(listOf(Color(0xFFFFF0C7), Color(0xFFE8B86D), Color(0xFFB96B9C), Color(0xFF5B2C86))))
                                 .border(3.dp, Brush.linearGradient(listOf(Color(0xFFFFF8D9), Color(0xFFFFC76A), Color(0xFFFF8BD8))), CircleShape)
@@ -1768,7 +1768,7 @@ internal fun VoiceRoomStageContent(
                             contentAlignment = Alignment.Center
                         ) {
                             Box(Modifier.fillMaxSize().padding(8.dp).border(1.dp, Color.White.copy(alpha = 0.38f), CircleShape))
-                            Icon(Icons.Filled.PowerSettingsNew, "Exit room", tint = Color(0xFF48233D), modifier = Modifier.size(58.dp))
+                            Icon(Icons.Filled.PowerSettingsNew, "Exit room", tint = Color(0xFF48233D), modifier = Modifier.size(52.dp))
                         }
                         Text("Exit", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleLarge.copy(shadow = androidx.compose.ui.graphics.Shadow(Color(0xFFFFB85C), blurRadius = 12f)))
