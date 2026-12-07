@@ -824,7 +824,7 @@ object VibeCatalogDefaults {
         GiftCatalogItem(id = "gift_prism_muse", name = "Prism Muse", category = "VIP", coinCost = 49_999L, emoji = "🦋", accentColorHex = "#B78BFF"),
         GiftCatalogItem(id = "gift_sunlit_dream", name = "Sunlit Dream", category = "VIP", coinCost = 29_999L, emoji = "✨", accentColorHex = "#F6C779"),
         GiftCatalogItem(id = "gift_kiss_you", name = "Kiss You", category = "Love", coinCost = 100L, emoji = "💋", accentColorHex = "#FF4E91"),
-        GiftCatalogItem(id = "gift_crown_of_hearts", name = "Crown of Hearts", category = "Premium", coinCost = 5_000L, emoji = "👑", accentColorHex = "#D4AF37")
+        GiftCatalogItem(id = "gift_royal_garden", name = "Royal Garden", category = "Premium", coinCost = 9_999L, emoji = "🌹", accentColorHex = "#D4AF37")
     )
 
     val vipTiers = listOf(
