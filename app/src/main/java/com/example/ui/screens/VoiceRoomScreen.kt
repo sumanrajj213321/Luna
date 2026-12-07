@@ -450,7 +450,7 @@ internal fun VoiceRoomStageContent(
     var comboTimerToken by remember(currentRoom.id) { mutableStateOf(0) }
     LaunchedEffect(comboTimerToken) {
         if (comboTimerToken > 0) {
-            delay(5_000L)
+            delay(8_000L)
             comboGift = null
             comboCount = 0
         }
@@ -1483,8 +1483,9 @@ internal fun VoiceRoomStageContent(
             comboGift?.let { combo ->
                 Surface(
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 16.dp, bottom = 142.dp)
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 12.dp)
+                        .zIndex(100f)
                         .clickable {
                             onSendGift(combo.first, combo.second, combo.third, 1L)
                             comboCount += 1
