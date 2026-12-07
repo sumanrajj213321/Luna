@@ -168,7 +168,7 @@ fun RoomGiftStoreSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.94f)
+                .fillMaxHeight(0.66f)
                 .padding(horizontal = 16.dp, vertical = 3.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
