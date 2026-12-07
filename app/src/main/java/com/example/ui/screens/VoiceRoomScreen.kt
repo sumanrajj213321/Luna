@@ -634,19 +634,17 @@ internal fun VoiceRoomStageContent(
                     }
                 }
             }
-            {
-                Box(
-                    modifier = Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color(0xFF0B0A20).copy(alpha = 0.05f),
-                                VibeViolet.copy(alpha = 0.035f),
-                                Color(0xFF080918).copy(alpha = 0.12f)
-                            )
+            Box(
+                modifier = Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xFF0B0A20).copy(alpha = 0.05f),
+                            VibeViolet.copy(alpha = 0.035f),
+                            Color(0xFF080918).copy(alpha = 0.12f)
                         )
                     )
                 )
-            }
+            )
 
             // Keep the chat and room controls over the animated room background,
             // including when the keyboard is hidden or shown.
