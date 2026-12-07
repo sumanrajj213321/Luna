@@ -1535,14 +1535,14 @@ internal fun VoiceRoomStageContent(
                                         verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Row(
+                                            modifier = Modifier.fillMaxWidth(),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                                         ) {
                                             VipShiningNameText(
                                                 text = msg.senderName.ifBlank { "User" },
                                                 vipLevel = msg.senderVipLevel,
-                                                modifier = Modifier.weight(1f, fill = false),
-                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -1556,12 +1556,15 @@ internal fun VoiceRoomStageContent(
                                             if (msg.senderVipLevel > 0) {
                                                 VipMiniBadge(msg.senderVipLevel)
                                             }
+                                            Text(
+                                                text = msg.text,
+                                                modifier = Modifier.weight(1f),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = if (msg.type == "GIFT") VibeGold else MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
                                         }
-                                        Text(
-                                            text = msg.text,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = if (msg.type == "GIFT") VibeGold else MaterialTheme.colorScheme.onSurface
-                                        )
                                         if (msg.type == "GIFT") {
                                             Text(
                                                 text = "Get Charms +${CharmProgression.fromReceivedGiftCoins(msg.giftCoins)}",
