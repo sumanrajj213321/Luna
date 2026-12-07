@@ -14,6 +14,9 @@ import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import android.app.Activity
+import android.content.ContextWrapper
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.animateDpAsState
@@ -489,6 +492,20 @@ private fun AuthenticatedVibePlayApp(
                     }
                     launchSingleTop = true
                     restoreState = true
+                }
+            }
+
+            BackHandler(enabled = true) {
+                val tabRoutes = setOf(MainTab.Home.route, MainTab.Explore.route, MainTab.Rooms.route, MainTab.Inbox.route, MainTab.Profile.route)
+                when {
+                    currentRoute?.startsWith("room/") == true -> navController.popBackStack()
+                    currentRoute in tabRoutes && currentRoute != MainTab.Home.route -> switchTab(MainTab.Home)
+                    currentRoute != null && currentRoute !in tabRoutes && navController.previousBackStackEntry != null -> navController.popBackStack()
+                    else -> {
+                        var activityContext: android.content.Context = context
+                        while (activityContext is ContextWrapper && activityContext !is Activity) activityContext = activityContext.baseContext
+                        (activityContext as? Activity)?.finish()
+                    }
                 }
             }
 
