@@ -1143,22 +1143,22 @@ internal fun VoiceRoomStageContent(
                                 verticalAlignment = Alignment.Top
                             ) {
                                 HostSeatTile(
-                            modifier = Modifier.width(78.dp),
-                            seat = currentStage.hostSeat,
-                            ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
-                            isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
-                                agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
-                            roomMusic = roomMusic,
-                            relationshipActive = partnerSeat?.isOccupied == true,
-                            activeEmojiId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.emojiId
-                                ?.takeIf { it.isNotBlank() }
-                                ?: localSeatEmojiId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
-                            emojiEventId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.id
-                                ?.takeIf { it.isNotBlank() }
-                                ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
-                            hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
-                            onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
-                        )
+                                modifier = Modifier.width(78.dp),
+                                seat = currentStage.hostSeat,
+                                ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
+                                isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
+                                    agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
+                                roomMusic = roomMusic,
+                                relationshipActive = partnerSeat?.isOccupied == true,
+                                activeEmojiId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.emojiId
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: localSeatEmojiId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
+                                emojiEventId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.id
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
+                                hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
+                                onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
+                            )
                                 PartnerSeatTile(
                                     partnerSeat = displayedPartnerSeat,
                                     isSpeaking = partnerSeat?.let {
@@ -1211,22 +1211,22 @@ internal fun VoiceRoomStageContent(
                                 verticalAlignment = Alignment.Top
                             ) {
                                 HostSeatTile(
-                            modifier = Modifier.width(78.dp),
-                            seat = currentStage.hostSeat,
-                            ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
-                            isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
-                                agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
-                            roomMusic = roomMusic,
-                            relationshipActive = partnerSeat?.isOccupied == true,
-                            activeEmojiId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.emojiId
-                                ?.takeIf { it.isNotBlank() }
-                                ?: localSeatEmojiId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
-                            emojiEventId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.id
-                                ?.takeIf { it.isNotBlank() }
-                                ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
-                            hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
-                            onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
-                        )
+                                modifier = Modifier.width(78.dp),
+                                seat = currentStage.hostSeat,
+                                ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
+                                isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
+                                    agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
+                                roomMusic = roomMusic,
+                                relationshipActive = partnerSeat?.isOccupied == true,
+                                activeEmojiId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.emojiId
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: localSeatEmojiId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
+                                emojiEventId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.id
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
+                                hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
+                                onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
+                            )
                             }
                         }
 
