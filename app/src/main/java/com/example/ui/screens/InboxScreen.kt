@@ -198,9 +198,21 @@ fun InboxScreen(
             .document(currentUser.userId).collection("private").document("account")
         val listener = accountRef.addSnapshotListener { snapshot, _ ->
             @Suppress("UNCHECKED_CAST")
-            hiddenConversationIds = (snapshot?.get("hiddenConversationIds") as? List<String>).orEmpty().toSet()
+            val hiddenIds = (snapshot?.get("hiddenConversationIds") as? List<String>).orEmpty().toSet()
             @Suppress("UNCHECKED_CAST")
-            hiddenConversationAt = (snapshot?.get("hiddenConversationAt") as? Map<String, Timestamp>).orEmpty()
+            val savedHiddenAt = (snapshot?.get("hiddenConversationAt") as? Map<String, Timestamp>).orEmpty()
+            val migratedHiddenAt = savedHiddenAt.toMutableMap()
+            hiddenIds.filterNot { it in migratedHiddenAt }.forEach { migratedHiddenAt[it] = Timestamp.now() }
+            hiddenConversationIds = hiddenIds
+            hiddenConversationAt = migratedHiddenAt
+            if (migratedHiddenAt.size != savedHiddenAt.size) {
+                accountRef.set(
+                    mapOf("hiddenConversationAt" to migratedHiddenAt),
+                    com.google.firebase.firestore.SetOptions.merge()
+                ).addOnFailureListener { error ->
+                    android.util.Log.w("VibePlay", "Unable to migrate hidden chat timestamps", error)
+                }
+            }
             @Suppress("UNCHECKED_CAST")
             mutedConversationIds = (snapshot?.get("mutedConversationIds") as? List<String>).orEmpty().toSet()
             isFamilyChatPinned = snapshot?.getBoolean("pinnedFamilyChat") == true
