@@ -145,6 +145,7 @@ import java.util.Locale
 
 private const val OFFICIAL_BOT_UID = "VIBEPLAY_OFFICIAL_BOT"
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun InboxScreen(
     currentUser: UserProfile,
