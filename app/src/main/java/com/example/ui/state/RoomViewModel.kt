@@ -470,7 +470,8 @@ class RoomViewModel(
     fun hostRemoveSpeaker(seatIndex: Int) {
         viewModelScope.launch {
             roomRepository.hostRemoveSpeaker(roomId, seatIndex)
-                .onFailure { _roomError.value = it.localizedMessage }
+                .onSuccess { _roomError.value = "Speaker moved to listeners." }
+                .onFailure { _roomError.value = it.localizedMessage ?: "Could not lift this speaker from the seat." }
         }
     }
 
@@ -622,6 +623,7 @@ class RoomViewModel(
     fun kickRoomMember(targetUserId: String) {
         viewModelScope.launch {
             roomRepository.kickRoomMember(roomId, targetUserId)
+                .onSuccess { _roomError.value = "Member kicked from the room." }
                 .onFailure { _roomError.value = it.localizedMessage ?: "Could not remove this member." }
         }
     }
