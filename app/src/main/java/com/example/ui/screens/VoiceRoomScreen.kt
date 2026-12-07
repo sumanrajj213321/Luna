@@ -594,7 +594,17 @@ internal fun VoiceRoomStageContent(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { snackbarData ->
+                Snackbar(
+                    snackbarData = snackbarData,
+                    containerColor = Color.White,
+                    contentColor = Color.Black,
+                    actionColor = Color.Black,
+                    dismissActionContentColor = Color.Black
+                )
+            }
+        },
         containerColor = Color.Transparent,
 
     ) { innerPadding ->
@@ -3207,16 +3217,10 @@ private fun SpeakerSeatTile(
                 )
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    if (seat.seatLocked) {
-                        Icon(
-                            imageVector = Icons.Filled.Lock,
-                            contentDescription = "Locked speaker seat ${seat.seatIndex}",
-                            tint = Color(0xFFE7E1DE),
-                            modifier = Modifier.size(25.dp)
-                        )
-                    } else {
-                        // Neutral chair silhouette, matching the reference room's empty seats.
-                        Canvas(Modifier.size(34.dp)) {
+                    // Always show the same empty-chair placeholder as the reference,
+                    // whether this seat is available or locked. Lock state is communicated by
+                    // the seat action/toast, not by changing the seat icon.
+                    Canvas(Modifier.size(34.dp)) {
                             val chair = Color(0xFFE2DEDB).copy(alpha = 0.92f)
                             drawRoundRect(chair, topLeft = Offset(size.width * 0.25f, size.height * 0.12f),
                                 size = androidx.compose.ui.geometry.Size(size.width * 0.50f, size.height * 0.40f),
@@ -3230,7 +3234,6 @@ private fun SpeakerSeatTile(
                             drawRoundRect(chair, topLeft = Offset(size.width * 0.61f, size.height * 0.68f),
                                 size = androidx.compose.ui.geometry.Size(size.width * 0.12f, size.height * 0.22f),
                                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f))
-                        }
                     }
                 }
             }
