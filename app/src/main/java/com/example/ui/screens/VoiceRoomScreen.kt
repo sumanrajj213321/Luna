@@ -1307,7 +1307,7 @@ internal fun VoiceRoomStageContent(
                                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                                             verticalAlignment = Alignment.Top
                                         ) {
-                                            rowSeats.forEach { seat ->
+                                            rowSeats.forEachIndexed { seatPosition, seat ->
                                                 SpeakerSeatTile(
                                                     seat = seat,
                                                     isRoomAdmin = seat.isOccupied && currentRoom.isRoomAdmin(seat.occupantId),
@@ -1337,6 +1337,9 @@ internal fun VoiceRoomStageContent(
                                                         }
                                                     }
                                                 )
+                                                if (seatPosition == 0 || seatPosition == 2) {
+                                                    Spacer(Modifier.width(18.dp))
+                                                }
                                             }
                                         }
                                     }
@@ -2425,13 +2428,25 @@ private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: I
     )
     Canvas(modifier = modifier) {
         val d = density
-        val y = 31f * d
+        val y = 36f * d
         val pairs = if (pairsPerRow == 1) {
+            // PK team panel connectors remain between the two team seat groups.
             listOf(Offset(size.width * 0.20f, y) to Offset(size.width * 0.80f, y))
         } else {
+            // Match the four weighted seat tiles plus the two deliberate 18dp
+            // pair gaps. Start/end at the 72dp seat-circle outer edges so the
+            // heartbeat wire never crosses through either seat.
+            val horizontalInset = 6f * d
+            val pairGap = 18f * d
+            val tileWidth = (size.width - horizontalInset * 2f - pairGap * 2f) / 4f
+            val firstCenter = horizontalInset + tileWidth / 2f
+            val secondCenter = firstCenter + tileWidth + pairGap
+            val thirdCenter = secondCenter + tileWidth
+            val fourthCenter = thirdCenter + tileWidth + pairGap
+            val radius = 36f * d
             listOf(
-                Offset(size.width * 0.125f, y) to Offset(size.width * 0.375f, y),
-                Offset(size.width * 0.625f, y) to Offset(size.width * 0.875f, y)
+                Offset(firstCenter + radius, y) to Offset(secondCenter - radius, y),
+                Offset(thirdCenter + radius, y) to Offset(fourthCenter - radius, y)
             )
         }
         pairs.forEach { (start, end) ->
