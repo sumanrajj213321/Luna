@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -120,37 +121,25 @@ fun RoomGiftStoreSheet(
 ) {
     val stageRecipients = remember(stage, onlineMembers) {
         onlineMembers.filter { it.userId.isNotBlank() }.distinctBy { it.userId }.ifEmpty {
-            (listOf(stage.hostSeat) + stage.speakerSeats)
-                .filter { it.isOccupied }
-                .map { seat ->
-                    RoomOnlineMember(
-                        userId = seat.occupantId,
-                        username = seat.occupantName,
-                        avatarUrl = seat.occupantAvatarUrl,
-                        vipLevel = seat.occupantVipLevel,
-                        stageRole = if (seat.isHostSeat) "HOST" else "SPEAKER",
-                        seatIndex = seat.seatIndex.toInt()
-                    )
-                }
+            (listOf(stage.hostSeat) + stage.speakerSeats).filter { it.isOccupied }.map { seat ->
+                RoomOnlineMember(
+                    userId = seat.occupantId, username = seat.occupantName,
+                    avatarUrl = seat.occupantAvatarUrl, vipLevel = seat.occupantVipLevel,
+                    stageRole = if (seat.isHostSeat) "HOST" else "SPEAKER",
+                    seatIndex = seat.seatIndex.toInt()
+                )
+            }
         }
     }
     var selectedRecipient by remember(stageRecipients, initialRecipientId) {
-        mutableStateOf(
-            stageRecipients.firstOrNull { it.userId == initialRecipientId }
-                ?: stageRecipients.firstOrNull()
-        )
+        mutableStateOf(stageRecipients.firstOrNull { it.userId == initialRecipientId } ?: stageRecipients.firstOrNull())
     }
-    // Default to a single recipient so the post-send Combo action is available.
-    // Users can still explicitly choose "All" when they want a room-wide send.
-    var sendToAll by remember(stageRecipients, initialRecipientId) {
-        mutableStateOf(false)
-    }
+    var sendToAll by remember(stageRecipients, initialRecipientId) { mutableStateOf(false) }
     val giftOptions = remember(gifts) { gifts.distinctBy { it.id } }
     val giftCategories = remember { listOf("All", "Daily", "Love", "Premium", "VIP") }
     var selectedCategory by remember { mutableStateOf("All") }
     val visibleGifts = remember(giftOptions, selectedCategory) {
-        if (selectedCategory == "All") giftOptions
-        else giftOptions.filter { it.category.equals(selectedCategory, ignoreCase = true) }
+        if (selectedCategory == "All") giftOptions else giftOptions.filter { it.category.equals(selectedCategory, ignoreCase = true) }
     }
     var selectedGift by remember(gifts) { mutableStateOf(gifts.firstOrNull()) }
     LaunchedEffect(visibleGifts) {
@@ -158,154 +147,105 @@ fun RoomGiftStoreSheet(
     }
     var selectedQuantity by remember { mutableStateOf(1L) }
     PreloadGiftVideo(selectedGift)
-
     val giftSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = giftSheetState,
-        containerColor = Color(0xFF17131F)
+        containerColor = Color(0xFF17131F),
+        dragHandle = {
+            Box(
+                Modifier.padding(top = 9.dp, bottom = 5.dp).size(width = 42.dp, height = 4.dp)
+                    .background(Color(0xFF77717F), RoundedCornerShape(50))
+            )
+        }
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.66f)
-                .padding(horizontal = 16.dp, vertical = 3.dp),
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.47f)
+                .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
+            // Compact recipient strip, matching the reference video's avatar row.
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth().height(38.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                Text("Send Gifts", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = VibeGold.copy(alpha = 0.16f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        VibeCoinIcon(modifier = Modifier.size(22.dp))
-                        Column {
-                            Text("${currentUser.coinBalance}", style = MaterialTheme.typography.titleMedium, color = VibeGold, fontWeight = FontWeight.Bold)
-                        }
+                if (selectedRecipient != null && !sendToAll) {
+                    VibeAvatar(
+                        avatarUrl = selectedRecipient?.avatarUrl.orEmpty(),
+                        username = selectedRecipient?.username.orEmpty(),
+                        size = 34.dp,
+                        vipLevel = selectedRecipient?.vipLevel ?: 0
+                    )
+                    Text(
+                        selectedRecipient?.username.orEmpty(),
+                        color = Color(0xFFF4EDF8),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    Text("All recipients", color = Color(0xFFF4EDF8), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                }
+                Surface(shape = RoundedCornerShape(50), color = VibeGold.copy(alpha = 0.15f)) {
+                    Row(Modifier.padding(horizontal = 9.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        VibeCoinIcon(Modifier.size(17.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("${currentUser.coinBalance}", color = VibeGold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    }
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    item {
+                        Text(
+                            if (sendToAll) "All" else "Change",
+                            color = VibeCyan,
+                            modifier = Modifier.clickable { sendToAll = !sendToAll }.padding(horizontal = 5.dp, vertical = 7.dp),
+                            style = MaterialTheme.typography.labelSmall
+                        )
                     }
                 }
             }
 
-            Text("Choose Recipient", color = Color(0xFFD9D1E8), style = MaterialTheme.typography.labelLarge)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    FilterChip(
-                        selected = sendToAll,
-                        onClick = { sendToAll = true },
-                        label = { Text("All") },
-                        modifier = Modifier.testTag("gift_recipient_all")
-                    )
-                }
-                items(stageRecipients, key = { it.userId }) { seat ->
-                    val selected = !sendToAll && selectedRecipient?.userId == seat.userId
-                    FilterChip(
-                        selected = selected,
-                        onClick = { selectedRecipient = seat; sendToAll = false },
-                        label = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                VibeAvatar(
-                                    avatarUrl = seat.avatarUrl,
-                                    username = seat.username,
-                                    size = 24.dp,
-                                    vipLevel = seat.vipLevel
-                                )
-                                Text(
-                                    if (seat.stageRole == "HOST") "Host · ${seat.username}" else seat.username,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    )
-                }
-            }
-
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Horizontal gift tabs; the row can be swiped just like the reference.
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp), contentPadding = PaddingValues(horizontal = 2.dp)) {
                 items(giftCategories) { cat ->
-                    FilterChip(
-                        selected = selectedCategory == cat,
-                        onClick = { selectedCategory = cat },
-                        label = { Text(cat) },
-                        modifier = Modifier.testTag("gift_cat_${cat.lowercase()}")
-                    )
+                    Column(
+                        modifier = Modifier.clickable { selectedCategory = cat }.padding(vertical = 5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(cat, color = if (selectedCategory == cat) VibePink else Color(0xFFAAA2B5), style = MaterialTheme.typography.labelLarge, fontWeight = if (selectedCategory == cat) FontWeight.Bold else FontWeight.Normal)
+                        if (selectedCategory == cat) Spacer(Modifier.padding(top = 3.dp).width(23.dp).height(2.dp).background(VibePink, RoundedCornerShape(2.dp)))
+                    }
                 }
             }
 
+            // Open four-column gift gallery without individual card backgrounds.
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .heightIn(min = 112.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentPadding = PaddingValues(top = 2.dp, bottom = 3.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 items(visibleGifts, key = { it.id }) { gift ->
-                    val isSelected = selectedGift?.id == gift.id
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (isSelected) Color(0xFF302044) else Color(0xFF211B2D),
-                        border = BorderStroke(
-                            width = if (isSelected) 2.dp else 1.dp,
-                            color = if (isSelected) VibePink else Color(0xFF655A70)
-                        ),
-                        modifier = Modifier
+                    val chosen = selectedGift?.id == gift.id
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            .background(if (chosen) Color(0xFF393047).copy(alpha = 0.8f) else Color.Transparent, RoundedCornerShape(9.dp))
+                            .border(if (chosen) 1.dp else 0.dp, if (chosen) VibePink else Color.Transparent, RoundedCornerShape(9.dp))
                             .clickable { selectedGift = gift }
-                            .testTag("gift_item_${gift.id}")
+                            .padding(vertical = 3.dp, horizontal = 2.dp)
+                            .testTag("gift_item_${gift.id}"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            GiftCatalogArtwork(gift = gift, modifier = Modifier.size(48.dp))
-                            Text(
-                                text = gift.name,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFFF4EDF8),
-                                maxLines = 1,
-                                textAlign = TextAlign.Center
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                VibeCoinIcon(modifier = Modifier.size(12.dp))
-                                Text(
-                                    text = "${gift.coinCost}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = VibeGold,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                        GiftCatalogArtwork(gift = gift, modifier = Modifier.size(54.dp))
+                        Text(gift.name, color = Color(0xFFF4EDF8), style = MaterialTheme.typography.labelSmall, maxLines = 1, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            VibeCoinIcon(Modifier.size(11.dp))
+                            Text("${gift.coinCost}", color = Color(0xFFC8C1D1), style = MaterialTheme.typography.labelSmall)
                         }
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("Combo Quantity", style = MaterialTheme.typography.labelLarge)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf(1L, 5L, 10L, 50L, 99L)) { qty ->
-                        FilterChip(
-                            selected = selectedQuantity == qty,
-                            onClick = { selectedQuantity = qty },
-                            label = { Text("${qty}x") },
-                            modifier = Modifier.testTag("gift_qty_$qty")
-                        )
                     }
                 }
             }
@@ -314,66 +254,58 @@ fun RoomGiftStoreSheet(
             val recipientToSend = selectedRecipient
             val recipientCount = if (sendToAll) stageRecipients.size.coerceAtLeast(1) else 1
             val totalCost = runCatching {
-                java.lang.Math.multiplyExact(
-                    java.lang.Math.multiplyExact(giftToSend?.coinCost ?: 0L, selectedQuantity),
-                    recipientCount.toLong()
-                )
+                java.lang.Math.multiplyExact(java.lang.Math.multiplyExact(giftToSend?.coinCost ?: 0L, selectedQuantity), recipientCount.toLong())
             }.getOrDefault(Long.MAX_VALUE)
             val canAfford = giftToSend != null && currentUser.coinBalance >= totalCost &&
-                (stageRecipients.isNotEmpty() && (sendToAll || recipientToSend != null))
+                stageRecipients.isNotEmpty() && (sendToAll || recipientToSend != null)
 
-            if (giftToSend != null) {
-                val previewCharms = ((giftToSend.coinCost * selectedQuantity) / com.example.data.model.CharmProgression.COINS_PER_CHARM)
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF102B3A),
-                    border = BorderStroke(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF35F4E5), Color(0xFF8B72FF))))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        CharmEmblem(level = 1, size = 22.dp)
-                        Text("Each recipient gets +$previewCharms ${if (previewCharms == 1L) "Charm" else "Charms"}", color = Color(0xFF65FFF0), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall)
+            // Fixed bottom action strip, like the video: quantity and SEND stay visible.
+            Row(
+                modifier = Modifier.fillMaxWidth().height(46.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Surface(shape = RoundedCornerShape(9.dp), color = Color(0xFF302A3A)) {
+                    Row(Modifier.padding(horizontal = 7.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        VibeCoinIcon(Modifier.size(17.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text("${currentUser.coinBalance}", color = VibeGold, style = MaterialTheme.typography.labelSmall)
                     }
                 }
-            }
-
-            Button(
-                onClick = {
-                    if (giftToSend != null && recipientToSend != null) {
-                        if (sendToAll) {
-                            stageRecipients.forEach { recipient ->
-                                onSendGift(recipient.userId, recipient.username, giftToSend, selectedQuantity)
-                            }
-                        } else if (recipientToSend != null) {
-                            onSendGift(recipientToSend.userId, recipientToSend.username, giftToSend, selectedQuantity)
-                            onComboAvailable(recipientToSend.userId, recipientToSend.username, giftToSend)
-                        }
-                        onDismiss()
+                LazyRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(listOf(1L, 5L, 10L, 50L, 99L)) { qty ->
+                        val active = selectedQuantity == qty
+                        Text(
+                            "${qty}x",
+                            color = if (active) Color.White else Color(0xFFAAA2B5),
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier
+                                .background(if (active) VibePink else Color(0xFF302A3A), RoundedCornerShape(7.dp))
+                                .clickable { selectedQuantity = qty }
+                                .padding(horizontal = 7.dp, vertical = 8.dp)
+                                .testTag("gift_qty_$qty")
+                        )
                     }
-                },
-                enabled = canAfford && (sendToAll || recipientToSend != null),
-                colors = ButtonDefaults.buttonColors(containerColor = VibePink),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .testTag("confirm_send_gift_button")
-            ) {
-                val qtyPrefix = if (selectedQuantity > 1L) "${selectedQuantity}x " else ""
-                Text(
-                    text = when {
-                        giftToSend == null || (!sendToAll && recipientToSend == null) -> "Select Gift & Recipient"
-                        !canAfford -> "Insufficient Coins ($totalCost needed)"
-                        sendToAll -> "Send to All · $totalCost Coins"
-                        else -> "Send $qtyPrefix${giftToSend.name} ($totalCost Coins)"
+                }
+                Button(
+                    onClick = {
+                        if (giftToSend != null) {
+                            if (sendToAll) stageRecipients.forEach { onSendGift(it.userId, it.username, giftToSend, selectedQuantity) }
+                            else if (recipientToSend != null) {
+                                onSendGift(recipientToSend.userId, recipientToSend.username, giftToSend, selectedQuantity)
+                                onComboAvailable(recipientToSend.userId, recipientToSend.username, giftToSend)
+                            }
+                            onDismiss()
+                        }
                     },
-                    fontWeight = FontWeight.Bold
-                )
+                    enabled = canAfford,
+                    colors = ButtonDefaults.buttonColors(containerColor = VibePink),
+                    contentPadding = PaddingValues(horizontal = 13.dp, vertical = 0.dp),
+                    modifier = Modifier.height(42.dp).testTag("confirm_send_gift_button")
+                ) {
+                    Text("SEND", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                }
             }
-            Spacer(modifier = Modifier.height(4.dp))
         }
     }
 }
