@@ -1517,6 +1517,10 @@ internal fun VoiceRoomStageContent(
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
+                                            if (msg.senderVibeId.isNotBlank()) {
+                                                Text("ID ${msg.senderVibeId}", color = Color(0xFFB9C5E8), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                            }
+                                            Text("Lv.${msg.senderLevel.coerceAtLeast(1L)}", color = Color(0xFFFFD78A), style = MaterialTheme.typography.labelSmall, maxLines = 1)
                                             if (msg.senderId.isNotBlank()) {
                                                 RoomSenderFamilyTaillight(senderId = msg.senderId)
                                             }
