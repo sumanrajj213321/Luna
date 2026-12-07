@@ -1326,11 +1326,16 @@ internal fun VoiceRoomStageContent(
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 currentStage.speakerSeats.chunked(4).forEach { rowSeats ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
-                                        horizontalArrangement = Arrangement.SpaceEvenly,
-                                        verticalAlignment = Alignment.Top
-                                    ) {
+                                    Box(modifier = Modifier.fillMaxWidth().heightIn(min = 82.dp)) {
+                                        SeatPairHeartbeatVeins(
+                                            Modifier.fillMaxWidth().height(82.dp),
+                                            pairsPerRow = 2
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+                                            horizontalArrangement = Arrangement.SpaceEvenly,
+                                            verticalAlignment = Alignment.Top
+                                        ) {
                                         rowSeats.forEach { seat ->
                                             SpeakerSeatTile(
                                                 seat = seat,
@@ -1361,6 +1366,7 @@ internal fun VoiceRoomStageContent(
                                                     }
                                                 }
                                             )
+                                        }
                                         }
                                     }
                                 }
@@ -2443,82 +2449,61 @@ private fun RelationshipHeartCharm(modifier: Modifier = Modifier) {
 private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: Int = 2) {
     val transition = rememberInfiniteTransition(label = "seat-pair-heartbeat")
     val pulse by transition.animateFloat(
-        initialValue = 0.22f,
-        targetValue = 0.78f,
-        animationSpec = infiniteRepeatable(
-            tween(1450, easing = FastOutSlowInEasing),
-            RepeatMode.Reverse
-        ),
+        initialValue = 0.38f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(760, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "seat-pair-heartbeat-pulse"
     )
     val flow by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(1900, easing = FastOutSlowInEasing),
-            RepeatMode.Restart
-        ),
+        animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart),
         label = "seat-pair-heartbeat-flow"
     )
     Canvas(modifier = modifier) {
         val d = density
-        val y = 36f * d
-        val pairs = if (pairsPerRow == 1) {
-            // PK team panel connectors remain between the two team seat groups.
-            listOf(Offset(size.width * 0.20f, y) to Offset(size.width * 0.80f, y))
+        val y = 30f * d
+        val centers = if (pairsPerRow == 1) {
+            listOf(size.width * 0.20f to size.width * 0.80f)
         } else {
-            // Match the row's 6dp outer padding, 10dp normal spacing and
-            // 18dp extra gap between paired seats.
-            val horizontalInset = 6f * d
-            val normalGap = 10f * d
-            val pairGap = 38f * d // 18dp spacer + 10dp row spacing on both sides
-            val tileWidth = (size.width - horizontalInset * 2f - normalGap * 3f - pairGap * 2f) / 4f
-            val centers = (0..3).map { index ->
-                horizontalInset + tileWidth * index + normalGap * index +
-                    pairGap * (index / 2) + tileWidth / 2f
-            }
-            val radius = 36f * d
-            val pairCenters = listOf(centers[0] to centers[1], centers[2] to centers[3])
-            pairCenters.forEach { (left, right) ->
-                drawRoundRect(
-                    color = Color(0xFFD8D2CF).copy(alpha = 0.13f),
-                    topLeft = Offset(left, y - 23f * d),
-                    size = androidx.compose.ui.geometry.Size(right - left, 46f * d),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(24f * d, 24f * d)
-                )
-                drawRoundRect(
-                    color = Color(0xFFE8E1DE).copy(alpha = 0.16f),
-                    topLeft = Offset(left, y - 23f * d),
-                    size = androidx.compose.ui.geometry.Size(right - left, 46f * d),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(24f * d, 24f * d),
-                    style = Stroke(width = 1f * d)
-                )
-            }
             listOf(
-                Offset(centers[0] + radius, y) to Offset(centers[1] - radius, y),
-                Offset(centers[2] + radius, y) to Offset(centers[3] - radius, y)
+                size.width * 0.125f to size.width * 0.375f,
+                size.width * 0.625f to size.width * 0.875f
             )
         }
-        pairs.forEach { (start, end) ->
-            val midX = (start.x + end.x) / 2f
-            val path = Path().apply {
-                moveTo(start.x, start.y)
-                lineTo(midX - 13f * d, y)
-                lineTo(midX - 8f * d, y - 8f * d)
-                lineTo(midX - 3f * d, y + 10f * d)
-                lineTo(midX + 3f * d, y - 13f * d)
-                lineTo(midX + 8f * d, y + 7f * d)
-                lineTo(midX + 13f * d, y)
-                lineTo(end.x, end.y)
+        centers.forEach { (leftCenter, rightCenter) ->
+            val start = leftCenter + 25f * d
+            val end = rightCenter - 25f * d
+            val mid = (start + end) / 2f
+            val heartScale = 0.82f + pulse * 0.22f
+            val heartW = 8f * d * heartScale
+            val heartH = 7f * d * heartScale
+
+            val wire = Path().apply {
+                moveTo(start, y)
+                cubicTo(start + 8f * d, y - 2f * d, mid - 19f * d, y + 2f * d, mid - heartW, y)
+                cubicTo(mid - 4f * d, y - 2f * d, mid - 4f * d, y - heartH, mid, y - 2f * d)
+                cubicTo(mid + 4f * d, y - heartH, mid + 4f * d, y - 2f * d, mid + heartW, y)
+                cubicTo(mid + 19f * d, y + 2f * d, end - 8f * d, y - 2f * d, end, y)
             }
-            drawPath(path, Color(0xFF72E8FF).copy(alpha = pulse * 0.20f),
-                style = Stroke(width = 7f * d, cap = StrokeCap.Round))
-            drawPath(path, Color(0xFFE8FCFF).copy(alpha = pulse),
-                style = Stroke(width = 1.8f * d, cap = StrokeCap.Round))
+            drawPath(
+                wire,
+                Color(0xFFFF4F98).copy(alpha = 0.22f * pulse),
+                style = Stroke(width = 7f * d, cap = StrokeCap.Round)
+            )
+            drawPath(
+                wire,
+                Color(0xFFFFB4D5).copy(alpha = 0.95f * pulse),
+                style = Stroke(width = 1.7f * d, cap = StrokeCap.Round)
+            )
+
+            // A tiny travelling light makes the heart wire visibly animate between seats.
+            val markerX = start + (end - start) * flow
+            drawCircle(Color(0xFFFFE5F1).copy(alpha = pulse), 3f * d, Offset(markerX, y))
             drawCircle(
-                Color.White.copy(alpha = pulse),
-                radius = 2.8f * d,
-                center = Offset(start.x + (end.x - start.x) * flow, y)
+                Color(0xFFFF4F98).copy(alpha = 0.28f * pulse),
+                7f * d * heartScale,
+                Offset(mid, y - 2f * d)
             )
         }
     }
