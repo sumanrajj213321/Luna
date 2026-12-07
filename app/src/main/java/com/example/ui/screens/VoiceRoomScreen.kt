@@ -1096,39 +1096,43 @@ internal fun VoiceRoomStageContent(
                     }
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 76.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         Text(
                             text = "ID:${currentRoom.publicRoomId.ifBlank { currentRoom.id }}",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Clip,
+                            maxLines = 2,
+                            softWrap = true,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).testTag("room_id_text")
                         )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            RoomGiftRankingStrip(giftTransactions, onOpenUserProfile)
-                            if (isManager) {
-                                IconButton(
-                                    onClick = { showHostSettings = true },
-                                    modifier = Modifier.testTag("host_settings_button")
-                                ) {
-                                    Icon(Icons.Filled.AdminPanelSettings, contentDescription = "Stage controls", tint = VibeGold)
-                                }
-                            } else {
-                                IconButton(
-                                    onClick = { reportTarget = Triple("ROOM", currentRoom.id, currentRoom.title) },
-                                    modifier = Modifier.testTag("report_room_button")
-                                ) { Icon(Icons.Filled.Flag, contentDescription = "Report room") }
-                            }
-
+                        HostSeatTile(
+                            modifier = Modifier.width(78.dp),
+                            seat = currentStage.hostSeat,
+                            ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
+                            isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
+                                agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
+                            roomMusic = roomMusic,
+                            relationshipActive = partnerSeat?.isOccupied == true,
+                            activeEmojiId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.emojiId
+                                ?.takeIf { it.isNotBlank() }
+                                ?: localSeatEmojiId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
+                            emojiEventId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.id
+                                ?.takeIf { it.isNotBlank() }
+                                ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
+                            hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
+                            onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
+                        )
+                        if (!isManager) {
+                            IconButton(
+                                onClick = { reportTarget = Triple("ROOM", currentRoom.id, currentRoom.title) },
+                                modifier = Modifier.size(30.dp).testTag("report_room_button")
+                            ) { Icon(Icons.Filled.Flag, contentDescription = "Report room", modifier = Modifier.size(17.dp)) }
                         }
+                        RoomGiftRankingStrip(giftTransactions, onOpenUserProfile, roomGiftCoins)
                     }
                 }
 
@@ -1148,33 +1152,13 @@ internal fun VoiceRoomStageContent(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                        // Host and Partner remain in the normal room header in PK mode too.
-                        // Neither of these two special seats participates in Team A / Team B scoring.
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            // Keep Host and Partner avatars on the same top baseline.
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            HostSeatTile(
-                                modifier = Modifier.width(108.dp),
-                                seat = currentStage.hostSeat,
-                                ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
-                                isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
-                                    agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
-                                roomMusic = roomMusic,
-                                relationshipActive = partnerSeat?.isOccupied == true,
-                                activeEmojiId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.emojiId
-                                    ?.takeIf { it.isNotBlank() }
-                                    ?: localSeatEmojiId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
-                                emojiEventId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.id
-                                    ?.takeIf { it.isNotBlank() }
-                                    ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
-                                hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
-                                onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
-                            )
-                            if (currentRoom.partnerSeatEnabled) {
-                                DedicatedPartnerSeatVein(modifier = Modifier.width(54.dp).height(108.dp))
+                        // Partner seat stays available; the owner seat now lives beside the room ID above.
+                        if (currentRoom.partnerSeatEnabled) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.Top
+                            ) {
                                 PartnerSeatTile(
                                     partnerSeat = displayedPartnerSeat,
                                     isSpeaking = partnerSeat?.let {
@@ -1198,8 +1182,6 @@ internal fun VoiceRoomStageContent(
                                     onClick = {
                                         when {
                                             pendingPartnerSeatJoin -> Unit
-                                            // Managers use the same Invite Speaker sheet for the partner
-                                            // seat as they do for regular speaker seats, whether occupied or not.
                                             isManager -> {
                                                 showSeatActionSheet = false
                                                 inviteTargetSeatIndex = null
@@ -1210,7 +1192,7 @@ internal fun VoiceRoomStageContent(
                                             partnerSeat?.isOccupied == true -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is already occupied.") }
                                             mySeat != null -> scope.launch { snackbarHostState.showSnackbar("Leave your regular speaker seat first.") }
                                             !hasAudioPermission -> {
-                                                pendingPartnerSeatAfterPermission = true
+                                                pendingPartnerSeatJoin = true
                                                 micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                                             }
                                             else -> {
@@ -1392,8 +1374,8 @@ internal fun VoiceRoomStageContent(
                             }
                         } else {
                             Column(
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                                modifier = Modifier.fillMaxWidth().padding(top = 0.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 currentStage.speakerSeats.chunked(4).forEach { rowSeats ->
                                     Box(modifier = Modifier.fillMaxWidth().heightIn(min = 82.dp)) {
@@ -3436,7 +3418,8 @@ private fun RoomRankPositionBadge(index: Int) {
 @Composable
 private fun RoomGiftRankingStrip(
     transactions: List<GiftTransaction>,
-    onOpenUserProfile: ((String) -> Unit)?
+    onOpenUserProfile: ((String) -> Unit)?,
+    totalCoins: Long = 0L
 ) {
     var showRanking by remember { mutableStateOf(false) }
     var rankingAvatarUrls by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -3475,12 +3458,25 @@ private fun RoomGiftRankingStrip(
         }
     }
     Surface(
-        modifier = Modifier.size(34.dp).clickable { showRanking = true }.testTag("room_gift_rankings_entry"),
-        shape = CircleShape,
-        color = Color(0xFF25143F),
+        modifier = Modifier.height(34.dp).clickable { showRanking = true }.testTag("room_gift_rankings_entry"),
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xFF17142D).copy(alpha = 0.92f),
         border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.9f))
     ) {
-        RoomGiftRankingIcon(Modifier.size(24.dp))
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            RoomGiftRankingIcon(Modifier.size(21.dp))
+            val amountLabel = when {
+                totalCoins >= 1_000_000L -> "%.0fM".format(totalCoins / 1_000_000.0)
+                totalCoins >= 1_000L -> "%.0fK".format(totalCoins / 1_000.0)
+                else -> totalCoins.toString()
+            }
+            Text(amountLabel, color = Color(0xFFFFE08A), fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1)
+            Text("›", color = Color(0xFFFFD166), fontSize = 17.sp, fontWeight = FontWeight.Black)
+        }
     }
 
     if (showRanking) Dialog(onDismissRequest = { showRanking = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
