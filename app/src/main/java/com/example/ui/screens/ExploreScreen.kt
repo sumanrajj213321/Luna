@@ -164,15 +164,6 @@ fun ExploreScreen(
                         .testTag("explore_search_input")
                 )
 
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(RoomCategory.entries) { cat ->
-                        FilterChip(
-                            selected = selectedCategory == cat,
-                            onClick = { selectedCategory = cat },
-                            label = { Text(cat.label) }
-                        )
-                    }
-                }
             }
         }
 
