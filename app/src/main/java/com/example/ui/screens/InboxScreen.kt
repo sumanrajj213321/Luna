@@ -189,6 +189,7 @@ fun InboxScreen(
     var conversationMenuId by remember { mutableStateOf<String?>(null) }
     var hiddenConversationIds by remember(currentUser.userId) { mutableStateOf<Set<String>>(emptySet()) }
     var mutedConversationIds by remember(currentUser.userId) { mutableStateOf<Set<String>>(emptySet()) }
+    var isFamilyChatPinned by remember(currentUser.userId) { mutableStateOf(false) }
 
     // Per-user inbox preferences: hiding or muting a chat never changes it for other participants.
     DisposableEffect(currentUser.userId) {
@@ -199,6 +200,7 @@ fun InboxScreen(
             hiddenConversationIds = (snapshot?.get("hiddenConversationIds") as? List<String>).orEmpty().toSet()
             @Suppress("UNCHECKED_CAST")
             mutedConversationIds = (snapshot?.get("mutedConversationIds") as? List<String>).orEmpty().toSet()
+            isFamilyChatPinned = snapshot?.getBoolean("pinnedFamilyChat") == true
         }
         onDispose { listener.remove() }
     }
@@ -457,17 +459,22 @@ fun InboxScreen(
                 modifier = Modifier.background(Color.White)
             ) {
                 DropdownMenuItem(
-                    text = { Text("Pin", color = Color.Black) },
-                    leadingIcon = { Icon(Icons.Filled.PushPin, contentDescription = null, tint = VibeViolet) },
+                    text = { Text(if (isFamilyChatPinned) "Unpin" else "Pin", color = Color.Black) },
+                    leadingIcon = { Icon(Icons.Filled.PushPin, contentDescription = null, tint = if (isFamilyChatPinned) VibeGold else VibeViolet) },
                     onClick = {
+                        val pinFamily = !isFamilyChatPinned
+                        isFamilyChatPinned = pinFamily
                         conversationMenuId = null
                         // Family chat pinning is local to this user's inbox.
                         val accountRef = FirebaseFirestore.getInstance().collection("users")
                             .document(currentUser.userId).collection("private").document("account")
                         accountRef.set(
-                            mapOf("pinnedFamilyChat" to true),
+                            mapOf("pinnedFamilyChat" to pinFamily),
                             com.google.firebase.firestore.SetOptions.merge()
-                        )
+                        ).addOnFailureListener { error ->
+                            isFamilyChatPinned = !pinFamily
+                            android.util.Log.w("VibePlay", "Unable to update Family chat pin", error)
+                        }
                     }
                 )
                 DropdownMenuItem(
