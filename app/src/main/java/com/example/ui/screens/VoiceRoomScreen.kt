@@ -2692,19 +2692,6 @@ private fun PartnerSeatTile(
     onInviteClick: () -> Unit = {},
     onClick: () -> Unit = {}
 ) {
-    val heartTransition = rememberInfiniteTransition(label = "partner-seat-heart")
-    val heartScale by heartTransition.animateFloat(
-        initialValue = 0.88f,
-        targetValue = 1.16f,
-        animationSpec = infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "partner-seat-heart-scale"
-    )
-    val heartLift by heartTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = -3.5f,
-        animationSpec = infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "partner-seat-heart-lift"
-    )
     Column(
         modifier = modifier
             .clickable(
@@ -2742,8 +2729,11 @@ private fun PartnerSeatTile(
                     Surface(
                         modifier = Modifier.size(76.dp),
                         shape = CircleShape,
-                        color = Color(0xFF35152B),
-                        border = BorderStroke(1.5.dp, Color(0xFFFF6FAF))
+                        color = Color(0xFF32145F).copy(alpha = 0.22f),
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (isLocked) VibePink.copy(alpha = 0.55f) else VibeCyan.copy(alpha = 0.55f)
+                        )
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             if (isLocked) {
@@ -2768,19 +2758,6 @@ private fun PartnerSeatTile(
                     AnimatedSeatEmoji(activeEmojiId, emojiEventId, Modifier.align(Alignment.TopCenter))
                 }
             }
-            Text(
-                "♥",
-                color = Color(0xFFFF5A9E),
-                fontSize = 16.sp,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(1.dp)
-                    .graphicsLayer {
-                        scaleX = heartScale
-                        scaleY = heartScale
-                        translationY = heartLift
-                    }
-            )
         }
         Text(
             partnerSeat?.takeIf { it.isOccupied }?.occupantName ?: "Partner",
