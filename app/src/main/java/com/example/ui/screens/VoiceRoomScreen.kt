@@ -2215,15 +2215,15 @@ internal fun VoiceRoomStageContent(
                 HorizontalDivider(color = Color(0xFFE6E6E6))
                 Box(
                     modifier = Modifier.fillMaxWidth().height(62.dp)
-                        .clickable(enabled = partnerSeat?.isOccupied == true) {
-                            partnerSeat?.let { onModeratePartnerSeat(!it.muted, false) }
+                        .clickable {
+                            onModeratePartnerSeat(!(partnerSeat?.muted ?: false), false)
                             showPartnerSeatActions = false
                         },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        if (partnerSeat?.isOccupied == true && partnerSeat.muted) "Unmute" else "Mute (Occupied seat only)",
-                        color = if (partnerSeat?.isOccupied == true) Color(0xFF202124) else Color(0xFFB7B7B7),
+                        if (partnerSeat?.muted == true) "Unmute" else "Mute",
+                        color = Color(0xFF202124),
                         fontSize = 17.sp
                     )
                 }
