@@ -1053,13 +1053,13 @@ internal fun VoiceRoomStageContent(
                         )
                         IconButton(
                             onClick = { showRoomInfo = true },
-                            modifier = Modifier.size(32.dp).testTag("room_info_button")
+                            modifier = Modifier.size(32.dp).testTag("room_online_users_button")
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Info,
-                                contentDescription = "Room information",
+                                imageVector = Icons.Filled.People,
+                                contentDescription = "Online users",
                                 tint = VibeCyan,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(23.dp)
                             )
                         }
                         if (currentRoom.locked) {
