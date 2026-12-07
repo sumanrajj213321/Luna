@@ -1989,16 +1989,16 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         return
     }
     if (gift.id == "gift_kiss_you") {
-        // Use the exact uploaded animated GIF in the catalogue tile as well;
-        // this avoids a mismatched/stretched hand-made thumbnail.
+        // Use the dedicated JPEG poster in the catalogue. Coil's default loader
+        // does not decode animated GIFs unless a GifDecoder is explicitly added.
         AsyncImage(
             model = ImageRequest.Builder(context)
-                .data(R.drawable.file_0000000009ac82089a3a470baa548d83)
+                .data(R.drawable.couple_kiss_thumbnail)
                 .crossfade(false)
                 .build(),
             contentDescription = gift.name,
             modifier = modifier.clip(RoundedCornerShape(10.dp)),
-            contentScale = ContentScale.Fit
+            contentScale = ContentScale.Crop
         )
         return
     }
@@ -2560,7 +2560,14 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                             .align(Alignment.Center)
                             .fillMaxWidth()
                             .padding(horizontal = 8.dp)
-                            .height(300.dp),
+                            .height(340.dp)
+                            .graphicsLayer {
+                                val romanticPulse = 1f + 0.035f * kotlin.math.sin(progress.value * Math.PI.toFloat() * 8f)
+                                scaleX = romanticPulse
+                                scaleY = romanticPulse
+                                translationY = -8.dp.toPx() * kotlin.math.sin(progress.value * Math.PI.toFloat() * 2f)
+                                rotationZ = 1.2f * kotlin.math.sin(progress.value * Math.PI.toFloat() * 4f)
+                            },
                         contentScale = ContentScale.Fit
                     )
                 } else if (royalGarden) {
