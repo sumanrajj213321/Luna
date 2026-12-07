@@ -3220,25 +3220,10 @@ private fun SpeakerSeatTile(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = "Empty speaker seat",
-                            tint = Color(0xFFE7E0D7),
-                            modifier = Modifier.size(27.dp)
-                        )
-                    }
-                }
-                if (seat.seatLocked) {
-                    Surface(
-                        modifier = Modifier.align(Alignment.TopEnd).offset(x = 1.dp, y = (-1).dp).size(19.dp),
-                        shape = CircleShape,
-                        color = VibePink,
-                        border = BorderStroke(1.dp, Color.White)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Lock,
-                            contentDescription = "Seat locked",
-                            tint = Color.White,
-                            modifier = Modifier.padding(4.dp).size(11.dp)
+                            imageVector = if (seat.seatLocked) Icons.Filled.Lock else Icons.Filled.Add,
+                            contentDescription = if (seat.seatLocked) "Seat locked" else "Empty speaker seat",
+                            tint = if (seat.seatLocked) Color.White else Color(0xFFE7E0D7),
+                            modifier = Modifier.size(if (seat.seatLocked) 23.dp else 27.dp)
                         )
                     }
                 }
