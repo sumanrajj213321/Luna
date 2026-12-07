@@ -91,36 +91,60 @@ android {
   }
 }
 
-// Generate the Kiss You catalogue thumbnail from frame 0 of the exact animated GIF
-// used by GiftBurstOverlay. This guarantees the static tile always matches the animation.
-val kissYouGeneratedResDir = layout.buildDirectory.dir("generated/res/kissYouThumbnail")
-val generateKissYouThumbnail by tasks.registering {
-  val sourceGif = layout.projectDirectory.file("src/main/res/drawable-nodpi/file_0000000009ac82089a3a470baa548d83.gif")
-  val outputPng = kissYouGeneratedResDir.map { it.file("drawable-nodpi/kiss_you_thumbnail.png") }
-  inputs.file(sourceGif)
-  outputs.file(outputPng)
+// Generate static catalogue posters from the most complete visible frame of
+// each exact gift animation. Pick the frame with the greatest non-transparent
+// pixel coverage, rather than frame 0, so the thumbnail shows the fully revealed gift.
+val giftPosterGeneratedResDir = layout.buildDirectory.dir("generated/res/giftAnimationPosters")
+val generateGiftAnimationPosters by tasks.registering {
+  val kissGif = layout.projectDirectory.file("src/main/res/drawable-nodpi/file_0000000009ac82089a3a470baa548d83.gif")
+  val royalGardenGif = layout.projectDirectory.file("../gift-assets/royal_garden.gif")
+  val kissPng = giftPosterGeneratedResDir.map { it.file("drawable-nodpi/kiss_you_thumbnail.png") }
+  val gardenPng = giftPosterGeneratedResDir.map { it.file("drawable-nodpi/royal_garden_thumbnail.png") }
+  inputs.files(kissGif, royalGardenGif)
+  outputs.files(kissPng, gardenPng)
   doLast {
-    val imageInput = javax.imageio.ImageIO.createImageInputStream(sourceGif.asFile)
-      ?: error("Unable to open Kiss You animation GIF")
-    try {
-      val reader = javax.imageio.ImageIO.getImageReaders(imageInput).asSequence().firstOrNull()
-        ?: error("No GIF image reader available for Kiss You animation")
+    fun writeMostCompleteFrame(source: File, destination: File) {
+      require(source.isFile) { "Missing gift animation: ${source.absolutePath}" }
+      val imageInput = javax.imageio.ImageIO.createImageInputStream(source)
+        ?: error("Unable to open gift animation: ${source.name}")
       try {
-        reader.input = imageInput
-        val firstFrame = reader.read(0)
-        val target = outputPng.get().asFile
-        target.parentFile.mkdirs()
-        javax.imageio.ImageIO.write(firstFrame, "png", target)
+        val reader = javax.imageio.ImageIO.getImageReaders(imageInput).asSequence().firstOrNull()
+          ?: error("No GIF reader available for ${source.name}")
+        try {
+          reader.input = imageInput
+          val count = reader.getNumImages(true)
+          require(count > 0) { "Gift animation has no frames: ${source.name}" }
+          var bestFrame: java.awt.image.BufferedImage? = null
+          var bestCoverage = -1L
+          for (index in 0 until count) {
+            val frame = reader.read(index)
+            var visiblePixels = 0L
+            for (y in 0 until frame.height) {
+              for (x in 0 until frame.width) {
+                if ((frame.getRGB(x, y) ushr 24) != 0) visiblePixels++
+              }
+            }
+            if (visiblePixels > bestCoverage) {
+              bestCoverage = visiblePixels
+              bestFrame = frame
+            }
+          }
+          val target = destination
+          target.parentFile.mkdirs()
+          javax.imageio.ImageIO.write(bestFrame ?: error("No complete frame found in ${source.name}"), "png", target)
+        } finally {
+          reader.dispose()
+        }
       } finally {
-        reader.dispose()
+        imageInput.close()
       }
-    } finally {
-      imageInput.close()
     }
+    writeMostCompleteFrame(kissGif.asFile, kissPng.get().asFile)
+    writeMostCompleteFrame(royalGardenGif.asFile, gardenPng.get().asFile)
   }
 }
-android.sourceSets.getByName("main").res.srcDir(kissYouGeneratedResDir)
-tasks.named("preBuild").configure { dependsOn(generateKissYouThumbnail) }
+android.sourceSets.getByName("main").res.srcDir(giftPosterGeneratedResDir)
+tasks.named("preBuild").configure { dependsOn(generateGiftAnimationPosters) }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
