@@ -1294,8 +1294,12 @@ internal fun VoiceRoomStageContent(
                                 currentStage.speakerSeats.chunked(4).forEach { rowSeats ->
                                     Box(Modifier.fillMaxWidth()) {
                                         SeatPairHeartbeatVeins(Modifier.fillMaxWidth().height(82.dp))
-                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                            rowSeats.forEach { seat ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 1.dp),
+                                            horizontalArrangement = Arrangement.Start,
+                                            verticalAlignment = Alignment.Top
+                                        ) {
+                                            rowSeats.forEachIndexed { index, seat ->
                                                 SpeakerSeatTile(
                                                     seat = seat,
                                                     isRoomAdmin = seat.isOccupied && currentRoom.isRoomAdmin(seat.occupantId),
@@ -1320,6 +1324,9 @@ internal fun VoiceRoomStageContent(
                                                         }
                                                     }
                                                 )
+                                                if (index == 1 && rowSeats.size == 4) {
+                                                    Spacer(Modifier.weight(1f))
+                                                }
                                             }
                                         }
                                     }
