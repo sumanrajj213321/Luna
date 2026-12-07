@@ -602,48 +602,39 @@ internal fun VoiceRoomStageContent(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // The in-room animated backdrop is independent from the room cover
-            // shown on room cards and discovery surfaces.
-            if (!currentRoom.pkEnabled) {
-                if (currentRoom.roomBackgroundKey == "purple_animation") {
-                    RoomVideoBackground(
-                        url = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/media/room-backgrounds/purple_animation.mp4",
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    AnimatedRoomBackground(
-                        backgroundKey = currentRoom.roomBackgroundKey,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+            // Keep the room owner's selected background visible in normal rooms and PK mode.
+            // PK UI is layered above this shared background instead of replacing it.
+            if (currentRoom.roomBackgroundKey == "purple_animation") {
+                RoomVideoBackground(
+                    url = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/media/room-backgrounds/purple_animation.mp4",
+                    modifier = Modifier.fillMaxSize()
+                )
             } else {
-                Box(
-                    modifier = Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            listOf(Color(0xFF101044), Color(0xFF30105B), Color(0xFF100A35), Color(0xFF090821))
-                        )
+                AnimatedRoomBackground(
+                    backgroundKey = currentRoom.roomBackgroundKey,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            if (currentRoom.pkEnabled) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val points = listOf(
+                        Offset(size.width * 0.08f, size.height * 0.08f),
+                        Offset(size.width * 0.84f, size.height * 0.12f),
+                        Offset(size.width * 0.22f, size.height * 0.38f),
+                        Offset(size.width * 0.92f, size.height * 0.57f),
+                        Offset(size.width * 0.12f, size.height * 0.78f),
+                        Offset(size.width * 0.72f, size.height * 0.91f)
                     )
-                ) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val points = listOf(
-                            Offset(size.width * 0.08f, size.height * 0.08f),
-                            Offset(size.width * 0.84f, size.height * 0.12f),
-                            Offset(size.width * 0.22f, size.height * 0.38f),
-                            Offset(size.width * 0.92f, size.height * 0.57f),
-                            Offset(size.width * 0.12f, size.height * 0.78f),
-                            Offset(size.width * 0.72f, size.height * 0.91f)
+                    points.forEachIndexed { index, point ->
+                        drawCircle(
+                            color = if (index % 2 == 0) Color(0xFF62DFFF).copy(alpha = 0.20f) else Color(0xFFFF69C7).copy(alpha = 0.22f),
+                            radius = (2 + index % 3).dp.toPx(),
+                            center = point
                         )
-                        points.forEachIndexed { index, point ->
-                            drawCircle(
-                                color = if (index % 2 == 0) Color(0xFF62DFFF).copy(alpha = 0.20f) else Color(0xFFFF69C7).copy(alpha = 0.22f),
-                                radius = (2 + index % 3).dp.toPx(),
-                                center = point
-                            )
-                        }
                     }
                 }
             }
-            if (!currentRoom.pkEnabled) {
+            {
                 Box(
                     modifier = Modifier.fillMaxSize().background(
                         Brush.verticalGradient(
