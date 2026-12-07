@@ -51,6 +51,8 @@ import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -206,7 +208,7 @@ fun RoomGiftStoreSheet(
                     Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         VibeCoinIcon(Modifier.size(16.dp))
                         Spacer(Modifier.width(3.dp))
-                        Text("${currentUser.coinBalance}", color = VibeGold, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Text("${currentUser.coinBalance}", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -248,7 +250,7 @@ fun RoomGiftStoreSheet(
                         Text(gift.name, color = Color(0xFFF4EDF8), style = MaterialTheme.typography.labelSmall, maxLines = 1, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             VibeCoinIcon(Modifier.size(11.dp))
-                            Text("${gift.coinCost}", color = Color(0xFFC8C1D1), style = MaterialTheme.typography.labelSmall)
+                            Text("${gift.coinCost}", color = Color.White, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -273,22 +275,48 @@ fun RoomGiftStoreSheet(
                     Row(Modifier.padding(horizontal = 7.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         VibeCoinIcon(Modifier.size(17.dp))
                         Spacer(Modifier.width(3.dp))
-                        Text("${currentUser.coinBalance}", color = VibeGold, style = MaterialTheme.typography.labelSmall)
+                        Text("${currentUser.coinBalance}", color = Color.White, style = MaterialTheme.typography.labelSmall)
                     }
                 }
-                LazyRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(listOf(1L, 5L, 10L, 50L, 99L)) { qty ->
-                        val active = selectedQuantity == qty
-                        Text(
-                            "${qty}x",
-                            color = if (active) Color.White else Color(0xFFAAA2B5),
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier
-                                .background(if (active) VibePink else Color(0xFF302A3A), RoundedCornerShape(7.dp))
-                                .clickable { selectedQuantity = qty }
-                                .padding(horizontal = 7.dp, vertical = 8.dp)
-                                .testTag("gift_qty_$qty")
-                        )
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    var comboMenuExpanded by remember { mutableStateOf(false) }
+                    Surface(
+                        shape = RoundedCornerShape(9.dp),
+                        color = Color(0xFF302A3A),
+                        modifier = Modifier
+                            .clickable { comboMenuExpanded = true }
+                            .testTag("gift_combo_selector")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text("${selectedQuantity}x", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                            Text("⌃", color = Color(0xFFAAA2B5), style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = comboMenuExpanded,
+                        onDismissRequest = { comboMenuExpanded = false },
+                        containerColor = Color(0xFF302A3A)
+                    ) {
+                        listOf(1L, 5L, 10L, 50L, 99L).forEach { qty ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        "${qty}x",
+                                        color = if (selectedQuantity == qty) VibePink else Color.White,
+                                        fontWeight = if (selectedQuantity == qty) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                },
+                                onClick = {
+                                    selectedQuantity = qty
+                                    comboMenuExpanded = false
+                                },
+                                modifier = Modifier.testTag("gift_qty_$qty")
+                            )
+                        }
                     }
                 }
                 Button(
