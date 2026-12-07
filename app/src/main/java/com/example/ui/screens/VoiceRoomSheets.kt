@@ -1288,6 +1288,7 @@ fun InviteSpeakerSheet(
     room: VoiceRoom,
     stage: VoiceStage,
     listeners: List<RoomListener>,
+    onlineMembers: List<RoomOnlineMember> = emptyList(),
     followingProfiles: List<UserProfile>,
     followingIds: Set<String> = emptySet(),
     partnerSeat: PartnerSeatState? = null,
@@ -1306,17 +1307,16 @@ fun InviteSpeakerSheet(
             .filter { it.isNotBlank() }
             .toSet()
     }
-    val unseatedListeners = remember(listeners, seatedUserIds) {
-        listeners.filter { it.userId !in seatedUserIds }
+    val unseatedListeners = remember(onlineMembers, listeners, seatedUserIds) {
+        onlineMembers.filter { it.userId.isNotBlank() && it.userId !in seatedUserIds }.distinctBy { it.userId }
+            .ifEmpty { listeners.filter { it.userId !in seatedUserIds }.map { listener ->
+                RoomOnlineMember(userId = listener.userId, username = listener.username, avatarUrl = listener.avatarUrl, vipLevel = listener.vipLevel, gender = listener.gender, stageRole = "LISTENER")
+            } }
     }
-    val listenerIds = remember(unseatedListeners) {
-        unseatedListeners.map { it.userId }.toSet()
-    }
+    val listenerIds = remember(unseatedListeners) { unseatedListeners.map { it.userId }.toSet() }
     val ownerId = room.effectiveOwnerId
     val availableFollowing = remember(followingProfiles, seatedUserIds, ownerId, followingIds) {
-        followingProfiles
-            .filter { it.userId != ownerId && it.userId != room.hostId && it.userId !in seatedUserIds }
-            .sortedByDescending { it.userId in followingIds }
+        followingProfiles.filter { it.userId != ownerId && it.userId != room.hostId && it.userId !in seatedUserIds }.sortedByDescending { it.userId in followingIds }
     }
 
     ModalBottomSheet(
@@ -1419,7 +1419,7 @@ fun InviteSpeakerSheet(
             // Section 2: Room Listeners
             item {
                 Text(
-                    text = "Room Listeners (${unseatedListeners.size})",
+                    text = "Online Users in This Room (${unseatedListeners.size})",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = VibeCyan
@@ -1428,13 +1428,13 @@ fun InviteSpeakerSheet(
             if (unseatedListeners.isEmpty()) {
                 item {
                     Text(
-                        text = "No listeners currently waiting in the room.",
+                        text = "No other users are currently online in this room.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             } else {
-                items(unseatedListeners, key = { "listener_${it.userId}" }) { listener ->
+                items(unseatedListeners, key = { "room_user_${it.userId}" }) { listener ->
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
@@ -1450,23 +1450,17 @@ fun InviteSpeakerSheet(
                             Row(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .then(
-                                        if (onOpenUserProfile != null) {
-                                            Modifier.clickable {
-                                                onDismiss()
-                                                onOpenUserProfile(listener.userId)
-                                            }
-                                        } else {
-                                            Modifier
-                                        }
-                                    ),
+                                    .clickable {
+                                        onAssignToSeat(listener.userId, listener.username, listener.avatarUrl, listener.vipLevel, listener.gender)
+                                        onDismiss()
+                                    },
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 VibeAvatar(listener.avatarUrl, listener.username, size = 38.dp, vipLevel = listener.vipLevel)
                                 Column {
                                     Text(listener.username, fontWeight = FontWeight.Medium)
-                                    Text("Listening in room", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("Online in this room · Tap to invite", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                             Button(
