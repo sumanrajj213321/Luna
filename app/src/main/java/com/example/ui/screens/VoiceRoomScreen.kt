@@ -1486,11 +1486,27 @@ internal fun VoiceRoomStageContent(
             // Gift animations are independent of the optional VIP effects toggle.
             GiftBurstOverlay(event = giftBurst, onFinished = onClearGiftBurst, modifier = Modifier.fillMaxSize())
             comboGift?.let { combo ->
+                val comboMotion = rememberInfiniteTransition(label = "combo_button_motion")
+                val comboPulse by comboMotion.animateFloat(
+                    initialValue = 0.96f,
+                    targetValue = 1.04f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(720, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "combo_pulse"
+                )
+                val comboOrbit by comboMotion.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 360f,
+                    animationSpec = infiniteRepeatable(animation = tween(2200, easing = LinearEasing)),
+                    label = "combo_orbit"
+                )
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .padding(end = 10.dp)
-                        .size(88.dp)
+                        .padding(end = 8.dp)
+                        .size(94.dp)
                         .zIndex(100f)
                         .testTag("room_gift_combo_button")
                         .clickable {
@@ -1500,44 +1516,90 @@ internal fun VoiceRoomStageContent(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    // Four-second shrinking countdown ring, refreshed on every tap.
+                    // Reference-style layered neon rings and a four-second draining timer.
                     Canvas(modifier = Modifier.fillMaxSize()) {
-                        val stroke = 5.dp.toPx()
+                        val center = Offset(size.width / 2f, size.height / 2f)
+                        val radius = size.minDimension * 0.46f
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                listOf(Color(0x6659F5E5), Color(0x332A9BCE), Color.Transparent),
+                                center = center,
+                                radius = radius * 1.25f
+                            ),
+                            radius = radius * 1.25f,
+                            center = center
+                        )
+                        drawCircle(Color(0x3326D8F4), radius * 0.91f, center, style = Stroke(7.dp.toPx()))
+                        drawCircle(Color(0x5538E9D1), radius * 0.78f, center, style = Stroke(3.dp.toPx()))
+                        drawContext.transform.rotate(comboOrbit, center) {
+                            drawArc(
+                                brush = Brush.sweepGradient(
+                                    listOf(Color(0xFF70F6E4), Color(0xFF47B8F3), Color(0xFFFFE56B), Color(0xFF70F6E4)),
+                                    center
+                                ),
+                                startAngle = -90f,
+                                sweepAngle = 285f,
+                                useCenter = false,
+                                topLeft = Offset(center.x - radius * 0.91f, center.y - radius * 0.91f),
+                                size = Size(radius * 1.82f, radius * 1.82f),
+                                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                            )
+                        }
                         drawArc(
-                            color = Color.White.copy(alpha = 0.22f),
+                            color = Color.White.copy(alpha = 0.30f),
                             startAngle = -90f,
                             sweepAngle = 360f,
                             useCenter = false,
-                            style = Stroke(width = stroke)
+                            topLeft = Offset(center.x - radius * 0.99f, center.y - radius * 0.99f),
+                            size = Size(radius * 1.98f, radius * 1.98f),
+                            style = Stroke(width = 2.dp.toPx())
                         )
                         drawArc(
-                            color = Color(0xFF70F4D2),
+                            color = Color(0xFF8AF7D9),
                             startAngle = -90f,
                             sweepAngle = 360f * (1f - comboCountdown.value.coerceIn(0f, 1f)),
                             useCenter = false,
-                            style = Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                            topLeft = Offset(center.x - radius * 0.99f, center.y - radius * 0.99f),
+                            size = Size(radius * 1.98f, radius * 1.98f),
+                            style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
                         )
                     }
-                    Surface(
-                        modifier = Modifier.size(70.dp),
-                        shape = CircleShape,
-                        color = Color(0xFF123D55),
-                        border = BorderStroke(2.dp, Color(0xFF8AF7E0)),
-                        shadowElevation = 12.dp
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .graphicsLayer {
+                                scaleX = comboPulse
+                                scaleY = comboPulse
+                            }
+                            .clip(CircleShape)
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(Color(0xFF75F6E5), Color(0xFF20B9C9), Color(0xFF174B78))
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
                     ) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            drawCircle(Color.White.copy(alpha = 0.18f), style = Stroke(1.5.dp.toPx()))
+                            drawCircle(Color(0xFFB5FFF0).copy(alpha = 0.28f), radius = size.minDimension * 0.38f, style = Stroke(2.dp.toPx()))
+                        }
                         Column(
-                            modifier = Modifier.fillMaxSize().padding(top = 7.dp, bottom = 5.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.CardGiftcard,
-                                contentDescription = "Combo gift",
-                                tint = Color(0xFFFFD66B),
-                                modifier = Modifier.size(31.dp)
+                            Text(
+                                "Combo",
+                                color = Color.White,
+                                fontWeight = FontWeight.Black,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1
                             )
-                            Text("COMBO", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall)
-                            Text("×$comboCount", color = Color(0xFF8AF7E0), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                "×$comboCount",
+                                color = Color(0xFFB9FF8A),
+                                fontWeight = FontWeight.ExtraBold,
+                                style = MaterialTheme.typography.titleMedium
+                            )
                         }
                     }
                 }
