@@ -118,6 +118,11 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.storage.FirebaseStorage
 import android.content.Context
 import android.media.MediaMetadataRetriever
+import android.media.MediaPlayer
+import java.io.File
+import java.io.FileOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import android.util.Base64
 import com.example.BuildConfig
 import com.example.R
@@ -1841,6 +1846,53 @@ fun VoiceRoomCard(
     }
 }
 
+private fun createRoyalGardenChime(context: Context): File {
+    val sampleRate = 22050
+    val durationSeconds = 3.8
+    val sampleCount = (sampleRate * durationSeconds).toInt()
+    val pcm = ByteArray(sampleCount * 2)
+    val notes = doubleArrayOf(523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50)
+    for (i in 0 until sampleCount) {
+        val t = i.toDouble() / sampleRate
+        var sample = 0.0
+        notes.forEachIndexed { index, frequency ->
+            val start = index * 0.48
+            val local = t - start
+            if (local >= 0.0 && local < 1.05) {
+                val attack = (local / 0.025).coerceIn(0.0, 1.0)
+                val decay = kotlin.math.exp(-local * 2.8)
+                val envelope = attack * decay
+                val phase = 2.0 * Math.PI * frequency * local
+                val bell = kotlin.math.sin(phase) +
+                    0.42 * kotlin.math.sin(phase * 2.01) +
+                    0.18 * kotlin.math.sin(phase * 3.92)
+                sample += bell * envelope * 0.22
+            }
+        }
+        // A soft airy shimmer underneath the chimes gives it a lush, magical feel.
+        val fade = (1.0 - t / durationSeconds).coerceIn(0.0, 1.0)
+        val shimmer = kotlin.math.sin(2.0 * Math.PI * 1568.0 * t) *
+            kotlin.math.sin(2.0 * Math.PI * 0.7 * t) * 0.025 * fade
+        val value = ((sample + shimmer).coerceIn(-0.92, 0.92) * 32767.0).toInt()
+        pcm[i * 2] = (value and 0xff).toByte()
+        pcm[i * 2 + 1] = ((value shr 8) and 0xff).toByte()
+    }
+    val file = File(context.cacheDir, "royal-garden-chime.wav")
+    FileOutputStream(file).use { out ->
+        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+        header.put("RIFF".toByteArray(Charsets.US_ASCII))
+        header.putInt(36 + pcm.size)
+        header.put("WAVE".toByteArray(Charsets.US_ASCII))
+        header.put("fmt ".toByteArray(Charsets.US_ASCII))
+        header.putInt(16); header.putShort(1); header.putShort(1)
+        header.putInt(sampleRate); header.putInt(sampleRate * 2)
+        header.putShort(2); header.putShort(16)
+        header.put("data".toByteArray(Charsets.US_ASCII)); header.putInt(pcm.size)
+        out.write(header.array()); out.write(pcm)
+    }
+    return file
+}
+
 private fun giftGifSourceUrl(giftId: String): String? = when (giftId) {
     "gift_royal_garden" -> "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/royal_garden.gif"
     else -> null
@@ -2171,6 +2223,31 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
         label = "gift_burst_rotation"
     )
     val currentOnFinished by rememberUpdatedState(onFinished)
+    var royalGardenPlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
+    LaunchedEffect(event?.id, royalGarden) {
+        if (royalGarden && event != null) {
+            val soundFile = withContext(Dispatchers.IO) { createRoyalGardenChime(context) }
+            runCatching {
+                MediaPlayer().apply {
+                    setAudioAttributes(android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build())
+                    setDataSource(soundFile.absolutePath)
+                    setVolume(0.82f, 0.82f)
+                    setOnCompletionListener { it.release(); royalGardenPlayer = null }
+                    prepare()
+                    start()
+                    royalGardenPlayer = this
+                }
+            }
+        }
+    }
+    DisposableEffect(royalGardenPlayer) {
+        onDispose {
+            royalGardenPlayer?.let { player -> runCatching { player.stop() }; player.release() }
+        }
+    }
     val exoPlayer = remember(event?.id) {
         if (videoGift) {
             ExoPlayer.Builder(context).build().apply {
