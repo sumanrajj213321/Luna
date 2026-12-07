@@ -268,7 +268,7 @@ fun RoomGiftStoreSheet(
                     Row(Modifier.padding(horizontal = 7.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         VibeCoinIcon(Modifier.size(17.dp))
                         Spacer(Modifier.width(3.dp))
-                        Text("${currentUser.coinBalance}", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                        Text("${currentUser.coinBalance}", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     }
                 }
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
