@@ -1232,14 +1232,14 @@ fun SeatManagerActionSheet(
             )
             HorizontalDivider(color = Color(0xFFE8E8EC))
             Text(
-                text = if (isOccupied) "Mute" else "Mute (Occupied seat only)",
+                text = "Mute",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = isOccupied, onClick = onMute)
+                    .clickable(onClick = onMute)
                     .padding(vertical = 17.dp),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (isOccupied) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+                color = MaterialTheme.colorScheme.onSurface
             )
             HorizontalDivider(color = Color(0xFFE8E8EC))
             Text(
