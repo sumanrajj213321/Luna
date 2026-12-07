@@ -326,6 +326,5 @@ fun ExploreScreen(
                 }
             }
         }
-        }
     }
 }
