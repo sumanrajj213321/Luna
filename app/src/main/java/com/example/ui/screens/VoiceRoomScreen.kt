@@ -2756,30 +2756,30 @@ private fun PartnerSeatTile(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Box(
-                modifier = Modifier.size(108.dp),
+                modifier = Modifier.size(68.dp),
                 contentAlignment = Alignment.Center
             ) {
                 val isMusicPlayingHere = partnerSeat?.isOccupied == true &&
                     roomMusic?.status == "PLAYING" &&
                     roomMusic.updatedBy == partnerSeat.occupantId
                 if (partnerSeat?.isOccupied == true && (isSpeaking || isMusicPlayingHere)) {
-                    VoiceActivityRings(modifier = Modifier.size(96.dp))
+                    VoiceActivityRings(modifier = Modifier.size(62.dp))
                 }
                 if (isMusicPlayingHere) {
-                    MusicNotePulse(modifier = Modifier.size(96.dp))
+                    MusicNotePulse(modifier = Modifier.size(62.dp))
                 }
                 if (partnerSeat?.isOccupied == true) {
                     VibeAvatar(
                         avatarUrl = partnerSeat.occupantAvatarUrl,
                         username = partnerSeat.occupantName,
-                        size = 88.dp,
+                        size = 56.dp,
                         vipLevel = partnerSeat.occupantVipLevel,
                         speaking = isSpeaking,
                         userId = partnerSeat.occupantId
                     )
                 } else {
                     Surface(
-                        modifier = Modifier.size(76.dp),
+                        modifier = Modifier.size(56.dp),
                         shape = CircleShape,
                         color = Color(0xFF32145F).copy(alpha = 0.22f),
                         border = BorderStroke(
@@ -3026,19 +3026,19 @@ private fun HostSeatTile(
             .clickable(onClick = onClick)
             .testTag("host_seat_0")
     ) {
-        Box(modifier = Modifier.size(108.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(68.dp), contentAlignment = Alignment.Center) {
             val isMusicPlayingHere = roomMusic?.status == "PLAYING" && roomMusic.updatedBy == seat.occupantId
             if ((ownerOnline && isSpeaking) || isMusicPlayingHere) {
-                VoiceActivityRings(modifier = Modifier.size(96.dp))
+                VoiceActivityRings(modifier = Modifier.size(62.dp))
             }
             if (isMusicPlayingHere) {
-                MusicNotePulse(modifier = Modifier.size(96.dp))
+                MusicNotePulse(modifier = Modifier.size(62.dp))
             }
             Box(contentAlignment = Alignment.BottomEnd, modifier = Modifier.alpha(if (ownerOnline) 1f else 0.42f)) {
                 VibeAvatar(
                     avatarUrl = seat.occupantAvatarUrl,
                     username = seat.occupantName,
-                    size = 88.dp,
+                    size = 56.dp,
                     vipLevel = seat.occupantVipLevel,
                     speaking = ownerOnline && isSpeaking,
                     frameColorArgb = seat.occupantFrameColorArgb,
@@ -3110,20 +3110,20 @@ private fun SpeakerSeatTile(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (seat.isOccupied) {
-            Box(modifier = Modifier.size(92.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(60.dp), contentAlignment = Alignment.Center) {
                 val isMusicPlayingHere = roomMusic?.status == "PLAYING" &&
                     roomMusic?.updatedBy == seat.occupantId
                 if (isSpeaking || isMusicPlayingHere) {
-                    VoiceActivityRings(modifier = Modifier.size(72.dp))
+                    VoiceActivityRings(modifier = Modifier.size(48.dp))
                 }
                 if (isMusicPlayingHere) {
-                    MusicNotePulse(modifier = Modifier.size(72.dp))
+                    MusicNotePulse(modifier = Modifier.size(48.dp))
                 }
                 Box(contentAlignment = Alignment.BottomEnd) {
                     VibeAvatar(
                         avatarUrl = seat.occupantAvatarUrl,
                         username = seat.occupantName,
-                        size = 72.dp,
+                        size = 48.dp,
                         vipLevel = seat.occupantVipLevel,
                         speaking = isSpeaking,
                         frameColorArgb = seat.occupantFrameColorArgb,
@@ -3198,7 +3198,7 @@ private fun SpeakerSeatTile(
             }
         } else {
             Surface(
-                modifier = Modifier.size(72.dp),
+                modifier = Modifier.size(48.dp),
                 shape = CircleShape,
                 color = Color(0xFFBDB8B5).copy(alpha = 0.30f),
                 border = BorderStroke(
