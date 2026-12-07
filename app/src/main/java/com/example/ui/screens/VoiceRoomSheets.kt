@@ -204,13 +204,6 @@ fun RoomGiftStoreSheet(
                         )
                     }
                 }
-                Surface(shape = RoundedCornerShape(50), color = VibeGold.copy(alpha = 0.15f)) {
-                    Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        VibeCoinIcon(Modifier.size(16.dp))
-                        Spacer(Modifier.width(3.dp))
-                        Text("${currentUser.coinBalance}", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    }
-                }
             }
 
             // Horizontal gift tabs; the row can be swiped just like the reference.
