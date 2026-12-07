@@ -1797,6 +1797,7 @@ internal fun VoiceRoomStageContent(
                 room = currentRoom,
                 stage = currentStage,
                 listeners = listeners,
+                onlineMembers = onlineUsers,
                 followingProfiles = followingProfiles,
                 followingIds = followingIds,
                 partnerSeat = partnerSeat,
