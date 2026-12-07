@@ -1128,6 +1128,7 @@ fun SeatManagerActionSheet(
     seatIndex: Int,
     isLocked: Boolean,
     isOccupied: Boolean,
+    isMuted: Boolean = false,
     showTakeSeat: Boolean,
     onCloseSeat: () -> Unit,
     onMute: () -> Unit,
@@ -1168,7 +1169,7 @@ fun SeatManagerActionSheet(
             )
             HorizontalDivider(color = Color(0xFFE8E8EC))
             Text(
-                text = "Mute",
+                text = if (isMuted) "Unmute" else "Mute",
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onMute)
