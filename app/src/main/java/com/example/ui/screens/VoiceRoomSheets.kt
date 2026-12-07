@@ -136,8 +136,10 @@ fun RoomGiftStoreSheet(
                 ?: stageRecipients.firstOrNull()
         )
     }
+    // Default to a single recipient so the post-send Combo action is available.
+    // Users can still explicitly choose "All" when they want a room-wide send.
     var sendToAll by remember(stageRecipients, initialRecipientId) {
-        mutableStateOf(initialRecipientId.isNullOrBlank())
+        mutableStateOf(false)
     }
     val giftOptions = remember(gifts) { gifts.distinctBy { it.id } }
     val giftCategories = remember { listOf("All", "Daily", "Love", "Premium", "VIP") }
