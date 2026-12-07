@@ -2461,6 +2461,8 @@ class RoomRepository(
                 mapOf(
                     "senderId" to uid,
                     "senderName" to safeSenderName,
+                    "senderVibeId" to sender.vibeId.trim().take(32),
+                    "senderLevel" to sender.level.coerceAtLeast(1L),
                     "senderAvatarUrl" to sender.avatarUrl.take(500),
                     "senderVipLevel" to sender.vipLevel.coerceIn(0L, 30L),
                     "senderFrameColorArgb" to VibeShopCatalog.frames.firstOrNull { it.id == sender.activeFrameId && sender.isFrameActive(it.id) }?.colorArgb,
