@@ -392,6 +392,7 @@ class RoomViewModel(
     fun joinPartnerSeat(room: VoiceRoom, user: UserProfile) {
         viewModelScope.launch {
             roomRepository.joinPartnerSeat(room, user)
+                .onSuccess { voiceEngine.setMicPublished(true) }
                 .onFailure { _roomError.value = it.localizedMessage ?: "Unable to join Partner Seat" }
         }
     }
