@@ -922,7 +922,15 @@ private fun AuthenticatedVibePlayApp(
                                         VoiceRoomScreen(
                                             roomViewModel = roomVm,
                                             onMinimizeToPip = {
-                                                // Keep the voice session alive and show its compact in-app room card.
+                                                // Preserve the active room ID before navigating away so the
+                                                // floating return-to-room card is always rendered on Home.
+                                                val roomIdToKeep = activeRoomId
+                                                    ?: currentRoute?.takeIf { it.startsWith("room/") }
+                                                        ?.substringAfter("room/")
+                                                        ?.takeIf { it.isNotBlank() }
+                                                if (!roomIdToKeep.isNullOrBlank()) {
+                                                    activeRoomId = roomIdToKeep
+                                                }
                                                 switchTab(MainTab.Home)
                                             },
                                             currentUser = currentUser,
