@@ -1418,17 +1418,13 @@ internal fun VoiceRoomStageContent(
                             msg.id.ifBlank { "room_msg_${index}_${msg.senderId}_${msg.text.hashCode()}" }
                         }
                     ) { _, msg ->
-                        val bgColor = when (msg.type) {
-                            "GIFT" -> VibePink.copy(alpha = 0.2f)
-                            "SYSTEM" -> VibeCyan.copy(alpha = 0.14f)
-                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f)
-                        }
+                        val bgColor = Color.Transparent
                         val canOpenProfile = msg.type != "SYSTEM" &&
                             msg.type != "GIFT" &&
                             msg.senderId.isNotBlank() &&
                             onOpenUserProfile != null
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(4.dp),
                             color = bgColor,
                             modifier = if (canOpenProfile) {
                                 Modifier
@@ -3621,86 +3617,46 @@ private fun roomLevelPalette(level: Long): List<Color> = when (((level - 1L).coe
 
 @Composable
 private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
-    val palette = roomLevelPalette(level)
-    val shimmer = rememberInfiniteTransition(label = "room_level_badge_shimmer")
-    val shimmerAlpha by shimmer.animateFloat(
-        initialValue = 0.72f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "room_level_badge_glow"
+    val pulse = rememberInfiniteTransition(label = "room_level_crest_pulse")
+    val glow by pulse.animateFloat(
+        initialValue = 0.42f, targetValue = 0.92f,
+        animationSpec = infiniteRepeatable(tween(1350, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "room_level_crest_glow"
     )
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(topStart = 11.dp, topEnd = 5.dp, bottomEnd = 11.dp, bottomStart = 5.dp),
-        color = Color.Transparent,
-        border = BorderStroke(1.25.dp, Brush.linearGradient(palette.map { it.copy(alpha = shimmerAlpha) })),
-        shadowElevation = 5.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            Color(0xFF101426),
-                            palette.first().copy(alpha = 0.30f),
-                            Color(0xFF20152D)
-                        )
-                    )
-                )
-                .padding(horizontal = 8.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(23.dp)
-                    .background(
-                        Brush.linearGradient(listOf(palette.last(), palette.first())),
-                        RoundedCornerShape(7.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "♛",
-                    color = Color(0xFFFFF4D0),
-                    fontSize = 15.sp,
-                    lineHeight = 16.sp,
-                    fontWeight = FontWeight.Black
-                )
+    Box(modifier = modifier.size(58.dp).testTag("room_level_crest"), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val c = center
+            val r = size.minDimension * 0.39f
+            val gold = Brush.sweepGradient(listOf(Color(0xFF6D4B9D), Color(0xFFFFE7A5), Color(0xFFB58A54), Color(0xFF6D4B9D)))
+            drawArc(gold, 118f, 124f, false, Offset(c.x-r,c.y-r), Size(r*2f,r*2f), style = Stroke(width=2.6.dp.toPx(), cap=StrokeCap.Round))
+            drawArc(gold, 298f, 124f, false, Offset(c.x-r,c.y-r), Size(r*2f,r*2f), style = Stroke(width=2.6.dp.toPx(), cap=StrokeCap.Round))
+            for (side in listOf(-1f, 1f)) for (i in 0..4) {
+                val angle = Math.toRadians((145.0 + i * 22.0) * side)
+                val x = c.x + kotlin.math.cos(angle).toFloat() * r
+                val y = c.y + kotlin.math.sin(angle).toFloat() * r
+                drawOval(Brush.linearGradient(listOf(Color(0xFFFFF0BC), Color(0xFF9D70C8))),
+                    Offset(x-2.2.dp.toPx(),y-4.dp.toPx()), Size(4.4.dp.toPx(),8.dp.toPx()))
             }
-            Column(
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.Start
-            ) {
-                Text(
-                    text = "ROOM",
-                    color = Color(0xFFC9C5D8),
-                    fontSize = 7.sp,
-                    lineHeight = 8.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.1.sp
-                )
-                Text(
-                    text = "LV $level",
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    lineHeight = 14.sp,
-                    fontWeight = FontWeight.Black
-                )
+            drawCircle(Color(0xFFB66CFF).copy(alpha=glow*0.22f), r*0.96f, c)
+            val gem = androidx.compose.ui.graphics.Path().apply {
+                moveTo(c.x,c.y-r*0.78f); lineTo(c.x+r*0.63f,c.y-r*0.08f)
+                lineTo(c.x,c.y+r*0.78f); lineTo(c.x-r*0.63f,c.y-r*0.08f); close()
             }
-            Text(
-                text = "✦",
-                color = palette.last().copy(alpha = shimmerAlpha),
-                fontSize = 10.sp,
-                lineHeight = 11.sp
-            )
+            drawPath(gem, Brush.linearGradient(listOf(Color(0xFFFFD8FF),Color(0xFFB45BFF),Color(0xFF54218F))))
+            drawPath(gem, Color(0xFFFFE7B0).copy(alpha=0.9f), style=Stroke(width=1.3.dp.toPx()))
+        }
+        Column(horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.Center) {
+            Text("✦", color=Color(0xFFFFF0C2), fontSize=8.sp, lineHeight=8.sp)
+            Text(level.toString(), color=Color.White, fontSize=15.sp, lineHeight=16.sp,
+                fontWeight=FontWeight.Black,
+                style=MaterialTheme.typography.labelLarge.copy(
+                    shadow=androidx.compose.ui.graphics.Shadow(Color(0xFF2B0D4F), blurRadius=5f)
+                ))
+            Text("ROOM", color=Color(0xFFFFE6B1), fontSize=6.sp, lineHeight=7.sp,
+                fontWeight=FontWeight.Black, letterSpacing=0.8.sp)
         }
     }
 }
-
 
 
 @Composable
