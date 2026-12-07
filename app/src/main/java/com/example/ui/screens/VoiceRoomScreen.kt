@@ -1069,7 +1069,7 @@ internal fun VoiceRoomStageContent(
                                 }
                                 context.startActivity(Intent.createChooser(sendIntent, "Share Voice Room"))
                             },
-                            modifier = Modifier.size(32.dp).testTag("room_share_button_top")
+                            modifier = Modifier.size(32.dp).testTag("room_share_button")
                         ) { Icon(Icons.Filled.Share, contentDescription = "Share room", tint = VibeCyan) }
                         IconButton(
                             onClick = { showRoomExitSheet = true },
