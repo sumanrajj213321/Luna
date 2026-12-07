@@ -509,6 +509,8 @@ data class RoomMessage(
     @DocumentId val id: String = "",
     val senderId: String = "",
     val senderName: String = "",
+    val senderVibeId: String = "",
+    val senderLevel: Long = 1L,
     val senderAvatarUrl: String = "",
     val senderVipLevel: Long = 0L,
     val senderFrameColorArgb: Long? = null,
