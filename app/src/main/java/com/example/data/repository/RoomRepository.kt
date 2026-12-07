@@ -1286,13 +1286,16 @@ class RoomRepository(
                 check(roomSnap.exists()) { "Room no longer exists." }
                 val loadedRoom = roomSnap.toObject(VoiceRoom::class.java) ?: room
                 check(loadedRoom.status == "LIVE") { "This room is no longer live." }
-                check(partnerSeatSnap.getString("occupantId") != uid) {
-                    "Leave Partner Seat before joining a regular speaker seat."
+                val currentSeat = seatSnaps.firstOrNull { it.getString("occupantId") == uid }
+                val isMovingFromPartner = partnerSeatSnap.getString("occupantId") == uid
+                val isAlreadySeated = currentSeat != null || isMovingFromPartner
+                check(!isAlreadySeated || (loadedRoom.isRoomAdmin(uid) && !loadedRoom.isOwner(uid))) {
+                    "Leave your current seat before joining another speaker seat."
                 }
                 val seats = seatSnaps.mapNotNull { snap ->
                     snap.toObject(VoiceSeat::class.java)?.let { seat ->
                         if (!seat.isHostSeat && seat.occupantId.isNotBlank() &&
-                            seat.occupantId !in activeSessionIds
+                            (seat.occupantId !in activeSessionIds || seat.occupantId == uid)
                         ) seat.copy(
                             occupantId = "",
                             occupantName = "",
@@ -1313,6 +1316,34 @@ class RoomRepository(
                     candidateUserId = uid
                 ).getOrThrow()
 
+                if (currentSeat != null) {
+                    tx.update(
+                        roomRef.collection("seats").document(currentSeat.id),
+                        mapOf(
+                            "occupantId" to "",
+                            "occupantName" to "",
+                            "occupantAvatarUrl" to "",
+                            "occupantVipLevel" to 0L,
+                            "occupantGender" to "UNSPECIFIED",
+                            "muted" to true,
+                            "speaking" to false,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                }
+                if (isMovingFromPartner) {
+                    tx.update(
+                        roomRef.collection("partner_seat").document("current"),
+                        mapOf(
+                            "occupantId" to "",
+                            "occupantName" to "",
+                            "occupantAvatarUrl" to "",
+                            "occupantVipLevel" to 0L,
+                            "muted" to true,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                }
                 tx.update(
                     roomRef.collection("seats").document(seatIndex.toString()),
                     mapOf(
