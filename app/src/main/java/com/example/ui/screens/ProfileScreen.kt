@@ -848,7 +848,8 @@ fun ProfileScreen(
                                 "gift_royal_vows",
                                 "gift_sunlit_dream",
                                 "gift_prism_muse",
-                                "gift_royal_garden"
+                                "gift_royal_garden",
+                                "gift_kiss_you"
                             )
                     }
                     .groupBy { it.giftId.ifBlank { it.giftName.trim().lowercase() } }
