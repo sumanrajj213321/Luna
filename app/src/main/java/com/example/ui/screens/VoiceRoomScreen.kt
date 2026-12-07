@@ -1109,23 +1109,6 @@ internal fun VoiceRoomStageContent(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).testTag("room_id_text")
                         )
-                        HostSeatTile(
-                            modifier = Modifier.width(78.dp),
-                            seat = currentStage.hostSeat,
-                            ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
-                            isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
-                                agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
-                            roomMusic = roomMusic,
-                            relationshipActive = partnerSeat?.isOccupied == true,
-                            activeEmojiId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.emojiId
-                                ?.takeIf { it.isNotBlank() }
-                                ?: localSeatEmojiId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
-                            emojiEventId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.id
-                                ?.takeIf { it.isNotBlank() }
-                                ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
-                            hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
-                            onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
-                        )
                         if (!isManager) {
                             IconButton(
                                 onClick = { reportTarget = Triple("ROOM", currentRoom.id, currentRoom.title) },
@@ -1152,13 +1135,30 @@ internal fun VoiceRoomStageContent(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                        // Partner seat stays available; the owner seat now lives beside the room ID above.
+                        // Keep the dedicated owner seat in its original stage position, beside the Partner seat.
                         if (currentRoom.partnerSeatEnabled) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.Center,
+                                horizontalArrangement = Arrangement.SpaceEvenly,
                                 verticalAlignment = Alignment.Top
                             ) {
+                                HostSeatTile(
+                            modifier = Modifier.width(78.dp),
+                            seat = currentStage.hostSeat,
+                            ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
+                            isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
+                                agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
+                            roomMusic = roomMusic,
+                            relationshipActive = partnerSeat?.isOccupied == true,
+                            activeEmojiId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.emojiId
+                                ?.takeIf { it.isNotBlank() }
+                                ?: localSeatEmojiId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
+                            emojiEventId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.id
+                                ?.takeIf { it.isNotBlank() }
+                                ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
+                            hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
+                            onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
+                        )
                                 PartnerSeatTile(
                                     partnerSeat = displayedPartnerSeat,
                                     isSpeaking = partnerSeat?.let {
@@ -1203,6 +1203,30 @@ internal fun VoiceRoomStageContent(
                                         }
                                     }
                                 )
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                HostSeatTile(
+                            modifier = Modifier.width(78.dp),
+                            seat = currentStage.hostSeat,
+                            ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
+                            isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
+                                agoraUidForUser(currentStage.hostSeat.occupantId) in activeSpeakerUids,
+                            roomMusic = roomMusic,
+                            relationshipActive = partnerSeat?.isOccupied == true,
+                            activeEmojiId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.emojiId
+                                ?.takeIf { it.isNotBlank() }
+                                ?: localSeatEmojiId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
+                            emojiEventId = recentSeatEmojis[currentStage.hostSeat.occupantId]?.id
+                                ?.takeIf { it.isNotBlank() }
+                                ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
+                            hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
+                            onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
+                        )
                             }
                         }
 
