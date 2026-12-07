@@ -413,12 +413,15 @@ fun InboxScreen(
             )
         }
 
-        if (familyChatId != null) {
+        if (familyChatId != null && "family:$familyChatId" !in hiddenConversationIds) {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .clickable { familyChatOpen = true }
+                    .combinedClickable(
+                        onClick = { familyChatOpen = true },
+                        onLongClick = { conversationMenuId = "family:$familyChatId" }
+                    )
                     .testTag("inbox_family_chat"),
                 shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
@@ -446,6 +449,72 @@ fun InboxScreen(
                     }
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Open Family chat", tint = VibeEmerald)
                 }
+            }
+            DropdownMenu(
+                expanded = conversationMenuId == "family:$familyChatId",
+                onDismissRequest = { conversationMenuId = null },
+                modifier = Modifier.background(Color.White)
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Pin", color = Color.Black) },
+                    leadingIcon = { Icon(Icons.Filled.PushPin, contentDescription = null, tint = VibeViolet) },
+                    onClick = {
+                        conversationMenuId = null
+                        // Family chat pinning is local to this user's inbox.
+                        val accountRef = FirebaseFirestore.getInstance().collection("users")
+                            .document(currentUser.userId).collection("private").document("account")
+                        accountRef.set(
+                            mapOf("pinnedFamilyChat" to true),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        )
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Delete", color = Color.Black) },
+                    leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = VibeCoral) },
+                    onClick = {
+                        val idToHide = "family:$familyChatId"
+                        conversationMenuId = null
+                        val accountRef = FirebaseFirestore.getInstance().collection("users")
+                            .document(currentUser.userId).collection("private").document("account")
+                        accountRef.set(
+                            mapOf("hiddenConversationIds" to FieldValue.arrayUnion(idToHide)),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        ).addOnFailureListener { error ->
+                            android.util.Log.w("VibePlay", "Unable to hide Family chat for this user", error)
+                        }
+                        // Mark existing Family messages as deleted only for this user; never delete shared messages.
+                        FirebaseFirestore.getInstance().collection("families").document(familyChatId!!)
+                            .collection("messages").get()
+                            .addOnSuccessListener { snapshot ->
+                                snapshot.documents.chunked(450).forEach { chunk ->
+                                    val batch = FirebaseFirestore.getInstance().batch()
+                                    chunk.forEach { message ->
+                                        batch.update(message.reference, "deletedFor", FieldValue.arrayUnion(currentUser.userId))
+                                    }
+                                    batch.commit().addOnFailureListener { error ->
+                                        android.util.Log.w("VibePlay", "Unable to clear Family messages for this user", error)
+                                    }
+                                }
+                            }
+                            .addOnFailureListener { error ->
+                                android.util.Log.w("VibePlay", "Unable to load Family messages for per-user deletion", error)
+                            }
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Mute Notifications", color = Color.Black) },
+                    leadingIcon = { Icon(Icons.Filled.Notifications, contentDescription = null, tint = VibeCyan) },
+                    onClick = {
+                        val accountRef = FirebaseFirestore.getInstance().collection("users")
+                            .document(currentUser.userId).collection("private").document("account")
+                        accountRef.set(
+                            mapOf("mutedConversationIds" to FieldValue.arrayUnion("family:$familyChatId")),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        )
+                        conversationMenuId = null
+                    }
+                )
             }
         }
 
