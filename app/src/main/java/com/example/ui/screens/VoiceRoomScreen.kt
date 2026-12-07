@@ -2195,11 +2195,15 @@ internal fun VoiceRoomStageContent(
                     Text("ROOM CONTROLS", color = Color(0xFFFFDFA3), fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         RoomControlMenuTile("♫", "MUSIC", Color(0xFFB83CFF), Color(0xFF35DFFF), Modifier.weight(1f)) { showRoomControlMenu = false; showRoomMusic = true }
-                        RoomControlMenuTile("PK", "PK MODE", Color(0xFF168BFF), Color(0xFFFF673F), Modifier.weight(1f)) { showRoomControlMenu = false; showPkControls = true }
+                        if (isManager) {
+                            RoomControlMenuTile("PK", "PK MODE", Color(0xFF168BFF), Color(0xFFFF673F), Modifier.weight(1f)) { showRoomControlMenu = false; showPkControls = true }
+                        }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        RoomControlMenuTile("♡", "PARTNER SEAT", Color(0xFFFFB84D), Color(0xFFFFE8A6), Modifier.weight(1f)) { showRoomControlMenu = false; showPartnerSeatActions = true }
-                        RoomControlMenuTile("⚙", "ROOM SETTINGS", Color(0xFF8B57FF), Color(0xFF49DFFF), Modifier.weight(1f)) { showRoomControlMenu = false; showHostSettings = true }
+                    if (isManager) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            RoomControlMenuTile("♡", "PARTNER SEAT", Color(0xFFFFB84D), Color(0xFFFFE8A6), Modifier.weight(1f)) { showRoomControlMenu = false; showPartnerSeatActions = true }
+                            RoomControlMenuTile("⚙", "ROOM SETTINGS", Color(0xFF8B57FF), Color(0xFF49DFFF), Modifier.weight(1f)) { showRoomControlMenu = false; showHostSettings = true }
+                        }
                     }
                     TextButton(onClick = { showRoomControlMenu = false }, modifier = Modifier.align(Alignment.End)) { Text("Close", color = Color(0xFF9FEAFF)) }
                 }
