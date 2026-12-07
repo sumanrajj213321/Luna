@@ -1841,6 +1841,11 @@ fun VoiceRoomCard(
     }
 }
 
+private fun giftGifSourceUrl(giftId: String): String? = when (giftId) {
+    "gift_royal_garden" -> "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/royal_garden.gif"
+    else -> null
+}
+
 private fun giftVideoSourceUrl(giftId: String): String? = when (giftId) {
     "gift_sunset_love" -> "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sunset_love_gift.mp4"
     "gift_royal_vows" -> "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/From%20Klickpin.com-%20Discover%20Simple%20family%20dinner%20ideas%20that%20are%20trending%20right%20now%20across%20Pinterest%20boards%20for%20ideas%20worth%20saving%20right%20now-pin-id%20%28online-video-cutter.com%29.mp4"
@@ -1919,6 +1924,24 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         )
         return
     }
+    if (gift.id == "gift_royal_garden") {
+        val royalGardenGifLoader = remember(context) {
+            ImageLoader.Builder(context)
+                .components { add(GifDecoder.Factory()) }
+                .build()
+        }
+        AsyncImage(
+            model = ImageRequest.Builder(context)
+                .data(giftGifSourceUrl(gift.id))
+                .crossfade(false)
+                .build(),
+            imageLoader = royalGardenGifLoader,
+            contentDescription = gift.name,
+            modifier = modifier.clip(RoundedCornerShape(10.dp)),
+            contentScale = ContentScale.Fit
+        )
+        return
+    }
     if (gift.id == "gift_crown_of_hearts") {
         val crownGifLoader = remember(context) {
             ImageLoader.Builder(context)
@@ -1974,7 +1997,7 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         "gift_dragon_flight" -> listOf(Color(0xFFB99AFF), Color(0xFF34206F))
         "gift_ocean_palace" -> listOf(Color(0xFF72F2E9), Color(0xFF14528B))
         "gift_sunset_love" -> listOf(Color(0xFFFFB36B), Color(0xFF9D3D72))
-        "gift_royal_vows" -> listOf(Color(0xFFFFD76A), Color(0xFF8B1E3F))
+        "gift_royal_vows", "gift_royal_garden" -> listOf(Color(0xFFFFD76A), Color(0xFF8B1E3F))
         "gift_prism_muse" -> listOf(Color(0xFFE0A7FF), Color(0xFF5137A8))
         "gift_royal_ride" -> listOf(Color(0xFFFFD76A), Color(0xFF173B45))
         "gift_couple_kiss", "gift_love_promise", "gift_moonlight_dance" -> listOf(Color(0xFFFF8DBB), Color(0xFF713A91))
@@ -2164,7 +2187,7 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
 fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val kissYou = event?.giftId == "gift_kiss_you"
-    val crownOfHearts = event?.giftId == "gift_crown_of_hearts"
+    val royalGarden = event?.giftId == "gift_royal_garden"
     // Kiss You uses the two-character kiss sequence as well as its uploaded artwork.
     val couple = event?.giftId == "gift_couple_kiss" || kissYou
     val royalRide = event?.giftId == "gift_royal_ride"
@@ -2267,7 +2290,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
             } else {
                 // Gift visuals must never request or emit STREAM_MUSIC audio:
                 // keep the shared room song uninterrupted while the animation runs.
-                delay(if (active.giftId == "gift_royal_ride") 8500L else if (active.giftId == "gift_kiss_you") 6700L else if (active.giftId == "gift_crown_of_hearts") 6000L else 5000L)
+                delay(if (active.giftId == "gift_royal_ride") 8500L else if (active.giftId == "gift_kiss_you") 6700L else if (active.giftId == "gift_royal_garden") 6270L else 5000L)
                 onFinished()
             }
         }
@@ -2305,7 +2328,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
             modifier.fillMaxSize().zIndex(100f)
                 .then(
                 when {
-                    kissYou -> Modifier.background(Color.Transparent)
+                    kissYou || royalGarden -> Modifier.background(Color.Transparent)
                     videoGift && videoUrl != null && !videoLoadFailed -> Modifier.background(Color.Black)
                     else -> Modifier.background(Brush.verticalGradient(if (royalRide) listOf(Color(0xFF061A27), Color(0xFF123B38), Color(0xFF302C3E), Color(0xFF080F1C)) else listOf(Color(0xFF08091E), Color(0xFF171039), Color(0xFF260F36), Color(0xFF08091E))))
                 }
@@ -2477,7 +2500,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                             drawPath(heart,Color(0xFFFF6FAE).copy(alpha=glow))
                             for(i in 0..8) { val angle=i*(Math.PI.toFloat()*2f/9f); val rad=r*(1.3f+glow*0.8f); drawCircle(Color(0xFFFFC4DF).copy(alpha=glow),r*0.055f,Offset(w*0.5f+kotlin.math.cos(angle)*rad,y+kotlin.math.sin(angle)*rad)) }
                         }
-                    } else if (!kissYou && !crownOfHearts) {
+                    } else if (!kissYou && !royalGarden) {
                                             val center=Offset(w*0.5f,h*0.48f); val g=w*(0.13f+0.035f*kotlin.math.sin(progress.value*Math.PI.toFloat()))
                             val shape=Path().apply { moveTo(center.x,center.y-g); lineTo(center.x+g*0.72f,center.y); lineTo(center.x,center.y+g); lineTo(center.x-g*0.72f,center.y); close() }
                             drawPath(shape,accent); drawPath(shape,Color.White.copy(alpha=0.85f),style=Stroke(width=3.dp.toPx()))
@@ -2506,7 +2529,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                             .height(300.dp),
                         contentScale = ContentScale.Fit
                     )
-                } else if (crownOfHearts) {
+                } else if (royalGarden) {
                     val crownGifLoader = remember(context) {
                         ImageLoader.Builder(context)
                             .components { add(GifDecoder.Factory()) }
@@ -2514,11 +2537,11 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, modifier: M
                     }
                     AsyncImage(
                         model = ImageRequest.Builder(context)
-                            .data(R.drawable.file_000000000a888208ae22fcd66a6b05a2)
+                            .data(giftGifSourceUrl("gift_royal_garden"))
                             .crossfade(false)
                             .build(),
                         imageLoader = crownGifLoader,
-                        contentDescription = "Crown of Hearts animated gift",
+                        contentDescription = "Royal Garden animated gift",
                         modifier = Modifier
                             .align(Alignment.Center)
                             .size(280.dp),
