@@ -1107,9 +1107,15 @@ internal fun VoiceRoomStageContent(
                                     onInviteClick = { inviteTargetSeatIndex = 9 },
                                     onClick = {
                                         when {
-                                            partnerSeat?.occupantId == currentUser.userId -> onLeavePartnerSeat()
                                             pendingPartnerSeatJoin -> Unit
-                                            isManager && partnerSeat?.isOccupied != true -> inviteTargetSeatIndex = 9
+                                            // Managers use the same Invite Speaker sheet for the partner
+                                            // seat as they do for regular speaker seats, whether occupied or not.
+                                            isManager -> {
+                                                showPartnerSeatActions = false
+                                                showSeatActionSheet = false
+                                                inviteTargetSeatIndex = 9
+                                            }
+                                            partnerSeat?.occupantId == currentUser.userId -> onLeavePartnerSeat()
                                             currentRoom.partnerSeatLocked -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is locked.") }
                                             partnerSeat?.isOccupied == true -> scope.launch { snackbarHostState.showSnackbar("Partner Seat is already occupied.") }
                                             mySeat != null -> scope.launch { snackbarHostState.showSnackbar("Leave your regular speaker seat first.") }
