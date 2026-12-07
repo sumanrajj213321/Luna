@@ -666,9 +666,9 @@ internal fun VoiceRoomStageContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         OutlinedTextField(
                             value = chatInput,
@@ -700,7 +700,7 @@ internal fun VoiceRoomStageContent(
                             ),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(54.dp)
+                                .height(44.dp)
                                 .focusRequester(chatInputFocusRequester)
                                 .onFocusChanged { isChatInputFocused = it.isFocused }
                                 .testTag("room_chat_input")
@@ -738,7 +738,7 @@ internal fun VoiceRoomStageContent(
                         Surface(
                             shape = CircleShape,
                             color = if (showEmojiPicker) Color.White.copy(alpha = 0.10f) else Color.Transparent,
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(36.dp)
                         ) {
                             IconButton(
                                 onClick = {
@@ -786,7 +786,7 @@ internal fun VoiceRoomStageContent(
                         Surface(
                             shape = CircleShape,
                             color = micBg,
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(36.dp)
                         ) {
                             IconButton(
                                 onClick = {
@@ -829,7 +829,7 @@ internal fun VoiceRoomStageContent(
                             Surface(
                                 shape = CircleShape,
                                 color = if (isManager) MaterialTheme.colorScheme.surfaceVariant else VibeEmerald,
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(40.dp)
                             ) {
                                 IconButton(
                                     onClick = {
@@ -853,7 +853,7 @@ internal fun VoiceRoomStageContent(
                         Surface(
                             shape = CircleShape,
                             color = VibePink,
-                            modifier = Modifier.size(48.dp)
+                            modifier = Modifier.size(40.dp)
                         ) {
                             IconButton(
                                 onClick = {
@@ -879,19 +879,19 @@ internal fun VoiceRoomStageContent(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
-                    .padding(bottom = 82.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .padding(bottom = 78.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 // 1. Top Room Bar — room category stays visible; the 9-seat label is removed.
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Surface(
                             shape = RoundedCornerShape((8 + (roomLevel % 4L).toInt() * 3).dp),
@@ -904,7 +904,7 @@ internal fun VoiceRoomStageContent(
                         ) {
                             Text(
                                 text = currentRoom.title.ifBlank { "Voice Room" },
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold,
@@ -1326,8 +1326,8 @@ internal fun VoiceRoomStageContent(
                         .heightIn(min = 116.dp)
                         .fillMaxWidth()
                         .testTag("room_chat_messages_list"),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    contentPadding = PaddingValues(vertical = 4.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    contentPadding = PaddingValues(vertical = 2.dp)
                 ) {
                     // The announcement is the first chat item on each room entry.
                     // New messages are appended after it, naturally moving it upward.
@@ -1340,7 +1340,7 @@ internal fun VoiceRoomStageContent(
                                 modifier = Modifier.fillMaxWidth().testTag("room_chat_announcement")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                                 ) {
@@ -1363,7 +1363,7 @@ internal fun VoiceRoomStageContent(
                         val bgColor = when (msg.type) {
                             "GIFT" -> VibePink.copy(alpha = 0.2f)
                             "SYSTEM" -> VibeCyan.copy(alpha = 0.14f)
-                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f)
                         }
                         val canOpenProfile = msg.type != "SYSTEM" &&
                             msg.type != "GIFT" &&
@@ -1381,16 +1381,15 @@ internal fun VoiceRoomStageContent(
                             }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                // Extra room keeps the decorative avatar frame clear of the sender name.
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
                                 if (msg.type != "SYSTEM") {
                                     VibeAvatar(
                                         avatarUrl = msg.senderAvatarUrl,
                                         username = msg.senderName,
-                                        size = 48.dp,
+                                        size = 32.dp,
                                         vipLevel = msg.senderVipLevel,
                                     frameColorArgb = msg.senderFrameColorArgb,
                                     superAdminFrame = msg.senderSuperAdminFrame
