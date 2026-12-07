@@ -1187,6 +1187,101 @@ fun SpeakerSeatActionDialog(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+fun SeatManagerActionSheet(
+    seatIndex: Int,
+    isLocked: Boolean,
+    isOccupied: Boolean,
+    showTakeSeat: Boolean,
+    onCloseSeat: () -> Unit,
+    onMute: () -> Unit,
+    onInvite: () -> Unit,
+    onTakeSeat: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = Color.White,
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp, bottom = 8.dp)
+                    .width(48.dp)
+                    .height(5.dp)
+                    .background(Color(0xFFB8BEC5), RoundedCornerShape(50))
+            )
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("Seat $seatIndex", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = if (isLocked) "Open Seat" else "Close Seat",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onCloseSeat)
+                    .padding(vertical = 17.dp),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            HorizontalDivider(color = Color(0xFFE8E8EC))
+            Text(
+                text = if (isOccupied) "Mute" else "Mute (Occupied seat only)",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = isOccupied, onClick = onMute)
+                    .padding(vertical = 17.dp),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (isOccupied) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+            )
+            HorizontalDivider(color = Color(0xFFE8E8EC))
+            Text(
+                "Invite",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onInvite)
+                    .padding(vertical = 17.dp),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (showTakeSeat) {
+                HorizontalDivider(color = Color(0xFFE8E8EC))
+                Text(
+                    "Take a Seat",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onTakeSeat)
+                        .padding(vertical = 17.dp),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = VibeViolet,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            HorizontalDivider(color = Color(0xFFE8E8EC))
+            Text(
+                "Cancel",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onDismiss)
+                    .padding(vertical = 17.dp),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun InviteSpeakerSheet(
     targetSeatIndex: Int,
     room: VoiceRoom,
