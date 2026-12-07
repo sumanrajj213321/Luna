@@ -46,7 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.FollowEdge
-import com.example.data.model.RoomCategory
 import com.example.data.model.UserProfile
 import com.example.data.model.VibeShopCatalog
 import com.example.data.model.VoiceRoom
@@ -72,7 +71,7 @@ fun ExploreScreen(
     onToggleFollow: (UserProfile, Boolean) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf(RoomCategory.ALL) }
+    var selectedExploreTab by remember { mutableStateOf("Trending Creators & Users") }
 
     val searchText = query.trim()
     val followingIds = remember(followingList) { followingList.map { it.peerId }.toSet() }
@@ -104,24 +103,15 @@ fun ExploreScreen(
             }
     }
 
-    val rooms = remember(roomsState, searchText, selectedCategory, blockedUserIds) {
+    val rooms = remember(roomsState, searchText, blockedUserIds) {
         val list = (roomsState as? UiState.Success)?.data ?: emptyList()
         list.filter { room ->
-            val matchesRoomId = room.id.equals(searchText, ignoreCase = true) ||
-                room.id.contains(searchText, ignoreCase = true)
-            val matchesRoomText = room.title.contains(searchText, ignoreCase = true) ||
-                room.hostName.contains(searchText, ignoreCase = true)
-            val categoryMatches = selectedCategory == RoomCategory.ALL ||
-                room.category.equals(selectedCategory.label, ignoreCase = true)
-            room.hostId !in blockedUserIds &&
-                (searchText.isBlank() ||
-                    matchesRoomId ||
-                    (categoryMatches && matchesRoomText)) &&
-                (searchText.isNotBlank() || categoryMatches)
-        }.sortedByDescending { room ->
-            if (searchText.isNotBlank() && room.id.equals(searchText, ignoreCase = true)) 1 else 0
-        }
+            val matchesRoomId = room.id.equals(searchText, ignoreCase = true) || room.id.contains(searchText, ignoreCase = true)
+            val matchesRoomText = room.title.contains(searchText, ignoreCase = true) || room.hostName.contains(searchText, ignoreCase = true)
+            room.hostId !in blockedUserIds && (searchText.isBlank() || matchesRoomId || matchesRoomText)
+        }.sortedByDescending { room -> if (searchText.isNotBlank() && room.id.equals(searchText, ignoreCase = true)) 1 else 0 }
     }
+    val gameRooms = remember(rooms) { rooms.filter { it.category.equals("Gaming", true) || it.category.equals("Game", true) } }
 
     val newRooms = remember(rooms) {
         rooms.sortedByDescending { it.createdAt?.seconds ?: 0L }
@@ -130,6 +120,10 @@ fun ExploreScreen(
         rooms.sortedByDescending { it.listenerCount + it.activeSpeakersCount }
     }
 
+    if (selectedExploreTab == "My Family") {
+        FamilyScreen(currentUser = currentUser, onBack = { selectedExploreTab = "Trending Creators & Users" })
+        return
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(exploreCanvasColor),
         contentPadding = PaddingValues(16.dp),
@@ -163,10 +157,16 @@ fun ExploreScreen(
                         .fillMaxWidth()
                         .testTag("explore_search_input")
                 )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(listOf("Trending Creators & Users", "Game", "My Family")) { tab ->
+                        FilterChip(selected = selectedExploreTab == tab, onClick = { selectedExploreTab = tab }, label = { Text(tab, maxLines = 1) })
+                    }
+                }
 
             }
         }
 
+        if (selectedExploreTab == "Trending Creators & Users") {
         // Trending Users
         item {
             Row(
@@ -262,8 +262,18 @@ fun ExploreScreen(
             }
         }
 
+        } else if (selectedExploreTab == "Game") {
+            item { Text("Game Rooms", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+            if (gameRooms.isEmpty()) item { Text("No live game rooms yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            else items(gameRooms.chunked(2), key = { row -> "game_" + row.first().id }) { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { room -> VoiceRoomCard(room = room, onClick = { onOpenRoom(room) }, modifier = Modifier.weight(1f)) }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
         // New Rooms
-        if (newRooms.isNotEmpty()) {
+        if (selectedExploreTab == "Trending Creators & Users" && newRooms.isNotEmpty()) {
             item {
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(
@@ -292,7 +302,7 @@ fun ExploreScreen(
         }
 
         // Popular Rooms
-        if (popularRooms.isNotEmpty()) {
+        if (selectedExploreTab == "Trending Creators & Users" && popularRooms.isNotEmpty()) {
             item {
                 Text(
                     text = "Popular & Recommended",
@@ -315,6 +325,7 @@ fun ExploreScreen(
                     if (roomRow.size == 1) Spacer(modifier = Modifier.weight(1f))
                 }
             }
+        }
         }
     }
 }
