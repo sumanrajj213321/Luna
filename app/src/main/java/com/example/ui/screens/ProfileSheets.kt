@@ -1516,7 +1516,8 @@ fun PublicProfileSheet(
                                 "gift_sunset_love",
                                 "gift_royal_vows",
                                 "gift_sunlit_dream",
-                                "gift_prism_muse"
+                                "gift_prism_muse",
+                                "gift_royal_garden"
                             )
                         ) return@mapNotNull null
                         val giftName = doc.getString("giftName").orEmpty()
