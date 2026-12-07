@@ -1942,24 +1942,6 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         )
         return
     }
-    if (gift.id == "gift_crown_of_hearts") {
-        val crownGifLoader = remember(context) {
-            ImageLoader.Builder(context)
-                .components { add(GifDecoder.Factory()) }
-                .build()
-        }
-        AsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(R.drawable.file_000000000a888208ae22fcd66a6b05a2)
-                .crossfade(false)
-                .build(),
-            imageLoader = crownGifLoader,
-            contentDescription = gift.name,
-            modifier = modifier.clip(RoundedCornerShape(10.dp)),
-            contentScale = ContentScale.Fit
-        )
-        return
-    }
     if (gift.id == "gift_kiss_you") {
         // Use the exact uploaded animated GIF in the catalogue tile as well;
         // this avoids a mismatched/stretched hand-made thumbnail.
