@@ -188,6 +188,7 @@ fun InboxScreen(
     var familyChatOpen by remember { mutableStateOf(false) }
     var conversationMenuId by remember { mutableStateOf<String?>(null) }
     var hiddenConversationIds by remember(currentUser.userId) { mutableStateOf<Set<String>>(emptySet()) }
+    var hiddenConversationAt by remember(currentUser.userId) { mutableStateOf<Map<String, Timestamp>>(emptyMap()) }
     var mutedConversationIds by remember(currentUser.userId) { mutableStateOf<Set<String>>(emptySet()) }
     var isFamilyChatPinned by remember(currentUser.userId) { mutableStateOf(false) }
 
@@ -198,6 +199,8 @@ fun InboxScreen(
         val listener = accountRef.addSnapshotListener { snapshot, _ ->
             @Suppress("UNCHECKED_CAST")
             hiddenConversationIds = (snapshot?.get("hiddenConversationIds") as? List<String>).orEmpty().toSet()
+            @Suppress("UNCHECKED_CAST")
+            hiddenConversationAt = (snapshot?.get("hiddenConversationAt") as? Map<String, Timestamp>).orEmpty()
             @Suppress("UNCHECKED_CAST")
             mutedConversationIds = (snapshot?.get("mutedConversationIds") as? List<String>).orEmpty().toSet()
             isFamilyChatPinned = snapshot?.getBoolean("pinnedFamilyChat") == true
@@ -233,6 +236,26 @@ fun InboxScreen(
             membershipListener.remove()
             familyListener?.remove()
         }
+    }
+
+    DisposableEffect(familyChatId, currentUser.userId, hiddenConversationAt) {
+        val id = familyChatId ?: return@DisposableEffect onDispose { }
+        val hiddenAt = hiddenConversationAt["family:$id"] ?: return@DisposableEffect onDispose { }
+        val accountRef = FirebaseFirestore.getInstance().collection("users")
+            .document(currentUser.userId).collection("private").document("account")
+        val listener = FirebaseFirestore.getInstance().collection("families").document(id)
+            .collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1)
+            .addSnapshotListener { snapshot, error ->
+                if (error == null) {
+                    val latestAt = snapshot?.documents?.firstOrNull()?.getTimestamp("createdAt")
+                    if (latestAt != null && latestAt > hiddenAt) {
+                        hiddenConversationIds = hiddenConversationIds - "family:$id"
+                        accountRef.update("hiddenConversationIds", FieldValue.arrayRemove("family:$id"))
+                            .addOnFailureListener { e -> android.util.Log.w("VibePlay", "Unable to restore Family chat in inbox", e) }
+                    }
+                }
+            }
+        onDispose { listener.remove() }
     }
 
     DisposableEffect(currentUser.userId) {
@@ -316,7 +339,8 @@ fun InboxScreen(
     ) {
         conversations
             .filter { conv ->
-                conv.id !in hiddenConversationIds &&
+                (conv.id !in hiddenConversationIds ||
+                    (conv.updatedAt != null && hiddenConversationAt[conv.id]?.let { conv.updatedAt!! > it } == true)) &&
                 if (conv.isGroupChat) {
                     searchQuery.isBlank() ||
                         conv.groupName.contains(searchQuery, ignoreCase = true) ||
@@ -486,7 +510,10 @@ fun InboxScreen(
                         val accountRef = FirebaseFirestore.getInstance().collection("users")
                             .document(currentUser.userId).collection("private").document("account")
                         accountRef.set(
-                            mapOf("hiddenConversationIds" to FieldValue.arrayUnion(idToHide)),
+                            mapOf(
+                                "hiddenConversationIds" to FieldValue.arrayUnion(idToHide),
+                                "hiddenConversationAt" to mapOf(idToHide to FieldValue.serverTimestamp())
+                            ),
                             com.google.firebase.firestore.SetOptions.merge()
                         ).addOnFailureListener { error ->
                             android.util.Log.w("VibePlay", "Unable to hide Family chat for this user", error)
@@ -728,7 +755,10 @@ fun InboxScreen(
                                             val accountRef = FirebaseFirestore.getInstance().collection("users")
                                                 .document(currentUser.userId).collection("private").document("account")
                                             accountRef.set(
-                                                mapOf("hiddenConversationIds" to FieldValue.arrayUnion(conv.id)),
+                                                mapOf(
+                                                    "hiddenConversationIds" to FieldValue.arrayUnion(conv.id),
+                                                    "hiddenConversationAt" to mapOf(conv.id to FieldValue.serverTimestamp())
+                                                ),
                                                 com.google.firebase.firestore.SetOptions.merge()
                                             ).addOnFailureListener { error ->
                                                 android.util.Log.w("VibePlay", "Unable to hide inbox conversation", error)
