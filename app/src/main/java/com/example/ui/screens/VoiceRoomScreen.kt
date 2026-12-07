@@ -1840,14 +1840,14 @@ internal fun VoiceRoomStageContent(
                 seatIndex = seatIndex,
                 isLocked = targetSeat.seatLocked,
                 isOccupied = targetSeat.isOccupied,
-                showTakeSeat = !isOwner && currentRoom.isRoomAdmin(currentUser.userId) && !targetSeat.isOccupied,
+                showTakeSeat = isRoomAdmin && !targetSeat.isOccupied,
                 onCloseSeat = {
                     onToggleSeatLock(targetSeat, !targetSeat.seatLocked)
                     showSeatActionSheet = false
                     inviteTargetSeatIndex = null
                 },
                 onMute = {
-                    if (targetSeat.isOccupied) onToggleSeatMute(targetSeat)
+                    onToggleSeatMute(targetSeat)
                     showSeatActionSheet = false
                     inviteTargetSeatIndex = null
                 },
