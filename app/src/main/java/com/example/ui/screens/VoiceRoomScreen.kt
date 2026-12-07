@@ -489,6 +489,8 @@ internal fun VoiceRoomStageContent(
     }
     var showHostSettings by remember { mutableStateOf(false) }
     var showRoomMusic by remember { mutableStateOf(false) }
+    var showRoomControlMenu by remember { mutableStateOf(false) }
+    var showPkControls by remember { mutableStateOf(false) }
     var showOnlineMembers by remember { mutableStateOf(false) }
     var showRoomInfo by remember { mutableStateOf(false) }
     var showRoomBlocklist by remember { mutableStateOf(false) }
@@ -1018,15 +1020,25 @@ internal fun VoiceRoomStageContent(
                                     )
                                 }
                             }
-                            IconButton(
-                                onClick = { showRoomMusic = true },
-                                modifier = Modifier.testTag("room_music_button")
+                            val menuPulse = rememberInfiniteTransition(label = "room_control_menu_pulse")
+                            val menuGlow by menuPulse.animateFloat(0.72f, 1f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "room_control_menu_glow")
+                            Surface(
+                                modifier = Modifier.size(42.dp).clickable { showRoomControlMenu = true }.testTag("room_control_menu_button"),
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color(0xFF10172F),
+                                border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color(0xFF43E8FF).copy(alpha = menuGlow), Color(0xFFFF4FCB).copy(alpha = menuGlow), Color(0xFFFFC96B).copy(alpha = menuGlow)))),
+                                shadowElevation = 8.dp
                             ) {
-                                Icon(
-                                    if (roomMusic?.status == "PLAYING") Icons.Filled.GraphicEq else Icons.Filled.MusicNote,
-                                    contentDescription = if (roomMusic?.status == "PLAYING") "Room music playing" else "Room music",
-                                    tint = if (roomMusic?.status == "PLAYING") VibePink else VibeCyan
-                                )
+                                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("♫", color = Color(0xFF61E8FF), fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                        Text("PK", color = Color(0xFFFF9B58), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("♡", color = Color(0xFFFFC96B), fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                        Text("⚙", color = Color(0xFFB9A5FF), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                    }
+                                }
                             }
                             RoomGiftRankingStrip(giftTransactions, onOpenUserProfile)
                             IconButton(
@@ -2173,79 +2185,113 @@ internal fun VoiceRoomStageContent(
         )
     }
 
-    if (showPartnerSeatActions && isManager) {
-        ModalBottomSheet(
-            onDismissRequest = { showPartnerSeatActions = false },
-            containerColor = Color.White,
-            contentColor = Color.Black
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    "Partner Seat",
-                    modifier = Modifier.padding(vertical = 14.dp),
-                    color = Color(0xFF202124),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                HorizontalDivider(color = Color(0xFFE6E6E6))
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(62.dp)
-                        .clickable {
-                            val locked = !currentRoom.partnerSeatLocked
-                            FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id)
-                                .update(mapOf(
-                                    "partnerSeatLocked" to locked,
-                                    "updatedAt" to FieldValue.serverTimestamp()
-                                ))
-                                .addOnFailureListener { error ->
-                                    scope.launch { snackbarHostState.showSnackbar(error.localizedMessage ?: "Partner Seat lock update failed") }
+
+    if (showRoomControlMenu) {
+        Dialog(onDismissRequest = { showRoomControlMenu = false }) {
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Color(0xFF0B1230),
+                border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color(0xFF53DFFF), Color(0xFFB66BFF), Color(0xFFFF68C8)))),
+                shadowElevation = 22.dp) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("ROOM CONTROLS", color = Color(0xFFFFDFA3), fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        RoomControlMenuTile("♫", "MUSIC", Color(0xFFB83CFF), Color(0xFF35DFFF), Modifier.weight(1f)) { showRoomControlMenu = false; showRoomMusic = true }
+                        RoomControlMenuTile("PK", "PK MODE", Color(0xFF168BFF), Color(0xFFFF673F), Modifier.weight(1f)) { showRoomControlMenu = false; showPkControls = true }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        RoomControlMenuTile("♡", "PARTNER SEAT", Color(0xFFFFB84D), Color(0xFFFFE8A6), Modifier.weight(1f)) { showRoomControlMenu = false; showPartnerSeatActions = true }
+                        RoomControlMenuTile("⚙", "ROOM SETTINGS", Color(0xFF8B57FF), Color(0xFF49DFFF), Modifier.weight(1f)) { showRoomControlMenu = false; showHostSettings = true }
+                    }
+                    TextButton(onClick = { showRoomControlMenu = false }, modifier = Modifier.align(Alignment.End)) { Text("Close", color = Color(0xFF9FEAFF)) }
+                }
+            }
+        }
+    }
+
+    if (showPkControls && isManager) {
+        Dialog(onDismissRequest = { showPkControls = false }) {
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Color(0xFF0B1230),
+                border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color(0xFF57DFFF), Color(0xFFB45EFF), Color(0xFFFF6A83)))),
+                shadowElevation = 22.dp) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text("PK", Modifier.align(Alignment.CenterHorizontally), color = Color(0xFFFFC1A0), fontSize = 36.sp, fontWeight = FontWeight.Black)
+                    Text("PK MODE CONTROLS", Modifier.align(Alignment.CenterHorizontally), color = Color(0xFFFFDFA3), fontSize = 18.sp, fontWeight = FontWeight.Black)
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("PK Duration", color = Color(0xFFFFDFA3), fontWeight = FontWeight.Bold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            listOf(5L, 10L, 15L).forEach { minutes ->
+                                val selected = currentRoom.pkDurationMinutes == minutes
+                                Surface(Modifier.weight(1f).clickable(enabled = !currentRoom.pkEnabled) {
+                                    FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id)
+                                        .update(mapOf("pkDurationMinutes" to minutes, "updatedAt" to FieldValue.serverTimestamp()))
+                                        .addOnFailureListener { error -> scope.launch { snackbarHostState.showSnackbar(error.localizedMessage ?: "PK duration update failed") } }
+                                }, shape = RoundedCornerShape(18.dp), color = if (selected) Color(0xFF8A35D8) else Color(0xFF17274B),
+                                    border = BorderStroke(1.dp, if (selected) Color(0xFF56E9FF) else Color(0xFF7B6BBA))) {
+                                    Text("${if (selected) "✓ " else ""}${minutes} min", Modifier.padding(vertical = 10.dp), color = Color.White, textAlign = TextAlign.Center, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
-                            showPartnerSeatActions = false
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        if (currentRoom.partnerSeatLocked) "Open Seat" else "Close Seat",
-                        color = Color(0xFF202124),
-                        fontSize = 17.sp
-                    )
+                            }
+                        }
+                        if (currentRoom.pkEnabled) Text("Duration cannot be changed while PK is running.", color = Color(0xFFB8B4D5), fontSize = 11.sp)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("PK Mode", color = Color(0xFFFFDFA3), fontWeight = FontWeight.Bold)
+                            Text("Enable or disable PK battles in this room", color = Color(0xFFB8B4D5), fontSize = 12.sp)
+                        }
+                        Switch(checked = currentRoom.pkEnabled, onCheckedChange = { enabled ->
+                            val updates = if (enabled) mapOf("pkEnabled" to true, "pkStartedAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp())
+                            else mapOf("pkEnabled" to false, "pkStartedAt" to null, "updatedAt" to FieldValue.serverTimestamp())
+                            FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id).update(updates)
+                                .addOnFailureListener { error -> scope.launch { snackbarHostState.showSnackbar(error.localizedMessage ?: "PK setting failed") } }
+                        })
+                    }
+                    TextButton(onClick = { showPkControls = false }, Modifier.align(Alignment.End)) { Text("Close", color = Color(0xFF9FEAFF)) }
                 }
-                HorizontalDivider(color = Color(0xFFE6E6E6))
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(62.dp)
-                        .clickable {
-                            onModeratePartnerSeat(!(partnerSeat?.muted ?: false), false)
-                            showPartnerSeatActions = false
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        if (partnerSeat?.muted == true) "Unmute" else "Mute",
-                        color = Color(0xFF202124),
-                        fontSize = 17.sp
-                    )
-                }
-                HorizontalDivider(color = Color(0xFFE6E6E6))
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(62.dp)
-                        .clickable {
-                            showPartnerSeatActions = false
-                            inviteTargetSeatIndex = 9
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Invite", color = Color(0xFF202124), fontSize = 17.sp)
-                }
-                HorizontalDivider(color = Color(0xFFE6E6E6))
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(62.dp)
-                        .clickable { showPartnerSeatActions = false },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Cancel", color = Color(0xFF777777), fontSize = 17.sp)
+            }
+        }
+    }
+
+
+    if (showPartnerSeatActions && isManager) {
+        Dialog(onDismissRequest = { showPartnerSeatActions = false }) {
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Color(0xFF0B1230),
+                border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFFD77A), Color(0xFFB45EFF), Color(0xFF4EDFFF)))),
+                shadowElevation = 22.dp) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
+                    Text("♡", Modifier.align(Alignment.CenterHorizontally), color = Color(0xFFFFD77A), fontSize = 38.sp)
+                    Text("PARTNER SEAT CONTROLS", Modifier.align(Alignment.CenterHorizontally), color = Color(0xFFFFDFA3), fontSize = 17.sp, fontWeight = FontWeight.Black)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("Partner Seat Visibility", color = Color(0xFFFFDFA3), fontWeight = FontWeight.Bold)
+                            Text("Show on stage", color = Color.White, fontSize = 13.sp)
+                        }
+                        Switch(checked = currentRoom.partnerSeatEnabled, onCheckedChange = { enabled ->
+                            FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id).update(buildMap<String, Any> {
+                                put("partnerSeatEnabled", enabled)
+                                if (enabled) put("partnerSeatLocked", false)
+                                put("updatedAt", FieldValue.serverTimestamp())
+                            }).addOnFailureListener { error -> scope.launch { snackbarHostState.showSnackbar(error.localizedMessage ?: "Partner Seat setting failed") } }
+                        })
+                    }
+                    HorizontalDivider(color = Color(0xFF39466D))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("Seat Management", color = Color(0xFFFFDFA3), fontWeight = FontWeight.Bold)
+                            Text("Lock seat", color = Color.White, fontSize = 13.sp)
+                        }
+                        Switch(checked = currentRoom.partnerSeatLocked, enabled = currentRoom.partnerSeatEnabled, onCheckedChange = { locked ->
+                            FirebaseFirestore.getInstance().collection("rooms").document(currentRoom.id)
+                                .update(mapOf("partnerSeatLocked" to locked, "updatedAt" to FieldValue.serverTimestamp()))
+                                .addOnFailureListener { error -> scope.launch { snackbarHostState.showSnackbar(error.localizedMessage ?: "Partner Seat lock failed") } }
+                        })
+                    }
+                    Text("Locking the seat prevents other users from joining the partner seat.", color = Color(0xFFBDB7DB), fontSize = 12.sp, lineHeight = 17.sp)
+                    if (partnerSeat?.isOccupied == true) {
+                        TextButton(onClick = { onModeratePartnerSeat(!partnerSeat.muted, false); showPartnerSeatActions = false }) {
+                            Text(if (partnerSeat.muted) "Unmute partner microphone" else "Mute partner microphone", color = Color(0xFF9FEAFF))
+                        }
+                    }
+                    TextButton(onClick = { showPartnerSeatActions = false; inviteTargetSeatIndex = 9 }) { Text("Invite to Partner Seat", color = Color(0xFF9FEAFF)) }
+                    TextButton(onClick = { showPartnerSeatActions = false }, Modifier.align(Alignment.End)) { Text("Close", color = Color(0xFF9FEAFF)) }
                 }
             }
         }
@@ -3702,5 +3748,19 @@ private fun RoomSenderFamilyTaillight(senderId: String) {
             modifier = Modifier.width(76.dp).height(25.dp),
             textSize = 9.sp
         )
+    }
+}
+
+@Composable
+private fun RoomControlMenuTile(icon: String, label: String, startColor: Color, endColor: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(modifier.height(112.dp).clickable(onClick = onClick), shape = RoundedCornerShape(17.dp), color = Color(0xFF111B3A),
+        border = BorderStroke(1.dp, Brush.linearGradient(listOf(startColor, endColor))), shadowElevation = 7.dp) {
+        Column(Modifier.fillMaxSize().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Box(Modifier.size(54.dp).background(Brush.linearGradient(listOf(startColor.copy(alpha = 0.34f), endColor.copy(alpha = 0.22f))), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                Text(icon, color = Color.White, fontSize = if (icon == "PK") 23.sp else 30.sp, fontWeight = FontWeight.Black)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+        }
     }
 }
