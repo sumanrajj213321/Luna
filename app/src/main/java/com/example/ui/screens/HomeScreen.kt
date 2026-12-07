@@ -306,7 +306,7 @@ fun HomeScreen(
                             "90% Discount On VIP Purchase. Tap to open VIP shop."
                         },
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit
+                        contentScale = ContentScale.Crop
                     )
                 }
             }
@@ -977,17 +977,7 @@ private fun HomeCategoryTile(
             }
             if (isRanking && topUsers.isNotEmpty()) {
                 Box(Modifier.fillMaxSize()) {
-                    // Back row: ranks 4–6 peek out above and behind the podium leaders.
-                    Row(
-                        modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.86f).offset(y = (-1).dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        topUsers.drop(3).take(3).forEachIndexed { index, user ->
-                            HomeRankingPortrait(user = user, rank = index + 4, size = 23.dp, modifier = Modifier.weight(1f))
-                        }
-                    }
-                    // Front row sits higher so the "Top Gifters" caption remains fully readable.
+                    // Show only the original three podium gifter portraits.
                     Row(
                         modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.94f).offset(y = (-13).dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
