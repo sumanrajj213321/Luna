@@ -1016,10 +1016,16 @@ internal fun VoiceRoomStageContent(
                             modifier = Modifier.weight(1f)
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
+                                RoomLevelBadge(
+                                    level = roomLevel,
+                                    modifier = Modifier
+                                        .clickable { showRoomExpDetails = true }
+                                        .testTag("room_level_exp_details")
+                                )
                                 Text(
                                     text = currentRoom.title.ifBlank { "Voice Room" },
                                     modifier = Modifier.weight(1f),
@@ -1045,12 +1051,6 @@ internal fun VoiceRoomStageContent(
                                 }
                             }
                         }
-                        RoomLevelBadge(
-                            level = roomLevel,
-                            modifier = Modifier
-                                .clickable { showRoomExpDetails = true }
-                                .testTag("room_level_exp_details")
-                        )
                         IconButton(
                             onClick = { showRoomInfo = true },
                             modifier = Modifier.size(32.dp).testTag("room_online_users_button")
@@ -3747,16 +3747,41 @@ private fun roomLevelPalette(level: Long): List<Color> = when (((level - 1L).coe
 private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
     val pulse = rememberInfiniteTransition(label = "room_level_laurel_glow")
     val glow by pulse.animateFloat(
-        initialValue = 0.55f,
+        initialValue = 0.45f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            tween(1700, easing = FastOutSlowInEasing),
+            tween(1100, easing = FastOutSlowInEasing),
             RepeatMode.Reverse
         ),
         label = "room_level_laurel_alpha"
     )
+    val sway by pulse.animateFloat(
+        initialValue = -3f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(
+            tween(1800, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
+        ),
+        label = "room_level_crest_sway"
+    )
+    val shimmer by pulse.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.95f,
+        animationSpec = infiniteRepeatable(
+            tween(900, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
+        ),
+        label = "room_level_crest_shimmer"
+    )
     Box(
-        modifier = modifier.size(58.dp).testTag("room_level_crest"),
+        modifier = modifier
+            .size(42.dp)
+            .graphicsLayer {
+                rotationZ = sway
+                scaleX = 1f + shimmer * 0.035f
+                scaleY = 1f + shimmer * 0.035f
+            }
+            .testTag("room_level_crest"),
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.fillMaxSize()) {
