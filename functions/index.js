@@ -16,6 +16,68 @@ const db = getFirestore();
 const { validateShopFramePurchase, SHOP_FRAME_PRICES } = require("./frame-purchase-validation");
 const { calculateDailyReward, istDateKey } = require("./daily-reward");
 
+// One-time migration for the six legacy public IDs explicitly approved for update.
+const LEGACY_PUBLIC_IDS = ["743042", "310009", "515724", "563741", "875064", "102033"];
+
+exports.migrateApprovedLegacyVibeIds = onCall({ region: "asia-south1", timeoutSeconds: 120 }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const caller = await db.collection("users").doc(request.auth.uid).get();
+  const role = String(caller.get("role") || "").toUpperCase();
+  if (!["ADMIN", "SUPER_ADMIN"].includes(role)) {
+    throw new HttpsError("permission-denied", "Admin access required.");
+  }
+
+  const dryRun = request.data?.dryRun !== false;
+  const users = db.collection("users");
+  const matches = await Promise.all(LEGACY_PUBLIC_IDS.map(async (oldId) => {
+    const snap = await users.where("vibeId", "==", oldId).limit(2).get();
+    if (snap.size !== 1) {
+      throw new HttpsError("failed-precondition",
+        `Expected exactly one user for legacy ID ${oldId}; found ${snap.size}. No IDs were changed.`);
+    }
+    return { oldId, ref: snap.docs[0].ref };
+  }));
+
+  const plans = matches.map(({ oldId, ref }) => ({
+    oldId, uid: ref.id,
+    newId: oldId + String(Math.floor(Math.random() * 90) + 10)
+  }));
+  const newIds = plans.map((p) => p.newId);
+  if (new Set(newIds).size !== newIds.length) {
+    throw new HttpsError("aborted", "Generated duplicate IDs. Run again.");
+  }
+
+  // Check collisions against every current public ID before writing anything.
+  for (const plan of plans) {
+    const collision = await users.where("vibeId", "==", plan.newId).limit(1).get();
+    if (!collision.empty) {
+      throw new HttpsError("already-exists", `Generated ID collision for ${plan.newId}. Run again.`);
+    }
+  }
+
+  if (dryRun) {
+    return { dryRun: true, planned: plans.map(({ oldId, newId }) => ({ oldId, newId })) };
+  }
+
+  await db.runTransaction(async (tx) => {
+    const snapshots = await Promise.all(plans.map((p) => tx.get(p.ref)));
+    for (let i = 0; i < plans.length; i += 1) {
+      if (!snapshots[i].exists || String(snapshots[i].get("vibeId") || "") !== plans[i].oldId) {
+        throw new HttpsError("aborted", "A legacy ID changed during migration. No updates applied.");
+      }
+    }
+    for (const plan of plans) {
+      tx.update(plan.ref, {
+        vibeId: plan.newId,
+        updatedAt: FieldValue.serverTimestamp()
+      });
+    }
+  });
+
+  logger.info("Approved legacy public IDs migrated", { count: plans.length });
+  return { dryRun: false, updated: plans.map(({ oldId, newId }) => ({ oldId, newId })) };
+});
+
 exports.equipShopFrame = onCall({ region: "asia-south1" }, async (request) => {
   if (!request.auth || !request.auth.uid) {
     throw new HttpsError("unauthenticated", "Please sign in before equipping a frame.");
@@ -33,7 +95,7 @@ exports.equipShopFrame = onCall({ region: "asia-south1" }, async (request) => {
     const snap = await tx.get(userRef);
     if (!snap.exists) throw new HttpsError("not-found", "Profile not found.");
     const profile = snap.data();
-    if (frameId === "super_admin_frame" || frameId === "__unequip_super_admin_frame") {
+    if (frameId === "super_admin_frame") {\n      throw new HttpsError("failed-precondition", "The official pink frame has been retired.");\n    }\n    if (frameId === "__unequip_super_admin_frame") {
       const vibeId = String(profile.vibeId || "").trim().toUpperCase().replace(/^VP-/, "");
       if (vibeId !== "102033") {
         throw new HttpsError("permission-denied", "This frame is reserved for the official account.");
