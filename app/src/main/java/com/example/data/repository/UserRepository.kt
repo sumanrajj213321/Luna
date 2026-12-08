@@ -612,6 +612,33 @@ class UserRepository(
         val uid = requireUserId()
         val docPath = "users/$uid"
         return try {
+            if (category == "TITLE") {
+                val title = com.example.data.model.VibeShopCatalog.titles.firstOrNull { it.id == itemId }
+                    ?: throw IllegalArgumentException("Invalid title item.")
+                val profileRef = db.collection("users").document(uid)
+                db.runTransaction { transaction ->
+                    val snapshot = transaction.get(profileRef)
+                    require(snapshot.exists()) { "Profile not found." }
+                    val owned = (snapshot.get("ownedTitleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                    val expiryMap = (snapshot.get("titleExpiresAt") as? Map<*, *>)?.entries
+                        ?.mapNotNull { (key, value) -> (key as? String)?.let { it to value } }?.toMap()?.toMutableMap()
+                        ?: mutableMapOf()
+                    val oldExpiry = expiryMap[itemId] as? Timestamp
+                    require(oldExpiry == null || oldExpiry.toDate().time <= System.currentTimeMillis()) {
+                        "You already own this title."
+                    }
+                    val coins = snapshot.getLong("coinBalance") ?: 0L
+                    require(coins >= title.coinPrice) { "Insufficient coins. Need ${title.coinPrice} coins." }
+                    expiryMap[itemId] = Timestamp(java.util.Date(System.currentTimeMillis() + 3L * 24L * 60L * 60L * 1000L))
+                    transaction.update(profileRef, mapOf(
+                        "coinBalance" to (coins - title.coinPrice),
+                        "ownedTitleIds" to (owned + itemId).distinct(),
+                        "titleExpiresAt" to expiryMap,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                }.await()
+                return Result.success(Unit)
+            }
             if (category == "BADGE") {
                 val badge = com.example.data.model.VibeShopCatalog.badges.firstOrNull { it.id == itemId }
                     ?: throw IllegalArgumentException("Invalid badge item.")
@@ -678,6 +705,38 @@ class UserRepository(
         val docPath = "users/$uid"
         return try {
             val profileRef = db.collection("users").document(uid)
+            if (category == "TITLE") {
+                db.runTransaction { transaction ->
+                    val snapshot = transaction.get(profileRef)
+                    require(snapshot.exists()) { "Profile not found." }
+                    val owned = (snapshot.get("ownedTitleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                    val expiryMap = snapshot.get("titleExpiresAt") as? Map<*, *> ?: emptyMap<Any, Any>()
+                    val active = (snapshot.get("activeTitleIds") as? List<*>)?.filterIsInstance<String>()?.distinct()?.toMutableList()
+                        ?: mutableListOf<String>().apply {
+                            snapshot.getString("activeTitleId")?.takeIf { it.isNotBlank() }?.let(::add)
+                        }
+                    val titleId = itemId?.takeIf { it.isNotBlank() }
+                    if (titleId == null) {
+                        active.clear()
+                    } else {
+                        require(com.example.data.model.VibeShopCatalog.titles.any { it.id == titleId }) { "Invalid title." }
+                        val expiry = expiryMap[titleId] as? Timestamp
+                        require(titleId in owned && expiry != null && expiry.toDate().time > System.currentTimeMillis()) {
+                            "Purchase this title before equipping it."
+                        }
+                        if (titleId in active) active.remove(titleId) else {
+                            require(active.size < 4) { "You can equip up to 4 titles." }
+                            active.add(titleId)
+                        }
+                    }
+                    transaction.update(profileRef, mapOf(
+                        "activeTitleIds" to active.take(4),
+                        "activeTitleId" to active.firstOrNull().orEmpty(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                }.await()
+                return Result.success(Unit)
+            }
             if (category == "BADGE") {
                 db.runTransaction { transaction ->
                     val snapshot = transaction.get(profileRef)
