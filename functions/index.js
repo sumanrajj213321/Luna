@@ -101,7 +101,10 @@ exports.equipShopFrame = onCall({ region: "asia-south1" }, async (request) => {
     const snap = await tx.get(userRef);
     if (!snap.exists) throw new HttpsError("not-found", "Profile not found.");
     const profile = snap.data();
-    if (frameId === "super_admin_frame") {\n      throw new HttpsError("failed-precondition", "The official pink frame has been retired.");\n    }\n    if (frameId === "__unequip_super_admin_frame") {
+    if (frameId === "super_admin_frame") {
+      throw new HttpsError("failed-precondition", "The official pink frame has been retired.");
+    }
+    if (frameId === "__unequip_super_admin_frame") {
       const vibeId = String(profile.vibeId || "").trim().toUpperCase().replace(/^VP-/, "");
       if (vibeId !== "102033") {
         throw new HttpsError("permission-denied", "This frame is reserved for the official account.");
