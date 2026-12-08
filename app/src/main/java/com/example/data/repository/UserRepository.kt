@@ -723,11 +723,12 @@ class UserRepository(
                     if (frameId == "vip_elite_frame_14") {
                         val vipLevel = snapshot.getLong("vipLevel") ?: 0L
                         val vipExpiry = snapshot.getTimestamp("vipExpiresAt")
-                        require(
-                            vipLevel == 14L &&
-                                vipExpiry != null &&
-                                vipExpiry.toDate().time > System.currentTimeMillis()
-                        ) { "The VIP Elite frame is exclusive to active VIP Elite members." }
+                        val isActiveVipElite = vipLevel == 14L &&
+                            vipExpiry != null &&
+                            vipExpiry.toDate().time > System.currentTimeMillis()
+                        require(isActiveVipElite) {
+                            "VIP Elite frame requires an active VIP Elite membership (Level 14). Current level: $vipLevel."
+                        }
                     } else if (frameId.isNotEmpty()) {
                         val owned = (snapshot.get("ownedFrameIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
                         val expiryMap = snapshot.get("frameExpiresAt") as? Map<*, *> ?: emptyMap<Any, Any>()
