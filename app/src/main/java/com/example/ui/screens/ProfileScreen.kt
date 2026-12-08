@@ -486,19 +486,19 @@ fun ProfileScreen(
                         "diamond_soul" to (R.drawable.diamond_soul to "Diamond Soul"),
                         "heart_keeper" to (R.drawable.heart_keeper to "Heart Keeper"),
                         "meowians" to (R.drawable.meowians to "Meowians"),
-                        "power_speaker" to (R.drawable.power_speaker to "Power Speaker"),
-                        "royal_elite" to (R.drawable.royal_elite to "Royal Elite"),
+                        "power_speaker" to (R.drawable.power_speaker_transparent to "Power Speaker"),
+                        "royal_elite" to (R.drawable.royal_elite_transparent to "Royal Elite"),
                         "star_voyager" to (R.drawable.star_voyager to "Star Voyager"),
                         "vibe_icon" to (R.drawable.vibe_icon to "Vibe Icon"),
                         "voice_legend" to (R.drawable.voice_legend to "Voice Legend")
                     )
-                    val equippedTitleArtworks = profile.equippedTitleIds.mapNotNull { titleArtworks[it] }.take(8)
+                    val equippedTitleArtworks = profile.equippedTitleIds.mapNotNull { titleArtworks[it] }.take(5)
                     if (equippedTitleArtworks.isNotEmpty()) {
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(top = 4.dp, start = 2.dp, end = 2.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            equippedTitleArtworks.chunked(4).forEach { titleRow ->
+                            equippedTitleArtworks.chunked(3).forEach { titleRow ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceEvenly,
@@ -508,11 +508,11 @@ fun ProfileScreen(
                                         AsyncImage(
                                             model = artwork,
                                             contentDescription = titleName,
-                                            modifier = Modifier.size(width = 68.dp, height = 27.dp),
+                                            modifier = Modifier.weight(1f).height(34.dp).padding(horizontal = 2.dp),
                                             contentScale = ContentScale.Fit
                                         )
                                     }
-                                    repeat(4 - titleRow.size) { Spacer(Modifier.width(68.dp)) }
+                                    repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
                                 }
                             }
                         }
