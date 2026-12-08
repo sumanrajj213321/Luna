@@ -3516,7 +3516,7 @@ private fun RoomGiftRankingStrip(
         ) {
             Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 12.dp)) {
                 Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Room Rankingz", Modifier.weight(1f), color = Color(0xFF292331), fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Room Rankings", Modifier.weight(1f), color = Color(0xFF292331), fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
                     TextButton(onClick = { showRanking = false }) { Text("Close", color = Color(0xFF8653D8), fontSize = 16.sp) }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
