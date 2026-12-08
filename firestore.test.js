@@ -706,10 +706,10 @@ test("User profile creation, private subcollection isolation, daily reward, and 
     await context.firestore().collection("users").doc(ALICE_UID).update({ coinBalance: 2000000 });
   });
 
-  // Valid VIP 1 upgrade (1,500,000 coins)
+  // Valid VIP 1 upgrade (15,000 coins; matches the current 14-tier VIP catalog)
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).update({
-      coinBalance: 500000,
+      coinBalance: 1985000,
       vipLevel: 1,
       vipExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
       updatedAt: pastDate(),
