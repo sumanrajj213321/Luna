@@ -560,7 +560,7 @@ fun ProfileScreen(
                                                 .background(
                                                     Brush.linearGradient(
                                                         colors = listOf(titleStyle.second, Color.White.copy(alpha = 0.92f), titleStyle.second),
-                                                        start = Offset(size = androidx.compose.ui.geometry.Size(0f, 0f)).let { Offset(gleam * 150f, 0f) },
+                                                        start = Offset(gleam * 150f, 0f),
                                                         end = Offset(gleam * 150f + 120f, 42f)
                                                     )
                                                 )
