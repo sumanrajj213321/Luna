@@ -1288,131 +1288,33 @@ fun VipBadgePill(vipLevel: Long, modifier: Modifier = Modifier, compact: Boolean
 
 @Composable
 fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
-    val level = vipLevel.coerceIn(1L, 8L)
-    if (level <= 0L) return
-    if (level == 8L) {
-        // Diffuse purple light glows from behind the badge; no outline or ring.
-        val haloPulse by rememberInfiniteTransition(label = "vip8_backlight")
-            .animateFloat(
-                initialValue = 0.16f,
-                targetValue = 0.38f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "vip8_halo_pulse"
-            )
-        Box(
-            modifier = modifier.size(width = 60.dp, height = 50.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
-                val glow = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFE4B5FF).copy(alpha = haloPulse),
-                        Color(0xFFB64DFF).copy(alpha = haloPulse * 0.48f),
-                        Color(0xFF8B24FF).copy(alpha = haloPulse * 0.16f),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width / 2f, size.height / 2f),
-                    radius = 38.dp.toPx()
-                )
-                // Broad, feathered backlight only—no circular stroke around the tag.
-                drawRect(brush = glow)
-            }
-            Image(
-                painter = painterResource(R.drawable.vip8_custom_badge),
-                contentDescription = "VIP 8 badge",
-                modifier = Modifier.size(width = 54.dp, height = 44.dp),
-                contentScale = ContentScale.Fit
-            )
-        }
-        return
+    val level = vipLevel.coerceIn(1L, 14L).toInt()
+    val badgeRes = when (level) {
+        1 -> R.drawable.vip1_custom_badge
+        2 -> R.drawable.vip2_custom_badge
+        3 -> R.drawable.vip3_custom_badge
+        4 -> R.drawable.vip4_custom_badge
+        5 -> R.drawable.vip5_custom_badge
+        6 -> R.drawable.vip6_custom_badge
+        7 -> R.drawable.vip7_custom_badge
+        8 -> R.drawable.vip8_custom_badge
+        9 -> R.drawable.vip9_custom_badge
+        10 -> R.drawable.vip10_custom_badge
+        11 -> R.drawable.vip11_custom_badge
+        12 -> R.drawable.vip12_custom_badge
+        13 -> R.drawable.super_vip_custom_badge
+        else -> R.drawable.vip_elite_custom_badge
     }
-    val tier = VibeCatalogDefaults.vipTiers.firstOrNull { it.level == level.toInt() }
-    val accent = vipTierColor(level)
-    val deep = Color(0xFF24113F)
-    val flap by rememberInfiniteTransition(label = "vip_wing_flap").animateFloat(
-        initialValue = -13f,
-        targetValue = 13f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 420, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "vip_wing_angle"
+    Image(
+        painter = painterResource(badgeRes),
+        contentDescription = when (level) {
+            13 -> "Super VIP badge"
+            14 -> "VIP Elite badge"
+            else -> "VIP $level badge"
+        },
+        modifier = modifier.size(width = 54.dp, height = 44.dp),
+        contentScale = ContentScale.Fit
     )
-    Box(
-        modifier = modifier.size(width = 42.dp, height = 34.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val wingBrush = Brush.linearGradient(
-                listOf(accent.copy(alpha = 0.72f), accent, Color.White.copy(alpha = 0.96f), accent)
-            )
-            // Layered feather silhouettes create a bird-wing look rather than pointed triangles.
-            val leftWing = Path().apply {
-                moveTo(w * 0.34f, h * 0.43f)
-                cubicTo(w * 0.22f, h * 0.20f, w * 0.10f, h * 0.10f, w * 0.02f, h * 0.08f)
-                cubicTo(w * 0.06f, h * 0.25f, w * 0.08f, h * 0.35f, w * 0.13f, h * 0.43f)
-                cubicTo(w * 0.06f, h * 0.39f, w * 0.03f, h * 0.37f, 0f, h * 0.36f)
-                cubicTo(w * 0.08f, h * 0.61f, w * 0.18f, h * 0.73f, w * 0.36f, h * 0.70f)
-                close()
-            }
-            val rightWing = Path().apply {
-                moveTo(w * 0.66f, h * 0.43f)
-                cubicTo(w * 0.78f, h * 0.20f, w * 0.90f, h * 0.10f, w * 0.98f, h * 0.08f)
-                cubicTo(w * 0.94f, h * 0.25f, w * 0.92f, h * 0.35f, w * 0.87f, h * 0.43f)
-                cubicTo(w * 0.94f, h * 0.39f, w * 0.97f, h * 0.37f, w, h * 0.36f)
-                cubicTo(w * 0.92f, h * 0.61f, w * 0.82f, h * 0.73f, w * 0.64f, h * 0.70f)
-                close()
-            }
-            // Both wings flap continuously in mirrored directions around their shoulders.
-            rotate(degrees = flap, pivot = Offset(w * 0.35f, h * 0.53f)) {
-                drawPath(leftWing, wingBrush)
-                drawPath(leftWing, Color.White.copy(alpha = 0.9f), style = Stroke(0.8.dp.toPx()))
-            }
-            rotate(degrees = -flap, pivot = Offset(w * 0.65f, h * 0.53f)) {
-                drawPath(rightWing, wingBrush)
-                drawPath(rightWing, Color.White.copy(alpha = 0.9f), style = Stroke(0.8.dp.toPx()))
-            }
-            val crown = Path().apply {
-                moveTo(w * 0.37f, h * 0.34f)
-                lineTo(w * 0.34f, h * 0.15f)
-                lineTo(w * 0.46f, h * 0.25f)
-                lineTo(w * 0.50f, h * 0.08f)
-                lineTo(w * 0.54f, h * 0.25f)
-                lineTo(w * 0.66f, h * 0.15f)
-                lineTo(w * 0.63f, h * 0.34f)
-                close()
-            }
-            drawPath(crown, wingBrush)
-            drawPath(crown, Color.White.copy(alpha = 0.9f), style = Stroke(0.9.dp.toPx()))
-            val shield = Path().apply {
-                moveTo(w * 0.50f, h * 0.25f)
-                lineTo(w * 0.76f, h * 0.37f)
-                lineTo(w * 0.72f, h * 0.72f)
-                lineTo(w * 0.50f, h * 0.96f)
-                lineTo(w * 0.28f, h * 0.72f)
-                lineTo(w * 0.24f, h * 0.37f)
-                close()
-            }
-            drawPath(shield, Brush.linearGradient(listOf(accent.copy(alpha = 0.98f), accent, deep)))
-            drawPath(shield, Color.White.copy(alpha = 0.98f), style = Stroke(1.1.dp.toPx()))
-            val inner = Path().apply {
-                moveTo(w * 0.50f, h * 0.36f)
-                lineTo(w * 0.66f, h * 0.43f)
-                lineTo(w * 0.63f, h * 0.68f)
-                lineTo(w * 0.50f, h * 0.82f)
-                lineTo(w * 0.37f, h * 0.68f)
-                lineTo(w * 0.34f, h * 0.43f)
-                close()
-            }
-            drawPath(inner, Brush.verticalGradient(listOf(accent.copy(alpha = 0.92f), deep)))
-        }
-        Text(if (level == 13L) "SUPER" else if (level == 14L) "ELITE" else level.toString(), color = Color.White, fontSize = if (level >= 13L) 6.sp else 8.sp, lineHeight = 9.sp, fontWeight = FontWeight.Black)
-    }
 }
 
 @Composable
