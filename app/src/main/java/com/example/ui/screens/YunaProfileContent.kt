@@ -133,7 +133,7 @@ fun YunaProfileContent(
                 }
             }
             Box(Modifier.align(Alignment.BottomStart).padding(start = 4.dp)) {
-                Box(Modifier.size(112.dp).background(Brush.linearGradient(listOf(ProfileGold, Color(0xFFFFF0B3), Color(0xFFB78337))), CircleShape).padding(5.dp)) {
+                Box(Modifier.size(92.dp).background(Brush.linearGradient(listOf(ProfileGold, Color(0xFFFFF0B3), Color(0xFFB78337))), CircleShape).padding(4.dp)) {
                     Box(Modifier.fillMaxSize().background(Color.White, CircleShape).padding(3.dp).clip(CircleShape)) {
                         if (!state.avatarUrl.isNullOrBlank()) {
                             AsyncImage(model = state.avatarUrl, contentDescription = "User avatar", modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
@@ -144,8 +144,8 @@ fun YunaProfileContent(
                         }
                     }
                 }
-                Text("✦", modifier = Modifier.align(Alignment.TopStart).offset(x = (-8).dp, y = 16.dp), color = ProfileGold, fontSize = 26.sp)
-                Text("✦", modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = 16.dp), color = ProfileGold, fontSize = 26.sp)
+                Text("✦", modifier = Modifier.align(Alignment.TopStart).offset(x = (-6).dp, y = 12.dp), color = ProfileGold, fontSize = 21.sp)
+                Text("✦", modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = 12.dp), color = ProfileGold, fontSize = 21.sp)
                 if (state.isOnline == true) {
                     Box(Modifier.align(Alignment.BottomEnd).size(25.dp).background(Color.White, CircleShape).padding(3.dp).background(Color(0xFF10B981), CircleShape))
                 }
@@ -207,7 +207,7 @@ fun YunaProfileContent(
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 state.traits.forEach { trait ->
                     Surface(shape = CircleShape, color = Color.White, border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2B6C9))) {
-                        Text(trait, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp), color = ProfilePink, fontSize = 13.sp)
+                        Text(trait, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = ProfilePink, fontSize = 11.sp)
                     }
                 }
             }
