@@ -328,6 +328,7 @@ fun VibeAvatar(
     val isGalaxyFrame = frameColorArgb == 0xFFA78BFAL
     val isNewYear2027Frame = frameColorArgb == 0xFF87CEFA
     val isPurpleMusicFrame = frameColorArgb == 0xFF8B2BFFL && !superAdminFrame
+    val isVipEliteAnimatedFrame = frameColorArgb == 0xFFEF4A25L
     val luxuryVipLevel = when (frameColorArgb) {
         0xFFFF5A36L -> 1
         0xFFE83252L -> 2
@@ -532,6 +533,23 @@ fun VibeAvatar(
 
         // The official admin frame is a separate animated asset. Keep it independent
         // from the Purple Music color so the shared violet accent cannot select it.
+        if (isVipEliteAnimatedFrame) {
+            val vipEliteFrameLoader = remember(avatarContext) {
+                ImageLoader.Builder(avatarContext)
+                    .components { add(GifDecoder.Factory()) }
+                    .build()
+            }
+            AsyncImage(
+                model = ImageRequest.Builder(avatarContext)
+                    .data(R.drawable.vip_elite_frame)
+                    .crossfade(false)
+                    .build(),
+                imageLoader = vipEliteFrameLoader,
+                contentDescription = "VIP Elite animated avatar frame",
+                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.9f),
+                contentScale = ContentScale.Fit
+            )
+        }
         if (superAdminFrame) {
             val officialFrameLoader = remember(avatarContext) {
                 ImageLoader.Builder(avatarContext)
