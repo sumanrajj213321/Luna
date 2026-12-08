@@ -1071,6 +1071,7 @@ internal fun VoiceRoomStageContent(
                                 Text(
                                     text = "${computedOnlineUsers.size}",
                                     style = MaterialTheme.typography.labelMedium,
+                                    color = Color.White,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.testTag("room_online_count_text")
                                 )
@@ -3475,17 +3476,13 @@ private fun RoomGiftRankingStrip(
         aggregateRoomGiftRanks(transactions, selectedType == 1, cutoffMillis)
     }
     LaunchedEffect(showRanking, ranking) {
-        if (showRanking) {
-            ranking.forEach { entry ->
-                if (entry.userId !in rankingAvatarUrls) {
-                    FirebaseFirestore.getInstance().collection("users").document(entry.userId).get()
-                        .addOnSuccessListener { document ->
-                            val avatar = document.getString("avatarUrl").orEmpty()
-                            if (avatar.isNotBlank()) {
-                                rankingAvatarUrls = rankingAvatarUrls + (entry.userId to avatar)
-                            }
-                        }
-                }
+        if (showRanking) ranking.forEach { entry ->
+            if (entry.userId !in rankingAvatarUrls) {
+                FirebaseFirestore.getInstance().collection("users").document(entry.userId).get()
+                    .addOnSuccessListener { document ->
+                        val avatar = document.getString("avatarUrl").orEmpty()
+                        if (avatar.isNotBlank()) rankingAvatarUrls = rankingAvatarUrls + (entry.userId to avatar)
+                    }
             }
         }
     }
@@ -3495,11 +3492,7 @@ private fun RoomGiftRankingStrip(
         color = Color(0xFF17142D).copy(alpha = 0.92f),
         border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.9f))
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
+        Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             RoomGiftRankingIcon(Modifier.size(21.dp))
             val amountLabel = when {
                 totalCoins >= 1_000_000L -> "%.0fM".format(totalCoins / 1_000_000.0)
@@ -3511,61 +3504,79 @@ private fun RoomGiftRankingStrip(
         }
     }
 
-    if (showRanking) Dialog(onDismissRequest = { showRanking = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    if (showRanking) Dialog(
+        onDismissRequest = { showRanking = false },
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Surface(
-            Modifier.fillMaxSize().padding(8.dp),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.5f))
+            Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 10.dp),
+            shape = RoundedCornerShape(22.dp),
+            color = Color(0xFFFFFEFC),
+            border = BorderStroke(1.5.dp, Color(0xFFD8B65F))
         ) {
-            Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Room Gift Rankings", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    TextButton(onClick = { showRanking = false }) { Text("Close") }
+            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 12.dp)) {
+                Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Room Rankingz", Modifier.weight(1f), color = Color(0xFF292331), fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+                    TextButton(onClick = { showRanking = false }) { Text("Close", color = Color(0xFF8653D8), fontSize = 16.sp) }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Top Gifters", "Top Receivers").forEachIndexed { index, label ->
                         Surface(
                             Modifier.weight(1f).clickable { selectedType = index },
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (selectedType == index) VibeViolet.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant
+                            shape = RoundedCornerShape(13.dp),
+                            color = if (selectedType == index) Color(0xFFE9DDFB) else Color(0xFFF7F5F8)
                         ) {
-                            Text(label, Modifier.padding(vertical = 9.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                            Text(label, Modifier.padding(vertical = 11.dp), color = Color(0xFF342C3D), textAlign = TextAlign.Center, fontSize = 14.sp, fontWeight = if (selectedType == index) FontWeight.Bold else FontWeight.Medium)
                         }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     listOf("Daily", "Weekly", "Total").forEachIndexed { index, label ->
                         TextButton(onClick = { selectedPeriod = index }) {
-                            Text(label, color = if (selectedPeriod == index) VibeGold else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (selectedPeriod == index) FontWeight.Bold else FontWeight.Normal)
+                            Text(label, color = if (selectedPeriod == index) Color(0xFFD69A28) else Color(0xFF858A91), fontWeight = if (selectedPeriod == index) FontWeight.Bold else FontWeight.Medium, fontSize = 15.sp)
                         }
                     }
                 }
+                HorizontalDivider(color = Color(0xFFF0E8D8), thickness = 1.dp)
                 if (ranking.isEmpty()) {
-                    Text("No room gifts for this period yet.", Modifier.fillMaxWidth().padding(vertical = 22.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("No room gifts for this period yet.", color = Color(0xFF858A91), fontSize = 14.sp)
+                    }
                 } else {
-                    LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        itemsIndexed(ranking, key = { _, row -> row.userId }) { index, row ->
-                            Surface(
-                                Modifier.fillMaxWidth().clickable { onOpenUserProfile?.invoke(row.userId); showRanking = false },
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                    LazyColumn(
+                        Modifier.fillMaxWidth().weight(1f),
+                        contentPadding = PaddingValues(top = 12.dp, bottom = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        item(key = "room_rank_first") {
+                            RoomRankingChampionCard(ranking[0], rankingAvatarUrls[ranking[0].userId].orEmpty()) {
+                                onOpenUserProfile?.invoke(ranking[0].userId); showRanking = false
+                            }
+                        }
+                        itemsIndexed(ranking.drop(1).take(2), key = { index, row -> "podium_${index}_${row.userId}" }) { index, row ->
+                            val rank = index + 2
+                            RoomRankingPodiumCard(row, rankingAvatarUrls[row.userId].orEmpty(), rank) {
+                                onOpenUserProfile?.invoke(row.userId); showRanking = false
+                            }
+                        }
+                        itemsIndexed(ranking.drop(3), key = { index, row -> "rank_${index + 4}_${row.userId}" }) { index, row ->
+                            val rank = index + 4
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                    .clickable { onOpenUserProfile?.invoke(row.userId); showRanking = false }
+                                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(11.dp)
                             ) {
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    RoomRankPositionBadge(index = index)
-                                    VibeAvatar(
-                                        avatarUrl = rankingAvatarUrls[row.userId].orEmpty(),
-                                        username = row.username,
-                                        size = 38.dp
-                                    )
-                                    Text(row.username, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            VibeCoinIcon(modifier = Modifier.size(18.dp))
-                                            Text("%,d".format(row.coins), fontWeight = FontWeight.Bold)
-                                        }
-                                        Text("Gift coins", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(rank.toString(), Modifier.width(22.dp), color = Color(0xFF92979D), fontSize = 15.sp, textAlign = TextAlign.Center)
+                                VibeAvatar(avatarUrl = rankingAvatarUrls[row.userId].orEmpty(), username = row.username, size = 48.dp)
+                                Text(row.username, Modifier.weight(1f), color = Color(0xFF28252B), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        VibeCoinIcon(modifier = Modifier.size(19.dp))
+                                        Text("%,d".format(row.coins), color = Color(0xFF3B3029), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                                     }
+                                    Text("Gift coins", color = Color(0xFF92979D), fontSize = 11.sp)
                                 }
                             }
                         }
@@ -3576,6 +3587,83 @@ private fun RoomGiftRankingStrip(
     }
 }
 
+@Composable
+private fun RoomRankingChampionCard(entry: RoomGiftRankingEntry, avatarUrl: String, onClick: () -> Unit) {
+    Surface(
+        Modifier.fillMaxWidth().height(236.dp).clickable(onClick = onClick),
+        shape = RoundedCornerShape(24.dp),
+        color = Color(0xFFFFE9A8),
+        border = BorderStroke(2.dp, Color(0xFFD6A83D)),
+        shadowElevation = 8.dp
+    ) {
+        Box {
+            Canvas(Modifier.fillMaxSize()) {
+                val sparkle = Color(0xFFFFC94D)
+                for (i in 0 until 34) {
+                    val x = size.width * (((i * 37) % 97) / 100f)
+                    val y = size.height * (((i * 53) % 91) / 100f)
+                    drawCircle(sparkle.copy(alpha = if (i % 3 == 0) 0.45f else 0.2f), (1.2 + (i % 3)).dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
+                }
+            }
+            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Text("👑", fontSize = 34.sp)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("🥇", fontSize = 32.sp)
+                        Text("1", color = Color(0xFF9A6A19), fontWeight = FontWeight.Black, fontSize = 17.sp)
+                    }
+                    Box(Modifier.size(104.dp).border(5.dp, Color(0xFFFFF6D8), CircleShape).padding(4.dp).border(3.dp, Color(0xFFC9942F), CircleShape), contentAlignment = Alignment.Center) {
+                        VibeAvatar(avatarUrl = avatarUrl, username = entry.username, size = 88.dp)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("⭐", fontSize = 31.sp)
+                        Text("TOP 1", color = Color(0xFF9A6A19), fontWeight = FontWeight.Black, fontSize = 12.sp)
+                    }
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(entry.username, color = Color(0xFF251D24), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    VibeCoinIcon(Modifier.size(24.dp))
+                    Text("%,d".format(entry.coins), color = Color(0xFF805018), fontSize = 21.sp, fontWeight = FontWeight.Black)
+                }
+                Text("Gift coins", color = Color(0xFF98733B), fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoomRankingPodiumCard(entry: RoomGiftRankingEntry, avatarUrl: String, rank: Int, onClick: () -> Unit) {
+    val isSilver = rank == 2
+    val borderColor = if (isSilver) Color(0xFF9DAAB8) else Color(0xFFC18A60)
+    val cardBrush = if (isSilver) Brush.verticalGradient(listOf(Color(0xFFF9FCFF), Color(0xFFDCE5EF))) else Brush.verticalGradient(listOf(Color(0xFFFFF4E9), Color(0xFFE8C6AA)))
+    Surface(
+        Modifier.fillMaxWidth().height(112.dp).clickable(onClick = onClick),
+        shape = RoundedCornerShape(19.dp),
+        color = Color.Transparent,
+        border = BorderStroke(2.dp, borderColor),
+        shadowElevation = 4.dp
+    ) {
+        Row(Modifier.fillMaxSize().background(cardBrush).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.width(38.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(if (isSilver) "🥈" else "🥉", fontSize = 27.sp)
+                Text(rank.toString(), color = if (isSilver) Color(0xFF68798A) else Color(0xFF9B6848), fontWeight = FontWeight.Black, fontSize = 16.sp)
+            }
+            Box(Modifier.size(76.dp).border(3.dp, borderColor.copy(alpha = 0.9f), CircleShape).padding(4.dp), contentAlignment = Alignment.Center) {
+                VibeAvatar(avatarUrl = avatarUrl, username = entry.username, size = 64.dp)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(entry.username, color = Color(0xFF29252A), fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    VibeCoinIcon(Modifier.size(21.dp))
+                    Text("%,d".format(entry.coins), color = Color(0xFF6D4B2E), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                }
+                Text("Gift coins", color = Color(0xFF85858A), fontSize = 11.sp)
+            }
+            Text(if (isSilver) "✦" else "❖", color = borderColor, fontSize = 27.sp, fontWeight = FontWeight.Black)
+        }
+    }
+}
 
 @Composable
 private fun PkTeamRankingDialog(
