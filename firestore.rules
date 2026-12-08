@@ -357,6 +357,10 @@ service cloud.firestore {
         data.coinBalance == oldData.coinBalance &&
         data.vipLevel == oldData.vipLevel &&
         (data.activeFrameId == '' ||
+          (data.activeFrameId == 'vip_elite_frame_14' &&
+           oldData.vipLevel == 14 &&
+           oldData.vipExpiresAt is timestamp &&
+           oldData.vipExpiresAt > request.time) ||
           (data.ownedFrameIds is list &&
            data.activeFrameId in data.ownedFrameIds &&
            data.frameExpiresAt is map &&
