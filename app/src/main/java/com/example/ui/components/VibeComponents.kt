@@ -1291,71 +1291,47 @@ fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
     val level = vipLevel.coerceIn(1L, 8L)
     if (level <= 0L) return
     if (level == 8L) {
-        val lightPulse by rememberInfiniteTransition(label = "vip8_inner_light")
+        // A slow, subtle violet halo shines from behind the badge.
+        val haloPulse by rememberInfiniteTransition(label = "vip8_backlight")
             .animateFloat(
-                initialValue = 0.18f,
-                targetValue = 0.82f,
+                initialValue = 0.22f,
+                targetValue = 0.62f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 780, easing = FastOutSlowInEasing),
+                    animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
                     repeatMode = RepeatMode.Reverse
                 ),
-                label = "vip8_light_pulse"
-            )
-        val lightSweep by rememberInfiniteTransition(label = "vip8_lightning")
-            .animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1450, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart
-                ),
-                label = "vip8_lightning_sweep"
+                label = "vip8_halo_pulse"
             )
         Box(
-            modifier = modifier.size(width = 54.dp, height = 44.dp),
+            modifier = modifier.size(width = 60.dp, height = 50.dp),
             contentAlignment = Alignment.Center
         ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val halo = Brush.sweepGradient(
+                    colors = listOf(
+                        Color(0xFF8B24FF).copy(alpha = haloPulse),
+                        Color(0xFFE5B8FF).copy(alpha = haloPulse * 0.78f),
+                        Color(0xFF9A35FF).copy(alpha = haloPulse),
+                        Color(0xFFD9A0FF).copy(alpha = haloPulse * 0.72f),
+                        Color(0xFF8B24FF).copy(alpha = haloPulse)
+                    )
+                )
+                // Two soft rings create a colored backlight around all four sides.
+                drawOval(
+                    brush = halo,
+                    style = Stroke(width = 7.dp.toPx())
+                )
+                drawOval(
+                    brush = halo,
+                    style = Stroke(width = 2.dp.toPx())
+                )
+            }
             Image(
                 painter = painterResource(R.drawable.vip8_custom_badge),
                 contentDescription = "VIP 8 badge",
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.size(width = 54.dp, height = 44.dp),
                 contentScale = ContentScale.Fit
             )
-            Canvas(Modifier.fillMaxSize()) {
-                val w = size.width
-                val h = size.height
-                // Soft violet-white light pulses from inside the badge.
-                drawCircle(
-                    color = Color(0xFFDCC5FF).copy(alpha = lightPulse * 0.34f),
-                    radius = h * (0.15f + lightPulse * 0.10f),
-                    center = Offset(w * 0.50f, h * 0.49f)
-                )
-                // A moving electric glint stays near the upper-right jewel,
-                // leaving the VIP 8 lettering readable.
-                val x = w * (0.67f + lightSweep * 0.16f)
-                val y = h * (0.20f + lightSweep * 0.05f)
-                val bolt = Path().apply {
-                    moveTo(x + 2.dp.toPx(), y - 3.dp.toPx())
-                    lineTo(x - 1.dp.toPx(), y + 1.dp.toPx())
-                    lineTo(x + 2.dp.toPx(), y + 1.dp.toPx())
-                    lineTo(x - 2.dp.toPx(), y + 6.dp.toPx())
-                }
-                drawPath(
-                    path = bolt,
-                    color = Color(0xFFB76BFF).copy(alpha = 0.45f + lightPulse * 0.45f),
-                    style = Stroke(width = 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
-                )
-                drawPath(
-                    path = bolt,
-                    color = Color.White.copy(alpha = 0.55f + lightPulse * 0.45f),
-                    style = Stroke(width = 1.25.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
-                )
-                drawCircle(
-                    color = Color.White.copy(alpha = lightPulse),
-                    radius = 1.5.dp.toPx(),
-                    center = Offset(w * 0.30f, h * 0.25f)
-                )
-            }
         }
         return
     }
