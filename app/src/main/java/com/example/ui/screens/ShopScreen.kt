@@ -47,6 +47,7 @@ import com.example.data.model.ShopCosmeticItem
 import com.example.ui.components.VibeCoinIcon
 import com.example.ui.components.VibeAvatar
 import com.example.ui.components.VipMiniBadge
+import com.example.ui.components.premiumShimmer
 import com.example.ui.theme.VibeGold
 import com.example.ui.theme.VibeViolet
 
@@ -153,7 +154,7 @@ fun ShopScreen(
                                     Image(
                                         painter = painterResource(badgeRes),
                                         contentDescription = "${tier.title} badge",
-                                        modifier = Modifier.size(176.dp),
+                                        modifier = Modifier.size(176.dp).premiumShimmer(),
                                         contentScale = ContentScale.Fit
                                     )
                                     Text(tier.title, color = color, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
