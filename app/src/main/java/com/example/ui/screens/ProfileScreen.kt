@@ -802,7 +802,7 @@ fun ProfileScreen(
             }
         }
 
-        // Top Gifters: ranks senders by the coin value of gifts received by this profile.
+        // Top Gifters: show only the top three sender avatars, matching the compact profile row.
         item {
             val topGifters = remember(giftHistory, allUsers, profile.userId) {
                 val usersById = allUsers.associateBy { it.userId }
@@ -817,37 +817,38 @@ fun ProfileScreen(
                     .sortedByDescending { it.second }
                     .take(3)
             }
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Top Gifters", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                    Text("View all  ›", color = Color(0xFF8B55D8), fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onOpenTopGifters))
-                }
-                if (topGifters.isEmpty()) {
-                    Text("Gift senders will appear here", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                } else {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        topGifters.forEachIndexed { index, (gifter, coins) ->
-                            Column(
-                                Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
-                                    .background(Brush.verticalGradient(listOf(Color(0xFFFFE9BD), Color(0xFFF4E9FF))))
-                                    .clickable(onClick = onOpenTopGifters).padding(vertical = 10.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text("#${index + 1}", color = Color(0xFF9862C8), fontWeight = FontWeight.Black, fontSize = 12.sp)
-                                AsyncImage(gifter.avatarUrl, contentDescription = gifter.username, modifier = Modifier.size(54.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                                Text(gifter.username, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF342344), modifier = Modifier.padding(horizontal = 4.dp))
-                                Text(String.format(java.util.Locale.US, "%,d", coins), color = Color(0xFF9A681C), fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
-                                Text("COINS", color = Color(0xFF806C91), fontSize = 9.sp)
-                            }
-                        }
-                        repeat((3 - topGifters.size).coerceAtLeast(0)) {
-                            Spacer(Modifier.weight(1f))
-                        }
+                Text("Top Gifters", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    topGifters.forEach { (gifter, _) ->
+                        AsyncImage(
+                            model = gifter.avatarUrl,
+                            contentDescription = "Open Top Gifters ranking",
+                            modifier = Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onOpenTopGifters),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                    if (topGifters.isNotEmpty()) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "View Top Gifters ranking",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp).clickable(onClick = onOpenTopGifters)
+                        )
                     }
                 }
+            }
+            if (topGifters.isEmpty()) {
+                Text(
+                    "Top gifters will appear here",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 20.dp, bottom = 8.dp)
+                )
             }
         }
 
