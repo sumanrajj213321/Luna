@@ -1002,6 +1002,7 @@ service cloud.firestore {
              incoming().accountStatus == existing().accountStatus &&
              incoming().vipLevel == existing().vipLevel &&
              incoming().updatedAt == request.time &&
+             ('lastFramePurchaseAt' in incoming()) &&
              incoming().lastFramePurchaseAt == request.time &&
              isValidFramePurchase(incoming(), existing())) ||
             (isValidId(userId) &&
