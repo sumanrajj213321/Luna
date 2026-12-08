@@ -297,6 +297,49 @@ service cloud.firestore {
              badgeId == 'vibeplay_star' ? 35000 : -1;
     }
 
+    function isValidTitlePurchase(data, oldData) {
+      let oldOwned = ('ownedTitleIds' in oldData && oldData.ownedTitleIds is list) ? oldData.ownedTitleIds : [];
+      let newOwned = ('ownedTitleIds' in data && data.ownedTitleIds is list) ? data.ownedTitleIds : [];
+      let added = newOwned.toSet().difference(oldOwned.toSet());
+      let titleId = added.size() == 1 ? added.toList()[0] : '';
+      let allowed = ['diamond_soul', 'heart_keeper', 'meowians', 'power_speaker',
+                     'royal_elite', 'star_voyager', 'vibe_icon', 'voice_legend'];
+      let oldExpiryMap = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
+      let oldExpiry = titleId in oldExpiryMap ? oldExpiryMap[titleId] : null;
+      let expectedExpiry = request.time + duration.value(3, 'd');
+      return added.size() == 1 && titleId in allowed &&
+        oldData.coinBalance is int && data.coinBalance is int &&
+        data.coinBalance == oldData.coinBalance - 1000 && data.coinBalance >= 0 &&
+        newOwned.size() == oldOwned.size() + (titleId in oldOwned ? 0 : 1) &&
+        newOwned.hasAll(oldOwned) &&
+        (titleId in oldOwned ? (oldExpiry is timestamp && oldExpiry <= request.time) : true) &&
+        data.titleExpiresAt is map &&
+        data.titleExpiresAt[titleId] is timestamp &&
+        data.titleExpiresAt[titleId] > expectedExpiry - duration.value(1, 'm') &&
+        data.titleExpiresAt[titleId] <= expectedExpiry + duration.value(1, 'm') &&
+        data.role == oldData.role && data.accountStatus == oldData.accountStatus &&
+        data.vipLevel == oldData.vipLevel && data.updatedAt == request.time &&
+        data.diff(oldData).affectedKeys().hasOnly(['coinBalance', 'ownedTitleIds', 'titleExpiresAt', 'updatedAt']);
+    }
+
+    function isValidTitleEquip(data, oldData) {
+      let owned = ('ownedTitleIds' in oldData && oldData.ownedTitleIds is list) ? oldData.ownedTitleIds : [];
+      let active = ('activeTitleIds' in data && data.activeTitleIds is list) ? data.activeTitleIds : [];
+      let expiryMap = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
+      return data.coinBalance == oldData.coinBalance &&
+        data.vipLevel == oldData.vipLevel && data.role == oldData.role &&
+        data.accountStatus == oldData.accountStatus &&
+        active.size() <= 4 && active.toSet().size() == active.size() &&
+        owned.hasAll(active) &&
+        active.toSet().difference(['diamond_soul', 'heart_keeper', 'meowians', 'power_speaker',
+          'royal_elite', 'star_voyager', 'vibe_icon', 'voice_legend'].toSet()).size() == 0 &&
+        (active.size() == 0 || (active[0] == data.activeTitleId)) &&
+        (active.size() == 0 || (active[0] in expiryMap &&
+          expiryMap[active[0]] is timestamp && expiryMap[active[0]] > request.time)) &&
+        data.updatedAt == request.time &&
+        data.diff(oldData).affectedKeys().hasOnly(['activeTitleIds', 'activeTitleId', 'updatedAt']);
+    }
+
     function isValidBadgePurchase(data, oldData) {
       let oldOwned = ('ownedBadgeIds' in oldData && oldData.ownedBadgeIds is list)
         ? oldData.ownedBadgeIds : [];
@@ -961,6 +1004,12 @@ service cloud.firestore {
              incoming().accountStatus == existing().accountStatus &&
              incoming().updatedAt == request.time &&
              isValidFrameEquip(incoming(), existing())) ||
+            (isValidId(userId) &&
+             request.auth.uid == userId &&
+             isValidTitlePurchase(incoming(), existing())) ||
+            (isValidId(userId) &&
+             request.auth.uid == userId &&
+             isValidTitleEquip(incoming(), existing())) ||
             (isValidId(userId) &&
              request.auth.uid == userId &&
              isValidBadgePurchase(incoming(), existing())) ||
