@@ -314,7 +314,8 @@ service cloud.firestore {
       return titleId in allowed && (added.size() == 1 || changedExpiry.size() == 1) &&
         oldData.coinBalance is int && data.coinBalance is int &&
         data.coinBalance == oldData.coinBalance - 1000 && data.coinBalance >= 0 &&
-        newOwned.size() == oldOwned.size() + (titleId in oldOwned ? 0 : 1) &&
+        // Compare unique IDs so legacy duplicate entries cannot block a valid purchase.
+        newOwned.toSet().size() == oldOwned.toSet().size() + (titleId in oldOwned.toSet() ? 0 : 1) &&
         newOwned.hasAll(oldOwned) &&
         (titleId in oldOwned ? (oldExpiry == null || (oldExpiry is timestamp && oldExpiry <= request.time)) : true) &&
         data.titleExpiresAt is map &&
