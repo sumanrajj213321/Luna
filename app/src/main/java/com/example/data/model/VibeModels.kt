@@ -228,7 +228,7 @@ data class VoiceRoom(
     val category: String = "Chill",
     val coverKey: String = "party_stage",
     val coverUrl: String = "",
-    val roomBackgroundKey: String = "aurora_luxe",
+    val roomBackgroundKey: String = "scarlet_moon",
     val tags: List<String> = emptyList(),
     val listenerCount: Long = 0L,
     val activeSpeakersCount: Long = 1L,
