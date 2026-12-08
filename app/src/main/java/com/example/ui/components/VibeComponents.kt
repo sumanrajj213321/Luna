@@ -1291,13 +1291,13 @@ fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
     val level = vipLevel.coerceIn(1L, 8L)
     if (level <= 0L) return
     if (level == 8L) {
-        // A slow, subtle violet halo shines from behind the badge.
+        // Diffuse purple light glows from behind the badge; no outline or ring.
         val haloPulse by rememberInfiniteTransition(label = "vip8_backlight")
             .animateFloat(
-                initialValue = 0.22f,
-                targetValue = 0.62f,
+                initialValue = 0.16f,
+                targetValue = 0.38f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
+                    animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
                     repeatMode = RepeatMode.Reverse
                 ),
                 label = "vip8_halo_pulse"
@@ -1307,24 +1307,18 @@ fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center
         ) {
             Canvas(Modifier.fillMaxSize()) {
-                val halo = Brush.sweepGradient(
+                val glow = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFF8B24FF).copy(alpha = haloPulse),
-                        Color(0xFFE5B8FF).copy(alpha = haloPulse * 0.78f),
-                        Color(0xFF9A35FF).copy(alpha = haloPulse),
-                        Color(0xFFD9A0FF).copy(alpha = haloPulse * 0.72f),
-                        Color(0xFF8B24FF).copy(alpha = haloPulse)
-                    )
+                        Color(0xFFE4B5FF).copy(alpha = haloPulse),
+                        Color(0xFFB64DFF).copy(alpha = haloPulse * 0.48f),
+                        Color(0xFF8B24FF).copy(alpha = haloPulse * 0.16f),
+                        Color.Transparent
+                    ),
+                    center = Offset(size.width / 2f, size.height / 2f),
+                    radius = 38.dp.toPx()
                 )
-                // Two soft rings create a colored backlight around all four sides.
-                drawOval(
-                    brush = halo,
-                    style = Stroke(width = 7.dp.toPx())
-                )
-                drawOval(
-                    brush = halo,
-                    style = Stroke(width = 2.dp.toPx())
-                )
+                // Broad, feathered backlight only—no circular stroke around the tag.
+                drawRect(brush = glow)
             }
             Image(
                 painter = painterResource(R.drawable.vip8_custom_badge),
