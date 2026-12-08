@@ -634,6 +634,9 @@ class UserRepository(
             require(com.example.data.model.VibeShopCatalog.frames.any { it.id == itemId }) {
                 "Invalid frame item."
             }
+            require(itemId != "vip_elite_frame_14") {
+                "VIP Elite frame is included free with an active VIP Elite membership. Equip it instead."
+            }
             val frame = com.example.data.model.VibeShopCatalog.frames.first { it.id == itemId }
             val profileRef = db.collection("users").document(uid)
             db.runTransaction { transaction ->
