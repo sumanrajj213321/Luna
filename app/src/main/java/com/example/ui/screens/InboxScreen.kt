@@ -1,0 +1,3030 @@
+package com.example.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.media.MediaRecorder
+import android.media.ToneGenerator
+import android.util.Base64
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AddComment
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.GroupAdd
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.MarkChatUnread
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.PersonRemove
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Divider
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import com.example.data.model.AppNotification
+import com.example.data.model.CharmProgression
+import com.example.data.model.Conversation
+import com.example.data.model.DirectMessage
+import com.example.data.model.FollowEdge
+import com.example.data.model.GiftCatalogItem
+import com.example.data.model.GiftBurstEvent
+import com.example.data.model.VibeCatalogDefaults
+import com.example.data.model.UserProfile
+import com.example.data.model.VibeShopCatalog
+import com.example.ui.components.GiftBurstOverlay
+import com.example.ui.components.GiftCatalogArtwork
+import com.example.ui.components.ReportUserOrRoomDialog
+import com.example.ui.components.VibeAvatar
+import com.example.ui.components.VipShiningNameText
+import com.example.ui.components.VipMiniBadge
+import com.example.ui.theme.VibeCoral
+import com.example.ui.theme.VibeCyan
+import com.example.ui.theme.VibeEmerald
+import com.example.ui.theme.VibeGold
+import com.example.ui.theme.VibePink
+import com.example.ui.theme.VibeViolet
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
+import com.google.firebase.Timestamp
+import com.google.firebase.functions.FirebaseFunctions
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.delay
+import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Locale
+
+private const val OFFICIAL_BOT_UID = "VIBEPLAY_OFFICIAL_BOT"
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun InboxScreen(
+    currentUser: UserProfile,
+    conversations: List<Conversation>,
+    activeUsers: List<UserProfile>,
+    followingList: List<FollowEdge> = emptyList(),
+    notifications: List<AppNotification>,
+    blockedUserIds: List<String>,
+    pinnedConversationIds: List<String> = emptyList(),
+    selectedConversationId: String?,
+    onSelectConversation: (String?) -> Unit,
+    onOpenConversationWithUser: (UserProfile) -> Unit,
+    onCreateGroupChat: (groupName: String, groupAvatarUrl: String, members: List<UserProfile>) -> Unit = { _, _, _ -> },
+    onAddGroupMembers: (Conversation, List<UserProfile>) -> Unit = { _, _ -> },
+    onRemoveGroupMember: (Conversation, String) -> Unit = { _, _ -> },
+    onUpdateGroupDetails: (Conversation, String, String) -> Unit = { _, _, _ -> },
+    onLeaveGroup: (Conversation) -> Unit = {},
+    onTogglePinConversation: (conversationId: String, pin: Boolean) -> Unit = { _, _ -> },
+    activeGifts: List<GiftCatalogItem> = VibeCatalogDefaults.defaultGifts,
+    onSendGift: (Conversation, GiftCatalogItem, Long) -> Unit = { _, _, _ -> },
+    observeMessages: (String) -> Flow<List<DirectMessage>>,
+    onSendMessage: (Conversation, String, String?, DirectMessage?) -> Unit,
+    onMarkConversationRead: (Conversation) -> Unit,
+    onMarkNotificationRead: (String) -> Unit,
+    onMarkAllNotificationsRead: () -> Unit = {},
+    onOpenRoomById: (String) -> Unit,
+    onOpenUserById: (String) -> Unit = {},
+    onBlockUser: (String) -> Unit,
+    onSubmitReport: (targetType: String, targetId: String, targetName: String, reason: String, details: String) -> Unit
+) {
+    var showNewChatSheet by remember { mutableStateOf(false) }
+    var showCreateGroupSheet by remember { mutableStateOf(false) }
+    var showNotificationsSheet by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var showVisitorsScreen by remember { mutableStateOf(false) }
+    var unreadVisitorCount by remember { mutableStateOf(0) }
+    var familyChatId by remember { mutableStateOf<String?>(null) }
+    var familyChatName by remember { mutableStateOf("Family") }
+    var familyChatCover by remember { mutableStateOf("") }
+    var familyChatOpen by remember { mutableStateOf(false) }
+    var conversationMenuId by remember { mutableStateOf<String?>(null) }
+    var hiddenConversationIds by remember(currentUser.userId) { mutableStateOf<Set<String>>(emptySet()) }
+    var hiddenConversationAt by remember(currentUser.userId) { mutableStateOf<Map<String, Timestamp>>(emptyMap()) }
+    var mutedConversationIds by remember(currentUser.userId) { mutableStateOf<Set<String>>(emptySet()) }
+    var isFamilyChatPinned by remember(currentUser.userId) { mutableStateOf(false) }
+
+    // Per-user inbox preferences: hiding or muting a chat never changes it for other participants.
+    DisposableEffect(currentUser.userId) {
+        val accountRef = FirebaseFirestore.getInstance().collection("users")
+            .document(currentUser.userId).collection("private").document("account")
+        val listener = accountRef.addSnapshotListener { snapshot, _ ->
+            @Suppress("UNCHECKED_CAST")
+            val hiddenIds = (snapshot?.get("hiddenConversationIds") as? List<String>).orEmpty().toSet()
+            @Suppress("UNCHECKED_CAST")
+            val savedHiddenAt = (snapshot?.get("hiddenConversationAt") as? Map<String, Timestamp>).orEmpty()
+            val migratedHiddenAt = savedHiddenAt.toMutableMap()
+            hiddenIds.filterNot { it in migratedHiddenAt }.forEach { migratedHiddenAt[it] = Timestamp.now() }
+            hiddenConversationIds = hiddenIds
+            hiddenConversationAt = migratedHiddenAt
+            if (migratedHiddenAt.size != savedHiddenAt.size) {
+                accountRef.set(
+                    mapOf("hiddenConversationAt" to migratedHiddenAt),
+                    com.google.firebase.firestore.SetOptions.merge()
+                ).addOnFailureListener { error ->
+                    android.util.Log.w("VibePlay", "Unable to migrate hidden chat timestamps", error)
+                }
+            }
+            @Suppress("UNCHECKED_CAST")
+            mutedConversationIds = (snapshot?.get("mutedConversationIds") as? List<String>).orEmpty().toSet()
+            isFamilyChatPinned = snapshot?.getBoolean("pinnedFamilyChat") == true
+        }
+        onDispose { listener.remove() }
+    }
+
+    DisposableEffect(currentUser.userId) {
+        val db = FirebaseFirestore.getInstance()
+        var familyListener: com.google.firebase.firestore.ListenerRegistration? = null
+        val membershipListener = db.collection("users").document(currentUser.userId)
+            .collection("family").document("current")
+            .addSnapshotListener { membership, _ ->
+                val id = membership?.getString("familyId").orEmpty()
+                familyListener?.remove()
+                familyListener = null
+                if (id.isBlank()) {
+                    familyChatId = null
+                    familyChatName = "Family"
+                    familyChatCover = ""
+                } else {
+                    familyChatId = id
+                    familyListener = db.collection("families").document(id)
+                        .addSnapshotListener { family, _ ->
+                            if (family?.exists() == true) {
+                                familyChatName = family.getString("name") ?: "Family"
+                                familyChatCover = family.getString("coverUrl").orEmpty()
+                            }
+                        }
+                }
+            }
+        onDispose {
+            membershipListener.remove()
+            familyListener?.remove()
+        }
+    }
+
+    DisposableEffect(familyChatId, currentUser.userId, hiddenConversationAt) {
+        val id = familyChatId ?: return@DisposableEffect onDispose { }
+        val hiddenAt = hiddenConversationAt["family:$id"] ?: return@DisposableEffect onDispose { }
+        val accountRef = FirebaseFirestore.getInstance().collection("users")
+            .document(currentUser.userId).collection("private").document("account")
+        val listener = FirebaseFirestore.getInstance().collection("families").document(id)
+            .collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1)
+            .addSnapshotListener { snapshot, error ->
+                if (error == null) {
+                    val latestAt = snapshot?.documents?.firstOrNull()?.getTimestamp("createdAt")
+                    if (latestAt != null && latestAt > hiddenAt) {
+                        hiddenConversationIds = hiddenConversationIds - "family:$id"
+                        accountRef.update("hiddenConversationIds", FieldValue.arrayRemove("family:$id"))
+                            .addOnFailureListener { e -> android.util.Log.w("VibePlay", "Unable to restore Family chat in inbox", e) }
+                    }
+                }
+            }
+        onDispose { listener.remove() }
+    }
+
+    DisposableEffect(currentUser.userId) {
+        val db = FirebaseFirestore.getInstance()
+        val ownerRef = db.collection("users").document(currentUser.userId)
+        val profileListener = ownerRef.addSnapshotListener { snapshot, _ ->
+            val total = snapshot?.getLong("totalVisitors") ?: 0L
+            val viewed = snapshot?.getLong("visitorsLastViewedTotal") ?: 0L
+            unreadVisitorCount = (total - viewed).coerceAtLeast(0L).toInt()
+        }
+        onDispose { profileListener.remove() }
+    }
+
+    if (showVisitorsScreen) {
+        VisitorsCenterScreen(
+            currentUser = currentUser,
+            onBack = { showVisitorsScreen = false },
+            onOpenUserById = onOpenUserById,
+            onViewed = {
+                unreadVisitorCount = 0
+                val ownerRef = FirebaseFirestore.getInstance().collection("users").document(currentUser.userId)
+                FirebaseFirestore.getInstance().runTransaction { tx ->
+                    val snapshot = tx.get(ownerRef)
+                    tx.update(ownerRef, "visitorsLastViewedTotal", snapshot.getLong("totalVisitors") ?: 0L)
+                }.addOnFailureListener { error ->
+                    android.util.Log.w("VibePlay", "Unable to clear visitor badge", error)
+                }
+            }
+        )
+        return
+    }
+
+    if (familyChatOpen && familyChatId != null) {
+        FamilyInboxChatScreen(
+            familyId = familyChatId!!,
+            familyName = familyChatName,
+            familyCoverUrl = familyChatCover,
+            currentUser = currentUser,
+            onBack = { familyChatOpen = false }
+        )
+        return
+    }
+
+    val selectedConversation = conversations.firstOrNull { it.id == selectedConversationId }
+    if (selectedConversation != null) {
+        ChatDetailScreen(
+            currentUser = currentUser,
+            conversation = selectedConversation,
+            activeUsers = activeUsers,
+            followingList = followingList,
+            blockedUserIds = blockedUserIds,
+            isPinned = selectedConversation.id in pinnedConversationIds,
+            observeMessages = observeMessages,
+            onBack = { onSelectConversation(null) },
+            onSendMessage = { text, imageUri, replyTo -> onSendMessage(selectedConversation, text, imageUri, replyTo) },
+            onMarkRead = { onMarkConversationRead(selectedConversation) },
+            onTogglePin = { pin -> onTogglePinConversation(selectedConversation.id, pin) },
+            activeGifts = activeGifts,
+            onSendGift = { gift, quantity -> onSendGift(selectedConversation, gift, quantity) },
+            onInspectPeer = { peerId -> onOpenUserById(peerId) },
+            onAddGroupMembers = { newMembers -> onAddGroupMembers(selectedConversation, newMembers) },
+            onRemoveGroupMember = { targetUid -> onRemoveGroupMember(selectedConversation, targetUid) },
+            onUpdateGroupDetails = { name, avatar -> onUpdateGroupDetails(selectedConversation, name, avatar) },
+            onLeaveGroup = { onLeaveGroup(selectedConversation) },
+            onBlockUser = onBlockUser,
+            onSubmitReport = onSubmitReport
+        )
+        return
+    }
+
+    val unreadNotifications = notifications.count { !it.read }
+    val pinnedSet = remember(pinnedConversationIds) { pinnedConversationIds.toSet() }
+    val visibleConversations = remember(
+        conversations,
+        currentUser.userId,
+        blockedUserIds,
+        searchQuery,
+        activeUsers,
+        pinnedSet,
+        hiddenConversationIds
+    ) {
+        conversations
+            .filter { conv ->
+                (conv.id !in hiddenConversationIds ||
+                    (conv.updatedAt != null && hiddenConversationAt[conv.id]?.let { conv.updatedAt!! > it } == true)) &&
+                if (conv.isGroupChat) {
+                    searchQuery.isBlank() ||
+                        conv.groupName.contains(searchQuery, ignoreCase = true) ||
+                        conv.lastMessage.contains(searchQuery, ignoreCase = true)
+                } else {
+                    val peerId = conv.participantIds.firstOrNull { it != currentUser.userId } ?: ""
+                    val peerName = activeUsers.firstOrNull { it.userId == peerId }?.username
+                        ?: conv.participantNames[peerId].orEmpty()
+                    peerId !in blockedUserIds &&
+                        (searchQuery.isBlank() ||
+                            peerName.contains(searchQuery, ignoreCase = true) ||
+                            conv.lastMessage.contains(searchQuery, ignoreCase = true))
+                }
+            }
+            .sortedWith(
+                compareByDescending<Conversation> { it.id in pinnedSet }
+                    .thenByDescending { it.updatedAt?.seconds ?: 0L }
+            )
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Inbox",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Direct chats, group chats & alerts",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { showVisitorsScreen = true }, modifier = Modifier.testTag("inbox_visitors_button")) {
+                    BadgedBox(badge = { if (unreadVisitorCount > 0) Badge { Text(unreadVisitorCount.toString()) } }) {
+                        Icon(Icons.Filled.Visibility, contentDescription = null, tint = VibeCyan, modifier = Modifier.size(17.dp))
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    Text("Visitors", color = VibeCyan, fontWeight = FontWeight.SemiBold)
+                }
+                IconButton(
+                    onClick = { showNotificationsSheet = true },
+                    modifier = Modifier.testTag("inbox_notifications_button")
+                ) {
+                    BadgedBox(
+                        badge = {
+                            if (unreadNotifications > 0) {
+                                Badge { Text("$unreadNotifications") }
+                            }
+                        }
+                    ) {
+                        Icon(Icons.Filled.Notifications, contentDescription = "Notifications")
+                    }
+                }
+                IconButton(
+                    onClick = { showCreateGroupSheet = true },
+                    modifier = Modifier.testTag("new_group_chat_button")
+                ) {
+                    Icon(Icons.Filled.GroupAdd, contentDescription = "Create group chat", tint = VibeViolet)
+                }
+                IconButton(
+                    onClick = { showNewChatSheet = true },
+                    modifier = Modifier.testTag("new_chat_button")
+                ) {
+                    Icon(Icons.Filled.AddComment, contentDescription = "Start new chat", tint = VibeCyan)
+                }
+            }
+        }
+
+        if (conversations.isNotEmpty()) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Search direct or group chats...") },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotBlank()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .testTag("inbox_search_input")
+            )
+        }
+
+        if (familyChatId != null && "family:$familyChatId" !in hiddenConversationIds) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .combinedClickable(
+                        onClick = { familyChatOpen = true },
+                        onLongClick = { conversationMenuId = "family:$familyChatId" }
+                    )
+                    .testTag("inbox_family_chat"),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (familyChatCover.isNotBlank()) {
+                        AsyncImage(
+                            model = familyChatCover,
+                            contentDescription = null,
+                            modifier = Modifier.size(52.dp).clip(CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Surface(shape = CircleShape, color = VibeEmerald.copy(alpha = 0.16f)) {
+                            Icon(Icons.Filled.Groups, contentDescription = null, tint = VibeEmerald, modifier = Modifier.padding(12.dp).size(28.dp))
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("♥  $familyChatName  [Family]", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Open Family group chat", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Open Family chat", tint = VibeEmerald)
+                }
+            }
+            DropdownMenu(
+                expanded = conversationMenuId == "family:$familyChatId",
+                onDismissRequest = { conversationMenuId = null },
+                modifier = Modifier.background(Color.White)
+            ) {
+                DropdownMenuItem(
+                    text = { Text(if (isFamilyChatPinned) "Unpin" else "Pin", color = Color.Black) },
+                    leadingIcon = { Icon(Icons.Filled.PushPin, contentDescription = null, tint = if (isFamilyChatPinned) VibeGold else VibeViolet) },
+                    onClick = {
+                        val pinFamily = !isFamilyChatPinned
+                        isFamilyChatPinned = pinFamily
+                        conversationMenuId = null
+                        // Family chat pinning is local to this user's inbox.
+                        val accountRef = FirebaseFirestore.getInstance().collection("users")
+                            .document(currentUser.userId).collection("private").document("account")
+                        accountRef.set(
+                            mapOf("pinnedFamilyChat" to pinFamily),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        ).addOnFailureListener { error ->
+                            isFamilyChatPinned = !pinFamily
+                            android.util.Log.w("VibePlay", "Unable to update Family chat pin", error)
+                        }
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Delete", color = Color.Black) },
+                    leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = VibeCoral) },
+                    onClick = {
+                        val idToHide = "family:$familyChatId"
+                        conversationMenuId = null
+                        val accountRef = FirebaseFirestore.getInstance().collection("users")
+                            .document(currentUser.userId).collection("private").document("account")
+                        accountRef.set(
+                            mapOf(
+                                "hiddenConversationIds" to FieldValue.arrayUnion(idToHide),
+                                "hiddenConversationAt" to mapOf(idToHide to FieldValue.serverTimestamp())
+                            ),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        ).addOnFailureListener { error ->
+                            android.util.Log.w("VibePlay", "Unable to hide Family chat for this user", error)
+                        }
+                        // Mark existing Family messages as deleted only for this user; never delete shared messages.
+                        FirebaseFirestore.getInstance().collection("families").document(familyChatId!!)
+                            .collection("messages").get()
+                            .addOnSuccessListener { snapshot ->
+                                snapshot.documents.chunked(450).forEach { chunk ->
+                                    val batch = FirebaseFirestore.getInstance().batch()
+                                    chunk.forEach { message ->
+                                        batch.update(message.reference, "deletedFor", FieldValue.arrayUnion(currentUser.userId))
+                                    }
+                                    batch.commit().addOnFailureListener { error ->
+                                        android.util.Log.w("VibePlay", "Unable to clear Family messages for this user", error)
+                                    }
+                                }
+                            }
+                            .addOnFailureListener { error ->
+                                android.util.Log.w("VibePlay", "Unable to load Family messages for per-user deletion", error)
+                            }
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Mute Notifications", color = Color.Black) },
+                    leadingIcon = { Icon(Icons.Filled.Notifications, contentDescription = null, tint = VibeCyan) },
+                    onClick = {
+                        val accountRef = FirebaseFirestore.getInstance().collection("users")
+                            .document(currentUser.userId).collection("private").document("account")
+                        accountRef.set(
+                            mapOf("mutedConversationIds" to FieldValue.arrayUnion("family:$familyChatId")),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        )
+                        conversationMenuId = null
+                    }
+                )
+            }
+        }
+
+        if (visibleConversations.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MarkChatUnread,
+                        contentDescription = null,
+                        tint = VibeCyan,
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Text("No Messages Yet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "Start a private 1-to-1 chat or create a group with people you follow.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(visibleConversations, key = { it.id }) { conv ->
+                    val isPinned = conv.id in pinnedSet
+                    val isUnread = conv.unreadBy.contains(currentUser.userId)
+                    val peerId = conv.participantIds.firstOrNull { it != currentUser.userId } ?: ""
+                    val isOfficialBot = !conv.isGroupChat && peerId == OFFICIAL_BOT_UID
+                    val peerProfile = activeUsers.firstOrNull { it.userId == peerId }
+                    val displayName = if (conv.isGroupChat) {
+                        conv.groupName.ifBlank { "Group Chat" }
+                    } else {
+                        peerProfile?.username ?: conv.participantNames[peerId] ?: "VibeUser"
+                    }
+                    val displayAvatar = if (conv.isGroupChat) {
+                        conv.groupAvatarUrl
+                    } else {
+                        peerProfile?.avatarUrl ?: conv.participantAvatars[peerId] ?: ""
+                    }
+                    val isOnline = if (conv.isGroupChat || isOfficialBot) false else (peerProfile?.let { it.online && it.showOnlineStatus } ?: false)
+
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = when {
+                            isUnread -> VibeViolet.copy(alpha = 0.16f)
+                            isPinned -> VibeGold.copy(alpha = 0.08f)
+                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            when {
+                                isUnread -> VibeCyan.copy(alpha = 0.55f)
+                                isPinned -> VibeGold.copy(alpha = 0.45f)
+                                else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                            }
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .combinedClickable(
+                                onClick = { onSelectConversation(conv.id) },
+                                onLongClick = { conversationMenuId = conv.id }
+                            )
+                            .testTag("conversation_${conv.id}")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                                .heightIn(min = 88.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Box {
+                                VibeAvatar(
+                                    avatarUrl = displayAvatar,
+                                    username = displayName,
+                                    size = 64.dp,
+                                    vipLevel = if (conv.isGroupChat) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
+                                    online = isOnline
+                                )
+                                if (conv.isGroupChat) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = VibeViolet,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .size(18.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Groups,
+                                                contentDescription = "Group chat",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(11.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    VipShiningNameText(
+                                        text = displayName,
+                                        vipLevel = if (conv.isGroupChat) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    if (!conv.isGroupChat) {
+                                        VipMiniBadge(peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
+                                    }
+                                    if (isOfficialBot) {
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = VibeGold.copy(alpha = 0.18f)
+                                        ) {
+                                            Text(
+                                                text = "BOT",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = VibeGold,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                modifier = Modifier
+                                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                                                    .testTag("official_bot_badge_${conv.id}")
+                                            )
+                                        }
+                                    }
+                                    if (conv.isGroupChat) {
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = VibeCyan.copy(alpha = 0.16f)
+                                        ) {
+                                            Text(
+                                                text = "${conv.participantIds.size}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = VibeCyan,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                    }
+                                    if (isPinned) {
+                                        Icon(
+                                            imageVector = Icons.Filled.PushPin,
+                                            contentDescription = "Pinned",
+                                            tint = VibeGold,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = conv.lastMessage,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (isUnread) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = if (isUnread) FontWeight.SemiBold else FontWeight.Normal,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            if (isUnread) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(VibePink)
+                                )
+                            }
+                            Box {
+                                DropdownMenu(
+                                    expanded = conversationMenuId == conv.id,
+                                    onDismissRequest = { conversationMenuId = null },
+                                    modifier = Modifier.background(Color.White)
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(if (isPinned) "Unpin" else "Pin", color = Color.Black) },
+                                        leadingIcon = { Icon(Icons.Filled.PushPin, contentDescription = null, tint = VibeViolet) },
+                                        onClick = {
+                                            onTogglePinConversation(conv.id, !isPinned)
+                                            conversationMenuId = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Delete", color = Color.Black) },
+                                        leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = VibeCoral) },
+                                        onClick = {
+                                            val accountRef = FirebaseFirestore.getInstance().collection("users")
+                                                .document(currentUser.userId).collection("private").document("account")
+                                            accountRef.set(
+                                                mapOf(
+                                                    "hiddenConversationIds" to FieldValue.arrayUnion(conv.id),
+                                                    "hiddenConversationAt" to mapOf(conv.id to FieldValue.serverTimestamp())
+                                                ),
+                                                com.google.firebase.firestore.SetOptions.merge()
+                                            ).addOnFailureListener { error ->
+                                                android.util.Log.w("VibePlay", "Unable to hide inbox conversation", error)
+                                            }
+                                            // Clear the existing history only for this account. Shared message documents
+                                            // remain intact for every other participant.
+                                            FirebaseFirestore.getInstance().collection("conversations").document(conv.id)
+                                                .collection("messages").get()
+                                                .addOnSuccessListener { snapshot ->
+                                                    snapshot.documents.chunked(450).forEach { chunk ->
+                                                        val batch = FirebaseFirestore.getInstance().batch()
+                                                        chunk.forEach { message ->
+                                                            batch.update(message.reference, "deletedFor", FieldValue.arrayUnion(currentUser.userId))
+                                                        }
+                                                        batch.commit().addOnFailureListener { error ->
+                                                            android.util.Log.w("VibePlay", "Unable to clear conversation history for this user", error)
+                                                        }
+                                                    }
+                                                }
+                                                .addOnFailureListener { error ->
+                                                    android.util.Log.w("VibePlay", "Unable to load conversation history for per-user deletion", error)
+                                                }
+                                            conversationMenuId = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (conv.id in mutedConversationIds) "Unmute Notifications" else "Mute Notifications", color = Color.Black) },
+                                        leadingIcon = { Icon(Icons.Filled.Notifications, contentDescription = null, tint = VibeCyan) },
+                                        onClick = {
+                                            val accountRef = FirebaseFirestore.getInstance().collection("users")
+                                                .document(currentUser.userId).collection("private").document("account")
+                                            val fieldValue = if (conv.id in mutedConversationIds) {
+                                                FieldValue.arrayRemove(conv.id)
+                                            } else {
+                                                FieldValue.arrayUnion(conv.id)
+                                            }
+                                            accountRef.set(
+                                                mapOf("mutedConversationIds" to fieldValue),
+                                                com.google.firebase.firestore.SetOptions.merge()
+                                            ).addOnFailureListener { error ->
+                                                android.util.Log.w("VibePlay", "Unable to update inbox mute preference", error)
+                                            }
+                                            conversationMenuId = null
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showNewChatSheet) {
+        val candidates = activeUsers.filter { it.userId != currentUser.userId && it.userId !in blockedUserIds }
+        NewChatPickerSheet(
+            users = candidates,
+            onPickUser = { peer ->
+                showNewChatSheet = false
+                onOpenConversationWithUser(peer)
+            },
+            onDismiss = { showNewChatSheet = false }
+        )
+    }
+
+    if (showCreateGroupSheet) {
+        val followingCandidates = remember(followingList, activeUsers, blockedUserIds, currentUser.userId) {
+            followingList
+                .filter { it.peerId.isNotBlank() && it.peerId != currentUser.userId && it.peerId !in blockedUserIds }
+                .map { edge ->
+                    activeUsers.firstOrNull { it.userId == edge.peerId }
+                        ?: UserProfile(
+                            userId = edge.peerId,
+                            username = edge.peerName.ifBlank { "VibeUser" },
+                            avatarUrl = edge.peerAvatarUrl,
+                            gender = edge.peerGender
+                        )
+                }
+        }
+        CreateGroupSheet(
+            followingCandidates = followingCandidates,
+            onCreateGroup = { groupName, groupAvatarUrl, members ->
+                showCreateGroupSheet = false
+                onCreateGroupChat(groupName, groupAvatarUrl, members)
+            },
+            onDismiss = { showCreateGroupSheet = false }
+        )
+    }
+
+    if (showNotificationsSheet) {
+        NotificationsCenterSheet(
+            notifications = notifications,
+            onMarkRead = onMarkNotificationRead,
+            onMarkAllRead = onMarkAllNotificationsRead,
+            onOpenRoomById = { roomId ->
+                showNotificationsSheet = false
+                onOpenRoomById(roomId)
+            },
+            onOpenConversationById = { convId ->
+                showNotificationsSheet = false
+                onSelectConversation(convId)
+            },
+            onOpenUserById = { uid ->
+                showNotificationsSheet = false
+                onOpenUserById(uid)
+            },
+            onDismiss = { showNotificationsSheet = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+private fun ChatDetailScreen(
+    currentUser: UserProfile,
+    conversation: Conversation,
+    activeUsers: List<UserProfile>,
+    followingList: List<FollowEdge>,
+    blockedUserIds: List<String>,
+    isPinned: Boolean,
+    observeMessages: (String) -> Flow<List<DirectMessage>>,
+    onBack: () -> Unit,
+    onSendMessage: (String, String?, DirectMessage?) -> Unit,
+    onMarkRead: () -> Unit,
+    onTogglePin: (Boolean) -> Unit,
+    activeGifts: List<GiftCatalogItem>,
+    onSendGift: (GiftCatalogItem, Long) -> Unit,
+    onInspectPeer: (String) -> Unit,
+    onAddGroupMembers: (List<UserProfile>) -> Unit,
+    onRemoveGroupMember: (String) -> Unit,
+    onUpdateGroupDetails: (String, String) -> Unit,
+    onLeaveGroup: () -> Unit,
+    onBlockUser: (String) -> Unit,
+    onSubmitReport: (targetType: String, targetId: String, targetName: String, reason: String, details: String) -> Unit
+) {
+    BackHandler(onBack = onBack)
+
+    val isGroup = conversation.isGroupChat
+    val peerId = conversation.participantIds.firstOrNull { it != currentUser.userId } ?: ""
+    val isOfficialBot = !isGroup && peerId == OFFICIAL_BOT_UID
+    val peerProfile = activeUsers.firstOrNull { it.userId == peerId }
+    val headerTitle = if (isGroup) {
+        conversation.groupName.ifBlank { "Group Chat" }
+    } else {
+        peerProfile?.username ?: conversation.participantNames[peerId] ?: "VibeUser"
+    }
+    val headerAvatar = if (isGroup) {
+        conversation.groupAvatarUrl
+    } else {
+        peerProfile?.avatarUrl ?: conversation.participantAvatars[peerId] ?: ""
+    }
+    val relationshipPairId = remember(currentUser.userId, peerId) {
+        if (isGroup || peerId.isBlank() || isOfficialBot) "" else {
+            val raw = listOf(currentUser.userId, peerId).sorted().joinToString(":")
+            MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+        }
+    }
+    var serverPairFamiliarity by remember(relationshipPairId) { mutableStateOf(0L) }
+    var giftHistoryFamiliarity by remember(relationshipPairId) { mutableStateOf(0L) }
+    val pairFamiliarity = maxOf(serverPairFamiliarity, giftHistoryFamiliarity)
+    var pairTagStatus by remember(relationshipPairId) { mutableStateOf("NONE") }
+    var pairTagType by remember(relationshipPairId) { mutableStateOf("") }
+    DisposableEffect(relationshipPairId) {
+        if (relationshipPairId.isBlank()) {
+            onDispose { }
+        } else {
+            val registration = FirebaseFirestore.getInstance()
+                .collection("relationship_pairs").document(relationshipPairId)
+                .addSnapshotListener { snapshot, _ ->
+                    serverPairFamiliarity = (snapshot?.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
+                    pairTagStatus = snapshot?.getString("tagStatus") ?: "NONE"
+                    pairTagType = snapshot?.getString("tagType")
+                        ?: snapshot?.getString("acceptedTagType").orEmpty()
+                }
+            val giftsRegistration = FirebaseFirestore.getInstance()
+                .collection("gift_transactions")
+                .whereArrayContains("participantIds", currentUser.userId)
+                .addSnapshotListener { snapshot, _ ->
+                    val coinsBetweenPair = snapshot?.documents
+                        ?.asSequence()
+                        ?.filter { gift ->
+                            val senderId = gift.getString("senderId")
+                            val recipientId = gift.getString("recipientId")
+                            (senderId == currentUser.userId && recipientId == peerId) ||
+                                (senderId == peerId && recipientId == currentUser.userId)
+                        }
+                        ?.sumOf { gift -> (gift.getLong("coinCost") ?: 0L).coerceAtLeast(0L) }
+                        ?: 0L
+                    giftHistoryFamiliarity = coinsBetweenPair / 5L
+                }
+            onDispose {
+                registration.remove()
+                giftsRegistration.remove()
+            }
+        }
+    }
+
+    val messages by observeMessages(conversation.id).collectAsStateWithLifecycle(initialValue = emptyList())
+    val listState = rememberLazyListState()
+    var inputText by remember { mutableStateOf("") }
+    var pendingImageUri by remember { mutableStateOf<String?>(null) }
+    var fullScreenImageUri by remember { mutableStateOf<String?>(null) }
+    var showReportDialog by remember { mutableStateOf(false) }
+    var showGroupInfoSheet by remember { mutableStateOf(false) }
+    var showGiftPicker by remember { mutableStateOf(false) }
+    var selectedGiftQuantity by remember { mutableStateOf(1L) }
+    var inboxGiftBurst by remember(conversation.id) { mutableStateOf<GiftBurstEvent?>(null) }
+    var selectedActionMessage by remember { mutableStateOf<DirectMessage?>(null) }
+    var replyTarget by remember { mutableStateOf<DirectMessage?>(null) }
+    val voiceContext = androidx.compose.ui.platform.LocalContext.current
+    var voiceRecording by remember { mutableStateOf(false) }
+    var voicePaused by remember { mutableStateOf(false) }
+    var voiceElapsedMs by remember { mutableStateOf(0L) }
+    var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var voiceFile by remember { mutableStateOf<java.io.File?>(null) }
+    var voiceStart by remember { mutableStateOf(0L) }
+    var playingVoice by remember { mutableStateOf<String?>(null) }
+    var voiceProgressMs by remember { mutableStateOf(0L) }
+    var voicePlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    LaunchedEffect(playingVoice) {
+        while (playingVoice != null) {
+            voiceProgressMs = voicePlayer?.currentPosition?.toLong() ?: 0L
+            kotlinx.coroutines.delay(100L)
+        }
+    }
+    var voiceStatus by remember { mutableStateOf("") }
+    val voicePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            try {
+                val file = java.io.File(voiceContext.cacheDir, "inbox_voice_" + System.currentTimeMillis() + ".m4a")
+                val rec = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(voiceContext) else MediaRecorder()
+                rec.setAudioSource(MediaRecorder.AudioSource.MIC); rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC); rec.setAudioEncodingBitRate(24000); rec.setAudioSamplingRate(22050)
+                rec.setOutputFile(file.absolutePath); rec.prepare(); rec.start()
+                voiceRecorder = rec; voiceFile = file; voiceStart = android.os.SystemClock.elapsedRealtime(); voiceElapsedMs = 0L; voicePaused = false; voiceRecording = true
+                voiceStatus = ""
+            } catch (e: Exception) { voiceStatus = e.localizedMessage ?: "Recording failed." }
+        } else voiceStatus = "Microphone permission is required."
+    }
+    fun stopAndSendVoice() {
+        val rec = voiceRecorder ?: return
+        val file = voiceFile
+        val duration = voiceElapsedMs.coerceIn(1L, 120000L)
+        try {
+            rec.stop(); rec.release(); voiceRecorder = null; voiceRecording = false; voicePaused = false
+            if (file == null || !file.exists() || file.length() == 0L) { voiceStatus = "Voice note is empty."; return }
+            val encoded = Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
+            if (encoded.length > 700000) { voiceStatus = "Voice note too large; record a shorter note."; file.delete(); return }
+            val db = FirebaseFirestore.getInstance(); val conv = db.collection("conversations").document(conversation.id)
+            val msg = conv.collection("messages").document(); val batch = db.batch()
+            batch.set(msg, mapOf("participantIds" to conversation.participantIds, "senderId" to currentUser.userId,
+                "senderName" to currentUser.username, "senderAvatarUrl" to currentUser.avatarUrl, "senderGender" to currentUser.gender,
+                "type" to "VOICE", "text" to "", "voiceData" to encoded, "voiceDurationMs" to duration,
+                "read" to false, "createdAt" to FieldValue.serverTimestamp()))
+            batch.update(conv, mapOf("lastMessage" to "Voice note", "lastSenderId" to currentUser.userId,
+                "unreadBy" to conversation.participantIds.filter { it != currentUser.userId }, "updatedAt" to FieldValue.serverTimestamp()))
+            batch.commit().addOnSuccessListener { voiceStatus = ""; file.delete() }
+                .addOnFailureListener { err -> voiceStatus = err.localizedMessage ?: "Voice note send failed."; file.delete() }
+        } catch (e: Exception) { try { rec.release() } catch (_: Exception) {}; voiceRecorder = null; voiceRecording = false; voiceStatus = e.localizedMessage ?: "Voice note failed."; file?.delete() }
+    }
+    fun cancelVoiceRecording() {
+        try { voiceRecorder?.run { reset(); release() } } catch (_: Exception) {}
+        voiceRecorder = null
+        voiceRecording = false
+        voicePaused = false
+        voiceElapsedMs = 0L
+        voiceFile?.delete()
+        voiceFile = null
+        voiceStatus = ""
+    }
+
+    fun toggleVoicePause() {
+        val recorder = voiceRecorder ?: return
+        try {
+            if (voicePaused) {
+                if (android.os.Build.VERSION.SDK_INT >= 24) recorder.resume()
+                voicePaused = false
+            } else if (android.os.Build.VERSION.SDK_INT >= 24) {
+                recorder.pause()
+                voicePaused = true
+            }
+        } catch (e: Exception) { voiceStatus = e.localizedMessage ?: "Could not pause recording." }
+    }
+
+    LaunchedEffect(voiceRecording, voicePaused) {
+        while (voiceRecording && !voicePaused) {
+            delay(250)
+            voiceElapsedMs = (voiceElapsedMs + 250L).coerceAtMost(120000L)
+        }
+    }
+
+    fun playVoice(message: DirectMessage) {
+        try {
+            voicePlayer?.release()
+            val file = java.io.File(voiceContext.cacheDir, "voice_play_" + message.id + ".m4a")
+            file.writeBytes(Base64.decode(message.voiceData, Base64.DEFAULT))
+            val mp = MediaPlayer(); voicePlayer = mp; mp.setDataSource(file.absolutePath)
+            mp.setOnPreparedListener { playingVoice = message.id; it.start() }
+            mp.setOnCompletionListener { playingVoice = null; it.release(); voicePlayer = null; file.delete() }; mp.prepareAsync()
+        } catch (e: Exception) { voiceStatus = e.localizedMessage ?: "Playback failed." }
+    }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        uri?.let { pendingImageUri = it.toString() }
+    }
+
+    LaunchedEffect(conversation.id, conversation.unreadBy) {
+        onMarkRead()
+    }
+
+    var lastGiftSoundMessageId by remember(conversation.id) { mutableStateOf("") }
+    var giftHistoryInitialized by remember(conversation.id) { mutableStateOf(false) }
+
+    LaunchedEffect(messages.size, messages.lastOrNull()?.id) {
+        if (messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.lastIndex)
+        }
+    }
+
+    // The first Firestore snapshot is message history, not a newly received gift.
+    // Only trigger the full-screen burst for a gift that arrives after this chat is open.
+    LaunchedEffect(conversation.id, messages.lastOrNull()?.id) {
+        val latestMessage = messages.lastOrNull() ?: return@LaunchedEffect
+        if (!giftHistoryInitialized) {
+            lastGiftSoundMessageId = latestMessage.id
+            giftHistoryInitialized = true
+            return@LaunchedEffect
+        }
+        if (latestMessage.type == "GIFT" && latestMessage.id.isNotBlank() &&
+            latestMessage.id != lastGiftSoundMessageId
+        ) {
+            lastGiftSoundMessageId = latestMessage.id
+            inboxGiftBurst = GiftBurstEvent(
+                id = latestMessage.id,
+                senderName = latestMessage.senderName,
+                recipientName = latestMessage.recipientName.ifBlank { headerTitle },
+                giftName = latestMessage.giftName.ifBlank { "Virtual Gift" },
+                coinCost = latestMessage.giftCoins,
+                giftId = latestMessage.giftId,
+                quantity = latestMessage.giftQuantity.coerceIn(1L, 999L)
+            )
+        } else if (latestMessage.id.isNotBlank()) {
+            lastGiftSoundMessageId = latestMessage.id
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable {
+                            if (isGroup) {
+                                showGroupInfoSheet = true
+                            } else if (!isOfficialBot && peerId.isNotBlank()) {
+                                onInspectPeer(peerId)
+                            }
+                        }
+                        .testTag(if (isGroup) "chat_header_group_info" else "chat_header_profile")
+                ) {
+                    IconButton(onClick = onBack, modifier = Modifier.testTag("chat_back_button")) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Inbox")
+                    }
+                    VibeAvatar(
+                        avatarUrl = headerAvatar,
+                        username = headerTitle,
+                        size = 50.dp,
+                        vipLevel = if (isGroup) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
+                        online = if (isGroup) false else (peerProfile?.let { it.online && it.showOnlineStatus } ?: false)
+                    )
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            VipShiningNameText(
+                                text = headerTitle,
+                                vipLevel = if (isGroup) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (!isGroup) VipMiniBadge(peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
+                        }
+                        Text(
+                            text = when {
+                                isGroup -> "${conversation.participantIds.size} members · Tap for info"
+                                isOfficialBot -> "BOT"
+                                peerProfile?.online == true && peerProfile.showOnlineStatus -> "Online"
+                                else -> "Offline"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = when {
+                                isGroup -> VibeCyan
+                                isOfficialBot -> VibeGold
+                                peerProfile?.online == true && peerProfile.showOnlineStatus -> VibeEmerald
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                    }
+                }
+                Row {
+                    IconButton(
+                        onClick = { onTogglePin(!isPinned) },
+                        modifier = Modifier.testTag("chat_detail_pin_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.PushPin,
+                            contentDescription = if (isPinned) "Unpin chat" else "Pin chat",
+                            tint = if (isPinned) VibeGold else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (isGroup) {
+                        IconButton(
+                            onClick = { showGroupInfoSheet = true },
+                            modifier = Modifier.testTag("chat_group_info_button")
+                        ) {
+                            Icon(Icons.Filled.Groups, contentDescription = "Group settings", tint = VibeCyan)
+                        }
+                    } else {
+                        IconButton(onClick = { showReportDialog = true }) {
+                            Icon(Icons.Filled.Flag, contentDescription = "Report user")
+                        }
+                        IconButton(onClick = { onBlockUser(peerId); onBack() }) {
+                            Icon(Icons.Filled.Block, contentDescription = "Block user", tint = VibeCoral)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!isGroup && !isOfficialBot) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = VibeCyan.copy(alpha = 0.08f),
+                border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.28f))
+            ) {
+                Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Familiarity", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("%,d".format(Locale.US, pairFamiliarity), color = VibeCyan, fontWeight = FontWeight.ExtraBold)
+                    }
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { (pairFamiliarity.coerceAtMost(10000L) / 10000f) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
+                        color = VibeCyan,
+                        trackColor = VibeCyan.copy(alpha = 0.16f)
+                    )
+                    when {
+                        pairTagStatus == "ACTIVE" -> Text(
+                            "Relationship connected · ${pairTagType.lowercase().replaceFirstChar { it.uppercase() }}",
+                            modifier = Modifier.padding(top = 6.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = VibeEmerald,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        pairTagStatus == "WAITING_FAMILIARITY" -> Text(
+                            "Invitation accepted. Reach 10,000 familiarity through gifts to connect your tag.",
+                            modifier = Modifier.padding(top = 6.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        pairFamiliarity < 10000L -> Text(
+                            "Familiarity is not enough. Send gifts to each other and reach 10,000 familiarity to unlock your Relationship Tag.",
+                            modifier = Modifier.padding(top = 6.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        else -> Text(
+                            "10,000 familiarity reached. Accept the relationship invitation to connect your tag.",
+                            modifier = Modifier.padding(top = 6.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = VibeEmerald
+                        )
+                    }
+                }
+            }
+        }
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            itemsIndexed(
+                messages.filterNot { currentUser.userId in it.deletedFor },
+                key = { index, msg -> msg.id.ifBlank { "dm_${index}_${msg.senderId}_${msg.text.hashCode()}" } }
+            ) { _, msg ->
+                val isOfficialBotMessage = msg.senderId == OFFICIAL_BOT_UID
+                if (msg.type == "SYSTEM" && !isOfficialBotMessage) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = VibeCyan.copy(alpha = 0.14f)
+                        ) {
+                            Text(
+                                text = msg.text,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = VibeCyan,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                    return@itemsIndexed
+                }
+
+                val isMine = msg.senderId == currentUser.userId
+                val senderProfile = activeUsers.firstOrNull { it.userId == msg.senderId }
+                val senderName = msg.senderName.ifBlank {
+                    senderProfile?.username
+                        ?: conversation.participantNames[msg.senderId]
+                        ?: if (isMine) currentUser.username else "VibeUser"
+                }
+                val senderAvatar = msg.senderAvatarUrl.ifBlank {
+                    senderProfile?.avatarUrl
+                        ?: conversation.participantAvatars[msg.senderId]
+                        ?: if (isMine) currentUser.avatarUrl else ""
+                }
+                val senderGender = if (msg.senderGender != "UNSPECIFIED" && msg.senderGender.isNotBlank()) {
+                    msg.senderGender
+                } else {
+                    senderProfile?.gender ?: if (isMine) currentUser.gender else "UNSPECIFIED"
+                }
+
+                val timeText = remember(msg.createdAt) {
+                    msg.createdAt?.toDate()?.let {
+                        SimpleDateFormat("HH:mm", Locale.getDefault()).format(it)
+                    } ?: ""
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    if (!isMine && msg.senderId.isNotBlank()) {
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 6.dp)
+                                .then(if (isOfficialBotMessage) Modifier else Modifier.clickable { onInspectPeer(msg.senderId) })
+                                .testTag("dm_sender_avatar_${msg.id}")
+                        ) {
+                            VibeAvatar(
+                                avatarUrl = senderAvatar,
+                                username = senderName,
+                                size = 45.dp
+                            )
+                        }
+                    }
+                    Box(modifier = Modifier.wrapContentSize(Alignment.BottomEnd)) {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = when {
+                            isMine -> VibeViolet
+                            isOfficialBotMessage -> VibeGold.copy(alpha = 0.10f)
+                            else -> MaterialTheme.colorScheme.surfaceVariant
+                        },
+                        modifier = Modifier.widthIn(max = 210.dp).combinedClickable(onClick = {}, onLongClick = { if (!isOfficialBotMessage) selectedActionMessage = msg })
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            if (msg.senderId.isNotBlank() && !isMine) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier
+                                        .then(if (isOfficialBotMessage) Modifier else Modifier.clickable { onInspectPeer(msg.senderId) })
+                                        .testTag("dm_sender_name_${msg.id}")
+                                ) {
+                                    val senderVipLevel = senderProfile?.let { if (it.isVipActive) it.vipLevel else 0L }
+                                        ?: if (isMine && currentUser.isVipActive) currentUser.vipLevel else 0L
+                                    VipShiningNameText(
+                                        text = senderName,
+                                        vipLevel = senderVipLevel,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                    VipMiniBadge(senderVipLevel)
+                                }
+                            }
+                            if (msg.replyToId.isNotBlank()) {
+                                Surface(color = if (isMine) Color.White.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
+                                    shape = RoundedCornerShape(9.dp), modifier = Modifier.fillMaxWidth()) {
+                                    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text("↪ ${msg.replyToSenderName.ifBlank { "Message" }}", style = MaterialTheme.typography.labelSmall,
+                                            color = if (isMine) Color.White else VibeCyan, fontWeight = FontWeight.Bold)
+                                        Text(msg.replyToText, style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                                            color = if (isMine) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                            if (msg.type == "GIFT") {
+                                val giftInfinite = rememberInfiniteTransition(label = "inbox_gift_${msg.id}")
+                                val giftFloat by giftInfinite.animateFloat(
+                                    initialValue = -4f,
+                                    targetValue = 4f,
+                                    animationSpec = infiniteRepeatable(tween(550), repeatMode = RepeatMode.Reverse),
+                                    label = "inbox_gift_float"
+                                )
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(22.dp),
+                                    color = Color.Transparent,
+                                    border = BorderStroke(1.5.dp, Brush.horizontalGradient(listOf(VibeGold, VibePink, VibeCyan)))
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .background(Brush.verticalGradient(listOf(Color(0xFF21134D), Color(0xFF32165D), Color(0xFF173A59))))
+                                            .padding(14.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Text("SPECIAL GIFT", color = VibeGold, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelMedium)
+                                        GiftCatalogArtwork(
+                                            gift = GiftCatalogItem(id = msg.giftId, name = msg.giftName.ifBlank { "Virtual Gift" }),
+                                            modifier = Modifier
+                                                .offset(y = giftFloat.dp)
+                                                .size(148.dp)
+                                        )
+                                        Text(msg.giftName.ifBlank { "Virtual Gift" }, color = Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
+                                        if (msg.giftQuantity > 1L) Text("Combo ×${msg.giftQuantity}", color = VibeCyan, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                                        Text("${senderName} sent a gift!", color = VibeGold, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                                        Text("Get Charms +${CharmProgression.fromReceivedGiftCoins(msg.giftCoins)}", color = VibeGold, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
+                            if (msg.type == "VOICE" && msg.voiceData.isNotBlank()) {
+                                val voiceTint = if (isMine) Color.White else VibeCyan
+                                Row(
+                                    modifier = Modifier.widthIn(min = 220.dp, max = 290.dp).padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    IconButton(
+                                        onClick = { if (playingVoice == msg.id) { voicePlayer?.pause(); playingVoice = null } else playVoice(msg) },
+                                        modifier = Modifier.size(42.dp).background(voiceTint.copy(alpha = 0.14f), CircleShape)
+                                    ) {
+                                        Icon(if (playingVoice == msg.id) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                            contentDescription = if (playingVoice == msg.id) "Pause voice note" else "Play voice note",
+                                            tint = voiceTint)
+                                    }
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().height(28.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            listOf(8, 15, 11, 21, 13, 25, 17, 10, 22, 14, 8, 19, 24, 12, 17, 9, 21, 13, 7, 16).forEach { bar ->
+                                                Box(Modifier.weight(1f).height(bar.dp).clip(CircleShape).background(voiceTint.copy(alpha = 0.85f)))
+                                            }
+                                        }
+                                        val totalMs = msg.voiceDurationMs.coerceAtLeast(1000L)
+                                        val elapsedMs = if (playingVoice == msg.id) voiceProgressMs.coerceAtMost(totalMs) else 0L
+                                        val remainingMs = (totalMs - elapsedMs).coerceAtLeast(0L)
+                                        LinearProgressIndicator(progress = { (elapsedMs.toFloat() / totalMs).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(3.dp), color = voiceTint, trackColor = voiceTint.copy(alpha = .2f))
+                                        Text("${String.format(Locale.US, "%d:%02d", elapsedMs / 60000L, (elapsedMs / 1000L) % 60L)} / ${String.format(Locale.US, "%d:%02d", remainingMs / 60000L, (remainingMs / 1000L) % 60L)}",
+                                            style = MaterialTheme.typography.labelSmall, color = voiceTint.copy(alpha = 0.85f))
+                                    }
+                                }
+                            }
+                            if (msg.type == "IMAGE" && (msg.imageData.isNotBlank() || msg.imageUri.isNotBlank())) {
+                                val imageCreatedAt = msg.createdAt?.toDate()?.time
+                                val imageExpired = imageCreatedAt != null &&
+                                    System.currentTimeMillis() - imageCreatedAt >= 7L * 24L * 60L * 60L * 1000L
+                                if (imageExpired) {
+                                    Surface(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(110.dp),
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = "Photo expired",
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                style = MaterialTheme.typography.bodyMedium
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    val chatImageModel: Any = remember(msg.imageData, msg.imageUri) {
+                                        if (msg.imageData.isNotBlank()) Base64.decode(msg.imageData, Base64.DEFAULT)
+                                        else msg.imageUri
+                                    }
+                                    AsyncImage(
+                                        model = chatImageModel,
+                                        contentDescription = "Open shared photo",
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(170.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable { fullScreenImageUri = if (msg.imageData.isNotBlank()) msg.imageData else msg.imageUri },
+                                        contentScale = ContentScale.Crop
+                                    )
+                                }
+                            }
+                            if (msg.text.isNotBlank()) {
+                                Text(
+                                    text = msg.text,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            if (timeText.isNotEmpty()) {
+                                Text(
+                                    text = timeText,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isMine) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                    val menuOpen = selectedActionMessage?.id == msg.id
+                    DropdownMenu(
+                        expanded = menuOpen,
+                        onDismissRequest = { selectedActionMessage = null },
+                        modifier = Modifier.background(Color.White).widthIn(min = 180.dp)
+                    ) {
+                        DropdownMenuItem(text = { Text("Copy", color = Color.Black) }, onClick = {
+                            val clipboard = voiceContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Message", msg.text))
+                            selectedActionMessage = null
+                        })
+                        DropdownMenuItem(text = { Text("Reply", color = Color.Black) }, onClick = {
+                            replyTarget = msg
+                            selectedActionMessage = null
+                        })
+                        val canRecall = isMine && !msg.recalled && msg.createdAt?.toDate()?.time?.let { System.currentTimeMillis() - it <= 180_000L } == true
+                        if (canRecall) DropdownMenuItem(text = { Text("Recall", color = Color.Black) }, onClick = {
+                            FirebaseFirestore.getInstance().collection("conversations").document(conversation.id).collection("messages").document(msg.id)
+                                .update(mapOf("recalled" to true, "text" to "Message recalled", "imageData" to "", "imageUri" to "", "voiceData" to ""))
+                            selectedActionMessage = null
+                        })
+                        DropdownMenuItem(text = { Text("Delete for me", color = Color.Black) }, onClick = {
+                            FirebaseFirestore.getInstance().collection("conversations").document(conversation.id).collection("messages").document(msg.id)
+                                .update("deletedFor", FieldValue.arrayUnion(currentUser.userId))
+                            selectedActionMessage = null
+                        })
+                    }
+                    }
+                    if (isMine && msg.senderId.isNotBlank()) {
+                        Spacer(Modifier.width(6.dp))
+                        Box(modifier = Modifier.testTag("dm_sender_avatar_${msg.id}")) {
+                            VibeAvatar(
+                                avatarUrl = senderAvatar,
+                                username = senderName,
+                                size = 45.dp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (voiceStatus.isNotBlank()) Text(voiceStatus, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), style = MaterialTheme.typography.labelSmall)
+
+        fullScreenImageUri?.let { imageUri ->
+            Dialog(
+                onDismissRequest = { fullScreenImageUri = null },
+                properties = DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black)
+                        .clickable { fullScreenImageUri = null },
+                    contentAlignment = Alignment.Center
+                ) {
+                    AsyncImage(
+                        model = remember(imageUri) {
+                            if (imageUri.startsWith("https://") || imageUri.startsWith("http://")) imageUri
+                            else Base64.decode(imageUri, Base64.DEFAULT)
+                        },
+                        contentDescription = "Full-size shared photo",
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable { fullScreenImageUri = null },
+                        contentScale = ContentScale.Fit
+                    )
+                }
+            }
+        }
+
+        pendingImageUri?.let { uriStr ->
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        AsyncImage(
+                            model = uriStr,
+                            contentDescription = "Selected photo attachment",
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(RoundedCornerShape(10.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                        Text("Photo attached", style = MaterialTheme.typography.labelMedium, color = VibeCyan)
+                    }
+                    IconButton(onClick = { pendingImageUri = null }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Remove attachment")
+                    }
+                }
+            }
+        }
+
+        replyTarget?.let { target ->
+            Surface(color = VibeCyan.copy(alpha = 0.10f), shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp)) {
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Replying to ${target.senderName.ifBlank { "message" }}", color = VibeCyan, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+                        Text(if (target.recalled) "Message recalled" else if (target.type == "IMAGE") "Photo" else if (target.type == "VOICE") "Voice note" else target.text,
+                            maxLines = 1, style = MaterialTheme.typography.bodySmall)
+                    }
+                    IconButton(onClick = { replyTarget = null }) { Icon(Icons.Filled.Close, contentDescription = "Cancel reply") }
+                }
+            }
+        }
+        if (voiceRecording) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).testTag("chat_voice_recording_panel"),
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    IconButton(onClick = { cancelVoiceRecording() }, modifier = Modifier.size(44.dp).background(VibeCoral.copy(alpha = 0.14f), CircleShape)) {
+                        Icon(Icons.Filled.Delete, contentDescription = "Discard voice note", tint = VibeCoral)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                        Text(if (voicePaused) "Recording paused" else "Recording voice note…", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+                        Text(String.format(Locale.US, "%d:%02d", voiceElapsedMs / 60000L, (voiceElapsedMs / 1000L) % 60L), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = { toggleVoicePause() }, modifier = Modifier.size(44.dp)) {
+                        Icon(if (voicePaused) Icons.Filled.PlayArrow else Icons.Filled.Pause, contentDescription = if (voicePaused) "Resume recording" else "Pause recording", tint = VibeCyan)
+                    }
+                    IconButton(onClick = { stopAndSendVoice() }, modifier = Modifier.size(48.dp).background(VibeEmerald, CircleShape)) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send voice note", tint = Color.White)
+                    }
+                }
+            }
+        } else Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            IconButton(
+                onClick = {
+                    photoPickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                },
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .testTag("chat_pick_image_button")
+            ) {
+                Icon(Icons.Filled.Image, contentDescription = "Share image", tint = VibeCyan)
+            }
+
+            IconButton(onClick = { voicePermission.launch(android.Manifest.permission.RECORD_AUDIO) },
+                modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_voice_note_button")) {
+                Icon(Icons.Filled.Mic, contentDescription = "Record voice note", tint = VibeCyan)
+            }
+            if (!isGroup) {
+                IconButton(
+                    onClick = { showGiftPicker = true },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(VibeGold.copy(alpha = 0.16f))
+                        .testTag("inbox_send_gift_button")
+                ) {
+                    Icon(Icons.Filled.CardGiftcard, contentDescription = "Send gift", tint = VibeGold)
+                }
+            }
+
+            OutlinedTextField(
+                value = inputText,
+                onValueChange = { inputText = it.take(1000) },
+                placeholder = { Text("Message $headerTitle...") },
+                singleLine = false,
+                minLines = 1,
+                maxLines = 4,
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("chat_message_input")
+            )
+
+            IconButton(
+                onClick = {
+                    if (inputText.isNotBlank() || pendingImageUri != null) {
+                        onSendMessage(inputText, pendingImageUri, replyTarget)
+                        inputText = ""
+                        pendingImageUri = null
+                        replyTarget = null
+                    }
+                },
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(VibeViolet)
+                    .testTag("chat_send_button")
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send message", tint = Color.White)
+            }
+        }
+    }
+
+
+    if (showGiftPicker && !isGroup) {
+        ModalBottomSheet(
+            onDismissRequest = { showGiftPicker = false },
+            containerColor = Color(0xFF17131F)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Send a gift to $headerTitle", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Your current balance: ${currentUser.coinBalance} coins", style = MaterialTheme.typography.bodySmall, color = VibeGold)
+                Text("Combo quantity", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(1L, 5L, 10L, 50L, 99L).forEach { quantity ->
+                        OutlinedButton(
+                            onClick = { selectedGiftQuantity = quantity },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = if (selectedGiftQuantity == quantity) VibeCyan else MaterialTheme.colorScheme.onSurface
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                if (selectedGiftQuantity == quantity) VibeCyan else MaterialTheme.colorScheme.outline
+                            )
+                        ) {
+                            Text("${quantity}x", fontWeight = if (selectedGiftQuantity == quantity) FontWeight.Bold else FontWeight.Normal)
+                        }
+                    }
+                }
+                Text("Selected combo is sent as one gift transaction.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().height(360.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(activeGifts, key = { it.id }) { gift ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFF25202D),
+                            border = BorderStroke(1.dp, VibePink.copy(alpha = 0.28f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                GiftCatalogArtwork(gift = gift, modifier = Modifier.size(48.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(gift.name, fontWeight = FontWeight.SemiBold)
+                                    val comboCost = gift.coinCost.toLong() * selectedGiftQuantity
+                                    Text(
+                                        "${gift.coinCost} coins each · ${comboCost} coins total",
+                                        color = VibeGold,
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                                val comboCost = gift.coinCost.toLong() * selectedGiftQuantity
+                                Button(
+                                    onClick = {
+                                        onSendGift(gift, selectedGiftQuantity)
+                                        showGiftPicker = false
+                                        selectedGiftQuantity = 1L
+                                    },
+                                    enabled = comboCost <= currentUser.coinBalance,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                                ) {
+                                    Text(if (comboCost <= currentUser.coinBalance) "Send ${selectedGiftQuantity}x" else "Not enough")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    GiftBurstOverlay(event = inboxGiftBurst, onFinished = { inboxGiftBurst = null }, modifier = Modifier.fillMaxSize())
+
+    if (showReportDialog) {
+        ReportUserOrRoomDialog(
+            targetName = headerTitle,
+            onDismiss = { showReportDialog = false },
+            onSubmit = { reason, details ->
+                onSubmitReport("USER", peerId, headerTitle, reason, details)
+                showReportDialog = false
+            }
+        )
+    }
+
+    if (showGroupInfoSheet && isGroup) {
+        GroupInfoSheet(
+            currentUser = currentUser,
+            conversation = conversation,
+            activeUsers = activeUsers,
+            followingList = followingList,
+            blockedUserIds = blockedUserIds,
+            onInspectMember = { memberId ->
+                showGroupInfoSheet = false
+                onInspectPeer(memberId)
+            },
+            onUpdateDetails = { newName, newAvatar ->
+                onUpdateGroupDetails(newName, newAvatar)
+            },
+            onAddMembers = { newMembers ->
+                onAddGroupMembers(newMembers)
+            },
+            onRemoveMember = { memberId ->
+                onRemoveGroupMember(memberId)
+            },
+            onLeaveGroup = {
+                showGroupInfoSheet = false
+                onLeaveGroup()
+            },
+            onDismiss = { showGroupInfoSheet = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NewChatPickerSheet(
+    users: List<UserProfile>,
+    onPickUser: (UserProfile) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                Text("Start Private Chat", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
+            if (users.isEmpty()) {
+                item {
+                    Text("No other users available yet.", style = MaterialTheme.typography.bodySmall)
+                }
+            } else {
+                items(users, key = { it.userId }) { user ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPickUser(user) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        VibeAvatar(user.avatarUrl, user.username, size = 44.dp, vipLevel = if (user.isVipActive) user.vipLevel else 0L)
+                        Column {
+                            Text(user.username, fontWeight = FontWeight.SemiBold)
+                            Text(user.vibeId, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CreateGroupSheet(
+    followingCandidates: List<UserProfile>,
+    onCreateGroup: (groupName: String, groupAvatarUrl: String, members: List<UserProfile>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var groupName by remember { mutableStateOf("") }
+    var groupAvatarUrl by remember { mutableStateOf("") }
+    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        uri?.let { groupAvatarUrl = it.toString() }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .testTag("create_group_sheet"),
+            contentPadding = PaddingValues(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Filled.GroupAdd, contentDescription = null, tint = VibeViolet)
+                    Text("Create Group Chat", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                }
+            }
+            item {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clickable {
+                                photoPicker.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            }
+                            .testTag("create_group_pick_photo_button")
+                    ) {
+                        VibeAvatar(
+                            avatarUrl = groupAvatarUrl,
+                            username = groupName.ifBlank { "Group" },
+                            size = 58.dp
+                        )
+                    }
+                    OutlinedTextField(
+                        value = groupName,
+                        onValueChange = { groupName = it.take(60) },
+                        label = { Text("Group Name") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("create_group_name_input")
+                    )
+                }
+            }
+            item {
+                Text(
+                    text = "Select Following Members (${selectedIds.size} selected)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = VibeCyan
+                )
+            }
+            if (followingCandidates.isEmpty()) {
+                item {
+                    Text(
+                        text = "Follow users in Explore or Rooms first to add them to a group chat.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                items(followingCandidates, key = { "grp_cand_${it.userId}" }) { member ->
+                    val checked = member.userId in selectedIds
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedIds = if (checked) selectedIds - member.userId else selectedIds + member.userId
+                            }
+                            .padding(vertical = 4.dp)
+                            .testTag("create_group_member_${member.userId}"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            VibeAvatar(member.avatarUrl, member.username, size = 45.dp, vipLevel = if (member.isVipActive) member.vipLevel else 0L)
+                            Column {
+                                Text(member.username, fontWeight = FontWeight.SemiBold)
+                                if (member.vibeId.isNotBlank()) {
+                                    Text(member.vibeId, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                        Checkbox(
+                            checked = checked,
+                            onCheckedChange = { isChecked ->
+                                selectedIds = if (isChecked) selectedIds + member.userId else selectedIds - member.userId
+                            }
+                        )
+                    }
+                }
+            }
+            item {
+                Button(
+                    onClick = {
+                        val chosen = followingCandidates.filter { it.userId in selectedIds }
+                        onCreateGroup(groupName.trim(), groupAvatarUrl.trim(), chosen)
+                    },
+                    enabled = groupName.isNotBlank() && selectedIds.isNotEmpty(),
+                    colors = ButtonDefaults.buttonColors(containerColor = VibeViolet),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("confirm_create_group_button")
+                ) {
+                    Text("Create Group (${selectedIds.size})", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GroupInfoSheet(
+    currentUser: UserProfile,
+    conversation: Conversation,
+    activeUsers: List<UserProfile>,
+    followingList: List<FollowEdge>,
+    blockedUserIds: List<String>,
+    onInspectMember: (String) -> Unit,
+    onUpdateDetails: (String, String) -> Unit,
+    onAddMembers: (List<UserProfile>) -> Unit,
+    onRemoveMember: (String) -> Unit,
+    onLeaveGroup: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val isGroupManager = currentUser.userId == conversation.ownerId || currentUser.userId in conversation.adminIds
+    var editedName by remember(conversation.groupName) { mutableStateOf(conversation.groupName) }
+    var editedAvatar by remember(conversation.groupAvatarUrl) { mutableStateOf(conversation.groupAvatarUrl) }
+    var showAddPicker by remember { mutableStateOf(false) }
+
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        uri?.let { editedAvatar = it.toString() }
+    }
+
+    val addableFollowing = remember(followingList, activeUsers, conversation.participantIds, blockedUserIds) {
+        followingList
+            .filter {
+                it.peerId.isNotBlank() &&
+                    it.peerId !in conversation.participantIds &&
+                    it.peerId !in blockedUserIds
+            }
+            .map { edge ->
+                activeUsers.firstOrNull { it.userId == edge.peerId }
+                    ?: UserProfile(
+                        userId = edge.peerId,
+                        username = edge.peerName.ifBlank { "VibeUser" },
+                        avatarUrl = edge.peerAvatarUrl,
+                        gender = edge.peerGender
+                    )
+            }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .testTag("group_info_sheet"),
+            contentPadding = PaddingValues(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Filled.Group, contentDescription = null, tint = VibeCyan)
+                    Text("Group Chat Settings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                }
+            }
+            item {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .then(
+                                if (isGroupManager) {
+                                    Modifier.clickable {
+                                        photoPicker.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                        )
+                                    }
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .testTag("group_edit_photo_button")
+                    ) {
+                        VibeAvatar(
+                            avatarUrl = editedAvatar,
+                            username = editedName.ifBlank { "Group" },
+                            size = 58.dp
+                        )
+                    }
+                    OutlinedTextField(
+                        value = editedName,
+                        onValueChange = { if (isGroupManager) editedName = it.take(60) },
+                        label = { Text("Group Name") },
+                        enabled = isGroupManager,
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (isGroupManager) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(
+                        onClick = { onUpdateDetails(editedName.trim(), editedAvatar.trim()) },
+                        enabled = editedName.isNotBlank(),
+                        colors = ButtonDefaults.buttonColors(containerColor = VibeViolet),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .testTag("group_save_details_button")
+                    ) {
+                        Text("Save Group Info", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Members (${conversation.participantIds.size})",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = VibeCyan
+                    )
+                    if (isGroupManager) {
+                        TextButton(
+                            onClick = { showAddPicker = !showAddPicker },
+                            modifier = Modifier.testTag("group_toggle_add_members")
+                        ) {
+                            Icon(Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(if (showAddPicker) "Done" else "Add Members")
+                        }
+                    }
+                }
+            }
+
+            if (showAddPicker && isGroupManager) {
+                if (addableFollowing.isEmpty()) {
+                    item {
+                        Text(
+                            text = "All people you follow are already in this group.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    items(addableFollowing, key = { "add_grp_${it.userId}" }) { candidate ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = VibeCyan.copy(alpha = 0.08f)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    VibeAvatar(candidate.avatarUrl, candidate.username, size = 34.dp)
+                                    Text(candidate.username, fontWeight = FontWeight.Medium)
+                                }
+                                OutlinedButton(onClick = { onAddMembers(listOf(candidate)) }) {
+                                    Text("Add")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            items(conversation.participantIds, key = { "grp_mem_$it" }) { memberId ->
+                val profile = activeUsers.firstOrNull { it.userId == memberId }
+                val memberName = profile?.username ?: conversation.participantNames[memberId] ?: "VibeUser"
+                val memberAvatar = profile?.avatarUrl ?: conversation.participantAvatars[memberId] ?: ""
+                val isGroupOwner = memberId == conversation.ownerId
+                val isAdmin = memberId in conversation.adminIds
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onInspectMember(memberId) }
+                        .padding(vertical = 4.dp)
+                        .testTag("group_member_row_$memberId"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        VibeAvatar(memberAvatar, memberName, size = 45.dp, vipLevel = profile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
+                        Column {
+                            VipShiningNameText(
+                                text = memberName,
+                                vipLevel = profile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                            )
+                            if (isGroupOwner || isAdmin) {
+                                Text(
+                                    text = if (isGroupOwner) "Group Owner" else "Group Admin",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = VibeGold
+                                )
+                            }
+                        }
+                    }
+                    if (isGroupManager && !isGroupOwner && memberId != currentUser.userId) {
+                        IconButton(
+                            onClick = { onRemoveMember(memberId) },
+                            modifier = Modifier.testTag("group_remove_member_$memberId")
+                        ) {
+                            Icon(Icons.Filled.PersonRemove, contentDescription = "Remove $memberName", tint = VibeCoral)
+                        }
+                    }
+                }
+            }
+
+            item {
+                OutlinedButton(
+                    onClick = onLeaveGroup,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = VibeCoral),
+                    border = BorderStroke(1.dp, VibeCoral.copy(alpha = 0.7f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("group_leave_button")
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Leave Group", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NotificationsCenterSheet(
+    notifications: List<AppNotification>,
+    onMarkRead: (String) -> Unit,
+    onMarkAllRead: () -> Unit = {},
+    onOpenRoomById: (String) -> Unit,
+    onOpenConversationById: (String) -> Unit = {},
+    onOpenUserById: (String) -> Unit = {},
+    onDismiss: () -> Unit
+) {
+    var respondingInviteId by remember { mutableStateOf<String?>(null) }
+    var inviteResponseMessage by remember { mutableStateOf("") }
+    val relationshipFirestore = remember { FirebaseFirestore.getInstance() }
+    val hasUnread = notifications.any { !it.read }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            contentPadding = PaddingValues(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Notifications", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    if (hasUnread) {
+                        TextButton(
+                            onClick = onMarkAllRead,
+                            modifier = Modifier.testTag("mark_all_notifications_read")
+                        ) {
+                            Text("Mark All Read")
+                        }
+                    }
+                }
+            }
+
+            if (notifications.isEmpty()) {
+                item {
+                    Text(
+                        text = "You're all caught up! Followers, gifts, invites & messages appear here.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                items(notifications, key = { it.id }) { item ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (!item.read) VibeViolet.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (item.type == "RELATIONSHIP_INVITE") Modifier
+                                else Modifier.clickable {
+                                    onMarkRead(item.id)
+                                    when (item.type) {
+                                        "ROOM_INVITE", "GIFT" -> if (item.targetId.isNotBlank()) onOpenRoomById(item.targetId)
+                                        "MESSAGE" -> if (item.targetId.isNotBlank()) onOpenConversationById(item.targetId)
+                                        "FOLLOW" -> if (item.senderId.isNotBlank()) onOpenUserById(item.senderId)
+                                    }
+                                }
+                            )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                if (!item.read) {
+                                    Text("NEW", style = MaterialTheme.typography.labelSmall, color = VibePink, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            Text(item.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (item.type == "RELATIONSHIP_INVITE") {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Button(
+                                        onClick = {
+                                            respondingInviteId = item.targetId
+                                            inviteResponseMessage = ""
+                                            FirebaseFunctions.getInstance("asia-south1")
+                                                .getHttpsCallable("respondRelationshipInvite")
+                                                .call(mapOf("inviteId" to item.targetId, "accept" to true))
+                                                .addOnSuccessListener { result ->
+                                                    respondingInviteId = null
+                                                    onMarkRead(item.id)
+                                                    val response = result.data as? Map<*, *>
+                                                    inviteResponseMessage = if (response?.get("expired") == true) {
+                                                        "This invitation expired after 48 hours and was automatically rejected."
+                                                    } else {
+                                                        "Relationship invitation accepted."
+                                                    }
+                                                }
+                                                .addOnFailureListener { error ->
+                                                    respondingInviteId = null
+                                                    inviteResponseMessage = error.localizedMessage ?: "Could not accept invitation."
+                                                }
+                                        },
+                                        enabled = respondingInviteId == null && item.targetId.isNotBlank()
+                                    ) {
+                                        Text(if (respondingInviteId == item.targetId) "Please wait…" else "Accept")
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            respondingInviteId = item.targetId
+                                            inviteResponseMessage = ""
+                                            FirebaseFunctions.getInstance("asia-south1")
+                                                .getHttpsCallable("respondRelationshipInvite")
+                                                .call(mapOf("inviteId" to item.targetId, "accept" to false))
+                                                .addOnSuccessListener { result ->
+                                                    respondingInviteId = null
+                                                    onMarkRead(item.id)
+                                                    val response = result.data as? Map<*, *>
+                                                    inviteResponseMessage = if (response?.get("expired") == true) {
+                                                        "This invitation expired after 48 hours and was automatically rejected."
+                                                    } else {
+                                                        "Relationship invitation declined."
+                                                    }
+                                                }
+                                                .addOnFailureListener { error ->
+                                                    respondingInviteId = null
+                                                    inviteResponseMessage = error.localizedMessage ?: "Could not decline invitation."
+                                                }
+                                        },
+                                        enabled = respondingInviteId == null && item.targetId.isNotBlank()
+                                    ) {
+                                        Text("Reject")
+                                    }
+                                }
+                                if (inviteResponseMessage.isNotBlank() && respondingInviteId == null) {
+                                    Text(
+                                        inviteResponseMessage,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+
+private data class VisitorRow(
+    val id: String,
+    val name: String,
+    val avatarUrl: String,
+    val visitedAt: Timestamp?
+)
+
+@Composable
+private fun VisitorsCenterScreen(
+    currentUser: UserProfile,
+    onBack: () -> Unit,
+    onOpenUserById: (String) -> Unit,
+    onViewed: () -> Unit
+) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    var visitors by remember { mutableStateOf<List<VisitorRow>>(emptyList()) }
+    var totalVisitors by remember { mutableStateOf(0L) }
+    var subscriptionExpiry by remember { mutableStateOf<Timestamp?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var purchasing by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var hasAccess by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { onViewed() }
+
+    val purchase: (Int) -> Unit = { days ->
+        purchasing = true
+        message = ""
+        db.runTransaction { tx ->
+            val ref = db.collection("users").document(currentUser.userId)
+            val snap = tx.get(ref)
+            val balance = snap.getLong("coinBalance") ?: 0L
+            val currentExpiry = snap.getTimestamp("visitorsExpiresAt")?.toDate()?.time ?: 0L
+            val price = if (days == 3) 50000L else 500000L
+            if (balance < price) throw IllegalStateException("Not enough coins.")
+            val expiry = maxOf(System.currentTimeMillis(), currentExpiry) + days * 24L * 60L * 60L * 1000L
+            tx.update(ref, mapOf(
+                "coinBalance" to balance - price,
+                "visitorsExpiresAt" to Timestamp(java.util.Date(expiry)),
+                "visitorsSubscriptionUpdatedAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            ))
+        }.addOnSuccessListener {
+            purchasing = false
+            message = "Visitors subscription extended by $days days."
+        }.addOnFailureListener { error ->
+            purchasing = false
+            message = error.localizedMessage ?: "Purchase failed. Try again."
+        }
+    }
+
+    DisposableEffect(currentUser.userId, hasAccess) {
+        val profileListener = db.collection("users").document(currentUser.userId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    message = "Unable to load visitor information."
+                    loading = false
+                    return@addSnapshotListener
+                }
+                subscriptionExpiry = snapshot?.getTimestamp("visitorsExpiresAt")
+                totalVisitors = (snapshot?.getLong("totalVisitors") ?: 0L).coerceAtLeast(0L)
+                hasAccess = subscriptionExpiry?.toDate()?.time?.let { it > System.currentTimeMillis() } == true
+                loading = false
+            }
+        val visitorsListener = if (hasAccess) {
+            db.collection("users").document(currentUser.userId)
+                .collection("visitors")
+                .orderBy("visitedAt", Query.Direction.DESCENDING)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) return@addSnapshotListener
+                    visitors = snapshot?.documents.orEmpty().map { doc ->
+                        VisitorRow(
+                            id = doc.id,
+                            name = doc.getString("visitorName") ?: "VibeUser",
+                            avatarUrl = doc.getString("visitorAvatarUrl").orEmpty(),
+                            visitedAt = doc.getTimestamp("visitedAt")
+                        )
+                    }
+                }
+        } else null
+        onDispose {
+            profileListener.remove()
+            visitorsListener?.remove()
+            if (!hasAccess) visitors = emptyList()
+        }
+    }
+
+    LaunchedEffect(subscriptionExpiry) {
+        val expiryMillis = subscriptionExpiry?.toDate()?.time ?: return@LaunchedEffect
+        val remaining = expiryMillis - System.currentTimeMillis()
+        if (remaining > 0L) {
+            kotlinx.coroutines.delay(remaining)
+            hasAccess = false
+            visitors = emptyList()
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            }
+            Text("Visitors", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        }
+        if (loading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = VibeCyan)
+            }
+        } else if (!hasAccess) {
+            Column(
+                Modifier.fillMaxWidth().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Surface(shape = RoundedCornerShape(16.dp), color = VibeCyan.copy(alpha = 0.08f), border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.3f))) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Total Visitors", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("Unique profile visitors", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(totalVisitors.toString(), style = MaterialTheme.typography.headlineMedium, color = VibeCyan, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text("See who visited your profile", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Subscribe to see who visited your profile. Your visit history will be saved.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Surface(shape = RoundedCornerShape(18.dp), color = VibeCyan.copy(alpha = 0.08f), border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.35f))) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("3 Days", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("50,000 coins", color = VibeGold, fontWeight = FontWeight.Bold)
+                        Button(onClick = { purchase(3) }, enabled = !purchasing, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (purchasing) "Please wait..." else "Buy for 50,000 coins")
+                        }
+                    }
+                }
+                Surface(shape = RoundedCornerShape(18.dp), color = VibeGold.copy(alpha = 0.08f), border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.35f))) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("30 Days", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("5,00,000 coins", color = VibeGold, fontWeight = FontWeight.Bold)
+                        Button(onClick = { purchase(30) }, enabled = !purchasing, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (purchasing) "Please wait..." else "Buy for 5,00,000 coins")
+                        }
+                    }
+                }
+                if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                Surface(shape = RoundedCornerShape(16.dp), color = VibeCyan.copy(alpha = 0.08f), border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.3f))) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Total Visitors", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("Unique profile visitors", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(totalVisitors.toString(), style = MaterialTheme.typography.headlineMedium, color = VibeCyan, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text("Subscription active", color = VibeEmerald, fontWeight = FontWeight.Bold)
+                Text(
+                    "Valid till " + (subscriptionExpiry?.toDate()?.let {
+                        SimpleDateFormat("dd MMM yyyy, hh:mm:ss a", Locale.getDefault()).format(it)
+                    } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (message.isNotBlank()) Text(message, style = MaterialTheme.typography.bodySmall)
+            }
+            if (visitors.isEmpty()) {
+                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Text("No profile visits yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(visitors, key = { it.id }) { visitor ->
+                        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)) {
+                            Row(
+                                Modifier.fillMaxWidth().clickable { onOpenUserById(visitor.id) }.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                VibeAvatar(visitor.avatarUrl, visitor.name, size = 46.dp)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(visitor.name, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        visitor.visitedAt?.toDate()?.let { formatVisitorAge(it.time) } ?: "Just now",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun FamilyInboxChatScreen(
+    familyId: String,
+    familyName: String,
+    familyCoverUrl: String,
+    currentUser: UserProfile,
+    onBack: () -> Unit
+) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var messages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var messageText by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    var sendError by remember { mutableStateOf<String?>(null) }
+    var replyTarget by remember { mutableStateOf<Map<String, Any>?>(null) }
+    var activeMenuId by remember { mutableStateOf<String?>(null) }
+    var recording by remember { mutableStateOf(false) }
+    var recordingPaused by remember { mutableStateOf(false) }
+    var recordingElapsedMs by remember { mutableStateOf(0L) }
+    var recorder by remember { mutableStateOf<android.media.MediaRecorder?>(null) }
+    var recordingFile by remember { mutableStateOf<java.io.File?>(null) }
+    var recordingStartedAt by remember { mutableStateOf(0L) }
+    var playingMessageId by remember { mutableStateOf<String?>(null) }
+    var player by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
+
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null && !sending) {
+            sending = true
+            sendError = null
+            try {
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+                require(bounds.outWidth > 0 && bounds.outHeight > 0) { "Invalid image selected." }
+                var sample = 1
+                while (bounds.outWidth / sample > 1280 || bounds.outHeight / sample > 1280) sample *= 2
+                val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                val bitmap = context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
+                    ?: error("Could not read selected photo.")
+                val output = java.io.ByteArrayOutputStream()
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 76, output)
+                bitmap.recycle()
+                val encoded = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+                require(encoded.length <= 819200) { "Photo is too large. Choose a smaller image." }
+                val photoPayload = mutableMapOf<String, Any>(
+                    "senderId" to currentUser.userId, "senderName" to currentUser.username,
+                    "senderAvatarUrl" to currentUser.avatarUrl, "text" to "", "type" to "IMAGE",
+                    "imageData" to encoded, "createdAt" to FieldValue.serverTimestamp()
+                )
+                replyTarget?.let { target ->
+                    photoPayload["replyToId"] = target["messageId"] as? String ?: ""
+                    photoPayload["replyToSenderId"] = target["senderId"] as? String ?: ""
+                    photoPayload["replyToSenderName"] = target["senderName"] as? String ?: "Member"
+                    photoPayload["replyToText"] = (target["text"] as? String).orEmpty().ifBlank { when (target["type"] as? String) { "IMAGE" -> "Photo"; "VOICE" -> "Voice note"; else -> "Message" } }.take(300)
+                }
+                db.collection("families").document(familyId).collection("messages").add(photoPayload)
+                    .addOnSuccessListener { sending = false; replyTarget = null }
+                    .addOnFailureListener { sending = false; sendError = it.localizedMessage ?: "Photo could not be sent." }
+            } catch (e: Exception) {
+                sending = false
+                sendError = e.localizedMessage ?: "Photo could not be prepared."
+            }
+        }
+    }
+    val recordPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            try {
+                val file = java.io.File(context.cacheDir, "family_voice_${System.currentTimeMillis()}.m4a")
+                val mediaRecorder = android.media.MediaRecorder()
+                mediaRecorder.setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
+                mediaRecorder.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
+                mediaRecorder.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
+                mediaRecorder.setAudioEncodingBitRate(32000)
+                mediaRecorder.setAudioSamplingRate(22050)
+                mediaRecorder.setOutputFile(file.absolutePath)
+                mediaRecorder.prepare()
+                mediaRecorder.start()
+                recorder = mediaRecorder
+                recordingFile = file
+                recordingStartedAt = android.os.SystemClock.elapsedRealtime()
+                recordingElapsedMs = 0L
+                recordingPaused = false
+                recording = true
+            } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not start voice recording." }
+        } else sendError = "Microphone permission is required to record a voice note."
+    }
+
+    LaunchedEffect(recording, recordingPaused) {
+        while (recording && !recordingPaused) {
+            kotlinx.coroutines.delay(250)
+            recordingElapsedMs = (recordingElapsedMs + 250L).coerceAtMost(120000L)
+        }
+    }
+
+    fun discardFamilyRecording() {
+        try { recorder?.run { reset(); release() } } catch (_: Exception) {}
+        recorder = null; recording = false; recordingPaused = false
+        recordingElapsedMs = 0L; recordingStartedAt = 0L
+        try { recordingFile?.delete() } catch (_: Exception) {}
+        recordingFile = null
+    }
+
+    fun toggleFamilyRecordingPause() {
+        val activeRecorder = recorder ?: return
+        if (android.os.Build.VERSION.SDK_INT < 24) return
+        try {
+            if (recordingPaused) { activeRecorder.resume(); recordingPaused = false }
+            else { activeRecorder.pause(); recordingPaused = true }
+        } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not pause recording." }
+    }
+
+    fun sendFamilyVoiceRecording() {
+        try {
+            recorder?.stop(); recorder?.release(); recorder = null
+            recording = false; recordingPaused = false
+            val file = recordingFile ?: return
+            if (!file.exists()) return
+            val durationMs = recordingElapsedMs.coerceIn(1L, 120000L)
+            val encoded = Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
+            if (encoded.length > 700000) { sendError = "Voice note is too large. Record a shorter note."; discardFamilyRecording(); return }
+            sending = true
+            val voicePayload = mutableMapOf<String, Any>(
+                "senderId" to currentUser.userId, "senderName" to currentUser.username,
+                "senderAvatarUrl" to currentUser.avatarUrl, "text" to "", "type" to "VOICE",
+                "voiceData" to encoded, "voiceDurationMs" to durationMs,
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+            replyTarget?.let { target ->
+                voicePayload["replyToId"] = target["messageId"] as? String ?: ""
+                voicePayload["replyToSenderId"] = target["senderId"] as? String ?: ""
+                voicePayload["replyToSenderName"] = target["senderName"] as? String ?: "Member"
+                voicePayload["replyToText"] = (target["text"] as? String).orEmpty().ifBlank { when (target["type"] as? String) { "IMAGE" -> "Photo"; "VOICE" -> "Voice note"; else -> "Message" } }.take(300)
+            }
+            db.collection("families").document(familyId).collection("messages").add(voicePayload)
+                .addOnSuccessListener { sending = false; file.delete(); recordingFile = null; recordingStartedAt = 0L; recordingElapsedMs = 0L; replyTarget = null }
+                .addOnFailureListener { sending = false; sendError = it.localizedMessage ?: "Voice note could not be sent." }
+        } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not finish voice note."; discardFamilyRecording() }
+    }
+
+    DisposableEffect(familyId) {
+        val listener = db.collection("families").document(familyId).collection("messages")
+            .orderBy("createdAt", Query.Direction.ASCENDING).limitToLast(100)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) sendError = error.localizedMessage ?: "Could not load Family messages."
+                else messages = snapshot?.documents?.mapNotNull { doc -> doc.data?.plus("messageId" to doc.id) }.orEmpty()
+            }
+        onDispose {
+            listener.remove()
+            try { recorder?.release() } catch (_: Exception) {}
+            try { player?.release() } catch (_: Exception) {}
+        }
+    }
+
+    fun sendFamilyText() {
+        val clean = messageText.trim()
+        if (clean.isBlank() || sending) return
+        sending = true
+        val target = replyTarget
+        val payload = mutableMapOf<String, Any>(
+            "senderId" to currentUser.userId, "senderName" to currentUser.username,
+            "senderAvatarUrl" to currentUser.avatarUrl, "text" to clean,
+            "type" to "TEXT", "createdAt" to FieldValue.serverTimestamp()
+        )
+        if (target != null) {
+            payload["replyToId"] = target["messageId"] as? String ?: ""
+            payload["replyToSenderId"] = target["senderId"] as? String ?: ""
+            payload["replyToSenderName"] = target["senderName"] as? String ?: "Member"
+            payload["replyToText"] = (target["text"] as? String).orEmpty().ifBlank { when (target["type"] as? String) { "IMAGE" -> "Photo"; "VOICE" -> "Voice note"; else -> "Message" } }.take(300)
+        }
+        db.collection("families").document(familyId).collection("messages").add(payload)
+            .addOnSuccessListener { messageText = ""; replyTarget = null; sending = false }
+            .addOnFailureListener { sending = false; sendError = it.localizedMessage ?: "Message could not be sent." }
+    }
+
+    val familyChatListState = rememberLazyListState()
+    val visibleFamilyMessages = messages.filter {
+        !(it["deletedFor"] as? List<*>)?.contains(currentUser.userId).orFalse()
+    }
+
+    LaunchedEffect(visibleFamilyMessages.size) {
+        if (visibleFamilyMessages.isNotEmpty()) {
+            familyChatListState.animateScrollToItem(visibleFamilyMessages.lastIndex)
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+            VibeAvatar(avatarUrl = familyCoverUrl, username = familyName, size = 42.dp)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(familyName, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Family group chat", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Divider()
+        LazyColumn(
+            state = familyChatListState,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            items(visibleFamilyMessages,
+                key = { it["messageId"] as? String ?: it.hashCode().toString() }) { item ->
+                val id = item["messageId"] as? String ?: ""
+                val mine = item["senderId"] == currentUser.userId
+                val recalled = item["recalled"] == true
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
+                    if (!mine) {
+                        VibeAvatar(
+                            avatarUrl = (item["senderAvatarUrl"] as? String).orEmpty().ifBlank {
+                                "firestore-avatar://" + (item["senderId"] as? String).orEmpty()
+                            },
+                            username = item["senderName"] as? String ?: "Member",
+                            size = 45.dp
+                        )
+                        Spacer(Modifier.width(7.dp))
+                    }
+                    Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start, modifier = Modifier.widthIn(max = 290.dp)) {
+                        if (!mine) Text(item["senderName"] as? String ?: "Family member",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Box {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (mine) VibeViolet else MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { activeMenuId = id })
+                        ) {
+                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                val replyText = item["replyToText"] as? String ?: ""
+                                if (replyText.isNotBlank()) Text("↪ ${item["replyToSenderName"] ?: "Member"}: $replyText",
+                                    style = MaterialTheme.typography.labelSmall, color = if (mine) Color.White.copy(alpha = .8f) else Color.Gray)
+                                when {
+                                    recalled -> Text("Message recalled", color = MaterialTheme.colorScheme.onSurfaceVariant, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+                                    item["type"] == "IMAGE" -> {
+                                        val image = item["imageData"] as? String ?: ""
+                                        if (image.isNotBlank()) AsyncImage(model = Base64.decode(image, Base64.DEFAULT),
+                                            contentDescription = "Family photo", modifier = Modifier.size(190.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+                                    }
+                                    item["type"] == "VOICE" -> {
+                                        val voiceColor = if (mine) Color.White else VibeEmerald
+                                        Row(Modifier.widthIn(min = 190.dp, max = 250.dp).padding(vertical = 2.dp),
+                                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                            IconButton(onClick = {
+                                                try {
+                                                    if (playingMessageId == id) { player?.stop(); player?.release(); player = null; playingMessageId = null }
+                                                    else {
+                                                        player?.release()
+                                                        val bytes = Base64.decode(item["voiceData"] as? String ?: "", Base64.DEFAULT)
+                                                        val file = java.io.File(context.cacheDir, "family_play_${id}.m4a")
+                                                        file.writeBytes(bytes)
+                                                        player = android.media.MediaPlayer().apply {
+                                                            setDataSource(file.absolutePath)
+                                                            setOnCompletionListener { playingMessageId = null; release(); player = null }
+                                                            prepare(); start()
+                                                        }
+                                                        playingMessageId = id
+                                                    }
+                                                } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not play voice note." }
+                                            }, modifier = Modifier.size(42.dp).background(voiceColor.copy(alpha = .14f), CircleShape)) {
+                                                Icon(if (playingMessageId == id) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                                    contentDescription = if (playingMessageId == id) "Stop voice note" else "Play voice note", tint = voiceColor)
+                                            }
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                Row(Modifier.fillMaxWidth().height(28.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                    listOf(8, 15, 11, 21, 13, 25, 17, 10, 22, 14, 8, 19, 24, 12, 17, 9, 21, 13, 7, 16).forEach { bar ->
+                                                        Box(Modifier.weight(1f).height(bar.dp).clip(CircleShape).background(voiceColor.copy(alpha = .85f)))
+                                                    }
+                                                }
+                                                val duration = ((item["voiceDurationMs"] as? Number)?.toLong() ?: 0L).coerceAtLeast(1000L)
+                                                Text(String.format(Locale.US, "%d:%02d", duration / 60000L, (duration / 1000L) % 60L),
+                                                    style = MaterialTheme.typography.labelSmall, color = voiceColor.copy(alpha = .85f))
+                                            }
+                                        }
+                                    }
+                                    else -> Text(item["text"] as? String ?: "", style = MaterialTheme.typography.bodyLarge,
+                                        color = if (mine) Color.White else MaterialTheme.colorScheme.onSurface)
+                                }
+                            }
+                        }
+                        androidx.compose.material3.DropdownMenu(
+                            expanded = activeMenuId == id,
+                            onDismissRequest = { activeMenuId = null },
+                            modifier = Modifier.background(Color.White)
+                        ) {
+                            androidx.compose.material3.DropdownMenuItem(text = { Text("Copy", color = Color.Black) }, onClick = {
+                                val copied = when (item["type"] as? String) {
+                                    "VOICE" -> "Voice note"
+                                    "IMAGE" -> "Photo"
+                                    else -> item["text"] as? String ?: ""
+                                }
+                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Message", copied))
+                                activeMenuId = null
+                            })
+                            androidx.compose.material3.DropdownMenuItem(text = { Text("Reply", color = Color.Black) }, onClick = {
+                                replyTarget = item
+                                activeMenuId = null
+                            })
+                            if (mine && !recalled) {
+                                androidx.compose.material3.DropdownMenuItem(text = { Text("Recall", color = Color.Black) }, onClick = {
+                                    activeMenuId = null
+                                    val created = item["createdAt"] as? com.google.firebase.Timestamp
+                                    val within = created != null && System.currentTimeMillis() - created.toDate().time <= 180000L
+                                    if (!within) sendError = "You can recall a message only within 3 minutes."
+                                    else db.collection("families").document(familyId).collection("messages").document(id)
+                                        .update(mapOf("recalled" to true, "text" to "Message recalled", "imageData" to "", "voiceData" to ""))
+                                        .addOnFailureListener { sendError = it.localizedMessage ?: "Could not recall message." }
+                                })
+                            }
+                            androidx.compose.material3.DropdownMenuItem(text = { Text("Delete for me", color = Color.Black) }, onClick = {
+                                activeMenuId = null
+                                db.collection("families").document(familyId).collection("messages").document(id)
+                                    .update("deletedFor", FieldValue.arrayUnion(currentUser.userId))
+                                    .addOnFailureListener { sendError = it.localizedMessage ?: "Could not delete message." }
+                            })
+                        }
+                        }
+                    }
+                    if (mine) {
+                        Spacer(Modifier.width(7.dp))
+                        VibeAvatar(
+                            avatarUrl = (item["senderAvatarUrl"] as? String).orEmpty().ifBlank {
+                                currentUser.avatarUrl.ifBlank { "firestore-avatar://" + currentUser.userId }
+                            },
+                            username = currentUser.username,
+                            size = 45.dp
+                        )
+                    }
+                }
+            }
+        }
+        sendError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) }
+        if (replyTarget != null) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Replying to ${replyTarget?.get("senderName") ?: "Member"}", modifier = Modifier.weight(1f), color = VibeEmerald)
+                TextButton(onClick = { replyTarget = null }) { Text("Cancel") }
+            }
+        }
+        if (recording) {
+            Surface(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp).testTag("family_chat_voice_recording_panel"),
+                shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconButton(onClick = ::discardFamilyRecording, modifier = Modifier.size(44.dp).background(VibeCoral.copy(alpha = .14f), CircleShape)) {
+                        Icon(Icons.Filled.Delete, contentDescription = "Discard voice note", tint = VibeCoral)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(if (recordingPaused) "Recording paused" else "Recording voice note…", style = MaterialTheme.typography.labelMedium)
+                        Text(String.format(Locale.US, "%d:%02d", recordingElapsedMs / 60000L, (recordingElapsedMs / 1000L) % 60L),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = ::toggleFamilyRecordingPause, modifier = Modifier.size(44.dp)) {
+                        Icon(if (recordingPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                            contentDescription = if (recordingPaused) "Resume recording" else "Pause recording", tint = VibeCyan)
+                    }
+                    IconButton(onClick = ::sendFamilyVoiceRecording, modifier = Modifier.size(48.dp).background(VibeEmerald, CircleShape)) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send voice note", tint = Color.White)
+                    }
+                }
+            }
+        } else Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !sending) {
+                Icon(Icons.Default.Image, contentDescription = "Send photo", tint = VibeEmerald)
+            }
+            OutlinedTextField(value = messageText, onValueChange = { messageText = it.take(1000) },
+                modifier = Modifier.weight(1f), placeholder = { Text("Message your Family...") },
+                shape = RoundedCornerShape(24.dp), maxLines = 4)
+            IconButton(onClick = { recordPermission.launch(android.Manifest.permission.RECORD_AUDIO) },
+                modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("family_chat_voice_note_button")) {
+                Icon(Icons.Filled.Mic, contentDescription = "Record voice note", tint = VibeCyan)
+            }
+            IconButton(enabled = messageText.isNotBlank() && !sending, onClick = ::sendFamilyText) {
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send Family message", tint = VibeEmerald)
+            }
+        }
+    }
+}
+
+private fun Boolean?.orFalse(): Boolean = this == true
+
+
+private fun formatVisitorAge(visitedAtMillis: Long): String {
+    val elapsed = (System.currentTimeMillis() - visitedAtMillis).coerceAtLeast(0L)
+    return if (elapsed < 24L * 60L * 60L * 1000L) {
+        SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(java.util.Date(visitedAtMillis))
+    } else {
+        val days = elapsed / (24L * 60L * 60L * 1000L)
+        "$days day" + if (days == 1L) " ago" else "s ago"
+    }
+}
