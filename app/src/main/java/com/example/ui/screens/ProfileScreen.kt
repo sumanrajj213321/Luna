@@ -473,7 +473,8 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .offset(x = (-42).dp)
                                 .width(238.dp)
-                                .height(34.dp),
+                                .height(34.dp)
+                                .premiumShimmer(),
                             contentScale = ContentScale.Fit
                         )
                     }
