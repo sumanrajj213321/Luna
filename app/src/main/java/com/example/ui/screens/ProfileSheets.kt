@@ -1020,103 +1020,15 @@ private fun FollowEdgeRow(
 
 @Composable
 fun VerifiedSingerTag() {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = Color(0xFFFFF0D6),
-        border = BorderStroke(0.6.dp, Color(0xFFF3D8A4))
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Verified,
-                contentDescription = "Verified Singer",
-                tint = Color(0xFFB88718),
-                modifier = Modifier.size(21.dp)
-            )
-            Text(
-                "Verified Singer",
-                color = Color(0xFF171717),
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 17.sp)
-            )
-            Canvas(modifier = Modifier.size(width = 25.dp, height = 25.dp)) {
-                val purple = Color(0xFF4B087F)
-                val cream = Color(0xFFFFF0D6)
-                drawCircle(
-                    color = purple,
-                    radius = size.minDimension * 0.235f,
-                    center = Offset(size.width * 0.67f, size.height * 0.27f)
-                )
-                drawLine(
-                    color = purple,
-                    start = Offset(size.width * 0.55f, size.height * 0.43f),
-                    end = Offset(size.width * 0.29f, size.height * 0.72f),
-                    strokeWidth = size.width * 0.19f,
-                    cap = androidx.compose.ui.graphics.StrokeCap.Round
-                )
-                drawLine(
-                    color = cream,
-                    start = Offset(size.width * 0.51f, size.height * 0.12f),
-                    end = Offset(size.width * 0.81f, size.height * 0.42f),
-                    strokeWidth = size.width * 0.055f,
-                    cap = androidx.compose.ui.graphics.StrokeCap.Round
-                )
-                val cable = Path().apply {
-                    moveTo(size.width * 0.30f, size.height * 0.67f)
-                    cubicTo(
-                        size.width * 0.10f, size.height * 0.79f,
-                        size.width * 0.12f, size.height * 0.98f,
-                        size.width * 0.38f, size.height * 0.91f
-                    )
-                    cubicTo(
-                        size.width * 0.49f, size.height * 0.88f,
-                        size.width * 0.53f, size.height * 0.78f,
-                        size.width * 0.57f, size.height * 0.70f
-                    )
-                }
-                drawPath(
-                    path = cable,
-                    color = purple,
-                    style = Stroke(
-                        width = size.width * 0.065f,
-                        cap = androidx.compose.ui.graphics.StrokeCap.Round
-                    )
-                )
-            }
-            Canvas(modifier = Modifier.size(width = 21.dp, height = 20.dp)) {
-                val purple = Color(0xFF4B087F)
-                val bars = listOf(0.30f, 0.52f, 0.76f, 1.00f, 0.76f, 0.52f, 0.30f)
-                bars.forEachIndexed { index, factor ->
-                    val x = size.width * (0.08f + index * 0.14f)
-                    val half = size.height * 0.42f * factor
-                    drawLine(
-                        color = purple,
-                        start = Offset(x, size.height * 0.5f - half),
-                        end = Offset(x, size.height * 0.5f + half),
-                        strokeWidth = 2.0.dp.toPx(),
-                        cap = androidx.compose.ui.graphics.StrokeCap.Round
-                    )
-                }
-            }
-        }
-    }
+    AsyncImage(
+        model = R.drawable.officially_verified_tag_fixed,
+        contentDescription = "Officially Verified",
+        modifier = Modifier
+            .width(238.dp)
+            .height(34.dp),
+        contentScale = ContentScale.Fit
+    )
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
-private fun formatPublicGiftCount(value: Long): String {
-    if (value < 1_000L) return value.toString()
-    val scaled = if (value >= 1_000_000L) value / 1_000_000.0 else value / 1_000.0
-    val suffix = if (value >= 1_000_000L) "M" else "K"
-    val digits = if (scaled >= 100.0 || scaled % 1.0 == 0.0) 0 else 1
-    return "%.${digits}f%s".format(java.util.Locale.US, scaled, suffix)
-}
-
-
 @Composable
 fun RoomQuickProfileDialog(
     targetUser: UserProfile,
@@ -1718,7 +1630,7 @@ fun PublicProfileSheet(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            "ID: VP-${targetUser.vibeId.removePrefix("VP-")}",
+                            "ID: ${targetUser.vibeId.removePrefix("VP-")}",
                             Modifier.weight(1f).testTag("public_profile_id"),
                             style = MaterialTheme.typography.titleSmall,
                             color = Color(0xFF171717),
