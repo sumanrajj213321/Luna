@@ -6,42 +6,42 @@
     android:viewportHeight="108">
 
     <!-- Neon violet wing silhouette with gold feather highlights -->
-    <path android:fillColor="#4A087F" android:strokeColor="#FF72E8" android:strokeWidth="2"
+    <path android:fillColor="#101014" android:strokeColor="#F5C65B" android:strokeWidth="2"
         android:pathData="M7,39 C18,15 34,9 55,22 C42,5 26,5 14,13 C25,0 47,5 67,28 C52,9 48,2 39,2 C63,7 77,23 88,42 L232,42 C243,23 257,7 281,2 C272,2 268,9 253,28 C273,5 295,0 306,13 C294,5 278,5 265,22 C286,9 302,15 313,39 L299,63 C280,48 264,48 247,61 L73,61 C56,48 40,48 21,63 Z"/>
-    <path android:fillColor="#B52BDE" android:strokeColor="#FFB6F4" android:strokeWidth="0.8"
+    <path android:fillColor="#242329" android:strokeColor="#E8B84E" android:strokeWidth="0.8"
         android:pathData="M20,34 C27,17 39,13 53,23 C43,12 33,10 25,16 C39,8 53,17 67,33 C54,20 47,17 41,18 C58,19 72,30 81,44 L239,44 C248,30 262,19 279,18 C273,17 266,20 253,33 C267,17 281,8 295,16 C287,10 277,12 267,23 C281,13 293,17 300,34 L289,49 C274,39 260,40 245,51 L75,51 C60,40 46,39 31,49 Z"/>
     <path android:fillColor="#FFD76B" android:pathData="M17,25 L30,17 L43,31 L31,28 Z M26,42 L43,31 L54,43 L39,39 Z M303,25 L290,17 L277,31 L289,28 Z M294,42 L277,31 L266,43 L281,39 Z"/>
     <path android:fillColor="#F8B83E" android:pathData="M42,18 L58,29 L69,43 L55,37 Z M53,12 L68,26 L79,42 L66,34 Z M278,18 L262,29 L251,43 L265,37 Z M267,12 L252,26 L241,42 L254,34 Z"/>
 
     <!-- Lower neon ribbons -->
-    <path android:fillColor="#39065F" android:strokeColor="#FFD66A" android:strokeWidth="1.6"
+    <path android:fillColor="#08090D" android:strokeColor="#FFD66A" android:strokeWidth="1.6"
         android:pathData="M23,57 C43,53 55,61 73,68 L247,68 C265,61 277,53 297,57 L286,83 C269,78 255,77 238,86 L82,86 C65,77 51,78 34,83 Z"/>
-    <path android:fillColor="#A51BCB" android:pathData="M34,63 C51,61 61,69 78,75 L242,75 C259,69 269,61 286,63 L279,75 C263,72 253,78 239,82 L81,82 C67,78 57,72 41,75 Z"/>
+    <path android:fillColor="#17171C" android:pathData="M34,63 C51,61 61,69 78,75 L242,75 C259,69 269,61 286,63 L279,75 C263,72 253,78 239,82 L81,82 C67,78 57,72 41,75 Z"/>
     <path android:fillColor="#FFD76B" android:pathData="M24,57 L40,59 L34,82 L20,75 Z M296,57 L280,59 L286,82 L300,75 Z"/>
 
     <!-- Main plaque -->
     <path android:fillColor="#F6BD4C" android:strokeColor="#FFF0B7" android:strokeWidth="1.2"
         android:pathData="M62,31 Q74,23 91,26 L229,26 Q246,23 258,31 L268,48 L258,67 Q245,75 228,72 L92,72 Q75,75 62,67 L52,48 Z"/>
-    <path android:fillColor="#3B075D" android:strokeColor="#FF8BEA" android:strokeWidth="2.2"
+    <path android:fillColor="#111116" android:strokeColor="#F3C65C" android:strokeWidth="2.2"
         android:pathData="M68,34 Q80,28 94,30 L226,30 Q240,28 252,34 L260,48 L252,63 Q240,69 226,67 L94,67 Q80,69 68,63 L60,48 Z"/>
-    <path android:fillColor="#650A91" android:pathData="M75,37 Q86,33 98,34 L222,34 Q234,33 245,37 L250,48 L245,59 Q234,63 222,62 L98,62 Q86,63 75,59 L70,48 Z"/>
+    <path android:fillColor="#202127" android:pathData="M75,37 Q86,33 98,34 L222,34 Q234,33 245,37 L250,48 L245,59 Q234,63 222,62 L98,62 Q86,63 75,59 L70,48 Z"/>
     <path android:fillColor="#FFD98A" android:pathData="M96,29 L224,29 L220,32 L100,32 Z M100,65 L220,65 L224,68 L96,68 Z"/>
 
     <!-- Crown and amethyst -->
     <path android:fillColor="#C27A1A" android:strokeColor="#FFF0B0" android:strokeWidth="1.5"
         android:pathData="M126,28 L132,12 L144,22 L160,3 L176,22 L188,12 L194,28 Z"/>
-    <path android:fillColor="#D82CEB" android:strokeColor="#FFF0C0" android:strokeWidth="1"
+    <path android:fillColor="#D9A63D" android:strokeColor="#FFF0C0" android:strokeWidth="1"
         android:pathData="M153,17 L160,7 L167,17 L160,25 Z"/>
     <path android:fillColor="#FFE17A" android:pathData="M139,25 L144,21 L149,26 L144,29 Z M171,26 L176,21 L181,25 L176,29 Z"/>
 
     <!-- Heart jewel -->
-    <path android:fillColor="#F02DCD" android:strokeColor="#FFD86D" android:strokeWidth="2"
+    <path android:fillColor="#D69B2E" android:strokeColor="#FFD86D" android:strokeWidth="2"
         android:pathData="M160,72 C151,61 137,67 143,79 L160,96 L177,79 C183,67 169,61 160,72 Z"/>
-    <path android:fillColor="#FF9BEF" android:pathData="M160,73 C154,67 146,70 149,78 L160,89 L171,78 C174,70 166,67 160,73 Z"/>
-    <path android:fillColor="#C31DE4" android:strokeColor="#FFE08A" android:strokeWidth="1"
+    <path android:fillColor="#FFE3A0" android:pathData="M160,73 C154,67 146,70 149,78 L160,89 L171,78 C174,70 166,67 160,73 Z"/>
+    <path android:fillColor="#A8751F" android:strokeColor="#FFE08A" android:strokeWidth="1"
         android:pathData="M28,72 L34,83 L28,94 L22,83 Z M292,72 L298,83 L292,94 L286,83 Z"/>
     <path android:fillColor="#FFE17B" android:pathData="M28,77 L31,83 L28,89 L25,83 Z M292,77 L295,83 L292,89 L289,83 Z"/>
 
     <!-- Sparkles -->
-    <path android:fillColor="#FFF4C7" android:pathData="M43,34 L46,40 L52,43 L46,46 L43,52 L40,46 L34,43 L40,40 Z M277,34 L280,40 L286,43 L280,46 L277,52 L274,46 L268,43 L274,40 Z M103,17 L105,22 L110,24 L105,26 L103,31 L101,26 L96,24 L101,22 Z M217,17 L219,22 L224,24 L219,26 L217,31 L215,26 L210,24 L215,22 Z"/>
+    <path android:fillColor="#FFF0C2" android:pathData="M43,34 L46,40 L52,43 L46,46 L43,52 L40,46 L34,43 L40,40 Z M277,34 L280,40 L286,43 L280,46 L277,52 L274,46 L268,43 L274,40 Z M103,17 L105,22 L110,24 L105,26 L103,31 L101,26 L96,24 L101,22 Z M217,17 L219,22 L224,24 L219,26 L217,31 L215,26 L210,24 L215,22 Z"/>
 </vector>
