@@ -469,14 +469,32 @@ fun ProfileScreen(
                         )
                         LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
                     }
-                    AsyncImage(
-                        model = R.drawable.royal_elite,
-                        contentDescription = "Royal Elite title",
+                    Row(
                         modifier = Modifier
+                            .fillMaxWidth()
                             .padding(top = 4.dp, start = 2.dp)
-                            .size(width = 54.dp, height = 30.dp),
-                        contentScale = ContentScale.Fit
-                    )
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOf(
+                            R.drawable.diamond_soul to "Diamond Soul",
+                            R.drawable.heart_keeper to "Heart Keeper",
+                            R.drawable.meowians to "Meowians",
+                            R.drawable.power_speaker to "Power Speaker",
+                            R.drawable.royal_elite to "Royal Elite",
+                            R.drawable.star_voyager to "Star Voyager",
+                            R.drawable.vibe_icon to "Vibe Icon",
+                            R.drawable.voice_legend to "Voice Legend"
+                        ).forEach { (badgeRes, badgeName) ->
+                            AsyncImage(
+                                model = badgeRes,
+                                contentDescription = badgeName,
+                                modifier = Modifier.size(width = 54.dp, height = 30.dp),
+                                contentScale = ContentScale.Fit
+                            )
+                        }
+                    }
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
                         AsyncImage(
                             model = R.drawable.officially_verified_tag_fixed,
