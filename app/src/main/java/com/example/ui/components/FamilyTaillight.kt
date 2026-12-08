@@ -20,9 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -67,11 +69,22 @@ fun FamilyTaillight(
         )
         Text(
             text = name.trim(),
-            color = Color(0xFFFFD77A),
-            fontSize = (textSize.value * 1.28f).sp,
-            fontFamily = FontFamily.Serif,
-            fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center,
+            style = TextStyle(
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xFFFFE699),
+                        Color(0xFFD4AF37),
+                        Color(0xFF6E4B16),
+                        Color(0xFFFFE699),
+                        Color(0xFFC99E38),
+                        Color(0xFF4A310B)
+                    )
+                ),
+                fontSize = (textSize.value * 1.28f).sp,
+                fontFamily = FontFamily.Serif,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center
+            ),
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Clip,
