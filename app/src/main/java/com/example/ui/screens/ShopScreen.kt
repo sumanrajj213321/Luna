@@ -228,7 +228,10 @@ fun ShopScreen(
                         verticalAlignment = Alignment.Top
                     ) {
                         frameRow.forEach { item ->
-                            val owned = profile.isFrameActive(item.id)
+                            val isVipEliteFrame = item.id == "vip_elite_frame_14"
+                            val owned = if (isVipEliteFrame) {
+                                profile.isVipActive && effectiveVipLevel == 14L
+                            } else profile.isFrameActive(item.id)
                             val equipped = profile.activeFrameId == item.id && owned
                             val requiredVipLevel = if (item.id.startsWith("vip_gold_banner_") || item.id.startsWith("vip_elite_frame_")) {
                                 item.id.substringAfterLast('_').toLongOrNull()
@@ -237,19 +240,22 @@ fun ShopScreen(
                                 (profile.isVipActive && effectiveVipLevel == requiredVipLevel)
                             FrameGridCard(
                                 modifier = Modifier.weight(1f),
-                                title = if (item.id == "purple_music") "Purple Music" else item.title,
+                                title = if (item.id == "purple_music") "Purple Music" else if (isVipEliteFrame) "VIP ELITE" else item.title,
                                 price = item.coinPrice,
+                                showPrice = !isVipEliteFrame,
+                                subtitle = if (isVipEliteFrame) "EXCLUSIVE • FREE WITH VIP ELITE" else null,
                                 accent = Color(item.colorArgb),
                                 status = when {
                                     equipped -> "Equipped"
                                     owned -> "Equip"
                                     !hasRequiredVip && requiredVipLevel == effectiveVipLevel -> "VIP expired"
                                     !hasRequiredVip -> "Only VIP $requiredVipLevel"
+                                    isVipEliteFrame -> "Equip"
                                     else -> "Buy"
                                 },
                                 enabled = !equipped && hasRequiredVip &&
-                                    (owned || profile.coinBalance >= item.coinPrice),
-                                onClick = { if (owned) onEquip("FRAME", item.id) else onPurchase("FRAME", item.id) },
+                                    (isVipEliteFrame || owned || profile.coinBalance >= item.coinPrice),
+                                onClick = { if (isVipEliteFrame || owned) onEquip("FRAME", item.id) else onPurchase("FRAME", item.id) },
                                 avatarUrl = profile.avatarUrl,
                                 frameColorArgb = item.colorArgb
                             )
@@ -311,6 +317,8 @@ private fun FrameGridCard(
     price: Long,
     accent: Color,
     status: String,
+    showPrice: Boolean = true,
+    subtitle: String? = null,
     enabled: Boolean,
     onClick: () -> Unit,
     avatarUrl: String,
@@ -346,9 +354,14 @@ private fun FrameGridCard(
             if (title == "Purple Music") {
                 Text("3D", style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.ExtraBold)
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                VibeCoinIcon(modifier = Modifier.size(14.dp))
-                Text("$price", style = MaterialTheme.typography.labelSmall, color = VibeGold, fontWeight = FontWeight.Bold, maxLines = 1)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.Bold, maxLines = 2)
+            }
+            if (showPrice) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    VibeCoinIcon(modifier = Modifier.size(14.dp))
+                    Text("$price", style = MaterialTheme.typography.labelSmall, color = VibeGold, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
             }
             Button(
                 onClick = onClick,
