@@ -72,7 +72,7 @@ fun ShopScreen(
                     val requiredVipLevel = item.id.substringAfterLast('_').toLongOrNull()
                     requiredVipLevel != null && profile.isVipActive && effectiveVipLevel == requiredVipLevel
                 }
-                item.id.startsWith("vip_elite_frame_") -> profile.isVipActive && effectiveVipLevel == 8L
+                item.id.startsWith("vip_elite_frame_") -> profile.isVipActive && effectiveVipLevel == 14L
                 else -> item.id == "purple_music"
             }
         }
