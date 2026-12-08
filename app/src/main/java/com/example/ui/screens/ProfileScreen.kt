@@ -171,6 +171,8 @@ fun ProfileScreen(
     followingList: List<FollowEdge>,
     followersList: List<FollowEdge>,
     giftHistory: List<GiftTransaction>,
+    allUsers: List<UserProfile> = emptyList(),
+    onOpenTopGifters: () -> Unit = {},
     blockedUsers: List<UserProfile>,
     onToggleDarkTheme: (Boolean) -> Unit,
     onToggleRoomEffects: (Boolean) -> Unit = {},
@@ -806,6 +808,55 @@ fun ProfileScreen(
                 badgeIds = profile.activeBadgeIds,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
+        }
+
+        // Top Gifters: ranks senders by the coin value of gifts received by this profile.
+        item {
+            val topGifters = remember(giftHistory, allUsers, profile.userId) {
+                val usersById = allUsers.associateBy { it.userId }
+                giftHistory.asSequence()
+                    .filter { it.recipientId == profile.userId && it.senderId.isNotBlank() && it.senderId != profile.userId }
+                    .groupBy { it.senderId }
+                    .mapNotNull { (senderId, transactions) ->
+                        val sender = usersById[senderId] ?: return@mapNotNull null
+                        sender to transactions.sumOf { it.coinCost.coerceAtLeast(0L) * it.quantity.coerceAtLeast(1L) }
+                    }
+                    .filter { it.second > 0L }
+                    .sortedByDescending { it.second }
+                    .take(3)
+            }
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Top Gifters", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                    Text("View all  ›", color = Color(0xFF8B55D8), fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onOpenTopGifters))
+                }
+                if (topGifters.isEmpty()) {
+                    Text("Gift senders will appear here", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        topGifters.forEachIndexed { index, (gifter, coins) ->
+                            Column(
+                                Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                                    .background(Brush.verticalGradient(listOf(Color(0xFFFFE9BD), Color(0xFFF4E9FF))))
+                                    .clickable(onClick = onOpenTopGifters).padding(vertical = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text("#${index + 1}", color = Color(0xFF9862C8), fontWeight = FontWeight.Black, fontSize = 12.sp)
+                                AsyncImage(gifter.avatarUrl, contentDescription = gifter.username, modifier = Modifier.size(54.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                                Text(gifter.username, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF342344), modifier = Modifier.padding(horizontal = 4.dp))
+                                Text(String.format(java.util.Locale.US, "%,d", coins), color = Color(0xFF9A681C), fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                                Text("COINS", color = Color(0xFF806C91), fontSize = 9.sp)
+                            }
+                        }
+                        repeat((3 - topGifters.size).coerceAtLeast(0)) {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
         }
 
         // Gift Wall: distinct gifts received by this profile with their combined quantities.
