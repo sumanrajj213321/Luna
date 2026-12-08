@@ -431,7 +431,7 @@ fun ProfileScreen(
                 Column(
                     modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
                         .padding(start = 8.dp, end = 8.dp, top = 224.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
                     horizontalAlignment = Alignment.Start
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -446,7 +446,7 @@ fun ProfileScreen(
                         if (familyTaillight.isNotBlank()) {
                             FamilyTaillight(
                                 name = familyTaillight,
-                                modifier = Modifier.width(92.dp).height(52.dp).offset(x = (-4).dp),
+                                modifier = Modifier.width(92.dp).height(36.dp).offset(x = (-4).dp),
                                 textSize = 10.sp
                             )
                         }
@@ -471,7 +471,7 @@ fun ProfileScreen(
                             model = R.drawable.officially_verified_tag_fixed,
                             contentDescription = "Officially Verified",
                             modifier = Modifier
-                                .padding(top = 2.dp)
+                                .offset(x = (-42).dp)
                                 .width(238.dp)
                                 .height(34.dp),
                             contentScale = ContentScale.Fit
