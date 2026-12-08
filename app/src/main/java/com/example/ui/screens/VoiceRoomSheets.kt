@@ -525,35 +525,6 @@ fun HostSettingsSheet(
                 }
             }
             item {
-                            val selected = selectedBackgroundKey == "purple_animation"
-                            Column(
-                                modifier = Modifier
-                                    .width(154.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable { selectedBackgroundKey = "purple_animation" }
-                                    .then(if (selected) Modifier.border(2.dp, VibeCyan, RoundedCornerShape(14.dp)) else Modifier)
-                                    .padding(5.dp),
-                                verticalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier.fillMaxWidth().height(82.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(Color(0xFF25133D))
-                                )
-                                Text(
-                                    "Violet Dreams",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (selected) VibeCyan else MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
