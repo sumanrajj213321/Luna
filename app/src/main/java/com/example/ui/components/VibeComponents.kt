@@ -83,6 +83,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -1305,6 +1306,36 @@ fun VipBadgePill(vipLevel: Long, modifier: Modifier = Modifier, compact: Boolean
 }
 
 @Composable
+fun Modifier.premiumShimmer(): Modifier {
+    val transition = rememberInfiniteTransition(label = "premium-badge-shimmer")
+    val shift by transition.animateFloat(
+        initialValue = -0.9f,
+        targetValue = 1.9f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1900, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "premium-shimmer-shift"
+    )
+    return this.drawWithContent {
+        drawContent()
+        val startX = size.width * shift
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color.White.copy(alpha = 0.52f),
+                    Color(0xFFFFE9A8).copy(alpha = 0.34f),
+                    Color.Transparent
+                ),
+                start = Offset(startX, 0f),
+                end = Offset(startX + size.width * 0.62f, size.height)
+            )
+        )
+    }
+}
+
+@Composable
 fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
     val level = vipLevel.coerceIn(1L, 14L).toInt()
     val badgeRes = when (level) {
@@ -1330,7 +1361,7 @@ fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
             14 -> "VIP Elite badge"
             else -> "VIP $level badge"
         },
-        modifier = modifier.size(width = 54.dp, height = 44.dp),
+        modifier = modifier.size(width = 54.dp, height = 44.dp).premiumShimmer(),
         contentScale = ContentScale.Fit
     )
 }
