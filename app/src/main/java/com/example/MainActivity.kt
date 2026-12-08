@@ -128,6 +128,7 @@ import com.example.ui.components.DailyRewardClaimedDialog
 import com.example.ui.screens.CompleteProfileScreen
 import com.example.ui.screens.ExploreScreen
 import com.example.ui.screens.GiftRankingScreen
+import com.example.ui.screens.TopGiftersScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.FamilyScreen
 import com.example.ui.screens.InboxScreen
@@ -713,6 +714,18 @@ private fun AuthenticatedVibePlayApp(
                                     )
                                 }
 
+                                composable("top_gifters") {
+                                    TopGiftersScreen(
+                                        recipient = currentUser,
+                                        transactions = giftHistory,
+                                        users = giftRankings,
+                                        onBack = { navController.popBackStack() },
+                                        onOpenUserProfile = { target ->
+                                            viewModel.inspectUser(target.userId, target) { inspectedUser = it }
+                                        }
+                                    )
+                                }
+
                                 composable(MainTab.Explore.route) {
                                     ExploreScreen(
                                         currentUser = currentUser,
@@ -839,6 +852,8 @@ private fun AuthenticatedVibePlayApp(
                                         followingList = followingList,
                                         followersList = followersList,
                                         giftHistory = giftHistory,
+                                        allUsers = giftRankings,
+                                        onOpenTopGifters = { navController.navigate("top_gifters") },
                                         blockedUsers = blockedProfiles,
                                         onToggleDarkTheme = { },
                                         onToggleRoomEffects = { viewModel.setRoomEffects(it) },
