@@ -469,30 +469,39 @@ fun ProfileScreen(
                         )
                         LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
                     }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp, start = 2.dp)
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        listOf(
-                            R.drawable.diamond_soul to "Diamond Soul",
-                            R.drawable.heart_keeper to "Heart Keeper",
-                            R.drawable.meowians to "Meowians",
-                            R.drawable.power_speaker to "Power Speaker",
-                            R.drawable.royal_elite to "Royal Elite",
-                            R.drawable.star_voyager to "Star Voyager",
-                            R.drawable.vibe_icon to "Vibe Icon",
-                            R.drawable.voice_legend to "Voice Legend"
-                        ).forEach { (badgeRes, badgeName) ->
-                            AsyncImage(
-                                model = badgeRes,
-                                contentDescription = badgeName,
-                                modifier = Modifier.size(width = 54.dp, height = 30.dp),
-                                contentScale = ContentScale.Fit
-                            )
+                    val titleArtworks = mapOf(
+                        "diamond_soul" to (R.drawable.diamond_soul to "Diamond Soul"),
+                        "heart_keeper" to (R.drawable.heart_keeper to "Heart Keeper"),
+                        "meowians" to (R.drawable.meowians to "Meowians"),
+                        "power_speaker" to (R.drawable.power_speaker to "Power Speaker"),
+                        "royal_elite" to (R.drawable.royal_elite to "Royal Elite"),
+                        "star_voyager" to (R.drawable.star_voyager to "Star Voyager"),
+                        "vibe_icon" to (R.drawable.vibe_icon to "Vibe Icon"),
+                        "voice_legend" to (R.drawable.voice_legend to "Voice Legend")
+                    )
+                    val equippedTitleArtworks = profile.equippedTitleIds.mapNotNull { titleArtworks[it] }.take(8)
+                    if (equippedTitleArtworks.isNotEmpty()) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, start = 2.dp, end = 2.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            equippedTitleArtworks.chunked(4).forEach { titleRow ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    titleRow.forEach { (artwork, titleName) ->
+                                        AsyncImage(
+                                            model = artwork,
+                                            contentDescription = titleName,
+                                            modifier = Modifier.size(width = 68.dp, height = 27.dp),
+                                            contentScale = ContentScale.Fit
+                                        )
+                                    }
+                                    repeat(4 - titleRow.size) { Spacer(Modifier.width(68.dp)) }
+                                }
+                            }
                         }
                     }
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
