@@ -453,7 +453,7 @@ fun ProfileScreen(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            "ID: VP-" + profile.vibeId.removePrefix("VP-"),
+                            "ID: " + profile.vibeId.removePrefix("VP-"),
                             modifier = Modifier.weight(1f).clickable {
                                 clipboardManager.setText(AnnotatedString(profile.vibeId))
                                 onCopyVibeId?.invoke(profile.vibeId)
