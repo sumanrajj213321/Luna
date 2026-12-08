@@ -2,6 +2,9 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,6 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.UserProfile
@@ -109,20 +115,67 @@ fun ShopScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             when (selectedTab) {
-                0 -> items(VibeCatalogDefaults.vipTiers, key = { "vip_${it.level}" }) { tier ->
-                    val color = Color(tier.badgeColorHex)
-                    val owned = profile.isVipActive && profile.vipLevel >= tier.level
-                    ShopCard(
-                        title = tier.title,
-                        subtitle = tier.perks.joinToString(" · ") + " · Valid for 30 days",
-                        price = tier.coinPrice,
-                        accent = color,
-                        status = if (owned) "Owned" else if (profile.coinBalance >= tier.coinPrice) "Purchase" else "Need ${tier.coinPrice - profile.coinBalance} more",
-                        enabled = !owned && profile.coinBalance >= tier.coinPrice,
-                        onClick = { onUpgradeVip(tier.level) },
-                        icon = "",
-                        vipLevel = tier.level
-                    )
+                0 -> item(key = "vip_membership_slider") {
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(VibeCatalogDefaults.vipTiers, key = { "vip_${it.level}" }) { tier ->
+                            val color = Color(tier.badgeColorHex)
+                            val owned = profile.isVipActive && profile.vipLevel >= tier.level
+                            val badgeRes = when (tier.level) {
+                                in 1..12 -> listOf(
+                                    R.drawable.vip1_custom_badge, R.drawable.vip2_custom_badge,
+                                    R.drawable.vip3_custom_badge, R.drawable.vip4_custom_badge,
+                                    R.drawable.vip5_custom_badge, R.drawable.vip6_custom_badge,
+                                    R.drawable.vip7_custom_badge, R.drawable.vip8_custom_badge,
+                                    R.drawable.vip9_custom_badge, R.drawable.vip10_custom_badge,
+                                    R.drawable.vip11_custom_badge, R.drawable.vip12_custom_badge
+                                )[tier.level - 1]
+                                13 -> R.drawable.super_vip_custom_badge
+                                else -> R.drawable.vip_elite_custom_badge
+                            }
+                            Surface(
+                                modifier = Modifier.width(310.dp),
+                                shape = RoundedCornerShape(28.dp),
+                                color = Color(0xFFFFFBF5),
+                                border = BorderStroke(1.5.dp, color.copy(alpha = 0.8f)),
+                                shadowElevation = 8.dp
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Text("YUNA • EXCLUSIVE MEMBERSHIP", color = color, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
+                                    Image(
+                                        painter = painterResource(badgeRes),
+                                        contentDescription = "${tier.title} badge",
+                                        modifier = Modifier.size(176.dp),
+                                        contentScale = ContentScale.Fit
+                                    )
+                                    Text(tier.title, color = color, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
+                                    Text("30 DAYS OF PREMIUM STATUS", color = Color(0xFF756A78), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                    Text(tier.perks.joinToString("  •  "), color = Color(0xFF4F4655), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                                        VibeCoinIcon(modifier = Modifier.size(24.dp))
+                                        Text("${tier.coinPrice.toString().reversed().chunked(3).joinToString(",").reversed()} Coins", color = VibeGold, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                                    }
+                                    Button(
+                                        onClick = { onUpgradeVip(tier.level) },
+                                        enabled = !owned && profile.coinBalance >= tier.coinPrice,
+                                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                                        shape = RoundedCornerShape(16.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White)
+                                    ) {
+                                        Text(if (owned) "OWNED" else if (profile.coinBalance >= tier.coinPrice) "PURCHASE VIP" else "NEED ${tier.coinPrice - profile.coinBalance} MORE COINS", fontWeight = FontWeight.ExtraBold)
+                                    }
+                                    Text("Swipe left or right • ${tier.level}/14", color = Color(0xFF8B8190), style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                    }
                 }
                 2 -> items(VibeShopCatalog.badges.chunked(3)) { badgeRow ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
