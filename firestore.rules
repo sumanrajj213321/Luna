@@ -156,15 +156,21 @@ service cloud.firestore {
     }
 
     function vipTierPrice(level) {
-      // Keep Firestore purchase validation aligned with the VIP Shop catalog.
-      return level == 1 ? 1500000 :
-             level == 2 ? 4000000 :
-             level == 3 ? 9000000 :
-             level == 4 ? 15000000 :
-             level == 5 ? 30000000 :
-             level == 6 ? 50000000 :
-             level == 7 ? 70000000 :
-             level == 8 ? 100000000 : -1;
+      // Prices are in coins and must match VibeCatalogDefaults.vipTiers.
+      return level == 1 ? 15000 :
+             level == 2 ? 30000 :
+             level == 3 ? 60000 :
+             level == 4 ? 100000 :
+             level == 5 ? 175000 :
+             level == 6 ? 275000 :
+             level == 7 ? 400000 :
+             level == 8 ? 600000 :
+             level == 9 ? 900000 :
+             level == 10 ? 1300000 :
+             level == 11 ? 1800000 :
+             level == 12 ? 2500000 :
+             level == 13 ? 4000000 :
+             level == 14 ? 6000000 : -1;
     }
 
 
@@ -1044,7 +1050,7 @@ service cloud.firestore {
                 (isSignedIn() && request.auth.uid == userId &&
                         incoming().role == existing().role &&
                         incoming().accountStatus == existing().accountStatus &&
-                        incoming().vipLevel is int && incoming().vipLevel >= 1 && incoming().vipLevel <= 8 &&
+                        incoming().vipLevel is int && incoming().vipLevel >= 1 && incoming().vipLevel <= 14 &&
                         existing().coinBalance is int && incoming().coinBalance == existing().coinBalance - vipTierPrice(incoming().vipLevel) &&
                         (incoming().vipLevel > existing().vipLevel ||
                           (!('vipExpiresAt' in existing()) || existing().vipExpiresAt <= request.time)) &&
