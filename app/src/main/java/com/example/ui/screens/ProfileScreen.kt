@@ -834,7 +834,7 @@ fun ProfileScreen(
                     }
                     if (topGifters.isNotEmpty()) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            imageVector = Icons.Filled.ChevronRight,
                             contentDescription = "View Top Gifters ranking",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(22.dp).clickable(onClick = onOpenTopGifters)
