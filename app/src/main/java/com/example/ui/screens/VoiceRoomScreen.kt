@@ -3935,8 +3935,8 @@ private fun RoomSenderFamilyTaillight(senderId: String) {
     if (taillightName.isNotBlank()) {
         FamilyTaillight(
             name = taillightName,
-            modifier = Modifier.width(76.dp).height(25.dp),
-            textSize = 9.sp
+            modifier = Modifier.width(92.dp).height(52.dp),
+            textSize = 10.sp
         )
     }
 }
