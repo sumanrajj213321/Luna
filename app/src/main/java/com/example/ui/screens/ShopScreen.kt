@@ -59,9 +59,9 @@ fun ShopScreen(
     onEquip: (String, String?) -> Unit
 ) {
     // Open the Shop directly on Frames so VIP users immediately see their matching Golden Banner.
-    var selectedTab by remember { mutableIntStateOf(1) }
+    var selectedTab by remember { mutableIntStateOf(0) }
     // Normalize legacy VIP values to the same 1–8 range used by Profile.
-    val effectiveVipLevel = if (profile.isVipActive) profile.vipLevel.coerceIn(1L, 8L) else 0L
+    val effectiveVipLevel = if (profile.isVipActive) profile.vipLevel.coerceIn(1L, 14L) else 0L
     // Show only the Golden Banner matching this user's active VIP tier.
     // Do not expose other VIP tiers in this user's Shop.
     val visibleFrames = VibeShopCatalog.frames
