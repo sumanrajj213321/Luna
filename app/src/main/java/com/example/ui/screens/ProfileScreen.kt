@@ -534,7 +534,24 @@ fun ProfileScreen(
                                         color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFE8F3),
                                         border = BorderStroke(1.dp, if (darkTheme) Color(0xFFB45CFF).copy(alpha = 0.55f) else Color(0xFFCC5B98).copy(alpha = 0.9f))
                                     ) {
-                                        Text(tag, modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp), style = MaterialTheme.typography.bodyMedium, color = if (darkTheme) Color(0xFFF4E9FF) else Color(0xFF57213F), fontWeight = FontWeight.SemiBold)
+                                        val sakuraTransition = rememberInfiniteTransition(label = "profile_tag_sakura")
+                                        val sakuraAlpha by sakuraTransition.animateFloat(
+                                            initialValue = 0.45f,
+                                            targetValue = 1f,
+                                            animationSpec = infiniteRepeatable(
+                                                animation = tween(1400, easing = LinearEasing),
+                                                repeatMode = RepeatMode.Reverse
+                                            ),
+                                            label = "sakura_glow"
+                                        )
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text("🌸", fontSize = 10.sp, modifier = Modifier.graphicsLayer { alpha = sakuraAlpha })
+                                            Text(tag, style = MaterialTheme.typography.bodySmall, color = if (darkTheme) Color(0xFFF4E9FF) else Color(0xFF57213F), fontWeight = FontWeight.SemiBold)
+                                        }
                                     }
                                 }
                             }
