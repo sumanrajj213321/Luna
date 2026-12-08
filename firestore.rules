@@ -302,8 +302,7 @@ service cloud.firestore {
       let newOwned = ('ownedTitleIds' in data && data.ownedTitleIds is list) ? data.ownedTitleIds : [];
       let added = newOwned.toSet().difference(oldOwned.toSet());
       let oldExpiryMap = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
-      let changedExpiry = ('titleExpiresAt' in data && data.titleExpiresAt is map)
-        ? data.titleExpiresAt.diff(oldExpiryMap).affectedKeys() : [];
+      let changedExpiry = data.titleExpiresAt.diff(oldExpiryMap).affectedKeys();
       // First purchase is identified by the new owned ID; a renewal of a legacy
       // owned title is identified by the single expiry-map key being refreshed.
       let titleId = added.size() == 1 ? added.toList()[0]
