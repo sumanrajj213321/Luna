@@ -294,10 +294,32 @@ fun ShopScreen(
                 }
             }
             if (selectedTab == 3) {
-                items(VibeShopCatalog.titles) { title ->
+                items(VibeShopCatalog.titles, key = { it.id }) { title ->
                     val owned = profile.isTitleActive(title.id)
                     val equipped = title.id in profile.equippedTitleIds
-                    ShopCard(title = title.title, subtitle = title.subtitle, price = title.coinPrice, accent = Color(title.colorArgb), status = if (equipped) "Equipped" else if (owned) "Equip" else "Buy", enabled = equipped || owned || profile.coinBalance >= title.coinPrice, onClick = { if (equipped) onEquip("TITLE", null) else if (owned) onEquip("TITLE", title.id) else onPurchase("TITLE", title.id) }, icon = "")
+                    val artwork = when (title.id) {
+                        "diamond_soul" -> R.drawable.diamond_soul
+                        "heart_keeper" -> R.drawable.heart_keeper
+                        "meowians" -> R.drawable.meowians
+                        "power_speaker" -> R.drawable.power_speaker
+                        "royal_elite" -> R.drawable.royal_elite
+                        "star_voyager" -> R.drawable.star_voyager
+                        "vibe_icon" -> R.drawable.vibe_icon
+                        "voice_legend" -> R.drawable.voice_legend
+                        else -> 0
+                    }
+                    TitleShopCard(
+                        title = title.title,
+                        artworkRes = artwork,
+                        price = title.coinPrice,
+                        accent = Color(title.colorArgb),
+                        status = if (equipped) "Unequip" else if (owned) "Equip" else "Buy",
+                        enabled = equipped || owned || profile.coinBalance >= title.coinPrice,
+                        onClick = {
+                            if (owned) onEquip("TITLE", title.id)
+                            else onPurchase("TITLE", title.id)
+                        }
+                    )
                 }
             }
             if (selectedTab == 2) {
@@ -311,6 +333,52 @@ fun ShopScreen(
                     Button(onClick = { onEquip("FRAME", null) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = VibeViolet)) {
                         Text("Remove equipped frame")
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TitleShopCard(
+    title: String,
+    artworkRes: Int,
+    price: Long,
+    accent: Color,
+    status: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = accent.copy(alpha = 0.08f),
+        border = BorderStroke(1.5.dp, accent.copy(alpha = 0.65f))
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            if (artworkRes != 0) {
+                Image(
+                    painter = painterResource(artworkRes),
+                    contentDescription = title,
+                    modifier = Modifier.fillMaxWidth().height(104.dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
+            Text(title, style = MaterialTheme.typography.titleMedium, color = accent, fontWeight = FontWeight.Bold)
+            Text("3 days", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                VibeCoinIcon(modifier = Modifier.size(19.dp))
+                Text("$price Coins", style = MaterialTheme.typography.titleSmall, color = VibeGold, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.weight(1f))
+                Button(
+                    onClick = onClick,
+                    enabled = enabled,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black)
+                ) {
+                    Text(status, fontWeight = FontWeight.Bold)
                 }
             }
         }
