@@ -423,17 +423,17 @@ fun ProfileScreen(
                 VibeAvatar(
                     avatarUrl = profile.avatarUrl,
                     username = profile.username,
-                    size = 82.dp,
+                    size = if (canManageEvents) 112.dp else 82.dp,
                     vipLevel = if (profile.isVipActive) profile.vipLevel else 0L,
                     online = profile.online && profile.showOnlineStatus,
                     frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == profile.activeFrameId && profile.isFrameActive(it.id) }?.colorArgb,
-                    superAdminFrame = false,
-                    modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 96.dp)
+                    superAdminFrame = canManageEvents,
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = if (canManageEvents) 0.dp else 8.dp, top = 96.dp)
                 )
 
                 Column(
                     modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
-                        .padding(start = 8.dp, end = 8.dp, top = 204.dp),
+                        .padding(start = 8.dp, end = 8.dp, top = if (canManageEvents) 292.dp else 204.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                     horizontalAlignment = Alignment.Start
                 ) {
@@ -449,7 +449,7 @@ fun ProfileScreen(
                         if (familyTaillight.isNotBlank()) {
                             FamilyTaillight(
                                 name = familyTaillight,
-                                modifier = Modifier.width(92.dp).height(36.dp).offset(x = (-4).dp),
+                                modifier = Modifier.width(112.dp).height(44.dp).offset(x = (-4).dp),
                                 textSize = 10.sp
                             )
                         }
