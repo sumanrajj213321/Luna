@@ -522,7 +522,7 @@ class RoomViewModel(
         category: String? = null,
         coverKey: String,
         keepCustomCover: Boolean,
-        backgroundKey: String = "aurora_luxe",
+        backgroundKey: String = "scarlet_moon",
         locked: Boolean,
         newPassword: String?
     ) {
