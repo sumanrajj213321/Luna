@@ -987,7 +987,8 @@ service cloud.firestore {
 
         incoming().diff(existing()).affectedKeys().hasAny([
           'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt',
-          'officialFrameEquipped', 'ownedBadgeIds', 'activeBadgeIds'
+          'officialFrameEquipped', 'ownedBadgeIds', 'activeBadgeIds',
+          'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId'
         ])
         ? (
             (isValidId(userId) &&
