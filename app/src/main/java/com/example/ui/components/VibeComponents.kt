@@ -1290,6 +1290,15 @@ fun VipBadgePill(vipLevel: Long, modifier: Modifier = Modifier, compact: Boolean
 fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
     val level = vipLevel.coerceIn(1L, 8L)
     if (level <= 0L) return
+    if (level == 8L) {
+        Image(
+            painter = painterResource(id = R.drawable.vip8_custom_badge),
+            contentDescription = "VIP 8",
+            modifier = modifier.size(width = 42.dp, height = 34.dp),
+            contentScale = ContentScale.Fit
+        )
+        return
+    }
     val tier = VibeCatalogDefaults.vipTiers.firstOrNull { it.level == level.toInt() }
     val accent = vipTierColor(level)
     val deep = Color(0xFF24113F)
