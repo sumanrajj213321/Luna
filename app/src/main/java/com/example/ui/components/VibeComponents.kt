@@ -320,7 +320,7 @@ fun VibeAvatar(
             avatarLoadFailed = false
         }
     }
-    val displayVipLevel = vipLevel.coerceIn(0L, 8L)
+    val displayVipLevel = vipLevel.coerceIn(0L, 14L)
     val isNeonCyanFrame = frameColorArgb == 0xFF22D3EEL
     val isAuroraFrame = frameColorArgb == 0xFF34D399L
     val isRoseGoldFrame = frameColorArgb == 0xFFF472B6L
@@ -546,7 +546,7 @@ fun VibeAvatar(
                     .build(),
                 imageLoader = vipEliteFrameLoader,
                 contentDescription = "VIP Elite animated avatar frame",
-                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.9f),
+                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.25f),
                 contentScale = ContentScale.Fit
             )
         }
