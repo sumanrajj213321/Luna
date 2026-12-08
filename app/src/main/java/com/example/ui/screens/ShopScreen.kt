@@ -87,12 +87,12 @@ fun ShopScreen(
                 IconButton(onClick = onBack) {
                     Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
-                Text("VibePlay Shop", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Meowians Shop", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { VibeCoinIcon(modifier = Modifier.size(20.dp)); Text("${profile.coinBalance} Coins", color = VibeGold, fontWeight = FontWeight.Bold) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf("VIP", "Frames", "Badges").forEachIndexed { index, label ->
+            listOf("VIP", "Profile Frame", "Badges", "Titles", "Entrance Effect").forEachIndexed { index, label ->
                 FilterChip(
                     selected = selectedTab == index,
                     onClick = { selectedTab = index },
