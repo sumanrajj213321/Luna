@@ -92,6 +92,7 @@ import androidx.compose.ui.graphics.Path
 import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -1320,6 +1321,8 @@ fun Modifier.premiumShimmer(): Modifier {
     return this.drawWithContent {
         drawContent()
         val startX = size.width * shift
+        // Keep the highlight inside the rendered content's alpha mask.
+        // SrcAtop prevents a rectangular shimmer tile over transparent PNG pixels.
         drawRect(
             brush = Brush.linearGradient(
                 colors = listOf(
@@ -1330,7 +1333,8 @@ fun Modifier.premiumShimmer(): Modifier {
                 ),
                 start = Offset(startX, 0f),
                 end = Offset(startX + size.width * 0.62f, size.height)
-            )
+            ),
+            blendMode = BlendMode.SrcAtop
         )
     }
 }
