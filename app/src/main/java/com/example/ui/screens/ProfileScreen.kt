@@ -446,13 +446,6 @@ fun ProfileScreen(
                         )
                         BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
-                        if (familyTaillight.isNotBlank()) {
-                            FamilyTaillight(
-                                name = familyTaillight,
-                                modifier = Modifier.width(76.dp).height(36.dp).offset(x = (-2).dp),
-                                textSize = 10.sp
-                            )
-                        }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
@@ -468,6 +461,18 @@ fun ProfileScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
+                    }
+                    if (familyTaillight.isNotBlank()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(start = 2.dp, top = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            FamilyTaillight(
+                                name = familyTaillight,
+                                modifier = Modifier.width(112.dp).height(36.dp),
+                                textSize = 11.sp
+                            )
+                        }
                     }
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
                         AsyncImage(
