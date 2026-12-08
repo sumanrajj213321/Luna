@@ -60,7 +60,7 @@ fun FamilyTaillight(
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Image(
-            painter = painterResource(R.drawable.family_taillight),
+            painter = painterResource(R.drawable.family_taillight_art),
             contentDescription = "Black and royal gold Family Taillight",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit
