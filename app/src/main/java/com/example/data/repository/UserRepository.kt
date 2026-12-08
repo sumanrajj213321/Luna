@@ -717,14 +717,14 @@ class UserRepository(
                 db.runTransaction { transaction ->
                     val snapshot = transaction.get(profileRef)
                     require(snapshot.exists()) { "Profile not found." }
-                    if (frameId == "vip_elite_frame_8") {
+                    if (frameId == "vip_elite_frame_14") {
                         val vipLevel = snapshot.getLong("vipLevel") ?: 0L
                         val vipExpiry = snapshot.getTimestamp("vipExpiresAt")
                         require(
-                            vipLevel == 8L &&
+                            vipLevel == 14L &&
                                 vipExpiry != null &&
                                 vipExpiry.toDate().time > System.currentTimeMillis()
-                        ) { "The VIP Elite frame is exclusive to active VIP 8 members." }
+                        ) { "The VIP Elite frame is exclusive to active VIP Elite members." }
                     } else if (frameId.isNotEmpty()) {
                         val owned = (snapshot.get("ownedFrameIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
                         val expiryMap = snapshot.get("frameExpiresAt") as? Map<*, *> ?: emptyMap<Any, Any>()
