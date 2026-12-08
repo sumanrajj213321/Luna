@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import com.example.yuna.R
+import com.example.R
 
 data class AnimatedRoomBackgroundPreset(val key: String, val label: String)
 object AnimatedRoomBackgroundPresets {
