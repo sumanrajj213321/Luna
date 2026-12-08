@@ -1197,7 +1197,7 @@ fun VipShiningNameText(
     textAlign: TextAlign? = null
 ) {
     if (vipLevel > 0L) {
-        val displayVipLevel = vipLevel.coerceIn(1L, 12L)
+        val displayVipLevel = vipLevel.coerceIn(1L, 14L)
         val tier = VibeCatalogDefaults.vipTiers.firstOrNull { it.level == displayVipLevel.toInt() }
         val tierColor = tier?.let { Color(it.badgeColorHex) } ?: VibeViolet
         val shimmer = rememberInfiniteTransition(label = "vip_name_tier_shimmer")
@@ -1244,17 +1244,20 @@ fun VipShiningNameText(
 private val vipRoyalPalette = listOf(
     Color(0xFFE85D75), Color(0xFFFF9F43), Color(0xFFFFD166), Color(0xFF55C98B),
     Color(0xFF36BDE8), Color(0xFF5C7CFA), Color(0xFF9B6BDB), Color(0xFFE879C6),
-    Color(0xFFB87333), Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFFFFC857)
+    Color(0xFFB87333), Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFFFFC857),
+    Color(0xFF5C3AA8), Color(0xFFFFB52E)
 )
+
+private fun vipTierLabel(level: Long): String = when (level) { 13L -> "SUPER VIP"; 14L -> "VIP ELITE"; else -> "VIP $level" }
 
 private fun vipTierColor(level: Long): Color =
     VibeCatalogDefaults.vipTiers.firstOrNull { it.level == level.toInt() }
         ?.let { Color(it.badgeColorHex) }
-        ?: vipRoyalPalette[(level.coerceIn(1L, 12L) - 1L).toInt()]
+        ?: vipRoyalPalette[(level.coerceIn(1L, 14L) - 1L).toInt()]
 
 @Composable
 fun VipBadgePill(vipLevel: Long, modifier: Modifier = Modifier, compact: Boolean = false) {
-    val level = vipLevel.coerceIn(0L, 12L)
+    val level = vipLevel.coerceIn(0L, 14L)
     if (level <= 0L) return
     val accent = vipTierColor(level)
     val deep = Color(0xFF211331)
@@ -1276,7 +1279,7 @@ fun VipBadgePill(vipLevel: Long, modifier: Modifier = Modifier, compact: Boolean
         ) {
             Icon(Icons.Filled.Star, null, tint = Color(0xFFFFE6A0),
                 modifier = Modifier.size(if (compact) 12.dp else 16.dp))
-            Text("VIP $level",
+            Text(vipTierLabel(level),
                 style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
                 color = Color.White, fontWeight = FontWeight.ExtraBold)
         }
@@ -1369,7 +1372,7 @@ fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
             }
             drawPath(inner, Brush.verticalGradient(listOf(accent.copy(alpha = 0.92f), deep)))
         }
-        Text("$level", color = Color.White, fontSize = 8.sp, lineHeight = 9.sp, fontWeight = FontWeight.Black)
+        Text(if (level == 13L) "SUPER" else if (level == 14L) "ELITE" else level.toString(), color = Color.White, fontSize = if (level >= 13L) 6.sp else 8.sp, lineHeight = 9.sp, fontWeight = FontWeight.Black)
     }
 }
 
