@@ -2302,3 +2302,41 @@ test("public gift wall exposes only transaction-linked gift projections", async 
   }));
 });
 
+test("Title purchase accepts the exact Android transaction shape and rejects invalid deductions", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const userRef = aliceDb.collection("users").doc(ALICE_UID);
+  await assertSucceeds(userRef.set(makeUserPayload(ALICE_UID, "Alice", "VP-100001")));
+
+  const expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+  await assertSucceeds(userRef.update({
+    coinBalance: 1000500 - 1000,
+    ownedTitleIds: ["diamond_soul"],
+    titleExpiresAt: { diamond_soul: expiresAt },
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+
+  const renewedExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`users/${ALICE_UID}`).update({
+      ownedTitleIds: ["diamond_soul", "diamond_soul"],
+      titleExpiresAt: { diamond_soul: pastDate(60_000) },
+    });
+  });
+  await assertSucceeds(userRef.update({
+    coinBalance: 1000500 - 2000,
+    ownedTitleIds: ["diamond_soul"],
+    titleExpiresAt: { diamond_soul: renewedExpiry },
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+
+  await assertFails(userRef.update({
+    coinBalance: 1000500 - 3001,
+    ownedTitleIds: ["diamond_soul", "heart_keeper"],
+    titleExpiresAt: {
+      diamond_soul: renewedExpiry,
+      heart_keeper: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+    },
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+});
+
