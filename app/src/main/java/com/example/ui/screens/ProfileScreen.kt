@@ -469,6 +469,14 @@ fun ProfileScreen(
                         )
                         LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
                     }
+                    AsyncImage(
+                        model = R.drawable.royal_elite,
+                        contentDescription = "Royal Elite title",
+                        modifier = Modifier
+                            .padding(top = 4.dp, start = 2.dp)
+                            .size(width = 54.dp, height = 30.dp),
+                        contentScale = ContentScale.Fit
+                    )
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
                         AsyncImage(
                             model = R.drawable.officially_verified_tag_fixed,
