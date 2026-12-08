@@ -528,31 +528,63 @@ fun ProfileScreen(
                         if (profile.profileTags.isNotEmpty()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
                             ) {
-                                profile.profileTags.take(4).forEach { tag ->
+                                profile.profileTags.take(5).forEach { tag ->
+                                    val titleStyle = when (tag.trim().lowercase()) {
+                                        "vip member" -> Triple("👑", Color(0xFFFFE7A0), Color(0xFF9B5715))
+                                        "top gifters", "top gifter" -> Triple("🎁", Color(0xFFFFC4D9), Color(0xFF9D2856))
+                                        "voice king" -> Triple("🎙", Color(0xFFB9E8FF), Color(0xFF174F91))
+                                        "explorer" -> Triple("✦", Color(0xFFDDE6FF), Color(0xFF354B83))
+                                        "meowians" -> Triple("🐾", Color(0xFFE6C9FF), Color(0xFF633A9C))
+                                        else -> Triple("✧", Color(0xFFFFD9EA), Color(0xFF713D63))
+                                    }
+                                    val shimmer = rememberInfiniteTransition(label = "premium_profile_title")
+                                    val gleam by shimmer.animateFloat(
+                                        initialValue = -0.8f,
+                                        targetValue = 1.8f,
+                                        animationSpec = infiniteRepeatable(
+                                            animation = tween(2300, easing = LinearEasing),
+                                            repeatMode = RepeatMode.Restart
+                                        ),
+                                        label = "title_gleam"
+                                    )
                                     Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFE8F3),
-                                        border = BorderStroke(1.dp, if (darkTheme) Color(0xFFB45CFF).copy(alpha = 0.55f) else Color(0xFFCC5B98).copy(alpha = 0.9f))
+                                        shape = RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp, topEnd = 10.dp, bottomEnd = 10.dp),
+                                        color = titleStyle.second.copy(alpha = 0.96f),
+                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.9f)),
+                                        shadowElevation = 3.dp
                                     ) {
-                                        val sakuraTransition = rememberInfiniteTransition(label = "profile_tag_sakura")
-                                        val sakuraAlpha by sakuraTransition.animateFloat(
-                                            initialValue = 0.45f,
-                                            targetValue = 1f,
-                                            animationSpec = infiniteRepeatable(
-                                                animation = tween(1400, easing = LinearEasing),
-                                                repeatMode = RepeatMode.Reverse
-                                            ),
-                                            label = "sakura_glow"
-                                        )
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                            modifier = Modifier
+                                                .background(
+                                                    Brush.linearGradient(
+                                                        colors = listOf(titleStyle.second, Color.White.copy(alpha = 0.92f), titleStyle.second),
+                                                        start = Offset(size = androidx.compose.ui.geometry.Size(0f, 0f)).let { Offset(gleam * 150f, 0f) },
+                                                        end = Offset(gleam * 150f + 120f, 42f)
+                                                    )
+                                                )
+                                                .padding(start = 5.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            Text("🌸", fontSize = 10.sp, modifier = Modifier.graphicsLayer { alpha = sakuraAlpha })
-                                            Text(tag, style = MaterialTheme.typography.bodySmall, color = if (darkTheme) Color(0xFFF4E9FF) else Color(0xFF57213F), fontWeight = FontWeight.SemiBold)
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(27.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Brush.radialGradient(listOf(Color.White, titleStyle.second, titleStyle.third))),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(titleStyle.first, fontSize = 15.sp)
+                                            }
+                                            Text(
+                                                tag,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = titleStyle.third,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                maxLines = 1
+                                            )
+                                            Text("✦", color = titleStyle.third.copy(alpha = 0.8f), fontSize = 10.sp)
                                         }
                                     }
                                 }
