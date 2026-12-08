@@ -301,18 +301,23 @@ service cloud.firestore {
       let oldOwned = ('ownedTitleIds' in oldData && oldData.ownedTitleIds is list) ? oldData.ownedTitleIds : [];
       let newOwned = ('ownedTitleIds' in data && data.ownedTitleIds is list) ? data.ownedTitleIds : [];
       let added = newOwned.toSet().difference(oldOwned.toSet());
-      let titleId = added.size() == 1 ? added.toList()[0] : '';
+      let oldExpiryMap = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
+      let changedExpiry = ('titleExpiresAt' in data && data.titleExpiresAt is map)
+        ? data.titleExpiresAt.diff(oldExpiryMap).affectedKeys() : [];
+      // First purchase is identified by the new owned ID; a renewal of a legacy
+      // owned title is identified by the single expiry-map key being refreshed.
+      let titleId = added.size() == 1 ? added.toList()[0]
+        : changedExpiry.size() == 1 ? changedExpiry.toList()[0] : '';
       let allowed = ['diamond_soul', 'heart_keeper', 'meowians', 'power_speaker',
                      'royal_elite', 'star_voyager', 'vibe_icon', 'voice_legend'];
-      let oldExpiryMap = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
       let oldExpiry = titleId in oldExpiryMap ? oldExpiryMap[titleId] : null;
       let expectedExpiry = request.time + duration.value(3, 'd');
-      return added.size() == 1 && titleId in allowed &&
+      return titleId in allowed && (added.size() == 1 || changedExpiry.size() == 1) &&
         oldData.coinBalance is int && data.coinBalance is int &&
         data.coinBalance == oldData.coinBalance - 1000 && data.coinBalance >= 0 &&
         newOwned.size() == oldOwned.size() + (titleId in oldOwned ? 0 : 1) &&
         newOwned.hasAll(oldOwned) &&
-        (titleId in oldOwned ? (oldExpiry is timestamp && oldExpiry <= request.time) : true) &&
+        (titleId in oldOwned ? (oldExpiry == null || (oldExpiry is timestamp && oldExpiry <= request.time)) : true) &&
         data.titleExpiresAt is map &&
         data.titleExpiresAt[titleId] is timestamp &&
         data.titleExpiresAt[titleId] > expectedExpiry - duration.value(1, 'm') &&
