@@ -802,14 +802,6 @@ fun ProfileScreen(
             }
         }
 
-        // Shared badge strip keeps own and public profiles visually identical.
-        item {
-            ProfileBadgeStrip(
-                badgeIds = profile.activeBadgeIds,
-                modifier = Modifier.padding(horizontal = 20.dp)
-            )
-        }
-
         // Top Gifters: ranks senders by the coin value of gifts received by this profile.
         item {
             val topGifters = remember(giftHistory, allUsers, profile.userId) {
@@ -857,6 +849,14 @@ fun ProfileScreen(
                     }
                 }
             }
+        }
+
+        // Shared badge strip keeps own and public profiles visually identical.
+        item {
+            ProfileBadgeStrip(
+                badgeIds = profile.activeBadgeIds,
+                modifier = Modifier.padding(horizontal = 20.dp)
+            )
         }
 
         // Gift Wall: distinct gifts received by this profile with their combined quantities.
