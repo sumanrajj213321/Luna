@@ -93,6 +93,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -1318,7 +1319,7 @@ fun Modifier.premiumShimmer(): Modifier {
         ),
         label = "premium-shimmer-shift"
     )
-    return this.drawWithContent {
+    return this.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
         drawContent()
         val startX = size.width * shift
         // Keep the highlight inside the rendered content's alpha mask.
