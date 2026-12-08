@@ -207,7 +207,24 @@ fun YunaProfileContent(
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 state.traits.forEach { trait ->
                     Surface(shape = CircleShape, color = Color.White, border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2B6C9))) {
-                        Text(trait, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = ProfilePink, fontSize = 11.sp)
+                        val sakuraTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "profile_trait_sakura")
+                        val sakuraAlpha by sakuraTransition.animateFloat(
+                            initialValue = 0.45f,
+                            targetValue = 1f,
+                            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                                animation = androidx.compose.animation.core.tween(1400, easing = androidx.compose.animation.core.LinearEasing),
+                                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+                            ),
+                            label = "sakura_glow"
+                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text("🌸", modifier = Modifier.graphicsLayer { alpha = sakuraAlpha }, fontSize = 10.sp)
+                            Text(trait, color = ProfilePink, fontSize = 10.sp)
+                        }
                     }
                 }
             }
