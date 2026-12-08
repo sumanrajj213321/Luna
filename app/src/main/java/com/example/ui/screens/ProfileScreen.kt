@@ -420,11 +420,11 @@ fun ProfileScreen(
                 VibeAvatar(
                     avatarUrl = profile.avatarUrl,
                     username = profile.username,
-                    size = 96.dp,
+                    size = 82.dp,
                     vipLevel = if (profile.isVipActive) profile.vipLevel else 0L,
                     online = profile.online && profile.showOnlineStatus,
                     frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == profile.activeFrameId && profile.isFrameActive(it.id) }?.colorArgb,
-                    superAdminFrame = profile.vibeId.trim().uppercase().removePrefix("VP-") == "102033" && profile.officialFrameEquipped,
+                    superAdminFrame = false,
                     modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 96.dp)
                 )
 
