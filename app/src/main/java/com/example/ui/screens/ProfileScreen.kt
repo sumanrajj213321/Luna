@@ -431,7 +431,7 @@ fun ProfileScreen(
 
                 Column(
                     modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
-                        .padding(start = 8.dp, end = 8.dp, top = 224.dp),
+                        .padding(start = 8.dp, end = 8.dp, top = 204.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                     horizontalAlignment = Alignment.Start
                 ) {
