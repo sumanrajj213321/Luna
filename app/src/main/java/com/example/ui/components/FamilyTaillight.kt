@@ -64,17 +64,17 @@ fun FamilyTaillight(
             painter = painterResource(R.drawable.family_tailight),
             contentDescription = "User-editable Family Taillight artwork",
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit
+            contentScale = ContentScale.Crop
         )
         // Mask the sample word baked into the artwork so the family name stays editable.
         Canvas(Modifier.fillMaxSize()) {
-            val maskWidth = size.width * 0.54f
-            val maskHeight = size.height * 0.38f
+            val maskWidth = size.width * 0.58f
+            val maskHeight = size.height * 0.46f
             drawRoundRect(
                 brush = Brush.verticalGradient(
                     colors = listOf(Color(0xFF111317), Color(0xFF1B1B1B), Color(0xFF090B0E)),
-                    startY = size.height * 0.31f,
-                    endY = size.height * 0.69f
+                    startY = size.height * 0.27f,
+                    endY = size.height * 0.73f
                 ),
                 topLeft = Offset((size.width - maskWidth) / 2f, (size.height - maskHeight) / 2f),
                 size = androidx.compose.ui.geometry.Size(maskWidth, maskHeight),
@@ -87,7 +87,7 @@ fun FamilyTaillight(
                 brush = Brush.linearGradient(
                     colors = listOf(Color(0xFFFFE699), Color(0xFFD4AF37), Color(0xFF6E4B16), Color(0xFFFFE699), Color(0xFFC99E38), Color(0xFF4A310B))
                 ),
-                fontSize = (textSize.value * 1.18f).sp,
+                fontSize = (textSize.value * 1.12f).sp,
                 fontFamily = FontFamily.Serif,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center
@@ -95,7 +95,7 @@ fun FamilyTaillight(
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Clip,
-            modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.60f).offset(y = (-1).dp)
+            modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.58f).offset(y = 0.dp)
         )
         Canvas(Modifier.fillMaxSize()) {
             val centerX = size.width * (0.5f + sweep * 0.42f)
