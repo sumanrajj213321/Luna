@@ -150,6 +150,7 @@ import com.example.ui.components.LevelBadge
 import com.example.ui.components.ReportUserOrRoomDialog
 import com.example.ui.components.VibeAvatar
 import com.example.ui.components.VipMiniBadge
+import com.example.ui.components.premiumShimmer
 import com.example.ui.components.VipShiningNameText
 import com.example.ui.theme.VibeCoral
 import com.example.ui.theme.VibeCyan
@@ -1025,7 +1026,8 @@ fun VerifiedSingerTag() {
         contentDescription = "Officially Verified",
         modifier = Modifier
             .width(238.dp)
-            .height(34.dp),
+            .height(34.dp)
+            .premiumShimmer(),
         contentScale = ContentScale.Fit
     )
 }
