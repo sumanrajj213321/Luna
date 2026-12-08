@@ -774,16 +774,14 @@ data class ShopCosmeticItem(
 
 object VibeShopCatalog {
     val titles = listOf(
-        ShopCosmeticItem("singer", "Singer", 12_000L, 0xFF22D3EE, "The voice of VibePlay"),
-        ShopCosmeticItem("charming", "Charming", 15_000L, 0xFFF472B6, "A little sparkle, a lot of charm"),
-        ShopCosmeticItem("princess", "Princess", 18_000L, 0xFFC084FC, "A royal profile identity"),
-        ShopCosmeticItem("prince", "Prince", 18_000L, 0xFF60A5FA, "A royal profile identity"),
-        ShopCosmeticItem("queen", "Queen", 25_000L, 0xFFFF72B6, "Own your crown"),
-        ShopCosmeticItem("king", "King", 25_000L, 0xFFFBBF24, "Rule your own stage"),
-        ShopCosmeticItem("boss", "Boss", 30_000L, 0xFFFB923C, "Confident. Bold. Unmissable."),
-        ShopCosmeticItem("filthy_rich", "Filthy Rich", 50_000L, 0xFFFFD700, "Luxury looks good on you"),
-        ShopCosmeticItem("legend", "Legend", 65_000L, 0xFF34D399, "A name worth remembering"),
-        ShopCosmeticItem("royal_star", "Royal Star", 80_000L, 0xFFA78BFA, "A premium royal signature")
+        ShopCosmeticItem("diamond_soul", "Diamond Soul", 1_000L, 0xFFB9E8FF, "3 days · Profile title"),
+        ShopCosmeticItem("heart_keeper", "Heart Keeper", 1_000L, 0xFFFF9EC8, "3 days · Profile title"),
+        ShopCosmeticItem("meowians", "Meowians", 1_000L, 0xFFD7B5FF, "3 days · Profile title"),
+        ShopCosmeticItem("power_speaker", "Power Speaker", 1_000L, 0xFFFFD27D, "3 days · Profile title"),
+        ShopCosmeticItem("royal_elite", "Royal Elite", 1_000L, 0xFFFFDFA0, "3 days · Profile title"),
+        ShopCosmeticItem("star_voyager", "Star Voyager", 1_000L, 0xFFB8B8FF, "3 days · Profile title"),
+        ShopCosmeticItem("vibe_icon", "Vibe Icon", 1_000L, 0xFFFFA8D1, "3 days · Profile title"),
+        ShopCosmeticItem("voice_legend", "Voice Legend", 1_000L, 0xFF9CEBDB, "3 days · Profile title")
     )
     val frames = listOf(
         ShopCosmeticItem("purple_music", "Purple Music", 1_000L, 0xFF8B2BFF, "Purple Music frame · 3 days"),
