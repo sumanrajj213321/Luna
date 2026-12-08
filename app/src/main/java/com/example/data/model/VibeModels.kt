@@ -830,14 +830,20 @@ object VibeCatalogDefaults {
     )
 
     val vipTiers = listOf(
-        VipTier(1, "VIP 1 · Starlight", 1_500_000L, 0xFFE53935, "Cyan Ripple Entrance", listOf("VIP 1 Exclusive Badge", "Premium Profile Frame", "Special Room Entrance Effect")),
-        VipTier(2, "VIP 2 · Neon Pulse", 4_000_000L, 0xFFFB8C00, "Aurora Wave Banner", listOf("VIP 2 Exclusive Badge", "Premium Profile Frame", "Special Room Entrance Effect")),
-        VipTier(3, "VIP 3 · Coral Crown", 9_000_000L, 0xFFFDD835, "Pink Spotlight Arrival", listOf("VIP 3 Exclusive Badge", "Premium Profile Frame", "Special Room Entrance Effect")),
-        VipTier(4, "VIP 4 · Royal Gold", 15_000_000L, 0xFF43A047, "Golden Crown Shower", listOf("VIP 4 Exclusive Badge", "Premium Profile Frame", "Special Room Entrance Effect")),
-        VipTier(5, "VIP 5 · Apex Legend", 30_000_000L, 0xFF00897B, "Full-Screen Galaxy Entrance", listOf("VIP 5 Exclusive Badge", "Premium Profile Frame", "Special Room Entrance Effect")),
-        VipTier(6, "VIP 6 · Aurora", 50_000_000L, 0xFF1E88E5, "Aurora Portal", listOf("VIP 6 Exclusive Badge", "Premium Profile Frame", "Special Room Entrance Effect")),
-        VipTier(7, "VIP 7 · Eclipse", 70_000_000L, 0xFF8E24AA, "Eclipse Spotlight", listOf("VIP 7 Exclusive Badge", "Premium Profile Frame", "Special Room Entrance Effect")),
-        VipTier(8, "VIP 8 · Stellar", 100_000_000L, 0xFFD81B60, "Stellar Burst", listOf("VIP 8 Exclusive Badge", "Premium Profile Frame", "Special Room Entrance Effect"))
+        VipTier(1, "VIP 1 · Starlight", 15_000L, 0xFFE53935, "Cyan Ripple Entrance", listOf("VIP 1 Exclusive Badge", "30-day VIP membership")),
+        VipTier(2, "VIP 2 · Neon Pulse", 30_000L, 0xFFFB8C00, "Aurora Wave Banner", listOf("VIP 2 Exclusive Badge", "30-day VIP membership")),
+        VipTier(3, "VIP 3 · Coral Crown", 60_000L, 0xFFFDD835, "Pink Spotlight Arrival", listOf("VIP 3 Exclusive Badge", "30-day VIP membership")),
+        VipTier(4, "VIP 4 · Royal Gold", 100_000L, 0xFF43A047, "Golden Crown Shower", listOf("VIP 4 Exclusive Badge", "30-day VIP membership")),
+        VipTier(5, "VIP 5 · Apex Legend", 175_000L, 0xFF00897B, "Full-Screen Galaxy Entrance", listOf("VIP 5 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
+        VipTier(6, "VIP 6 · Aurora", 275_000L, 0xFF1E88E5, "Aurora Portal", listOf("VIP 6 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
+        VipTier(7, "VIP 7 · Eclipse", 400_000L, 0xFF8E24AA, "Eclipse Spotlight", listOf("VIP 7 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
+        VipTier(8, "VIP 8 · Stellar", 600_000L, 0xFFD81B60, "Stellar Burst", listOf("VIP 8 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
+        VipTier(9, "VIP 9 · Celestial", 900_000L, 0xFF5E35B1, "Celestial Arrival", listOf("VIP 9 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
+        VipTier(10, "VIP 10 · Imperial", 1_300_000L, 0xFF3949AB, "Imperial Lightfall", listOf("VIP 10 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
+        VipTier(11, "VIP 11 · Sovereign", 1_800_000L, 0xFF00838F, "Sovereign Portal", listOf("VIP 11 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
+        VipTier(12, "VIP 12 · Divine", 2_500_000L, 0xFFAD1457, "Divine Galaxy", listOf("VIP 12 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
+        VipTier(13, "Super VIP", 4_000_000L, 0xFFB8860B, "Super VIP Grand Entrance", listOf("Super VIP Exclusive Badge", "Exclusive premium effects", "30-day VIP membership")),
+        VipTier(14, "VIP Elite", 6_000_000L, 0xFF6A1B9A, "VIP Elite Grand Entrance", listOf("VIP Elite Exclusive Badge", "Elite premium effects", "30-day VIP membership"))
     )
 }
 
