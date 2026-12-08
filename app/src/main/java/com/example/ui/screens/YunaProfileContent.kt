@@ -170,7 +170,7 @@ fun YunaProfileContent(
             }
         }
 
-        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(state.userName.orEmpty(), color = ProfilePink, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 when (state.gender?.uppercase()) {
@@ -190,7 +190,7 @@ fun YunaProfileContent(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("ID: ${state.userId.orEmpty()}", modifier = Modifier.clickable(onClick = onCopyId), color = ProfileInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text("ID: ${state.userId.orEmpty().removePrefix("VP-")}", modifier = Modifier.clickable(onClick = onCopyId), color = ProfileInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Icon(Icons.Default.ContentCopy, contentDescription = "Copy user ID", tint = ProfileMuted, modifier = Modifier.size(15.dp).clickable(onClick = onCopyId))
             }
             Text("✎  Edit Profile", modifier = Modifier.clickable(onClick = onEdit), color = ProfileMuted, fontSize = 14.sp, fontWeight = FontWeight.Medium)
