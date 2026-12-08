@@ -449,7 +449,7 @@ fun ProfileScreen(
                         if (familyTaillight.isNotBlank()) {
                             FamilyTaillight(
                                 name = familyTaillight,
-                                modifier = Modifier.width(112.dp).height(44.dp).offset(x = (-4).dp),
+                                modifier = Modifier.width(76.dp).height(36.dp).offset(x = (-2).dp),
                                 textSize = 10.sp
                             )
                         }
