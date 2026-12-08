@@ -135,7 +135,7 @@ fun YunaProfileContent(
                 }
             }
             Box(Modifier.align(Alignment.BottomStart).padding(start = 4.dp)) {
-                Box(Modifier.size(92.dp).background(Brush.linearGradient(listOf(ProfileGold, Color(0xFFFFF0B3), Color(0xFFB78337))), CircleShape).padding(4.dp)) {
+                Box(Modifier.size(82.dp).background(Brush.linearGradient(listOf(ProfileGold, Color(0xFFFFF0B3), Color(0xFFB78337))), CircleShape).padding(4.dp)) {
                     Box(Modifier.fillMaxSize().background(Color.White, CircleShape).padding(3.dp).clip(CircleShape)) {
                         if (!state.avatarUrl.isNullOrBlank()) {
                             AsyncImage(model = state.avatarUrl, contentDescription = "User avatar", modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
