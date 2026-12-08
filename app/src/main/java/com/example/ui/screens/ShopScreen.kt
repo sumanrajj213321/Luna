@@ -294,32 +294,50 @@ fun ShopScreen(
                 }
             }
             if (selectedTab == 3) {
-                items(VibeShopCatalog.titles, key = { it.id }) { title ->
-                    val owned = profile.isTitleActive(title.id)
-                    val equipped = title.id in profile.equippedTitleIds
-                    val artwork = when (title.id) {
-                        "diamond_soul" -> R.drawable.diamond_soul
-                        "heart_keeper" -> R.drawable.heart_keeper
-                        "meowians" -> R.drawable.meowians
-                        "power_speaker" -> R.drawable.power_speaker
-                        "royal_elite" -> R.drawable.royal_elite
-                        "star_voyager" -> R.drawable.star_voyager
-                        "vibe_icon" -> R.drawable.vibe_icon
-                        "voice_legend" -> R.drawable.voice_legend
-                        else -> 0
-                    }
-                    TitleShopCard(
-                        title = title.title,
-                        artworkRes = artwork,
-                        price = title.coinPrice,
-                        accent = Color(title.colorArgb),
-                        status = if (equipped) "Unequip" else if (owned) "Equip" else "Buy",
-                        enabled = equipped || owned || profile.coinBalance >= title.coinPrice,
-                        onClick = {
-                            if (owned) onEquip("TITLE", title.id)
-                            else onPurchase("TITLE", title.id)
-                        }
+                item(key = "title_equipped_count") {
+                    Text(
+                        "Equipped: ${profile.equippedTitleIds.size.coerceAtMost(5)}/5",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(bottom = 2.dp)
                     )
+                }
+                items(VibeShopCatalog.titles.chunked(3), key = { row -> row.first().id }) { titleRow ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        titleRow.forEach { title ->
+                            val owned = profile.isTitleActive(title.id)
+                            val equipped = title.id in profile.equippedTitleIds
+                            val artwork = when (title.id) {
+                                "diamond_soul" -> R.drawable.diamond_soul
+                                "heart_keeper" -> R.drawable.heart_keeper
+                                "meowians" -> R.drawable.meowians
+                                "power_speaker" -> R.drawable.power_speaker_transparent
+                                "royal_elite" -> R.drawable.royal_elite_transparent
+                                "star_voyager" -> R.drawable.star_voyager
+                                "vibe_icon" -> R.drawable.vibe_icon
+                                "voice_legend" -> R.drawable.voice_legend
+                                else -> 0
+                            }
+                            TitleShopCard(
+                                modifier = Modifier.weight(1f),
+                                title = title.title,
+                                artworkRes = artwork,
+                                price = title.coinPrice,
+                                accent = Color(title.colorArgb),
+                                status = if (equipped) "Unequip" else if (owned) "Equip" else "Buy",
+                                enabled = equipped || owned || profile.coinBalance >= title.coinPrice,
+                                onClick = {
+                                    if (owned) onEquip("TITLE", title.id)
+                                    else onPurchase("TITLE", title.id)
+                                }
+                            )
+                        }
+                        repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
             if (selectedTab == 2) {
@@ -341,6 +359,7 @@ fun ShopScreen(
 
 @Composable
 private fun TitleShopCard(
+    modifier: Modifier = Modifier,
     title: String,
     artworkRes: Int,
     price: Long,
@@ -350,36 +369,40 @@ private fun TitleShopCard(
     onClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
         color = accent.copy(alpha = 0.08f),
         border = BorderStroke(1.5.dp, accent.copy(alpha = 0.65f))
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             if (artworkRes != 0) {
                 Image(
                     painter = painterResource(artworkRes),
                     contentDescription = title,
-                    modifier = Modifier.fillMaxWidth().height(104.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
                     contentScale = ContentScale.Fit
                 )
             }
-            Text(title, style = MaterialTheme.typography.titleMedium, color = accent, fontWeight = FontWeight.Bold)
-            Text("3 days", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("3 days", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                VibeCoinIcon(modifier = Modifier.size(19.dp))
-                Text("$price Coins", style = MaterialTheme.typography.titleSmall, color = VibeGold, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.weight(1f))
-                Button(
-                    onClick = onClick,
-                    enabled = enabled,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black)
-                ) {
-                    Text(status, fontWeight = FontWeight.Bold)
-                }
+                VibeCoinIcon(modifier = Modifier.size(13.dp))
+                Text("$price", style = MaterialTheme.typography.labelSmall, color = VibeGold, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+            Button(
+                onClick = onClick,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth().height(27.dp),
+                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp),
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black)
+            ) {
+                Text(status, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
             }
         }
     }
