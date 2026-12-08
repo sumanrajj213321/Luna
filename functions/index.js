@@ -61,9 +61,15 @@ exports.migrateApprovedLegacyVibeIds = onCall({ region: "asia-south1", timeoutSe
 
   await db.runTransaction(async (tx) => {
     const snapshots = await Promise.all(plans.map((p) => tx.get(p.ref)));
+    const collisionSnapshots = await Promise.all(plans.map((p) =>
+      tx.get(users.where("vibeId", "==", p.newId).limit(1))
+    ));
     for (let i = 0; i < plans.length; i += 1) {
       if (!snapshots[i].exists || String(snapshots[i].get("vibeId") || "") !== plans[i].oldId) {
         throw new HttpsError("aborted", "A legacy ID changed during migration. No updates applied.");
+      }
+      if (!collisionSnapshots[i].empty) {
+        throw new HttpsError("already-exists", `Generated ID collision for ${plans[i].newId}. Run again.`);
       }
     }
     for (const plan of plans) {
