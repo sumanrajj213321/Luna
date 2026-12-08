@@ -423,17 +423,17 @@ fun ProfileScreen(
                 VibeAvatar(
                     avatarUrl = profile.avatarUrl,
                     username = profile.username,
-                    size = if (canManageEvents) 112.dp else 82.dp,
+                    size = 82.dp,
                     vipLevel = if (profile.isVipActive) profile.vipLevel else 0L,
                     online = profile.online && profile.showOnlineStatus,
-                    frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == profile.activeFrameId && profile.isFrameActive(it.id) }?.colorArgb,
-                    superAdminFrame = canManageEvents,
-                    modifier = Modifier.align(Alignment.TopStart).padding(start = if (canManageEvents) 0.dp else 8.dp, top = 96.dp)
+                    frameColorArgb = null,
+                    superAdminFrame = false,
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 96.dp)
                 )
 
                 Column(
                     modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
-                        .padding(start = 8.dp, end = 8.dp, top = if (canManageEvents) 292.dp else 204.dp),
+                        .padding(start = 8.dp, end = 8.dp, top = 204.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                     horizontalAlignment = Alignment.Start
                 ) {
@@ -469,6 +469,19 @@ fun ProfileScreen(
                         )
                         LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
                     }
+                    if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
+                        AsyncImage(
+                            model = R.drawable.officially_verified_tag_fixed,
+                            contentDescription = "Officially Verified",
+                            modifier = Modifier
+                                .offset(x = (-42).dp)
+                                .width(238.dp)
+                                .height(34.dp)
+                                .premiumShimmer(),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
+
                     val titleArtworks = mapOf(
                         "diamond_soul" to (R.drawable.diamond_soul to "Diamond Soul"),
                         "heart_keeper" to (R.drawable.heart_keeper to "Heart Keeper"),
@@ -503,18 +516,6 @@ fun ProfileScreen(
                                 }
                             }
                         }
-                    }
-                    if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
-                        AsyncImage(
-                            model = R.drawable.officially_verified_tag_fixed,
-                            contentDescription = "Officially Verified",
-                            modifier = Modifier
-                                .offset(x = (-42).dp)
-                                .width(238.dp)
-                                .height(34.dp)
-                                .premiumShimmer(),
-                            contentScale = ContentScale.Fit
-                        )
                     }
                 }
 
