@@ -61,6 +61,7 @@ fun ShopScreen(
 ) {
     // Open the Shop directly on Frames so VIP users immediately see their matching Golden Banner.
     var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedDecorationTab by remember { mutableIntStateOf(0) }
     // Normalize legacy VIP values to the same 1–8 range used by Profile.
     val effectiveVipLevel = if (profile.isVipActive) profile.vipLevel.coerceIn(1L, 14L) else 0L
     // Show only the Golden Banner matching this user's active VIP tier.
@@ -92,7 +93,7 @@ fun ShopScreen(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { VibeCoinIcon(modifier = Modifier.size(20.dp)); Text("${profile.coinBalance} Coins", color = VibeGold, fontWeight = FontWeight.Bold) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf("VIP", "Profile Frame", "Badges", "Titles", "Entrance Effect").forEachIndexed { index, label ->
+            listOf("VIP", "Decoration", "Badges", "Titles").forEachIndexed { index, label ->
                 FilterChip(
                     selected = selectedTab == index,
                     onClick = { selectedTab = index },
@@ -100,12 +101,30 @@ fun ShopScreen(
                 )
             }
         }
+        if (selectedTab == 1) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+            ) {
+                listOf("Profile Frame", "Chat Bubble", "Entrance").forEachIndexed { index, label ->
+                    FilterChip(
+                        selected = selectedDecorationTab == index,
+                        onClick = { selectedDecorationTab = index },
+                        label = { Text(label, fontWeight = FontWeight.Bold) }
+                    )
+                }
+            }
+        }
         Text(
             when (selectedTab) {
                 0 -> "Upgrade your VIP level with coins"
-                1 -> "Premium avatar frames · shown around your profile photo"
+                1 -> when (selectedDecorationTab) {
+                    0 -> "Premium avatar frames · shown around your profile photo"
+                    1 -> "Chat bubble decorations"
+                    else -> "Entrance decorations"
+                }
                 2 -> "Collect badges and display up to 5 on your profile"
-                else -> "Premium avatar frames · shown around your profile photo"
+                else -> "Profile titles · purchase and equip your favourites"
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -202,7 +221,7 @@ fun ShopScreen(
                         repeat(3 - badgeRow.size) { Spacer(modifier = Modifier.weight(1f)) }
                     }
                 }
-                1 -> {
+                1 -> if (selectedDecorationTab == 0) {
                     if (profile.vibeId.trim().uppercase().removePrefix("VP-") == "102033") {
                         item(key = "official_admin_frame_toggle") {
                             val equipped = profile.officialFrameEquipped
@@ -264,6 +283,14 @@ fun ShopScreen(
                         repeat(4 - frameRow.size) { Spacer(modifier = Modifier.weight(1f)) }
                     }
                 }
+                } else if (selectedDecorationTab == 1) {
+                    item {
+                        Text("Chat Bubble decorations will appear here.", modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                } else {
+                    item {
+                        Text("Entrance decorations will appear here.", modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
                 }
             }
             if (selectedTab == 3) {
@@ -271,11 +298,6 @@ fun ShopScreen(
                     val owned = profile.isTitleActive(title.id)
                     val equipped = title.id in profile.equippedTitleIds
                     ShopCard(title = title.title, subtitle = title.subtitle, price = title.coinPrice, accent = Color(title.colorArgb), status = if (equipped) "Equipped" else if (owned) "Equip" else "Buy", enabled = equipped || owned || profile.coinBalance >= title.coinPrice, onClick = { if (equipped) onEquip("TITLE", null) else if (owned) onEquip("TITLE", title.id) else onPurchase("TITLE", title.id) }, icon = "")
-                }
-            }
-            if (selectedTab == 4) {
-                items(VibeCatalogDefaults.vipTiers) { tier ->
-                    ShopCard(title = tier.title, subtitle = tier.entranceEffect, price = tier.coinPrice, accent = Color(tier.badgeColorHex), status = if (profile.isVipActive && profile.vipLevel >= tier.level) "Owned" else "Unlock VIP", enabled = !(profile.isVipActive && profile.vipLevel >= tier.level) && profile.coinBalance >= tier.coinPrice, onClick = { onUpgradeVip(tier.level) }, icon = "")
                 }
             }
             if (selectedTab == 2) {
