@@ -99,7 +99,8 @@ class UserRepository(
                     .take(30)
                     .let { if (it.length < 2) "VibeStar" else it }
                 val numericCode = (abs(user.uid.hashCode()) % 900000) + 100000
-                val vibeId = "VP-$numericCode"
+                // Keep the legacy six-digit base stable and append two random digits for an eight-digit public ID.
+                val vibeId = "$numericCode${kotlin.random.Random.nextInt(10, 100)}"
                 val payload = mapOf(
                     "userId" to user.uid,
                     "vibeId" to vibeId,
