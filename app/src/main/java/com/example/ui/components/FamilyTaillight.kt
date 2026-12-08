@@ -61,13 +61,13 @@ fun FamilyTaillight(
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Image(
             painter = painterResource(R.drawable.family_taillight),
-            contentDescription = "Premium neon purple and gold Family Taillight",
+            contentDescription = "Black and royal gold Family Taillight",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit
         )
         Text(
             text = name.trim(),
-            color = Color(0xFFFFE5A8),
+            color = Color(0xFFFFD77A),
             fontSize = (textSize.value * 1.28f).sp,
             fontFamily = FontFamily.Serif,
             fontWeight = FontWeight.ExtraBold,
@@ -81,21 +81,21 @@ fun FamilyTaillight(
                 .offset(y = (-1).dp)
                 .shadow(
                     elevation = 7.dp,
-                    ambientColor = Color(0xFF8D00D8),
-                    spotColor = Color(0xFFFF42D6)
+                    ambientColor = Color(0xFFB87916),
+                    spotColor = Color(0xFFFFD15C)
                 )
         )
         Canvas(Modifier.fillMaxSize()) {
             val centerX = size.width * (0.5f + sweep * 0.42f)
             val y = size.height * 0.50f
             drawLine(
-                color = Color(0xFFFFB8F2).copy(alpha = 0.30f),
+                color = Color(0xFFFFD56A).copy(alpha = 0.30f),
                 start = Offset(centerX - 9.dp.toPx(), y - 5.dp.toPx()),
                 end = Offset(centerX + 9.dp.toPx(), y + 5.dp.toPx()),
                 strokeWidth = 2.dp.toPx(),
                 cap = StrokeCap.Round
             )
-            drawCircle(Color(0xFFFFE5A8).copy(alpha = sparkle), 1.8.dp.toPx(), Offset(size.width * 0.22f, size.height * 0.43f))
+            drawCircle(Color(0xFFFFE2A0).copy(alpha = sparkle), 1.8.dp.toPx(), Offset(size.width * 0.22f, size.height * 0.43f))
             drawCircle(Color.White.copy(alpha = sparkle), 1.5.dp.toPx(), Offset(size.width * 0.78f, size.height * 0.44f))
         }
     }
