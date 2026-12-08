@@ -164,8 +164,8 @@ data class UserProfile(
             .distinct().filter { isTitleActive(it) }.take(4)
 
     fun isFrameActive(itemId: String): Boolean =
-        if (itemId == "vip_elite_frame_8") {
-            isVipActive && vipLevel == 8L
+        if (itemId == "vip_elite_frame_14") {
+            isVipActive && vipLevel == 14L
         } else {
             itemId.isNotBlank() && itemId in ownedFrameIds &&
                 frameExpiresAt[itemId]?.toDate()?.after(java.util.Date()) == true
@@ -803,7 +803,7 @@ object VibeShopCatalog {
         ShopCosmeticItem("vip_gold_banner_6", "VIP 6 · Golden Banner", 200_000L, 0xFFAA771C, "Golden VIP frame with crown and VIP banner"),
         ShopCosmeticItem("vip_gold_banner_7", "VIP 7 · Golden Banner", 230_000L, 0xFFE6BE65, "Golden VIP frame with crown and VIP banner"),
         ShopCosmeticItem("vip_gold_banner_8", "VIP 8 · Golden Banner", 275_000L, 0xFF967117, "Golden VIP frame with crown and VIP banner"),
-        ShopCosmeticItem("vip_elite_frame_8", "VIP ELITE · Animated Royal Frame", 0L, 0xFFEF4A25, "Exclusive animated lion-and-fire frame · VIP 8 only"),
+        ShopCosmeticItem("vip_elite_frame_14", "VIP ELITE · Animated Royal Frame", 0L, 0xFFEF4A25, "Exclusive animated lion-and-fire frame · VIP Elite only"),
         ShopCosmeticItem("new_year_2027", "New Year 2027", 500_000L, 0xFF87CEFA, "Sky-blue glitter frame with a shining silver 2027 banner · 30 days")
     )
     val badges = listOf(
