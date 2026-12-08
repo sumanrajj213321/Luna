@@ -404,7 +404,6 @@ private fun TitleShopCard(
             ) {
                 Text(status, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
             }
-            }
         }
     }
 }
