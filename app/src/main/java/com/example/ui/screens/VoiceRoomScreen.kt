@@ -634,17 +634,7 @@ internal fun VoiceRoomStageContent(
         ) {
             // Keep the room owner's selected background visible in normal rooms and PK mode.
             // PK UI is layered above this shared background instead of replacing it.
-            if (currentRoom.roomBackgroundKey == "purple_animation") {
-                RoomVideoBackground(
-                    url = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/media/room-backgrounds/purple_animation.mp4",
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                AnimatedRoomBackground(
-                    backgroundKey = currentRoom.roomBackgroundKey,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            AnimatedRoomBackground(backgroundKey = "scarlet_moon", modifier = Modifier.fillMaxSize())
             if (currentRoom.pkEnabled) {
                 Canvas(Modifier.fillMaxSize()) {
                     val points = listOf(
