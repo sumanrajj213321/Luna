@@ -472,7 +472,7 @@ fun ProfileScreen(
                             contentDescription = "Officially Verified",
                             modifier = Modifier
                                 .padding(top = 2.dp)
-                                .widthIn(max = 238.dp)
+                                .width(238.dp)
                                 .height(34.dp),
                             contentScale = ContentScale.Fit
                         )
