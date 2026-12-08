@@ -516,41 +516,15 @@ fun HostSettingsSheet(
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Luxury Animated Room Backgrounds", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Text(
-                        "Choose the animated look everyone sees inside this room. Your Room Cover stays separate.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(AnimatedRoomBackgroundPresets.entries) { preset ->
-                            val selected = selectedBackgroundKey == preset.key
-                            Column(
-                                modifier = Modifier
-                                    .width(154.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable { selectedBackgroundKey = preset.key }
-                                    .then(if (selected) Modifier.border(2.dp, VibeCyan, RoundedCornerShape(14.dp)) else Modifier)
-                                    .padding(5.dp)
-                                    .testTag("room_background_${preset.key}"),
-                                verticalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier.fillMaxWidth().height(82.dp).clip(RoundedCornerShape(10.dp))
-                                ) {
-                                    AnimatedRoomBackground(preset.key, Modifier.fillMaxSize())
-                                }
-                                Text(
-                                    preset.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (selected) VibeCyan else MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        item {
+                    Text("Room Background", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text("Scarlet Moon is the only available background and will be shown to everyone in this room.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { selectedBackgroundKey = "scarlet_moon" }.then(if (selectedBackgroundKey == "scarlet_moon") Modifier.border(2.dp, VibeCyan, RoundedCornerShape(14.dp)) else Modifier).padding(6.dp).testTag("room_background_scarlet_moon"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp))) { AnimatedRoomBackground("scarlet_moon", Modifier.fillMaxSize()) }
+                        Text("Scarlet Moon", style = MaterialTheme.typography.labelMedium, color = VibeCyan, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            item {
                             val selected = selectedBackgroundKey == "purple_animation"
                             Column(
                                 modifier = Modifier
