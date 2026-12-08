@@ -124,7 +124,7 @@ fun ShopScreen(
                     else -> "Entrance decorations"
                 }
                 2 -> "Collect badges and display up to 5 on your profile"
-                else -> "Profile titles · purchase and equip your favourites"
+                else -> "Profile titles · equip up to 5 at once"
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
