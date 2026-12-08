@@ -266,6 +266,18 @@ fun ShopScreen(
                 }
                 }
             }
+            if (selectedTab == 3) {
+                items(VibeShopCatalog.titles) { title ->
+                    val owned = profile.isTitleActive(title.id)
+                    val equipped = title.id in profile.equippedTitleIds
+                    ShopCard(title = title.title, subtitle = title.subtitle, price = title.coinPrice, accent = Color(title.colorArgb), status = if (equipped) "Equipped" else if (owned) "Equip" else "Buy", enabled = equipped || owned || profile.coinBalance >= title.coinPrice, onClick = { if (equipped) onEquip("TITLE", null) else if (owned) onEquip("TITLE", title.id) else onPurchase("TITLE", title.id) }, icon = "")
+                }
+            }
+            if (selectedTab == 4) {
+                items(VibeCatalogDefaults.vipTiers) { tier ->
+                    ShopCard(title = tier.title, subtitle = tier.entranceEffect, price = tier.coinPrice, accent = Color(tier.badgeColorHex), status = if (profile.isVipActive && profile.vipLevel >= tier.level) "Owned" else "Unlock VIP", enabled = !(profile.isVipActive && profile.vipLevel >= tier.level) && profile.coinBalance >= tier.coinPrice, onClick = { onUpgradeVip(tier.level) }, icon = "")
+                }
+            }
             if (selectedTab == 2) {
                 item {
                     Text("Equipped: ${profile.activeBadgeIds.size.coerceAtMost(5)}/5", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
