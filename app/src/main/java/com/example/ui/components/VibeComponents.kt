@@ -1291,12 +1291,72 @@ fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
     val level = vipLevel.coerceIn(1L, 8L)
     if (level <= 0L) return
     if (level == 8L) {
-        Image(
-            painter = painterResource(R.drawable.vip8_custom_badge),
-            contentDescription = "VIP 8 badge",
-            modifier = modifier.size(width = 42.dp, height = 34.dp),
-            contentScale = ContentScale.Fit
-        )
+        val lightPulse by rememberInfiniteTransition(label = "vip8_inner_light")
+            .animateFloat(
+                initialValue = 0.18f,
+                targetValue = 0.82f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 780, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "vip8_light_pulse"
+            )
+        val lightSweep by rememberInfiniteTransition(label = "vip8_lightning")
+            .animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 1450, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "vip8_lightning_sweep"
+            )
+        Box(
+            modifier = modifier.size(width = 54.dp, height = 44.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(R.drawable.vip8_custom_badge),
+                contentDescription = "VIP 8 badge",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit
+            )
+            Canvas(Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                // Soft violet-white light pulses from inside the badge.
+                drawCircle(
+                    color = Color(0xFFDCC5FF).copy(alpha = lightPulse * 0.34f),
+                    radius = h * (0.15f + lightPulse * 0.10f),
+                    center = Offset(w * 0.50f, h * 0.49f)
+                )
+                // A moving electric glint stays near the upper-right jewel,
+                // leaving the VIP 8 lettering readable.
+                val x = w * (0.67f + lightSweep * 0.16f)
+                val y = h * (0.20f + lightSweep * 0.05f)
+                val bolt = Path().apply {
+                    moveTo(x + 2.dp.toPx(), y - 3.dp.toPx())
+                    lineTo(x - 1.dp.toPx(), y + 1.dp.toPx())
+                    lineTo(x + 2.dp.toPx(), y + 1.dp.toPx())
+                    lineTo(x - 2.dp.toPx(), y + 6.dp.toPx())
+                }
+                drawPath(
+                    path = bolt,
+                    color = Color(0xFFB76BFF).copy(alpha = 0.45f + lightPulse * 0.45f),
+                    style = Stroke(width = 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+                )
+                drawPath(
+                    path = bolt,
+                    color = Color.White.copy(alpha = 0.55f + lightPulse * 0.45f),
+                    style = Stroke(width = 1.25.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = lightPulse),
+                    radius = 1.5.dp.toPx(),
+                    center = Offset(w * 0.30f, h * 0.25f)
+                )
+            }
+        }
         return
     }
     val tier = VibeCatalogDefaults.vipTiers.firstOrNull { it.level == level.toInt() }
