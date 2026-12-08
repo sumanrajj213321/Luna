@@ -998,6 +998,9 @@ service cloud.firestore {
         ? (
             (isValidId(userId) &&
              request.auth.uid == userId &&
+             isValidTitlePurchase(incoming(), existing())) ||
+            (isValidId(userId) &&
+             request.auth.uid == userId &&
              incoming().role == existing().role &&
              incoming().accountStatus == existing().accountStatus &&
              incoming().vipLevel == existing().vipLevel &&
@@ -1011,9 +1014,6 @@ service cloud.firestore {
              incoming().accountStatus == existing().accountStatus &&
              incoming().updatedAt == request.time &&
              isValidFrameEquip(incoming(), existing())) ||
-            (isValidId(userId) &&
-             request.auth.uid == userId &&
-             isValidTitlePurchase(incoming(), existing())) ||
             (isValidId(userId) &&
              request.auth.uid == userId &&
              isValidTitleEquip(incoming(), existing())) ||
