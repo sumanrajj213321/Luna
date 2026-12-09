@@ -2374,7 +2374,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(if (sakuraMoon) 8000 else if (videoGift) 6900 else if (royalRide) 8500 else 5000, easing = LinearEasing)
+            animationSpec = tween(if (sakuraMoon) 16000 else if (videoGift) 6900 else if (royalRide) 8500 else 5000, easing = LinearEasing)
         )
     }
 
@@ -2393,7 +2393,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
             } else {
                 // Gift visuals must never request or emit STREAM_MUSIC audio:
                 // keep the shared room song uninterrupted while the animation runs.
-                delay(if (active.giftId == "gift_sakura_moon") 8000L else if (active.giftId == "gift_royal_ride") 8500L else if (active.giftId == "gift_kiss_you") 6700L else if (active.giftId == "gift_royal_garden") 6270L else 5000L)
+                delay(if (active.giftId == "gift_sakura_moon") 16000L else if (active.giftId == "gift_royal_ride") 8500L else if (active.giftId == "gift_kiss_you") 6700L else if (active.giftId == "gift_royal_garden") 6270L else 5000L)
                 onFinished()
             }
         }
@@ -2615,30 +2615,41 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                             if (Build.VERSION.SDK_INT >= 28) add(ImageDecoderDecoder.Factory())
                         }.build()
                     }
+                    // Keep a poster visible while the full animation is being
+                    // downloaded/decoded. Always finish the cache download before
+                    // handing the large animated WebP to ImageDecoder.
                     val sakuraAnimationSource by produceState<String?>(initialValue = null, event.id, context) {
-                        val cachedAnimation = withContext(Dispatchers.IO) {
-                            File(context.cacheDir, "gift-gift_sakura_moon.webp")
-                                .takeIf { it.exists() && it.length() > 0L }
-                        }
                         value = if (Build.VERSION.SDK_INT >= 28) {
-                            cachedAnimation?.toURI()?.toString() ?: SAKURA_MOON_ANIMATION_URL
+                            cacheGiftAsset(context, "gift_sakura_moon", "webp", SAKURA_MOON_ANIMATION_URL)
+                                ?.toURI()?.toString()
                         } else {
-                            SAKURA_MOON_POSTER_URL
+                            null
                         }
                     }
                     AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(sakuraAnimationSource)
-                            .crossfade(false)
-                            .build(),
-                        imageLoader = sakuraImageLoader,
-                        contentDescription = "Sakura Moon transparent animated gift",
+                        model = SAKURA_MOON_POSTER_URL,
+                        contentDescription = "Sakura Moon gift poster",
                         modifier = Modifier
                             .align(Alignment.Center)
                             .fillMaxWidth()
                             .height(520.dp),
                         contentScale = ContentScale.Fit
                     )
+                    if (sakuraAnimationSource != null) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(sakuraAnimationSource)
+                                .crossfade(false)
+                                .build(),
+                            imageLoader = sakuraImageLoader,
+                            contentDescription = "Sakura Moon transparent animated gift",
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .fillMaxWidth()
+                                .height(520.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
                 } else if (kissYou) {
                     // Render the uploaded transparent 6.7-second GIF itself.
                     // Do not draw the old placeholder couple underneath it.
