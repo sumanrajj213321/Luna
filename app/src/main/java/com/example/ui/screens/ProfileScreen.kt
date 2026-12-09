@@ -208,6 +208,7 @@ fun ProfileScreen(
     var uploadingMoment by remember(profile.userId) { mutableStateOf(false) }
     var coverLoadFailed by remember(profile.coverUrl) { mutableStateOf(false) }
     var familyTaillight by remember(profile.userId) { mutableStateOf("") }
+    var familyTaillightLevel by remember(profile.userId) { mutableStateOf(1) }
 
     DisposableEffect(profile.userId) {
         val db = FirebaseFirestore.getInstance()
@@ -220,10 +221,12 @@ fun ProfileScreen(
             familyRegistration = null
             if (familyId.isBlank()) {
                 familyTaillight = ""
+                familyTaillightLevel = 1
             } else {
                 familyRegistration = db.collection("families").document(familyId)
                     .addSnapshotListener { family, _ ->
                         familyTaillight = family?.getString("familyTaillight")?.trim().orEmpty()
+                        familyTaillightLevel = ((family?.getLong("familyLevel") ?: 1L).toInt()).coerceIn(1, 20)
                     }
             }
         }
@@ -450,7 +453,8 @@ fun ProfileScreen(
                             FamilyTaillight(
                                 name = familyTaillight,
                                 modifier = Modifier.width(112.dp).height(36.dp),
-                                textSize = 11.sp
+                                textSize = 11.sp,
+                                familyLevel = familyTaillightLevel
                             )
                         }
                     }
