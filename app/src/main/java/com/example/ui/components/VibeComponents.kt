@@ -2400,9 +2400,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                             }
                         },
                         update = { textureView ->
-                            if (exoPlayer.videoTextureView !== textureView) {
-                                exoPlayer.setVideoTextureView(textureView)
-                            }
+                            exoPlayer.setVideoTextureView(textureView)
                         },
                         onRelease = { textureView ->
                             exoPlayer.clearVideoTextureView(textureView)
