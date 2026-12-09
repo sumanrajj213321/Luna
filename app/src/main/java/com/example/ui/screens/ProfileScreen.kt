@@ -449,6 +449,37 @@ fun ProfileScreen(
                         )
                         BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
+                        if (linkedTagType.isNotBlank()) {
+                            val relationshipLabel = when (linkedTagType.uppercase()) {
+                                "COUPLE" -> "Couple"
+                                "BRO" -> "Bro"
+                                "BESTIE" -> "Bestie"
+                                "CONFIDANT" -> "Confidant"
+                                else -> linkedTagType.replaceFirstChar { it.uppercase() }
+                            }
+                            val relationshipColor = when (linkedTagType.uppercase()) {
+                                "COUPLE" -> Color(0xFF2F9EDB)
+                                "BRO" -> Color(0xFF8B70E8)
+                                "BESTIE" -> Color(0xFFE66BA8)
+                                "CONFIDANT" -> Color(0xFF28B99A)
+                                else -> Color(0xFF8B70E8)
+                            }
+                            Surface(
+                                modifier = Modifier.clickable { onOpenRelationships() },
+                                shape = RoundedCornerShape(10.dp),
+                                color = relationshipColor.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, relationshipColor.copy(alpha = 0.65f))
+                            ) {
+                                Text(
+                                    relationshipLabel,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                    color = relationshipColor,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                         if (familyTaillight.isNotBlank()) {
                             FamilyTaillight(
                                 name = familyTaillight,
@@ -823,7 +854,7 @@ fun ProfileScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ProfileQuickAction(Icons.Filled.AccountBalanceWallet, "Wallet", Color(0xFFB96D58)) { showProfileOptions = true }
+                ProfileQuickAction(Icons.Filled.AccountBalanceWallet, "Relationship", Color(0xFFB96D58), onOpenRelationships)
                 ProfileQuickAction(Icons.Filled.Storefront, "Store", Color(0xFFE08B75), onOpenShop)
                 ProfileQuickAction(Icons.Filled.WorkspacePremium, "VIP Center", Color(0xFFD6A23A)) { showVipSheet = true }
                 ProfileQuickAction(Icons.Filled.Backpack, "Backpack", Color(0xFFB98567)) { showProfileOptions = true }
