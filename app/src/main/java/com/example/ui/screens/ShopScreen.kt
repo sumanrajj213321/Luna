@@ -124,7 +124,7 @@ fun ShopScreen(
                     1 -> "Chat bubble decorations"
                     else -> "Entrance decorations"
                 }
-                else -> "Profile titles · equip up to 5 at once"
+                else -> "Profile titles · equip up to 6 at once"
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -273,7 +273,7 @@ fun ShopScreen(
             if (selectedTab == 2) {
                 item(key = "title_equipped_count") {
                     Text(
-                        "Equipped: ${profile.equippedTitleIds.size.coerceAtMost(5)}/5",
+                        "Equipped: ${profile.equippedTitleIds.size.coerceAtMost(6)}/6",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(bottom = 2.dp)
@@ -401,7 +401,7 @@ private fun BadgeGridCard(
             Text("${badge.coinPrice}", style = MaterialTheme.typography.labelSmall, color = VibeGold, fontWeight = FontWeight.Bold)
         } else Text("FREE", style = MaterialTheme.typography.labelSmall, color = VibeGold, fontWeight = FontWeight.Bold)
         Button(onClick = onClick, enabled = if (owned) canEquip else canAfford, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 5.dp), shape = RoundedCornerShape(9.dp), colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black)) {
-            Text(when { equipped -> "Remove"; owned && !canEquip -> "5/5 Full"; owned -> "Equip"; canAfford -> "Buy"; else -> "Need coins" }, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(when { equipped -> "Remove"; owned && !canEquip -> "6/6 Full"; owned -> "Equip"; canAfford -> "Buy"; else -> "Need coins" }, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
