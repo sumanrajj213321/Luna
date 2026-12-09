@@ -288,6 +288,7 @@ fun ShopScreen(
                         titleRow.forEach { title ->
                             val owned = profile.isTitleActive(title.id)
                             val equipped = title.id in profile.equippedTitleIds
+                            val titleSlotsFull = profile.equippedTitleIds.size >= 6 && !equipped
                             val artwork = when (title.id) {
                                 "diamond_soul" -> R.drawable.diamond_soul
                                 "heart_keeper" -> R.drawable.heart_keeper
@@ -305,8 +306,8 @@ fun ShopScreen(
                                 artworkRes = artwork,
                                 price = title.coinPrice,
                                 accent = Color(title.colorArgb),
-                                status = if (equipped) "Unequip" else if (owned) "Equip" else "Buy",
-                                enabled = equipped || owned || profile.coinBalance >= title.coinPrice,
+                                status = if (equipped) "Unequip" else if (titleSlotsFull) "6/6 Full" else if (owned) "Equip" else "Buy",
+                                enabled = equipped || (owned && !titleSlotsFull) || (!owned && profile.coinBalance >= title.coinPrice),
                                 onClick = {
                                     if (owned) onEquip("TITLE", title.id)
                                     else onPurchase("TITLE", title.id)
