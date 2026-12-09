@@ -682,7 +682,11 @@ private fun AuthenticatedVibePlayApp(
                                         isOfficialAdmin = isOfficialAdmin,
                                         onOpenAdmin = { navController.navigate("admin-events") },
                                         onOpenEvent = { eventId -> navController.navigate("event/$eventId") },
-                                        onOpenFamily = { navController.navigate("family") }
+                                        onOpenFamily = { navController.navigate("family") },
+                                        onOpenRelationships = { navController.navigate("relationships") },
+                                        onOpenTasks = { viewModel.showStatus("Tasks are coming soon") },
+                                        onOpenVip = { navController.navigate("shop") },
+                                        onOpenFriends = { switchTab(MainTab.Explore) }
                                     )
                                 }
 
