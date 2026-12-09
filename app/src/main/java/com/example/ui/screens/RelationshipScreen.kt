@@ -61,10 +61,10 @@ private data class RelationshipStyle(
 )
 
 private val relationshipStyles = listOf(
-    RelationshipStyle("Buddies", "A playful bond built on shared moments.", Color(0xFF35C8F2), 0, "BUDDIES"),
+    RelationshipStyle("Couple", "A special bond shared by two partners.", Color(0xFF35C8F2), 0, "COUPLE"),
     RelationshipStyle("Bro", "A bold, steadfast bond with a shield crest.", Color(0xFF9B83FF), 1, "BRO"),
-    RelationshipStyle("Confidant", "A refined bond represented by a crystal seal.", Color(0xFF38D5AE), 2, "CONFIDANT"),
-    RelationshipStyle("Bestie", "A radiant bond with an exclusive star crest.", Color(0xFFFF78B7), 3, "BESTIE")
+    RelationshipStyle("Bestie", "A radiant bond with an exclusive star crest.", Color(0xFFFF78B7), 3, "BESTIE"),
+    RelationshipStyle("Confidant", "A trusted bond built on confidence.", Color(0xFF38D5AE), 2, "CONFIDANT")
 )
 
 @Composable
@@ -85,7 +85,7 @@ fun RelationshipScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
-            Text("Relationships", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("Relationship", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
         Text(
             "You can invite only people you already follow. Search by Vibe ID is not available here.",
@@ -187,7 +187,7 @@ fun RelationshipScreen(
             Text(statusMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
         Spacer(Modifier.height(16.dp))
-        Text("Relationship tag styles", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Relationship categories", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         relationshipStyles.forEach { style ->
             Surface(
@@ -220,12 +220,13 @@ private fun RelationshipFollowingCard(
     onInvite: (String) -> Unit
 ) {
     var expanded by remember(person.peerId) { mutableStateOf(false) }
-    var selectedTag by remember(person.peerId) { mutableStateOf("BUDDIES") }
+    var selectedTag by remember(person.peerId) { mutableStateOf("COUPLE") }
     var serverFamiliarity by remember(person.peerId, currentUserId) { mutableStateOf(0) }
     var giftHistoryFamiliarity by remember(person.peerId, currentUserId) { mutableStateOf(0) }
     var pairStatus by remember(person.peerId, currentUserId) { mutableStateOf("NONE") }
     var resolvedPeerName by remember(person.peerId) { mutableStateOf(person.peerName) }
     val familiarity = maxOf(serverFamiliarity, giftHistoryFamiliarity)
+    val requiredFamiliarity = if (selectedTag == "COUPLE") 10_000 else 5_000
     DisposableEffect(person.peerId) {
         val profileRegistration = FirebaseFirestore.getInstance()
             .collection("users").document(person.peerId)
@@ -263,7 +264,7 @@ private fun RelationshipFollowingCard(
                     }
                     ?.sumOf { doc -> (doc.getLong("coinCost") ?: 0L).coerceAtLeast(0L) }
                     ?: 0L
-                giftHistoryFamiliarity = (totalCoins / 5L)
+                giftHistoryFamiliarity = (totalCoins / 10L)
                     .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             }
         onDispose {
@@ -288,10 +289,10 @@ private fun RelationshipFollowingCard(
             Text(
                 when (pairStatus) {
                     "ACTIVE" -> "Relationship active • $familiarity familiarity • Level ${currentLevel.coerceAtLeast(1)}"
-                    "WAITING_FAMILIARITY" -> "Accepted • $familiarity/10,000 familiarity to unlock"
+                    "WAITING_FAMILIARITY" -> "Accepted • ${familiarity.coerceAtMost(requiredFamiliarity)}/$requiredFamiliarity familiarity to unlock"
                     "PENDING" -> "Invitation pending • $familiarity familiarity"
                     "BROKEN" -> "Tag ended • $familiarity total familiarity"
-                    else -> "Familiarity: $familiarity • Next level: $nextLevel"
+                    else -> "Familiarity: $familiarity • ${requiredFamiliarity} needed for ${selected.title}"
                 },
                 modifier = Modifier.padding(top = 4.dp),
                 style = MaterialTheme.typography.bodySmall,
