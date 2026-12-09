@@ -300,7 +300,7 @@ private fun RelationshipFollowingCard(
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
-                Button(onClick = { onInvite(selectedTag) }, enabled = !sending) {
+                Button(onClick = { onInvite(selectedTag) }, enabled = !sending && familiarity >= requiredFamiliarity) {
                     Text(if (sending) "Sending…" else "Invite")
                 }
             }
