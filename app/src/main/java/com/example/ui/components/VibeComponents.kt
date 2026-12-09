@@ -2619,24 +2619,19 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                             if (Build.VERSION.SDK_INT >= 28) add(ImageDecoderDecoder.Factory())
                         }.build()
                     }
-                    val sakuraAnimationSource by produceState<String?>(initialValue = null, event.id, context) {
-                        value = if (Build.VERSION.SDK_INT >= 28) {
-                            cacheGiftAsset(context, "gift_sakura_moon", "webp", SAKURA_MOON_ANIMATION_URL)
-                                ?.toURI()?.toString()
-                        } else null
-                    }
-                    if (sakuraAnimationSource != null) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context)
-                                .data(sakuraAnimationSource)
-                                .crossfade(false)
-                                .build(),
-                            imageLoader = sakuraImageLoader,
-                            contentDescription = "Sakura Moon transparent animated gift",
-                            modifier = Modifier.align(Alignment.Center).fillMaxWidth().height(520.dp),
-                            contentScale = ContentScale.Fit
-                        )
-                    }
+                    // Load the animated WebP directly through Coil. The old manual
+                    // cache path could return null (or a stale partial file), which
+                    // left the audio playing while no image was ever composed.
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(SAKURA_MOON_ANIMATION_URL)
+                            .crossfade(false)
+                            .build(),
+                        imageLoader = sakuraImageLoader,
+                        contentDescription = "Sakura Moon transparent animated gift",
+                        modifier = Modifier.align(Alignment.Center).fillMaxWidth().height(520.dp),
+                        contentScale = ContentScale.Fit
+                    )
             } else if (kissYou) {
                     // Render the uploaded transparent 6.7-second GIF itself.
                     // Do not draw the old placeholder couple underneath it.
