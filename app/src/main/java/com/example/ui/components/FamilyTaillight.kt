@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -28,34 +29,47 @@ fun FamilyTaillight(
     modifier: Modifier = Modifier,
     textSize: androidx.compose.ui.unit.TextUnit
 ) {
+    val displayName = name.trim().ifBlank { return }
+    val fittedTextSize = (textSize.value * when {
+        displayName.length >= 9 -> 0.66f
+        displayName.length >= 7 -> 0.74f
+        displayName.length >= 5 -> 0.82f
+        else -> 0.90f
+    }).sp
+
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Image(
             painter = painterResource(R.drawable.family_tailight),
             contentDescription = "Family Taillight",
             modifier = Modifier.fillMaxSize(),
-            // Preserve the uploaded transparent artwork; never crop or paint over it.
-            contentScale = ContentScale.Crop,
-            // Render the uploaded PNG unchanged. Its dark plaque and gold artwork
-            // are part of the original design; luminance-based alpha destroys them.
+            // Fit keeps the complete uploaded transparent artwork visible.
+            contentScale = ContentScale.Fit
         )
         Text(
-            text = name.trim(),
+            text = displayName,
             style = TextStyle(
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        Color(0xFFFFE699), Color(0xFFD4AF37), Color(0xFF6E4B16),
-                        Color(0xFFFFE699), Color(0xFFC99E38), Color(0xFF4A310B)
+                        Color(0xFFFFF1B8),
+                        Color(0xFFFFD45C),
+                        Color(0xFFFFF0A6),
+                        Color(0xFFD99A24)
                     )
                 ),
-                fontSize = (textSize.value * 1.12f).sp,
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Center
+                fontSize = fittedTextSize,
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.Black,
+                textAlign = TextAlign.Center,
+                letterSpacing = (-0.35).sp
             ),
             maxLines = 1,
             softWrap = false,
-            overflow = TextOverflow.Clip,
-            modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.58f).offset(y = 0.dp)
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth(0.46f)
+                .offset(y = (-0.5).dp)
+                .shadow(1.dp)
         )
     }
 }
