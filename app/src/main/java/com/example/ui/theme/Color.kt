@@ -3,14 +3,14 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Yuna Moonlit Blossom palette
-val VibeViolet = Color(0xFF7652B8)
-val VibeVioletBright = Color(0xFFA98AE8)
-val VibeVioletDeep = Color(0xFF49316F)
+val VibeViolet = Color(0xFF9B5CE0)
+val VibeVioletBright = Color(0xFFD6A5FF)
+val VibeVioletDeep = Color(0xFF54257E)
 
-val VibeCyan = Color(0xFF83CDE0)
+val VibeCyan = Color(0xFF83E8F2)
 val VibeCyanGlow = Color(0xFFB7E8F2)
 
-val VibePink = Color(0xFFD79ACB)
+val VibePink = Color(0xFFFF78D2)
 val VibeMaleBlue = Color(0xFF789BCB)
 val VibeCoral = Color(0xFFC9829C)
 
@@ -20,13 +20,13 @@ val VibeGoldSoft = Color(0xFFF2E2B8)
 val VibeEmerald = Color(0xFF76BFA8)
 
 // Midnight accents retained for components that explicitly request dark surfaces
-val DarkBackground = Color(0xFF171126)
-val DarkSurface = Color(0xFF211832)
-val DarkSurfaceVariant = Color(0xFF2B2140)
-val DarkSurfaceElevated = Color(0xFF35284D)
-val DarkOutline = Color(0xFF514365)
-val DarkOnBackground = Color(0xFFF8F3FF)
-val DarkOnSurfaceVariant = Color(0xFFD0C3E4)
+val DarkBackground = Color(0xFF160B2B)
+val DarkSurface = Color(0xFF24113F)
+val DarkSurfaceVariant = Color(0xFF321A52)
+val DarkSurfaceElevated = Color(0xFF43215F)
+val DarkOutline = Color(0xFF8854A8)
+val DarkOnBackground = Color(0xFFFFF7FF)
+val DarkOnSurfaceVariant = Color(0xFFE6D5F5)
 
 // Light moonlit surface hierarchy
 val LightBackground = Color(0xFFFAF8FF)
