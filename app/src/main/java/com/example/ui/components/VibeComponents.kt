@@ -2537,7 +2537,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                         drawCircle(gold.copy(alpha = 0.55f), (1.2f + (i % 3)) * density, Offset(px, py))
                     }
                 }
-            } else if (!videoGift || !videoReady || videoLoadFailed) {
+            } else if ((!videoGift || !videoReady || videoLoadFailed) && !sakuraMoon) {
                 // Keep an animated visual on screen while a remote gift video buffers,
                 // and fall back to it if the clip cannot be loaded.
                 Canvas(Modifier.fillMaxSize()) {
@@ -2623,12 +2623,15 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                                 ?.toURI()?.toString()
                         } else null
                     }
-                    AsyncImage(
-                        model = SAKURA_MOON_POSTER_URL,
-                        contentDescription = "Sakura Moon gift poster",
-                        modifier = Modifier.align(Alignment.Center).fillMaxWidth().height(520.dp),
-                        contentScale = ContentScale.Fit
-                    )
+                    var sakuraAnimationReady by remember(event.id) { mutableStateOf(false) }
+                    if (!sakuraAnimationReady) {
+                        AsyncImage(
+                            model = SAKURA_MOON_POSTER_URL,
+                            contentDescription = "Sakura Moon gift poster fallback",
+                            modifier = Modifier.align(Alignment.Center).fillMaxWidth().height(520.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
                     if (sakuraAnimationSource != null) {
                         AsyncImage(
                             model = ImageRequest.Builder(context)
@@ -2638,10 +2641,11 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                             imageLoader = sakuraImageLoader,
                             contentDescription = "Sakura Moon transparent animated gift",
                             modifier = Modifier.align(Alignment.Center).fillMaxWidth().height(520.dp),
-                            contentScale = ContentScale.Fit
+                            contentScale = ContentScale.Fit,
+                            onSuccess = { sakuraAnimationReady = true }
                         )
                     }
-                } else if (kissYou) {
+            } else if (kissYou) {
                     // Render the uploaded transparent 6.7-second GIF itself.
                     // Do not draw the old placeholder couple underneath it.
                     val kissYouGifLoader = remember(context) {
