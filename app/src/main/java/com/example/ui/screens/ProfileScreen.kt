@@ -848,16 +848,57 @@ fun ProfileScreen(
         }
 
 
-        item(key = "profile_quick_actions") {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 0.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        item(key = "profile_relationship_section") {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                ProfileQuickAction(Icons.Filled.AccountBalanceWallet, "Relationship", Color(0xFFB96D58), onOpenRelationships)
-                ProfileQuickAction(Icons.Filled.Storefront, "Store", Color(0xFFE08B75), onOpenShop)
-                ProfileQuickAction(Icons.Filled.WorkspacePremium, "VIP Center", Color(0xFFD6A23A)) { showVipSheet = true }
-                ProfileQuickAction(Icons.Filled.Backpack, "Backpack", Color(0xFFB98567)) { showProfileOptions = true }
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenRelationships),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Relationship", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                    Text("View all  ›", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                }
+                if (allRelationshipTags.isEmpty()) {
+                    Text(
+                        "Your relationship tags will appear here",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clickable(onClick = onOpenRelationships)
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        allRelationshipTags.take(4).forEach { tag ->
+                            val tagType = tag["tagType"].orEmpty().uppercase()
+                            val tagLabel = when (tagType) {
+                                "COUPLE" -> "Couple"
+                                "BRO" -> "Bro"
+                                "BESTIE" -> "Bestie"
+                                "CONFIDANT" -> "Confidant"
+                                else -> tagType.replaceFirstChar { it.uppercase() }
+                            }
+                            Surface(
+                                modifier = Modifier.weight(1f).clickable(onClick = onOpenRelationships),
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(tagLabel, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text(tag["partnerName"].orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -921,14 +962,6 @@ fun ProfileScreen(
                     modifier = Modifier.padding(start = 20.dp, bottom = 8.dp)
                 )
             }
-        }
-
-        // Shared badge strip keeps own and public profiles visually identical.
-        item {
-            ProfileBadgeStrip(
-                badgeIds = profile.activeBadgeIds,
-                modifier = Modifier.padding(horizontal = 20.dp)
-            )
         }
 
         // Gift Wall: distinct gifts received by this profile with their combined quantities.
