@@ -288,7 +288,7 @@ fun ProfileScreen(
     var linkedPartnerAvatar by remember(profile.userId) { mutableStateOf("") }
     var linkedTagType by remember(profile.userId) { mutableStateOf("") }
     var allRelationshipTags by remember(profile.userId) { mutableStateOf<List<Map<String, String>>>(emptyList()) }
-    var showAllRelationshipTags by remember(profile.userId) { mutableStateOf(true) }
+    var showAllRelationshipTags by remember(profile.userId) { mutableStateOf(false) }
     var selectedFeaturedPartnerId by remember(profile.userId) { mutableStateOf("") }
     var relationshipFeatureStatus by remember(profile.userId) { mutableStateOf("") }
 
@@ -304,7 +304,9 @@ fun ProfileScreen(
             .collection("relationship_public_tags")
             .whereArrayContains("userIds", profile.userId)
             .addSnapshotListener { snapshot, _ ->
-                allRelationshipTags = snapshot?.documents.orEmpty().mapNotNull { doc ->
+                val pairFamiliarity = FirebaseFirestore.getInstance()
+                    .collection("relationship_pairs")
+                val publicTags = snapshot?.documents.orEmpty().mapNotNull { doc ->
                     val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
                     if (profile.userId !in ids) return@mapNotNull null
                     val isA = ids.sorted().firstOrNull() == profile.userId
@@ -313,9 +315,11 @@ fun ProfileScreen(
                         "partnerName" to (if (isA) doc.getString("userBName") else doc.getString("userAName")).orEmpty(),
                         "partnerAvatarUrl" to (if (isA) doc.getString("userBAvatarUrl") else doc.getString("userAAvatarUrl")).orEmpty(),
                         "tagType" to doc.getString("tagType").orEmpty(),
-                        "pairId" to doc.id
+                        "pairId" to doc.id,
+                        "familiarityPoints" to "0"
                     )
                 }.filter { it["tagType"].orEmpty().isNotBlank() }
+                allRelationshipTags = publicTags
             }
         var partnerRegistration: com.google.firebase.firestore.ListenerRegistration? = null
         val pairRegistration = FirebaseFirestore.getInstance()
@@ -325,9 +329,20 @@ fun ProfileScreen(
                 val activePairs = snapshot?.documents.orEmpty().filter {
                     it.getString("tagStatus") == "ACTIVE"
                 }
+                val familiarityByPair = activePairs.associate { pair ->
+                    pair.id to (pair.getLong("familiarityPoints") ?: 0L).toString()
+                }
+                allRelationshipTags = allRelationshipTags.map { tag ->
+                    tag + ("familiarityPoints" to (familiarityByPair[tag["pairId"]].orEmpty().ifBlank { "0" }))
+                }.sortedWith(
+                    compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
+                        .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
+                )
                 val activePair = activePairs.firstOrNull { pair ->
                     val ids = pair.get("userIds") as? List<*>
                     ids?.filterIsInstance<String>()?.any { it == currentFeaturedPartnerId } == true
+                } ?: activePairs.firstOrNull { pair ->
+                    pair.getString("tagType") == "COUPLE"
                 } ?: activePairs.firstOrNull()
                 val ids = activePair?.get("userIds") as? List<*>
                 val otherId = ids?.filterIsInstance<String>()?.firstOrNull { it != profile.userId }.orEmpty()
@@ -863,66 +878,83 @@ fun ProfileScreen(
                     Text("Relationship", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                     Icon(Icons.Filled.ChevronRight, contentDescription = "Open Relationship", tint = Color(0xFFAAAAAA), modifier = Modifier.size(25.dp))
                 }
-                val relationshipTypes = listOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")
-                val activeTypes = allRelationshipTags.map { it["tagType"].orEmpty().uppercase() }.toSet()
+                val sortedRelationshipTags = allRelationshipTags.sortedWith(
+                    compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
+                        .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
+                )
+                val featuredRelationshipTags = sortedRelationshipTags.take(3)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    relationshipTypes.forEach { type ->
-                        val hasTag = type in activeTypes
-                        val symbol = when (type) {
-                            "COUPLE" -> Icons.Filled.Favorite
-                            "BRO" -> Icons.Filled.Group
-                            "BESTIE" -> Icons.Filled.AutoAwesome
-                            else -> Icons.Filled.Verified
+                    Spacer(Modifier.width(1.dp))
+                    if (sortedRelationshipTags.size > 3) {
+                        Text(
+                            "View All",
+                            color = Color(0xFFB77A31),
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable { showAllRelationshipTags = true }.padding(horizontal = 4.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                if (featuredRelationshipTags.isNotEmpty()) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        featuredRelationshipTags.forEach { tag ->
+                            val type = tag["tagType"].orEmpty().uppercase()
+                            val symbol = when (type) {
+                                "COUPLE" -> Icons.Filled.Favorite
+                                "BRO" -> Icons.Filled.Group
+                                "BESTIE" -> Icons.Filled.AutoAwesome
+                                else -> Icons.Filled.Verified
+                            }
+                            RelationshipProfileTagCard(
+                                modifier = Modifier.weight(1f),
+                                icon = symbol,
+                                onClick = onOpenRelationships
+                            )
                         }
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(126.dp)
-                                .clip(RoundedCornerShape(13.dp))
-                                .border(2.dp, Color(0xFFFFD98F), RoundedCornerShape(13.dp))
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(Color(0xFFFFF3D1), Color(0xFFFFE8AE), Color(0xFFFFF0C9))
-                                    )
-                                )
-                                .clickable(onClick = onOpenRelationships)
-                                .then(Modifier),
-                            contentAlignment = Alignment.TopCenter
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(0.72f)
-                                    .height(31.dp)
-                                    .clip(RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
-                                    .background(Color(0xFFFFCE83)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (hasTag) {
-                                    Icon(symbol, contentDescription = null, tint = Color.White, modifier = Modifier.size(21.dp))
-                                }
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(bottom = 9.dp)
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFEFCB83).copy(alpha = 0.62f))
-                                    .border(1.dp, Color(0xFFFFF8E8).copy(alpha = 0.95f), CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.HelpOutline,
-                                    contentDescription = "Relationship slot",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(23.dp)
-                                )
-                            }
+                        repeat(3 - featuredRelationshipTags.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                } else {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        repeat(3) {
+                            RelationshipProfileTagCard(
+                                modifier = Modifier.weight(1f),
+                                icon = null,
+                                onClick = onOpenRelationships
+                            )
                         }
                     }
+                }
+                if (showAllRelationshipTags) {
+                    AlertDialog(
+                        onDismissRequest = { showAllRelationshipTags = false },
+                        title = { Text("All Relationships") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                sortedRelationshipTags.forEach { tag ->
+                                    val type = tag["tagType"].orEmpty()
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Text(
+                                            when (type) {
+                                                "COUPLE" -> "♥"
+                                                "BRO" -> "✦"
+                                                "BESTIE" -> "✧"
+                                                else -> "❖"
+                                            },
+                                            color = Color(0xFFB77A31)
+                                        )
+                                        Column {
+                                            Text(tag["partnerName"].orEmpty(), fontWeight = FontWeight.Bold)
+                                            Text(type.lowercase().replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        confirmButton = { TextButton(onClick = { showAllRelationshipTags = false }) { Text("Close") } }
+                    )
                 }
             }
         }
@@ -1469,6 +1501,40 @@ private fun ProfileSettingsRow(
     }
 }
 
+
+@Composable
+private fun RelationshipProfileTagCard(
+    modifier: Modifier = Modifier,
+    icon: ImageVector?,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .height(126.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .border(2.dp, Color(0xFFFFD98F), RoundedCornerShape(13.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFFFFF3D1), Color(0xFFFFE8AE), Color(0xFFFFF0C9))))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth(0.72f).height(31.dp)
+                .clip(RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
+                .background(Color(0xFFFFCE83)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(21.dp))
+        }
+        Box(
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 9.dp).size(36.dp)
+                .clip(CircleShape).background(Color(0xFFEFCB83).copy(alpha = 0.62f))
+                .border(1.dp, Color(0xFFFFF8E8).copy(alpha = 0.95f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Filled.HelpOutline, contentDescription = "Relationship slot", tint = Color.White, modifier = Modifier.size(23.dp))
+        }
+    }
+}
 
 @Composable
 private fun ProfileQuickAction(
