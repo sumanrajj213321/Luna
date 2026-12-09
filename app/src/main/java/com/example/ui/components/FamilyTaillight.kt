@@ -34,7 +34,7 @@ fun FamilyTaillight(
             contentDescription = "Family Taillight",
             modifier = Modifier.fillMaxSize(),
             // Preserve the uploaded transparent artwork; never crop or paint over it.
-            contentScale = ContentScale.Fit,
+            contentScale = ContentScale.Crop,
             // Render the uploaded PNG unchanged. Its dark plaque and gold artwork
             // are part of the original design; luminance-based alpha destroys them.
         )
