@@ -1793,6 +1793,39 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      match /joinRequests/{userId} {
+        function isFamilyOwner() {
+          return isSignedIn() &&
+            get(/databases/$(database)/documents/families/$(familyId)).data.ownerId == request.auth.uid;
+        }
+        allow get, list: if isSignedIn() &&
+          (request.auth.uid == userId || isFamilyOwner());
+        allow create: if isSignedIn() &&
+          request.auth.uid == userId &&
+          !exists(/databases/$(database)/documents/users/$(userId)/family/current) &&
+          request.resource.data.userId == userId &&
+          request.resource.data.status == 'PENDING' &&
+          request.resource.data.username is string &&
+          request.resource.data.username.size() >= 1 &&
+          request.resource.data.username.size() <= 60 &&
+          request.resource.data.keys().hasOnly(['userId', 'username', 'avatarUrl', 'status', 'createdAt', 'updatedAt']) &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+        allow update: if isFamilyOwner() &&
+          resource.data.status == 'PENDING' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'updatedAt']) &&
+          request.resource.data.status in ['APPROVED', 'REJECTED'] &&
+          request.resource.data.reviewedBy == request.auth.uid &&
+          request.resource.data.updatedAt == request.time;
+        allow update: if isSignedIn() &&
+          request.auth.uid == userId &&
+          resource.data.status == 'APPROVED' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+          request.resource.data.status == 'JOINED' &&
+          request.resource.data.updatedAt == request.time;
+        allow delete: if false;
+      }
+
       match /messages/{messageId} {
         // All currently joined members of this room share the same live room chat.
         // Keep the room-session check, but do not give each device a different
@@ -2137,8 +2170,9 @@ service cloud.firestore {
           getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current).data.familyId == familyId
         ) || (
           resource.data.ownerId == request.auth.uid &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'location', 'familyTaillight', 'bulletin', 'tags', 'coverUrl', 'updatedAt']) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'location', 'familyTaillight', 'bulletin', 'tags', 'coverUrl', 'requiresApproval', 'updatedAt']) &&
           (!('coverUrl' in request.resource.data) || (request.resource.data.coverUrl is string && request.resource.data.coverUrl.size() <= 2048)) &&
+          (!('requiresApproval' in request.resource.data) || request.resource.data.requiresApproval is bool) &&
           request.resource.data.location is string &&
           request.resource.data.location.size() <= 120 &&
           request.resource.data.familyTaillight is string &&
