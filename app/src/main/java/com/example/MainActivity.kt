@@ -192,6 +192,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val prefs = PreferencesRepository(applicationContext)
         setContent {
+            SideEffect {
+                window.statusBarColor = android.graphics.Color.rgb(22, 11, 43)
+                window.navigationBarColor = android.graphics.Color.rgb(22, 11, 43)
+                @Suppress("DEPRECATION")
+                window.decorView.systemUiVisibility = 0
+            }
             val authFlow = remember { AuthHelper.authStateFlow() }
             val darkTheme = false
             val currentUser by authFlow.collectAsStateWithLifecycle(
