@@ -869,7 +869,7 @@ service cloud.firestore {
     }
 
     function isAllowedRelationshipTag(tagType) {
-      return tagType in ['BUDDIES', 'BRO', 'CONFIDANT', 'BESTIE'];
+      return tagType in ['COUPLE', 'BRO', 'BESTIE', 'CONFIDANT'];
     }
 
     function relationshipPairAllowsInvite(pairId) {
