@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -27,7 +29,8 @@ import com.example.R
 fun FamilyTaillight(
     name: String,
     modifier: Modifier = Modifier,
-    textSize: androidx.compose.ui.unit.TextUnit
+    textSize: androidx.compose.ui.unit.TextUnit,
+    familyLevel: Int = 1
 ) {
     val displayName = name.trim().ifBlank { return }
     val fittedTextSize = (textSize.value * when {
@@ -37,23 +40,24 @@ fun FamilyTaillight(
         else -> 0.90f
     }).sp
 
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    val levelOneBlue = Color(0xFF246BFF)\n    val levelOneCyan = Color(0xFF36E8FF)\n\n    Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Image(
             painter = painterResource(R.drawable.family_tailight),
             contentDescription = "Family Taillight",
             modifier = Modifier.fillMaxSize(),
             // Fit keeps the complete uploaded transparent artwork visible.
-            contentScale = ContentScale.Fit
+            contentScale = ContentScale.Fit,
+            colorFilter = if (familyLevel == 1) ColorFilter.tint(levelOneBlue, BlendMode.Color) else null
         )
         Text(
             text = displayName,
             style = TextStyle(
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        Color(0xFFFFF1B8),
-                        Color(0xFFFFD45C),
-                        Color(0xFFFFF0A6),
-                        Color(0xFFD99A24)
+                        Color(0xFFF5FBFF),
+                        levelOneCyan,
+                        Color(0xFFFFFFFF),
+                        Color(0xFF9BBEFF)
                     )
                 ),
                 fontSize = fittedTextSize,
