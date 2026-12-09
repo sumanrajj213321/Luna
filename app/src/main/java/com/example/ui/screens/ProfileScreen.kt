@@ -850,8 +850,8 @@ fun ProfileScreen(
 
         item(key = "profile_relationship_section") {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 5.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenRelationships),
@@ -859,41 +859,59 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("Relationship", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                    Text("View all  ›", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Filled.ChevronRight, contentDescription = "Open Relationship", tint = Color(0xFFAAAAAA), modifier = Modifier.size(25.dp))
                 }
-                if (allRelationshipTags.isEmpty()) {
-                    Text(
-                        "Your relationship tags will appear here",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.clickable(onClick = onOpenRelationships)
-                    )
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        allRelationshipTags.take(4).forEach { tag ->
-                            val tagType = tag["tagType"].orEmpty().uppercase()
-                            val tagLabel = when (tagType) {
-                                "COUPLE" -> "Couple"
-                                "BRO" -> "Bro"
-                                "BESTIE" -> "Bestie"
-                                "CONFIDANT" -> "Confidant"
-                                else -> tagType.replaceFirstChar { it.uppercase() }
-                            }
-                            Surface(
-                                modifier = Modifier.weight(1f).clickable(onClick = onOpenRelationships),
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                val relationshipTypes = listOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")
+                val activeTypes = allRelationshipTags.map { it["tagType"].orEmpty().uppercase() }.toSet()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    relationshipTypes.forEach { type ->
+                        val hasTag = type in activeTypes
+                        val symbol = when (type) {
+                            "COUPLE" -> Icons.Filled.Favorite
+                            "BRO" -> Icons.Filled.Group
+                            "BESTIE" -> Icons.Filled.AutoAwesome
+                            else -> Icons.Filled.Verified
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(126.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color(0xFFFFF3D1), Color(0xFFFFE8AE), Color(0xFFFFF0C9))
+                                    )
+                                )
+                                .clickable(onClick = onOpenRelationships)
+                                .then(Modifier),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.72f)
+                                    .height(31.dp)
+                                    .clip(RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
+                                    .background(Color(0xFFFFCE83)),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
+                                if (hasTag) {
+                                    Icon(symbol, contentDescription = null, tint = Color.White, modifier = Modifier.size(21.dp))
+                                }
+                            }
+                            if (hasTag) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(bottom = 12.dp)
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFFFD88F).copy(alpha = 0.75f)),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text(tagLabel, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
-                                    Text(tag["partnerName"].orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Icon(symbol, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
