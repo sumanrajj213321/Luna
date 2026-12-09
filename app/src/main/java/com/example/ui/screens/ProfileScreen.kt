@@ -558,7 +558,7 @@ fun ProfileScreen(
                         "vibe_icon" to (R.drawable.vibe_icon to "Vibe Icon"),
                         "voice_legend" to (R.drawable.voice_legend to "Voice Legend")
                     )
-                    val equippedTitleArtworks = profile.equippedTitleIds.mapNotNull { titleArtworks[it] }.take(5)
+                    val equippedTitleArtworks = profile.equippedTitleIds.distinct().mapNotNull { titleArtworks[it] }
                     if (equippedTitleArtworks.isNotEmpty()) {
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(top = 4.dp, start = 2.dp, end = 2.dp),
@@ -574,7 +574,7 @@ fun ProfileScreen(
                                         AsyncImage(
                                             model = artwork,
                                             contentDescription = titleName,
-                                            modifier = Modifier.weight(1f).height(34.dp).padding(horizontal = 2.dp),
+                                            modifier = Modifier.weight(1f).height(42.dp).padding(horizontal = 2.dp),
                                             contentScale = ContentScale.Fit
                                         )
                                     }
@@ -881,8 +881,8 @@ fun ProfileScreen(
 
         item(key = "profile_relationship_section") {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 5.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 1.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenRelationships),
@@ -890,28 +890,19 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("Relationship", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                    Icon(Icons.Filled.ChevronRight, contentDescription = "Open Relationship", tint = Color(0xFFAAAAAA), modifier = Modifier.size(25.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (allRelationshipTags.size > 3) {
+                            Text("View All", color = Color(0xFF8061B5), fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { showAllRelationshipTags = true }.padding(horizontal = 4.dp, vertical = 2.dp))
+                        }
+                        Icon(Icons.Filled.ChevronRight, contentDescription = "Open Relationship", tint = Color(0xFFAAAAAA), modifier = Modifier.size(25.dp))
+                    }
                 }
                 val sortedRelationshipTags = allRelationshipTags.sortedWith(
                     compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
                         .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
                 )
                 val featuredRelationshipTags = sortedRelationshipTags.take(3)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Spacer(Modifier.width(1.dp))
-                    if (sortedRelationshipTags.size > 3) {
-                        Text(
-                            "View All",
-                            color = Color(0xFFB77A31),
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable { showAllRelationshipTags = true }.padding(horizontal = 4.dp, vertical = 2.dp)
-                        )
-                    }
-                }
                 if (featuredRelationshipTags.isNotEmpty()) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         featuredRelationshipTags.forEach { tag ->
