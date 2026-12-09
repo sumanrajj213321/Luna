@@ -72,7 +72,7 @@ fun VibePlayTheme(
     darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = VibeDarkColorScheme
+    val colorScheme = VibeLightColorScheme
     MaterialTheme(
         colorScheme = colorScheme,
         typography = VibePlayTypography,
