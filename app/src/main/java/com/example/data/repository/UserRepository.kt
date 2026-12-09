@@ -615,28 +615,10 @@ class UserRepository(
             if (category == "TITLE") {
                 val title = com.example.data.model.VibeShopCatalog.titles.firstOrNull { it.id == itemId }
                     ?: throw IllegalArgumentException("Invalid title item.")
-                val profileRef = db.collection("users").document(uid)
-                db.runTransaction { transaction ->
-                    val snapshot = transaction.get(profileRef)
-                    require(snapshot.exists()) { "Profile not found." }
-                    val owned = (snapshot.get("ownedTitleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-                    val expiryMap = (snapshot.get("titleExpiresAt") as? Map<*, *>)?.entries
-                        ?.mapNotNull { (key, value) -> (key as? String)?.let { it to value } }?.toMap()?.toMutableMap()
-                        ?: mutableMapOf()
-                    val oldExpiry = expiryMap[itemId] as? Timestamp
-                    require(oldExpiry == null || oldExpiry.toDate().time <= System.currentTimeMillis()) {
-                        "You already own this title."
-                    }
-                    val coins = snapshot.getLong("coinBalance") ?: 0L
-                    require(coins >= title.coinPrice) { "Insufficient coins. Need ${title.coinPrice} coins." }
-                    expiryMap[itemId] = Timestamp(java.util.Date(System.currentTimeMillis() + 3L * 24L * 60L * 60L * 1000L))
-                    transaction.update(profileRef, mapOf(
-                        "coinBalance" to (coins - title.coinPrice),
-                        "ownedTitleIds" to (owned + itemId).distinct(),
-                        "titleExpiresAt" to expiryMap,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    ))
-                }.await()
+                FirebaseFunctions.getInstance("asia-south1")
+                    .getHttpsCallable("purchaseShopTitle")
+                    .call(mapOf("titleId" to itemId))
+                    .await()
                 return Result.success(Unit)
             }
             if (category == "BADGE") {
