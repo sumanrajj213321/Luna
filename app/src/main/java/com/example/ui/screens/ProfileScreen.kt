@@ -977,12 +977,12 @@ fun ProfileScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Top Gifters", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Top Fans", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     topGifters.forEach { (gifter, _) ->
                         AsyncImage(
                             model = gifter.avatarUrl,
-                            contentDescription = "Open Top Gifters ranking",
+                            contentDescription = "Open Top Fans ranking",
                             modifier = Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onOpenTopGifters),
                             contentScale = ContentScale.Crop
                         )
@@ -990,7 +990,7 @@ fun ProfileScreen(
                     if (topGifters.isNotEmpty()) {
                         Icon(
                             imageVector = Icons.Filled.ChevronRight,
-                            contentDescription = "View Top Gifters ranking",
+                            contentDescription = "View Top Fans ranking",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(22.dp).clickable(onClick = onOpenTopGifters)
                         )
@@ -999,7 +999,7 @@ fun ProfileScreen(
             }
             if (topGifters.isEmpty()) {
                 Text(
-                    "Top gifters will appear here",
+                    "Top fans will appear here",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(start = 20.dp, bottom = 8.dp)
@@ -1032,7 +1032,7 @@ fun ProfileScreen(
                     .sortedByDescending { it.second }
             }
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
