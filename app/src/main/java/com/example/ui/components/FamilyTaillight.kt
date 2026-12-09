@@ -11,8 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -37,19 +35,8 @@ fun FamilyTaillight(
             modifier = Modifier.fillMaxSize(),
             // Preserve the uploaded transparent artwork; never crop or paint over it.
             contentScale = ContentScale.Fit,
-            // The supplied taillight artwork has a solid black nameplate.
-            // Convert black/dark pixels to transparency so the profile background
-            // shows through while retaining the gold frame and lettering.
-            colorFilter = ColorFilter.colorMatrix(
-                ColorMatrix(
-                    floatArrayOf(
-                        1f, 0f, 0f, 0f, 0f,
-                        0f, 1f, 0f, 0f, 0f,
-                        0f, 0f, 1f, 0f, 0f,
-                        0.2126f, 0.7152f, 0.0722f, 0f, 0f
-                    )
-                )
-            )
+            // Render the uploaded PNG unchanged. Its dark plaque and gold artwork
+            // are part of the original design; luminance-based alpha destroys them.
         )
         Text(
             text = name.trim(),
