@@ -136,6 +136,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     }
     var family by remember { mutableStateOf<Map<String, Any>?>(null) }
     var members by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var joinRequests by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var name by remember { mutableStateOf("") }
     var joinId by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
@@ -161,6 +162,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     DisposableEffect(currentUser.userId) {
         var familyReg: com.google.firebase.firestore.ListenerRegistration? = null
         var membersReg: com.google.firebase.firestore.ListenerRegistration? = null
+        var joinRequestsReg: com.google.firebase.firestore.ListenerRegistration? = null
         var messagesReg: com.google.firebase.firestore.ListenerRegistration? = null
         var activityReg: com.google.firebase.firestore.ListenerRegistration? = null
         val membershipReg = db.collection("users").document(currentUser.userId)
@@ -169,7 +171,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 if (e != null) { error = e.localizedMessage; return@addSnapshotListener }
                 val id = snap?.getString("familyId").orEmpty()
                 familyId = id.ifBlank { null }
-                familyReg?.remove(); membersReg?.remove(); messagesReg?.remove(); activityReg?.remove()
+                familyReg?.remove(); membersReg?.remove(); joinRequestsReg?.remove(); messagesReg?.remove(); activityReg?.remove()
                 if (id.isNotBlank()) {
                     familyReg = db.collection("families").document(id).addSnapshotListener { doc, fe ->
                         if (fe != null) error = fe.localizedMessage
@@ -179,6 +181,12 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         .addSnapshotListener { result, me ->
                             if (me != null) error = me.localizedMessage
                             members = result?.documents?.mapNotNull { it.data } ?: emptyList()
+                        }
+                    joinRequestsReg = db.collection("families").document(id).collection("joinRequests")
+                        .whereEqualTo("status", "PENDING")
+                        .addSnapshotListener { result, requestError ->
+                            if (requestError != null) error = requestError.localizedMessage
+                            joinRequests = result?.documents?.mapNotNull { doc -> doc.data?.plus("requestId" to doc.id) } ?: emptyList()
                         }
                     messagesReg = db.collection("families").document(id).collection("messages")
                         .orderBy("createdAt").limit(150)
@@ -192,9 +200,9 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             if (activityError != null) error = activityError.localizedMessage
                             familyActivity = result?.documents?.mapNotNull { doc -> doc.data?.plus("activityId" to doc.id) } ?: emptyList()
                         }
-                } else { family = null; members = emptyList(); familyMessages = emptyList(); familyActivity = emptyList() }
+                } else { family = null; members = emptyList(); joinRequests = emptyList(); familyMessages = emptyList(); familyActivity = emptyList() }
             }
-        onDispose { membershipReg.remove(); familyReg?.remove(); membersReg?.remove(); messagesReg?.remove(); activityReg?.remove() }
+        onDispose { membershipReg.remove(); familyReg?.remove(); membersReg?.remove(); joinRequestsReg?.remove(); messagesReg?.remove(); activityReg?.remove() }
     }
 
     fun joinFamily() {
@@ -204,18 +212,36 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         val familyRef = db.collection("families").document(id)
         val memberRef = familyRef.collection("members").document(currentUser.userId)
         val membershipRef = db.collection("users").document(currentUser.userId).collection("family").document("current")
+        val requestRef = familyRef.collection("joinRequests").document(currentUser.userId)
         db.runTransaction { tx ->
             val familySnap = tx.get(familyRef)
             check(familySnap.exists()) { "Family not found." }
             check(!tx.get(membershipRef).exists()) { "You already belong to a Family." }
+            val requestSnap = tx.get(requestRef)
+            val requiresApproval = familySnap.getBoolean("requiresApproval") == true
+            if (requiresApproval && requestSnap.getString("status") != "APPROVED") {
+                tx.set(requestRef, mapOf(
+                    "userId" to currentUser.userId,
+                    "username" to currentUser.username,
+                    "avatarUrl" to currentUser.avatarUrl,
+                    "status" to "PENDING",
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                return@runTransaction "REQUESTED"
+            }
             val count = (familySnap.getLong("memberCount") ?: 0L).toInt()
             val max = (familySnap.getLong("maxMembers") ?: 800L).toInt()
             check(count < max) { "This Family is full." }
             tx.set(memberRef, mapOf("userId" to currentUser.userId, "username" to currentUser.username, "avatarUrl" to currentUser.avatarUrl, "role" to "Member", "joinedAt" to FieldValue.serverTimestamp()))
             tx.set(membershipRef, mapOf("familyId" to id, "familyName" to (familySnap.getString("name") ?: "Family"), "role" to "Member", "updatedAt" to FieldValue.serverTimestamp()))
             tx.update(familyRef, mapOf("memberCount" to count + 1, "memberIds" to FieldValue.arrayUnion(currentUser.userId), "updatedAt" to FieldValue.serverTimestamp()))
-            null
-        }.addOnSuccessListener { busy = false }.addOnFailureListener { busy = false; error = it.localizedMessage ?: "Could not join Family." }
+            if (requestSnap.exists()) tx.update(requestRef, mapOf("status" to "JOINED", "updatedAt" to FieldValue.serverTimestamp()))
+            "JOINED"
+        }.addOnSuccessListener { result ->
+            busy = false
+            error = if (result == "REQUESTED") "Join request sent. You can join after the Family owner approves it." else null
+        }.addOnFailureListener { busy = false; error = it.localizedMessage ?: "Could not join Family." }
     }
 
     fun sendFamilyMessage() {
@@ -673,8 +699,29 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                     showDetailsDialog = true
                                 },
                                 onOpenGroups = { selectedTab = "Members" },
-                                onOpenAlbum = { selectedTab = "Album" }
+                                onOpenAlbum = { selectedTab = "Album" },
+                                requiresApproval = f["requiresApproval"] == true,
+                                onRequiresApprovalChange = { enabled ->
+                                    db.collection("families").document(familyId!!).update(
+                                        mapOf("requiresApproval" to enabled, "updatedAt" to FieldValue.serverTimestamp())
+                                    ).addOnFailureListener { error = it.localizedMessage ?: "Could not update join settings." }
+                                }
                             )
+                        }
+                        if (f["ownerId"] == currentUser.userId) {
+                            item {
+                                FamilyJoinRequestsCard(
+                                    requests = joinRequests,
+                                    onRespond = { userId, approved ->
+                                        db.collection("families").document(familyId!!).collection("joinRequests")
+                                            .document(userId).update(mapOf(
+                                                "status" to if (approved) "APPROVED" else "REJECTED",
+                                                "reviewedBy" to currentUser.userId,
+                                                "updatedAt" to FieldValue.serverTimestamp()
+                                            )).addOnFailureListener { error = it.localizedMessage ?: "Could not update join request." }
+                                    }
+                                )
+                            }
                         }
                     }
                     "Moment", "Album", "Activity" -> {
@@ -962,7 +1009,9 @@ private fun FamilyInfoCard(
     onEditTaillight: () -> Unit,
     onEditDetails: () -> Unit,
     onOpenGroups: () -> Unit,
-    onOpenAlbum: () -> Unit
+    onOpenAlbum: () -> Unit,
+    requiresApproval: Boolean,
+    onRequiresApprovalChange: (Boolean) -> Unit
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
@@ -1033,8 +1082,15 @@ private fun FamilyInfoCard(
         }
         Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Join Settings", fontWeight = FontWeight.Bold)
-                Text(if (f["requiresApproval"] == true) "Review required for joining" else "No review for joining", color = Color.Gray)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Join approval", fontWeight = FontWeight.Bold)
+                        Text(if (requiresApproval) "Owner approval required before joining" else "Anyone with the Family ID can join", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (f["ownerId"] == FirebaseAuth.getInstance().currentUser?.uid) {
+                        Switch(checked = requiresApproval, onCheckedChange = onRequiresApprovalChange)
+                    }
+                }
                 Text("Family Tag", fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ((f["tags"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()).filterNot { it.equals("Sing", ignoreCase = true) || it.equals("Singing", ignoreCase = true) }.take(5).forEach { tag ->
@@ -1051,6 +1107,38 @@ private fun FamilyInfoCard(
                 Text(f["bulletin"] as? String ?: "No bulletin yet.", color = Color.Gray)
                 Text("Family Titles", fontWeight = FontWeight.Bold)
                 Text("Member titles are not enabled yet.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FamilyJoinRequestsCard(
+    requests: List<Map<String, Any>>,
+    onRespond: (String, Boolean) -> Unit
+) {
+    Surface(
+        color = Color(0xFF0A302E),
+        contentColor = Color(0xFFF4FFF9),
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+            .border(1.dp, Color(0xFFB88A3B), RoundedCornerShape(20.dp))
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Family Join Requests", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+            if (requests.isEmpty()) Text("No pending requests.", color = Color.Gray)
+            requests.forEach { request ->
+                val userId = request["requestId"] as? String ?: request["userId"] as? String ?: return@forEach
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(request["username"] as? String ?: "Yuna user", fontWeight = FontWeight.SemiBold)
+                        Text("Pending approval", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                    }
+                    TextButton(onClick = { onRespond(userId, false) }) { Text("Reject", color = Color(0xFFFF8A8A)) }
+                    Button(onClick = { onRespond(userId, true) }, colors = ButtonDefaults.buttonColors(containerColor = FamilyAccent)) {
+                        Text("Approve", color = Color(0xFF06332B))
+                    }
+                }
             }
         }
     }
