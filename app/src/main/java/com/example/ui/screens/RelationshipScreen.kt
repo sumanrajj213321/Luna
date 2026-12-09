@@ -75,6 +75,7 @@ fun RelationshipScreen(
 ) {
     var statusMessage by remember { mutableStateOf("") }
     var sendingTo by remember { mutableStateOf<String?>(null) }
+    var selectedRelationship by remember { mutableStateOf("COUPLE") }
     val firestore = remember { FirebaseFirestore.getInstance() }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -92,6 +93,31 @@ fun RelationshipScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Spacer(Modifier.height(14.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            relationshipStyles.forEach { style ->
+                val selected = selectedRelationship == style.backendType
+                Surface(
+                    modifier = Modifier.weight(1f).clickable { selectedRelationship = style.backendType },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (selected) style.accent.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, if (selected) style.accent else Color.Transparent)
+                ) {
+                    Text(
+                        style.title,
+                        modifier = Modifier.padding(horizontal = 3.dp, vertical = 11.dp),
+                        color = if (selected) style.accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(14.dp))
         Text("People you follow", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         if (followingList.isEmpty()) {
@@ -119,6 +145,7 @@ fun RelationshipScreen(
                     person = person,
                     currentUserId = currentUserId,
                     sending = sendingTo == person.peerId,
+                    selectedTag = selectedRelationship,
                     onInvite = { tagType ->
                         if (person.peerId.isBlank() || person.peerId == currentUserId) {
                             statusMessage = "This user cannot receive an invitation."
@@ -180,10 +207,9 @@ private fun RelationshipFollowingCard(
     person: FollowEdge,
     currentUserId: String,
     sending: Boolean,
+    selectedTag: String,
     onInvite: (String) -> Unit
 ) {
-    var expanded by remember(person.peerId) { mutableStateOf(false) }
-    var selectedTag by remember(person.peerId) { mutableStateOf("COUPLE") }
     var serverFamiliarity by remember(person.peerId, currentUserId) { mutableStateOf(0) }
     var giftHistoryFamiliarity by remember(person.peerId, currentUserId) { mutableStateOf(0) }
     var pairStatus by remember(person.peerId, currentUserId) { mutableStateOf("NONE") }
@@ -267,20 +293,12 @@ private fun RelationshipFollowingCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Column(Modifier.weight(1f)) {
-                    TextButton(onClick = { expanded = true }) {
-                        Text(selected.title, color = selected.accent)
-                    }
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        relationshipStyles.forEach { style ->
-                            DropdownMenuItem(
-                                text = { Text(style.title, color = style.accent) },
-                                onClick = {
-                                    selectedTag = style.backendType
-                                    expanded = false
-                                }
-                            )
-                        }
-                    }
+                    Text(selected.title, color = selected.accent, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (selectedTag == "COUPLE") "Ring required" else "Token required",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall
+                    )
                 }
                 Button(onClick = { onInvite(selectedTag) }, enabled = !sending) {
                     Text(if (sending) "Sending…" else "Invite")
