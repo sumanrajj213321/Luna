@@ -1069,8 +1069,8 @@ private fun FamilyInfoCard(
                     if (taillight.isNotBlank()) {
                         FamilyTaillight(
                             name = taillight,
-                            modifier = Modifier.width(170.dp).height(56.dp),
-                            textSize = 14.sp
+                            modifier = Modifier.width(230.dp).height(76.dp),
+                            textSize = 17.sp
                         )
                     } else {
                         Text("Set your decorative Taillight", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
