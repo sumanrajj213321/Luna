@@ -76,6 +76,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Notifications
@@ -902,6 +903,23 @@ fun ProfileScreen(
                                 if (hasTag) {
                                     Icon(symbol, contentDescription = null, tint = Color.White, modifier = Modifier.size(21.dp))
                                 }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 9.dp)
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFEFCB83).copy(alpha = 0.62f))
+                                    .border(1.dp, Color(0xFFFFF8E8).copy(alpha = 0.95f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.HelpOutline,
+                                    contentDescription = "Relationship slot",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(23.dp)
+                                )
                             }
                         }
                     }
