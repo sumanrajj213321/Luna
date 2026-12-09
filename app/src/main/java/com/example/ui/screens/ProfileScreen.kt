@@ -319,7 +319,21 @@ fun ProfileScreen(
                         "familiarityPoints" to "0"
                     )
                 }.filter { it["tagType"].orEmpty().isNotBlank() }
-                allRelationshipTags = publicTags
+                FirebaseFirestore.getInstance()
+                    .collection("relationship_pairs")
+                    .whereArrayContains("userIds", profile.userId)
+                    .get()
+                    .addOnSuccessListener { pairSnapshot ->
+                        val familiarityByPair = pairSnapshot.documents
+                            .filter { it.getString("tagStatus") == "ACTIVE" }
+                            .associate { it.id to (it.getLong("familiarityPoints") ?: 0L).toString() }
+                        allRelationshipTags = publicTags.map { tag ->
+                            tag + ("familiarityPoints" to (familiarityByPair[tag["pairId"]].orEmpty().ifBlank { "0" }))
+                        }.sortedWith(
+                            compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
+                                .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
+                        )
+                    }
             }
         var partnerRegistration: com.google.firebase.firestore.ListenerRegistration? = null
         val pairRegistration = FirebaseFirestore.getInstance()
