@@ -64,7 +64,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.media3.ui.PlayerView
+import android.view.TextureView
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.common.Player
 import androidx.media3.common.MediaItem
@@ -2388,19 +2388,25 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                     }
                 }
                 if (exoPlayer != null) {
+                    // TextureView renders inside the Compose view hierarchy. PlayerView's
+                    // default SurfaceView can be composited above sibling Compose layers
+                    // on some Android devices, making the gift video appear invisible
+                    // even while its audio is playing.
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
                         factory = { ctx ->
-                            PlayerView(ctx).apply {
-                                useController = false
-                                player = exoPlayer
-                                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                            TextureView(ctx).also { textureView ->
+                                exoPlayer.setVideoTextureView(textureView)
                             }
                         },
-                        update = { view ->
-                            if (view.player !== exoPlayer) view.player = exoPlayer
+                        update = { textureView ->
+                            if (exoPlayer.videoTextureView !== textureView) {
+                                exoPlayer.setVideoTextureView(textureView)
+                            }
                         },
-                        onRelease = { view -> view.player = null }
+                        onRelease = { textureView ->
+                            exoPlayer.clearVideoTextureView(textureView)
+                        }
                     )
                 }
             } else if (royalRide) {
