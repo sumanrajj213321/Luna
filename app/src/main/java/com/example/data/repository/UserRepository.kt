@@ -711,10 +711,16 @@ class UserRepository(
                     require(snapshot.exists()) { "Profile not found." }
                     val owned = (snapshot.get("ownedTitleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
                     val expiryMap = snapshot.get("titleExpiresAt") as? Map<*, *> ?: emptyMap<Any, Any>()
-                    val active = (snapshot.get("activeTitleIds") as? List<*>)?.filterIsInstance<String>()?.distinct()?.toMutableList()
-                        ?: mutableListOf<String>().apply {
-                            snapshot.getString("activeTitleId")?.takeIf { it.isNotBlank() }?.let(::add)
-                        }
+                    val now = System.currentTimeMillis()
+                    // Drop expired/invalid legacy entries before toggling. Otherwise an
+                    // expired first title can make Firestore reject a valid new equip.
+                    val storedActive = (snapshot.get("activeTitleIds") as? List<*>)
+                        ?.filterIsInstance<String>()?.distinct()
+                        ?: listOfNotNull(snapshot.getString("activeTitleId")?.takeIf { it.isNotBlank() })
+                    val active = storedActive.filter { activeId ->
+                        activeId in owned &&
+                            (expiryMap[activeId] as? Timestamp)?.toDate()?.time?.let { it > now } == true
+                    }.toMutableList()
                     val titleId = itemId?.takeIf { it.isNotBlank() }
                     if (titleId == null) {
                         active.clear()
