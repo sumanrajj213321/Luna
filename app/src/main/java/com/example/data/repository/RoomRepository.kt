@@ -512,8 +512,10 @@ class RoomRepository(
             .whereEqualTo("active", true)
             .snapshots()
             .map { snapshot ->
-                snapshot.toObjects(GiftCatalogItem::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                val active = snapshot.toObjects(GiftCatalogItem::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                     .filter { gift -> VibeCatalogDefaults.defaultGifts.any { it.id == gift.id } }
+                val sakuraMoonDefault = VibeCatalogDefaults.defaultGifts.first { it.id == "gift_sakura_moon" }
+                (active + if (active.any { it.id == sakuraMoonDefault.id }) emptyList() else listOf(sakuraMoonDefault))
                     .sortedBy { it.coinCost }
             }
 
