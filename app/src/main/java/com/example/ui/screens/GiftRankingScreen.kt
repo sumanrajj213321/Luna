@@ -117,7 +117,7 @@ fun GiftRankingScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
                     }
                     Spacer(Modifier.weight(1f))
-                    Text("Coins Ranking", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Total Ranking", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = {}) {
                         Icon(Icons.Filled.HelpOutline, contentDescription = "Ranking information", tint = RankingGold)
