@@ -1517,35 +1517,22 @@ private fun ProfileSettingsRow(
 
 
 @Composable
-private fun RelationshipProfileTagCard(
-    modifier: Modifier = Modifier,
-    icon: ImageVector?,
-    onClick: () -> Unit
-) {
+private fun RelationshipProfileTagCard(modifier: Modifier = Modifier, icon: ImageVector?, onClick: () -> Unit) {
     Box(
-        modifier = modifier
-            .height(126.dp)
-            .clip(RoundedCornerShape(13.dp))
-            .border(2.dp, Color(0xFFFFD98F), RoundedCornerShape(13.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFFFFF3D1), Color(0xFFFFE8AE), Color(0xFFFFF0C9))))
+        modifier = modifier.height(118.dp).clip(RoundedCornerShape(17.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFFF7F3FF), Color(0xFFEAE4FF), Color(0xFFE2F2FF))))
+            .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFBDA7F4), Color(0xFF8CCFEA), Color(0xFFD2B9FF))), RoundedCornerShape(17.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.TopCenter
     ) {
-        Box(
-            modifier = Modifier.fillMaxWidth(0.72f).height(31.dp)
-                .clip(RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
-                .background(Color(0xFFFFCE83)),
-            contentAlignment = Alignment.Center
-        ) {
-            if (icon != null) Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(21.dp))
+        Box(Modifier.fillMaxWidth(0.72f).height(29.dp).clip(RoundedCornerShape(bottomStart = 11.dp, bottomEnd = 11.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFFB9A3ED), Color(0xFF8CBFEA), Color(0xFFB9A3ED)))), contentAlignment = Alignment.Center) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
         }
-        Box(
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 9.dp).size(36.dp)
-                .clip(CircleShape).background(Color(0xFFEFCB83).copy(alpha = 0.62f))
-                .border(1.dp, Color(0xFFFFF8E8).copy(alpha = 0.95f), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Filled.HelpOutline, contentDescription = "Relationship slot", tint = Color.White, modifier = Modifier.size(23.dp))
+        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).size(35.dp).clip(CircleShape)
+            .background(Brush.radialGradient(listOf(Color(0xFFB9A7E9), Color(0xFF8170B9))))
+            .border(1.dp, Color.White.copy(alpha = 0.95f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.HelpOutline, contentDescription = "Relationship slot", tint = Color.White, modifier = Modifier.size(22.dp))
         }
     }
 }
