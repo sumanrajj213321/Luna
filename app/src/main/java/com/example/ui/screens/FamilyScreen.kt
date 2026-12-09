@@ -176,17 +176,23 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     familyReg = db.collection("families").document(id).addSnapshotListener { doc, fe ->
                         if (fe != null) error = fe.localizedMessage
                         family = doc?.data
+                        joinRequestsReg?.remove()
+                        if (doc?.getString("ownerId") == currentUser.userId) {
+                            joinRequestsReg = db.collection("families").document(id).collection("joinRequests")
+                                .whereEqualTo("status", "PENDING")
+                                .addSnapshotListener { result, requestError ->
+                                    if (requestError != null) error = requestError.localizedMessage
+                                    joinRequests = result?.documents?.mapNotNull { item -> item.data?.plus("requestId" to item.id) } ?: emptyList()
+                                }
+                        } else {
+                            joinRequests = emptyList()
+                            joinRequestsReg = null
+                        }
                     }
                     membersReg = db.collection("families").document(id).collection("members")
                         .addSnapshotListener { result, me ->
                             if (me != null) error = me.localizedMessage
                             members = result?.documents?.mapNotNull { it.data } ?: emptyList()
-                        }
-                    joinRequestsReg = db.collection("families").document(id).collection("joinRequests")
-                        .whereEqualTo("status", "PENDING")
-                        .addSnapshotListener { result, requestError ->
-                            if (requestError != null) error = requestError.localizedMessage
-                            joinRequests = result?.documents?.mapNotNull { doc -> doc.data?.plus("requestId" to doc.id) } ?: emptyList()
                         }
                     messagesReg = db.collection("families").document(id).collection("messages")
                         .orderBy("createdAt").limit(150)
