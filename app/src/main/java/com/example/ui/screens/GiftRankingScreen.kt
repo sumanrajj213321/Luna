@@ -150,7 +150,7 @@ fun GiftRankingScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        listOf("Top Gifters", "Top Receivers").forEachIndexed { index, label ->
+                        listOf("Top Fans", "Top Receivers").forEachIndexed { index, label ->
                             Surface(
                                 modifier = Modifier.weight(1f).padding(horizontal = 5.dp)
                                     .clip(RoundedCornerShape(20.dp))
