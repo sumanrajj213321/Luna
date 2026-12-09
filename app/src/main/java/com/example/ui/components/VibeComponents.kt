@@ -1889,9 +1889,9 @@ private fun giftGifSourceUrl(giftId: String): String? = when (giftId) {
     else -> null
 }
 
-private const val SAKURA_MOON_ANIMATION_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sakura_moon_sorceress_alpha_hq.webp"
-private const val SAKURA_MOON_POSTER_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sakura_moon_sorceress_poster.png"
-private const val SAKURA_MOON_AUDIO_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sakura_moon_sorceress_sound.mp3"
+private const val SAKURA_MOON_ANIMATION_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/feature/sakura-moon-transparent-gift/gift-assets/sakura_moon_sorceress_alpha_hq.webp"
+private const val SAKURA_MOON_POSTER_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/feature/sakura-moon-transparent-gift/gift-assets/sakura_moon_sorceress_poster.png"
+private const val SAKURA_MOON_AUDIO_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/feature/sakura-moon-transparent-gift/gift-assets/sakura_moon_sorceress_sound.mp3"
 
 private fun giftVideoSourceUrl(giftId: String): String? = when (giftId) {
     "gift_sunset_love" -> "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sunset_love_gift.mp4"
