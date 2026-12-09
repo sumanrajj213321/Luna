@@ -2537,9 +2537,10 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                         drawCircle(gold.copy(alpha = 0.55f), (1.2f + (i % 3)) * density, Offset(px, py))
                     }
                 }
-            } else if ((!videoGift || !videoReady || videoLoadFailed) && !sakuraMoon) {
+            } else if (!videoGift || !videoReady || videoLoadFailed) {
                 // Keep an animated visual on screen while a remote gift video buffers,
                 // and fall back to it if the clip cannot be loaded.
+                if (!sakuraMoon) {
                 Canvas(Modifier.fillMaxSize()) {
                     val w=size.width; val h=size.height
                     if (kissYou) {
@@ -2610,6 +2611,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                             drawPath(shape,accent); drawPath(shape,Color.White.copy(alpha=0.85f),style=Stroke(width=3.dp.toPx()))
                             for(i in 0..11) { val angle=i*(Math.PI.toFloat()*2f/12f); val inner=g*1.35f; val outer=g*(1.8f+progress.value*0.45f); drawLine(accent,Offset(center.x+kotlin.math.cos(angle)*inner,center.y+kotlin.math.sin(angle)*inner),Offset(center.x+kotlin.math.cos(angle)*outer,center.y+kotlin.math.sin(angle)*outer),strokeWidth=3.dp.toPx()) }
                     }
+                }
                 }
                 if (sakuraMoon) {
                     val sakuraImageLoader = remember(context) {
