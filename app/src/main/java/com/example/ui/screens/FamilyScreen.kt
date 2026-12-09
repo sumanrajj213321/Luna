@@ -432,7 +432,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         FamilyTaillight(
                             name = taillightDraft.trim(),
                             modifier = Modifier.fillMaxWidth().height(76.dp),
-                            textSize = 17.sp
+                            textSize = 17.sp,
+                            familyLevel = ((family?.get("familyLevel") as? Number)?.toInt() ?: 1).coerceIn(1, 20)
                         )
                     }
                 }
@@ -1070,7 +1071,8 @@ private fun FamilyInfoCard(
                         FamilyTaillight(
                             name = taillight,
                             modifier = Modifier.width(230.dp).height(76.dp),
-                            textSize = 17.sp
+                            textSize = 17.sp,
+                            familyLevel = ((f["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 20)
                         )
                     } else {
                         Text("Set your decorative Taillight", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
