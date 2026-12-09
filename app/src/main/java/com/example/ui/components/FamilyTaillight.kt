@@ -40,7 +40,10 @@ fun FamilyTaillight(
         else -> 0.90f
     }).sp
 
-    val levelOneBlue = Color(0xFF246BFF)\n    val levelOneCyan = Color(0xFF36E8FF)\n\n    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    val levelOneBlue = Color(0xFF246BFF)
+    val levelOneCyan = Color(0xFF36E8FF)
+
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Image(
             painter = painterResource(R.drawable.family_tailight),
             contentDescription = "Family Taillight",
