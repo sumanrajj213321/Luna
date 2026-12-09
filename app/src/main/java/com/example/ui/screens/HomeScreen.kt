@@ -371,63 +371,29 @@ fun HomeScreen(
             }
         }
 
-        // Six quick actions in a fixed 3-by-2 grid so every shortcut is visible without horizontal scrolling.
+        // Eight fixed shortcut slots: six active now and two reserved for future tabs.
         item(key = "home_quick_action_tabs") {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    HomeQuickActionTile(
-                        title = "Relationship",
-                        icon = Icons.Filled.Favorite,
-                        accent = Color(0xFF9A67D8),
-                        modifier = Modifier.weight(1f),
-                        onClick = onOpenRelationships
-                    )
-                    HomeQuickActionTile(
-                        title = "Tasks",
-                        icon = Icons.Filled.CheckCircle,
-                        accent = Color(0xFF20A66A),
-                        modifier = Modifier.weight(1f),
-                        onClick = onOpenTasks
-                    )
-                    HomeQuickActionTile(
-                        title = "Store",
-                        icon = Icons.Filled.Store,
-                        accent = Color(0xFFE84D79),
-                        modifier = Modifier.weight(1f),
-                        onClick = onOpenShop
-                    )
+                    HomeQuickActionTile("Relationship", Icons.Filled.Favorite, Color(0xFF9A67D8), Modifier.weight(1f), onOpenRelationships)
+                    HomeQuickActionTile("Tasks", Icons.Filled.CheckCircle, Color(0xFF20A66A), Modifier.weight(1f), onOpenTasks)
+                    HomeQuickActionTile("Store", Icons.Filled.Store, Color(0xFFE84D79), Modifier.weight(1f), onOpenShop)
+                    HomeQuickActionTile("My VIP", Icons.Filled.Star, Color(0xFF8A63D2), Modifier.weight(1f), onOpenVip)
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    HomeQuickActionTile(
-                        title = "My VIP",
-                        icon = Icons.Filled.Star,
-                        accent = Color(0xFF8A63D2),
-                        modifier = Modifier.weight(1f),
-                        onClick = onOpenVip
-                    )
-                    HomeQuickActionTile(
-                        title = "Friends",
-                        icon = Icons.Filled.People,
-                        accent = Color(0xFF3998A8),
-                        modifier = Modifier.weight(1f),
-                        onClick = onOpenFriends
-                    )
-                    HomeQuickActionTile(
-                        title = "Games",
-                        icon = Icons.Filled.SportsEsports,
-                        accent = Color(0xFFDA9A35),
-                        modifier = Modifier.weight(1f),
-                        onClick = onOpenGame
-                    )
+                    HomeQuickActionTile("Friends", Icons.Filled.People, Color(0xFF3998A8), Modifier.weight(1f), onOpenFriends)
+                    HomeQuickActionTile("Games", Icons.Filled.SportsEsports, Color(0xFFDA9A35), Modifier.weight(1f), onOpenGame)
+                    HomeQuickActionPlaceholder(Modifier.weight(1f))
+                    HomeQuickActionPlaceholder(Modifier.weight(1f))
                 }
             }
         }
@@ -1148,27 +1114,27 @@ private fun HomeQuickActionTile(
 ) {
     Surface(
         modifier = modifier
-            .height(92.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .height(78.dp)
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .testTag("home_quick_action_${title.lowercase().replace(" ", "_")}"),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = Color(0xFFF7F6FA),
         border = BorderStroke(1.dp, Color(0xFFE6E3EB))
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 9.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(13.dp))
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(11.dp))
                     .background(accent.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = title, tint = accent, modifier = Modifier.size(24.dp))
+                Icon(icon, contentDescription = title, tint = accent, modifier = Modifier.size(20.dp))
             }
             Text(
                 title,
@@ -1180,6 +1146,11 @@ private fun HomeQuickActionTile(
             )
         }
     }
+}
+
+@Composable
+private fun HomeQuickActionPlaceholder(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.height(78.dp))
 }
 
 @Composable
