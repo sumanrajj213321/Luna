@@ -713,12 +713,12 @@ class UserRepository(
                             "Purchase this title before equipping it."
                         }
                         if (titleId in active) active.remove(titleId) else {
-                            require(active.size < 5) { "You can equip up to 5 titles." }
+                            require(active.size < 6) { "You can equip up to 6 titles." }
                             active.add(titleId)
                         }
                     }
                     transaction.update(profileRef, mapOf(
-                        "activeTitleIds" to active.take(5),
+                        "activeTitleIds" to active.take(6),
                         "activeTitleId" to active.firstOrNull().orEmpty(),
                         "updatedAt" to FieldValue.serverTimestamp()
                     ))
