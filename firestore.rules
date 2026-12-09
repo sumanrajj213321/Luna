@@ -303,10 +303,17 @@ service cloud.firestore {
       let added = newOwned.toSet().difference(oldOwned.toSet());
       let oldExpiryMap = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
       let changedExpiry = data.titleExpiresAt.diff(oldExpiryMap).affectedKeys();
-      // First purchase is identified by the new owned ID; a renewal of a legacy
-      // owned title is identified by the single expiry-map key being refreshed.
-      let titleId = added.size() == 1 ? added.toList()[0]
-        : changedExpiry.size() == 1 ? changedExpiry.toList()[0] : '';
+      // Resolve the single changed title using supported Set membership checks.
+      // Firestore Rules Set does not provide toList().
+      let titleId =
+        added.hasAny(['diamond_soul']) || changedExpiry.hasAny(['diamond_soul']) ? 'diamond_soul' :
+        added.hasAny(['heart_keeper']) || changedExpiry.hasAny(['heart_keeper']) ? 'heart_keeper' :
+        added.hasAny(['meowians']) || changedExpiry.hasAny(['meowians']) ? 'meowians' :
+        added.hasAny(['power_speaker']) || changedExpiry.hasAny(['power_speaker']) ? 'power_speaker' :
+        added.hasAny(['royal_elite']) || changedExpiry.hasAny(['royal_elite']) ? 'royal_elite' :
+        added.hasAny(['star_voyager']) || changedExpiry.hasAny(['star_voyager']) ? 'star_voyager' :
+        added.hasAny(['vibe_icon']) || changedExpiry.hasAny(['vibe_icon']) ? 'vibe_icon' :
+        added.hasAny(['voice_legend']) || changedExpiry.hasAny(['voice_legend']) ? 'voice_legend' : '';
       let allowed = ['diamond_soul', 'heart_keeper', 'meowians', 'power_speaker',
                      'royal_elite', 'star_voyager', 'vibe_icon', 'voice_legend'];
       let oldExpiry = titleId in oldExpiryMap ? oldExpiryMap[titleId] : null;
