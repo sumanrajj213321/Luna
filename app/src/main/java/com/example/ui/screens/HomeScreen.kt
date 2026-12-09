@@ -57,6 +57,9 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Store
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -92,6 +95,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
@@ -138,7 +142,11 @@ fun HomeScreen(
     isOfficialAdmin: Boolean = false,
     onOpenAdmin: () -> Unit = {},
     onOpenEvent: (String) -> Unit = {},
-    onOpenFamily: () -> Unit = {}
+    onOpenFamily: () -> Unit = {},
+    onOpenRelationships: () -> Unit = {},
+    onOpenTasks: () -> Unit = {},
+    onOpenVip: () -> Unit = {},
+    onOpenFriends: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
     var activeHomeBanner by remember { mutableStateOf(0) }
@@ -358,6 +366,50 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                     comingSoon = true,
                     onClick = {}
+                )
+            }
+        }
+
+        // Compact quick-action row requested below the existing Ranking / Family / CP tiles.
+        item(key = "home_quick_action_tabs") {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                HomeQuickActionTile(
+                    title = "Relationship",
+                    icon = Icons.Filled.Favorite,
+                    accent = Color(0xFF9A67D8),
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenRelationships
+                )
+                HomeQuickActionTile(
+                    title = "Tasks",
+                    icon = Icons.Filled.CheckCircle,
+                    accent = Color(0xFF20A66A),
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenTasks
+                )
+                HomeQuickActionTile(
+                    title = "Store",
+                    icon = Icons.Filled.Store,
+                    accent = Color(0xFFE84D79),
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenShop
+                )
+                HomeQuickActionTile(
+                    title = "My VIP",
+                    icon = Icons.Filled.Star,
+                    accent = Color(0xFF8A63D2),
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenVip
+                )
+                HomeQuickActionTile(
+                    title = "Friends",
+                    icon = Icons.Filled.People,
+                    accent = Color(0xFF3998A8),
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenFriends
                 )
             }
         }
@@ -1064,6 +1116,50 @@ private fun HomeCategoryTile(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HomeQuickActionTile(
+    title: String,
+    icon: ImageVector,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .height(92.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .testTag("home_quick_action_${title.lowercase().replace(" ", "_")}"),
+        shape = RoundedCornerShape(16.dp),
+        color = Color(0xFFF7F6FA),
+        border = BorderStroke(1.dp, Color(0xFFE6E3EB))
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 9.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(accent.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = title, tint = accent, modifier = Modifier.size(24.dp))
+            }
+            Text(
+                title,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF403858),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
