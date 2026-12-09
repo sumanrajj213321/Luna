@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.data.model.GiftTransaction
 import com.example.data.model.UserProfile
+import com.example.ui.components.VibeCoinIcon
 import java.util.Locale
 
 private val GifterGold = Color(0xFFFFD76A)
@@ -62,7 +63,7 @@ fun TopGiftersScreen(
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.White) }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("TOP GIFTERS", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                Text("TOP FANS", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
                 Text("Gifts sent to ${recipient.username}", color = Color(0xFFE6D5FF), fontSize = 12.sp)
             }
             Spacer(Modifier.size(48.dp))
@@ -77,7 +78,7 @@ fun TopGiftersScreen(
                 ranking.getOrNull(0)?.let { GifterPodium(it, 1, Modifier.weight(1.12f), onOpenUserProfile) }
                 ranking.getOrNull(2)?.let { GifterPodium(it, 3, Modifier.weight(1f), onOpenUserProfile) }
             }
-            Text("ALL TOP GIFTERS", color = GifterGold, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 18.dp, top = 6.dp, bottom = 8.dp))
+            Text("ALL TOP FANS", color = GifterGold, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 18.dp, top = 6.dp, bottom = 8.dp))
             LazyColumn(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsIndexed(ranking) { index, entry ->
                     Row(
@@ -94,8 +95,8 @@ fun TopGiftersScreen(
                             Text("${entry.giftCount} gifts sent", color = Color(0xFFD8C8EF), fontSize = 12.sp)
                         }
                         Column(horizontalAlignment = Alignment.End) {
+            VibeCoinIcon(modifier = Modifier.size(18.dp))
                             Text(String.format(Locale.US, "%,d", entry.coins), color = GifterGold, fontWeight = FontWeight.ExtraBold)
-                            Text("COINS", color = Color(0xFFD8C8EF), fontSize = 10.sp, letterSpacing = 1.sp)
                         }
                     }
                 }
@@ -116,7 +117,7 @@ private fun GifterPodium(entry: GifterScore, rank: Int, modifier: Modifier, onCl
         Text(if (rank == 1) "TOP 1" else "#$rank", color = ring, fontWeight = FontWeight.Black, fontSize = 12.sp)
         AsyncImage(entry.user.avatarUrl, null, Modifier.size(if (rank == 1) 76.dp else 62.dp).clip(CircleShape).background(Color.White.copy(alpha = .15f)))
         Text(entry.user.username, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
-        Text(String.format(Locale.US, "%,d", entry.coins), color = GifterGold, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
-        Text("COINS", color = Color.White.copy(alpha = .75f), fontSize = 9.sp)
+            VibeCoinIcon(modifier = Modifier.size(18.dp))
+        Text(String.format(Locale.US, "%,d", entry.coins), color = GifterGold, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1)
     }
 }
