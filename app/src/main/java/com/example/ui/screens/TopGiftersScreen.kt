@@ -94,8 +94,11 @@ fun TopGiftersScreen(
                             Text(entry.user.username, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
                             Text("${entry.giftCount} gifts sent", color = Color(0xFFD8C8EF), fontSize = 12.sp)
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-            VibeCoinIcon(modifier = Modifier.size(18.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            VibeCoinIcon(modifier = Modifier.size(18.dp))
                             Text(String.format(Locale.US, "%,d", entry.coins), color = GifterGold, fontWeight = FontWeight.ExtraBold)
                         }
                     }
@@ -117,7 +120,12 @@ private fun GifterPodium(entry: GifterScore, rank: Int, modifier: Modifier, onCl
         Text(if (rank == 1) "TOP 1" else "#$rank", color = ring, fontWeight = FontWeight.Black, fontSize = 12.sp)
         AsyncImage(entry.user.avatarUrl, null, Modifier.size(if (rank == 1) 76.dp else 62.dp).clip(CircleShape).background(Color.White.copy(alpha = .15f)))
         Text(entry.user.username, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
             VibeCoinIcon(modifier = Modifier.size(18.dp))
-        Text(String.format(Locale.US, "%,d", entry.coins), color = GifterGold, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1)
+            Text(String.format(Locale.US, "%,d", entry.coins), color = GifterGold, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1)
+        }
     }
 }
