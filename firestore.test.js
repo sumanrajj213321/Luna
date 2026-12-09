@@ -417,7 +417,7 @@ test("Only the owner can feature a partner from an ACTIVE relationship pair", as
     await admin.collection("relationship_pairs").doc("active_pair").set({
       userIds: [ALICE_UID, BOB_UID],
       tagStatus: "ACTIVE",
-      tagType: "BUDDIES",
+      tagType: "BRO",
       familiarityPoints: 12000,
     });
     await admin.collection("relationship_pairs").doc("inactive_pair").set({
