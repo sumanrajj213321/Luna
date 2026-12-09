@@ -136,6 +136,69 @@ exports.equipShopFrame = onCall({ region: "asia-south1" }, async (request) => {
 });
 
 
+const SHOP_TITLE_PRICES = Object.freeze({
+  diamond_soul: 1000,
+  heart_keeper: 1000,
+  meowians: 1000,
+  power_speaker: 1000,
+  royal_elite: 1000,
+  star_voyager: 1000,
+  vibe_icon: 1000,
+  voice_legend: 1000
+});
+
+exports.purchaseShopTitle = onCall({ region: "asia-south1" }, async (request) => {
+  if (!request.auth || !request.auth.uid) {
+    throw new HttpsError("unauthenticated", "Please sign in before purchasing a title.");
+  }
+  const titleId = request.data && request.data.titleId;
+  if (typeof titleId !== "string" ||
+      !Object.prototype.hasOwnProperty.call(SHOP_TITLE_PRICES, titleId)) {
+    throw new HttpsError("invalid-argument", "Invalid title item.");
+  }
+
+  const uid = request.auth.uid;
+  const userRef = db.collection("users").doc(uid);
+  const price = SHOP_TITLE_PRICES[titleId];
+  const now = Timestamp.now();
+  const expiresAt = Timestamp.fromMillis(now.toMillis() + 3 * 24 * 60 * 60 * 1000);
+
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(userRef);
+    if (!snap.exists) throw new HttpsError("not-found", "Profile not found.");
+    const profile = snap.data();
+    const coins = profile.coinBalance;
+    if (!Number.isSafeInteger(coins) || coins < 0) {
+      throw new HttpsError("failed-precondition", "Coin balance is invalid.");
+    }
+
+    const expiryMap = profile.titleExpiresAt && typeof profile.titleExpiresAt === "object"
+      ? profile.titleExpiresAt
+      : {};
+    const currentExpiry = expiryMap[titleId];
+    if (currentExpiry && typeof currentExpiry.toMillis === "function" &&
+        currentExpiry.toMillis() > now.toMillis()) {
+      throw new HttpsError("already-exists", "You already own this title. It expires first.");
+    }
+    if (coins < price) {
+      throw new HttpsError("failed-precondition", `Not enough coins. Need ${price} coins.`);
+    }
+
+    const owned = Array.isArray(profile.ownedTitleIds) ? profile.ownedTitleIds : [];
+    tx.update(userRef, {
+      coinBalance: coins - price,
+      ownedTitleIds: owned.includes(titleId) ? owned : [...owned, titleId],
+      titleExpiresAt: { ...expiryMap, [titleId]: expiresAt },
+      lastTitlePurchaseAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  });
+
+  logger.info("Title purchase completed", { uid, titleId, price });
+  return { success: true, titleId, price, expiresAt: expiresAt.toMillis() };
+});
+
+
 exports.purchaseShopFrame = onCall({ region: "asia-south1" }, async (request) => {
   if (!request.auth || !request.auth.uid) {
     throw new HttpsError("unauthenticated", "Please sign in before purchasing a frame.");
