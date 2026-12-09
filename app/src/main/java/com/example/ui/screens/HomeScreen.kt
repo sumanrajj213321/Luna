@@ -948,20 +948,20 @@ private fun HomeCategoryTile(
     val isRanking = title == "Ranking"
     val isFamily = title == "Family"
     val deepAccent = when {
-        isRanking -> Color(0xFF9B5B12)
-        isFamily -> Color(0xFF126A86)
-        else -> Color(0xFF7040B5)
+        isRanking -> Color(0xFF8A3B72)
+        isFamily -> Color(0xFF43318F)
+        else -> Color(0xFF762A9C)
     }
     Surface(
         modifier = modifier
-            .height(104.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .height(120.dp)
+            .clip(RoundedCornerShape(20.dp))
             .clickable(enabled = !comingSoon, onClick = onClick)
             .testTag("home_category_${title.lowercase().replace("/", "_")}"),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = Color.Transparent,
-        border = BorderStroke(1.25.dp, accent.copy(alpha = 0.82f)),
-        shadowElevation = 3.dp
+        border = BorderStroke(1.8.dp, Color.White.copy(alpha = 0.92f)),
+        shadowElevation = 9.dp
     ) {
         Box(Modifier.fillMaxSize()) {
             Canvas(Modifier.fillMaxSize()) {
@@ -970,14 +970,14 @@ private fun HomeCategoryTile(
                 drawRoundRect(
                     brush = Brush.linearGradient(
                         colors = when {
-                            isRanking -> listOf(Color(0xFFFFF0B9), Color(0xFFFFD96D), Color(0xFFE6A936))
-                            isFamily -> listOf(Color(0xFFD7F5FF), Color(0xFF8EDCF0), Color(0xFF4DAFCB))
-                            else -> listOf(Color(0xFFF1E1FF), Color(0xFFD5B4F6), Color(0xFFAE83E5))
+                            isRanking -> listOf(Color(0xFFFFE5C2), Color(0xFFFFB7A9), Color(0xFFFFC85B))
+                            isFamily -> listOf(Color(0xFFB6E9FF), Color(0xFF8DA8FF), Color(0xFFBDA6FF))
+                            else -> listOf(Color(0xFFFFC2F0), Color(0xFFD49BFF), Color(0xFF986FEA))
                         },
                         start = Offset(0f, 0f),
                         end = Offset(w, h)
                     ),
-                    cornerRadius = CornerRadius(18.dp.toPx())
+                    cornerRadius = CornerRadius(20.dp.toPx())
                 )
                 // Subtle jewel-like facets add texture without making the card noisy.
                 for (row in 0..3) {
