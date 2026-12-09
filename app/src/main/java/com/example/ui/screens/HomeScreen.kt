@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.util.formatCoinBalance
+
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.runtime.DisposableEffect
@@ -243,7 +245,7 @@ fun HomeScreen(
                             // Keep the original Yuna coin artwork; only update the balance-pill styling.
                             VibeCoinIcon(modifier = Modifier.size(27.dp))
                             Text(
-                                text = "${currentUser.coinBalance}",
+                                text = formatCoinBalance(currentUser.coinBalance),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF30263F),
