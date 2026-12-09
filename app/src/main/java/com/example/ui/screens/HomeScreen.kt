@@ -60,6 +60,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Store
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -410,6 +411,13 @@ fun HomeScreen(
                     accent = Color(0xFF3998A8),
                     modifier = Modifier.weight(1f),
                     onClick = onOpenFriends
+                )
+                HomeQuickActionTile(
+                    title = "Games",
+                    icon = Icons.Filled.SportsEsports,
+                    accent = Color(0xFFDA9A35),
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenGame
                 )
             }
         }
