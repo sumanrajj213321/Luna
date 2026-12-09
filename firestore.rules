@@ -766,7 +766,8 @@ service cloud.firestore {
              giftId == 'gift_diamond_rain' ? 1800 :
              giftId == 'gift_dragon_flight' ? 2600 :
              giftId == 'gift_ocean_palace' ? 3800 :
-             giftId == 'gift_vibe_universe' ? 5500 : -1;
+             giftId == 'gift_vibe_universe' ? 5500 :
+             giftId == 'gift_sakura_moon' ? 49999 : -1;
     }
 
     function isTrustedGiftPrice(data) {
