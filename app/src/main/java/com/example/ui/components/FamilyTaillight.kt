@@ -82,7 +82,13 @@ fun FamilyTaillight(
             Text(
                 text = displayName,
                 style = TextStyle(
-                    color = levelGlow,
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFFF5FBFF),
+                            levelGlow,
+                            Color(0xFFFFFFFF)
+                        )
+                    ),
                     fontSize = fittedTextSize,
                     fontFamily = FontFamily.SansSerif,
                     fontWeight = FontWeight.Black,
