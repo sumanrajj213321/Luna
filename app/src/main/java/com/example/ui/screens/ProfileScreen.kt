@@ -40,6 +40,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -880,6 +881,7 @@ fun ProfileScreen(
                                 .weight(1f)
                                 .height(126.dp)
                                 .clip(RoundedCornerShape(13.dp))
+                                .border(2.dp, Color(0xFFFFD98F), RoundedCornerShape(13.dp))
                                 .background(
                                     Brush.verticalGradient(
                                         listOf(Color(0xFFFFF3D1), Color(0xFFFFE8AE), Color(0xFFFFF0C9))
@@ -899,19 +901,6 @@ fun ProfileScreen(
                             ) {
                                 if (hasTag) {
                                     Icon(symbol, contentDescription = null, tint = Color.White, modifier = Modifier.size(21.dp))
-                                }
-                            }
-                            if (hasTag) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .padding(bottom = 12.dp)
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFFFFD88F).copy(alpha = 0.75f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(symbol, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
