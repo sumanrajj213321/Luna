@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.util.formatCoinBalance
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import java.io.ByteArrayOutputStream
@@ -1169,7 +1171,7 @@ fun ProfileScreen(
                                     VibeCoinIcon(modifier = Modifier.size(30.dp))
                                     Column {
                                         Text("Coins Balance", fontWeight = FontWeight.Bold, color = Color(0xFF21172B))
-                                        Text("${profile.coinBalance} coins", style = MaterialTheme.typography.bodySmall, color = Color(0xFF817889))
+                                        Text("${formatCoinBalance(profile.coinBalance)} coins", style = MaterialTheme.typography.bodySmall, color = Color(0xFF817889))
                                     }
                                 }
                             }
