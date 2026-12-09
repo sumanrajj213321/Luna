@@ -371,54 +371,64 @@ fun HomeScreen(
             }
         }
 
-        // Compact quick-action row requested below the existing Ranking / Family / CP tiles.
+        // Six quick actions in a fixed 3-by-2 grid so every shortcut is visible without horizontal scrolling.
         item(key = "home_quick_action_tabs") {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                HomeQuickActionTile(
-                    title = "Relationship",
-                    icon = Icons.Filled.Favorite,
-                    accent = Color(0xFF9A67D8),
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenRelationships
-                )
-                HomeQuickActionTile(
-                    title = "Tasks",
-                    icon = Icons.Filled.CheckCircle,
-                    accent = Color(0xFF20A66A),
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenTasks
-                )
-                HomeQuickActionTile(
-                    title = "Store",
-                    icon = Icons.Filled.Store,
-                    accent = Color(0xFFE84D79),
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenShop
-                )
-                HomeQuickActionTile(
-                    title = "My VIP",
-                    icon = Icons.Filled.Star,
-                    accent = Color(0xFF8A63D2),
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenVip
-                )
-                HomeQuickActionTile(
-                    title = "Friends",
-                    icon = Icons.Filled.People,
-                    accent = Color(0xFF3998A8),
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenFriends
-                )
-                HomeQuickActionTile(
-                    title = "Games",
-                    icon = Icons.Filled.SportsEsports,
-                    accent = Color(0xFFDA9A35),
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenGame
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HomeQuickActionTile(
+                        title = "Relationship",
+                        icon = Icons.Filled.Favorite,
+                        accent = Color(0xFF9A67D8),
+                        modifier = Modifier.weight(1f),
+                        onClick = onOpenRelationships
+                    )
+                    HomeQuickActionTile(
+                        title = "Tasks",
+                        icon = Icons.Filled.CheckCircle,
+                        accent = Color(0xFF20A66A),
+                        modifier = Modifier.weight(1f),
+                        onClick = onOpenTasks
+                    )
+                    HomeQuickActionTile(
+                        title = "Store",
+                        icon = Icons.Filled.Store,
+                        accent = Color(0xFFE84D79),
+                        modifier = Modifier.weight(1f),
+                        onClick = onOpenShop
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HomeQuickActionTile(
+                        title = "My VIP",
+                        icon = Icons.Filled.Star,
+                        accent = Color(0xFF8A63D2),
+                        modifier = Modifier.weight(1f),
+                        onClick = onOpenVip
+                    )
+                    HomeQuickActionTile(
+                        title = "Friends",
+                        icon = Icons.Filled.People,
+                        accent = Color(0xFF3998A8),
+                        modifier = Modifier.weight(1f),
+                        onClick = onOpenFriends
+                    )
+                    HomeQuickActionTile(
+                        title = "Games",
+                        icon = Icons.Filled.SportsEsports,
+                        accent = Color(0xFFDA9A35),
+                        modifier = Modifier.weight(1f),
+                        onClick = onOpenGame
+                    )
+                }
             }
         }
 
