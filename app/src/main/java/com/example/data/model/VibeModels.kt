@@ -161,7 +161,7 @@ data class UserProfile(
 
     val equippedTitleIds: List<String>
         get() = (activeTitleIds.ifEmpty { listOf(activeTitleId).filter { it.isNotBlank() } })
-            .distinct().filter { isTitleActive(it) }.take(5)
+            .distinct().filter { isTitleActive(it) }.take(6)
 
     fun isFrameActive(itemId: String): Boolean =
         if (itemId == "vip_elite_frame_14") {
