@@ -2024,6 +2024,34 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // High-value gifts also create a public announcement in the same atomic
+    // transaction. Only allow a projection that exactly matches its trusted
+    // gift_transactions document; clients cannot publish arbitrary banners.
+    match /global_gift_announcements/{txId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() &&
+        isValidId(txId) &&
+        incoming().giftTransactionId == txId &&
+        incoming().senderId == request.auth.uid &&
+        incoming().senderName is string &&
+        incoming().recipientId is string &&
+        incoming().recipientName is string &&
+        incoming().roomId is string &&
+        incoming().giftName is string &&
+        incoming().totalCoins is int &&
+        incoming().totalCoins >= 10000 &&
+        existsAfter(/databases/$(database)/documents/gift_transactions/$(txId)) &&
+        getAfter(/databases/$(database)/documents/gift_transactions/$(txId)).data.senderId == incoming().senderId &&
+        getAfter(/databases/$(database)/documents/gift_transactions/$(txId)).data.senderName == incoming().senderName &&
+        getAfter(/databases/$(database)/documents/gift_transactions/$(txId)).data.recipientId == incoming().recipientId &&
+        getAfter(/databases/$(database)/documents/gift_transactions/$(txId)).data.recipientName == incoming().recipientName &&
+        getAfter(/databases/$(database)/documents/gift_transactions/$(txId)).data.roomId == incoming().roomId &&
+        getAfter(/databases/$(database)/documents/gift_transactions/$(txId)).data.giftName == incoming().giftName &&
+        getAfter(/databases/$(database)/documents/gift_transactions/$(txId)).data.coinCost == incoming().totalCoins &&
+        isValidTs(incoming().createdAt);
+      allow update, delete: if false;
+    }
+
     match /global_gift_announcements/{announcementId} {
       allow get, list: if isSignedIn();
       allow create: if isSignedIn() &&
