@@ -210,6 +210,10 @@ function pairKey(uidA, uidB) {
   return createHash("sha256").update([uidA, uidB].sort().join(":")).digest("hex");
 }
 
+function familiarityRequiredFor(tagType) {
+  return tagType === "COUPLE" ? 10000 : 5000;
+}
+
 function levelFor(points) {
   let level = 0;
   for (let i = 0; i < LEVELS.length; i += 1) {
@@ -254,7 +258,7 @@ exports.recordRelationshipFamiliarity = onDocumentCreated(
       const pairData = pair.exists ? pair.data() : {};
       const previousCoins = Number(pairData.totalGiftCoins || 0);
       const totalGiftCoins = previousCoins + coinCost;
-      const familiarityPoints = Math.floor(totalGiftCoins / 5);
+      const familiarityPoints = Math.floor(totalGiftCoins / 10);
       const pairUpdate = {
         userIds: [senderId, recipientId].sort(),
         totalGiftCoins,
@@ -265,8 +269,8 @@ exports.recordRelationshipFamiliarity = onDocumentCreated(
 
       // An accepted tag remains locked until the pair reaches 10,000 familiarity.
       const activatesTag = pairData.tagStatus === "WAITING_FAMILIARITY" &&
-        familiarityPoints >= 10000 &&
-        ["BUDDIES", "BRO", "CONFIDANT", "BESTIE"].includes(pairData.acceptedTagType);
+        familiarityPoints >= familiarityRequiredFor(pairData.acceptedTagType) &&
+        ["COUPLE", "BRO", "CONFIDANT", "BESTIE"].includes(pairData.acceptedTagType);
       if (activatesTag) {
         pairUpdate.tagStatus = "ACTIVE";
         pairUpdate.tagType = pairData.acceptedTagType;
@@ -477,7 +481,7 @@ exports.sendRelationshipInvite = onCall(
     const senderId = request.auth.uid;
     const otherUserId = request.data && request.data.otherUserId;
     const tagType = request.data && request.data.tagType;
-    const allowedTags = ["BUDDIES", "BRO", "CONFIDANT", "BESTIE"];
+    const allowedTags = ["COUPLE", "BRO", "BESTIE", "CONFIDANT"];
     if (typeof otherUserId !== "string" || !otherUserId || otherUserId === senderId ||
         otherUserId.length > 128 || !allowedTags.includes(tagType)) {
       throw new HttpsError("invalid-argument", "Choose a valid user and relationship tag.");
@@ -631,7 +635,7 @@ exports.respondRelationshipInvite = onCall(
       });
       if (accept) {
         const familiarityPoints = Number(pairSnap.get("familiarityPoints") || 0);
-        const canActivate = familiarityPoints >= 10000;
+        const canActivate = familiarityPoints >= familiarityRequiredFor(invite.tagType);
         if (canActivate) {
           const [inviterProfile, recipientProfile] = await Promise.all([
             tx.get(db.collection("users").doc(inviterId)),
