@@ -1889,7 +1889,7 @@ private fun giftGifSourceUrl(giftId: String): String? = when (giftId) {
     else -> null
 }
 
-private const val SAKURA_MOON_ANIMATION_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sakura_moon_sorceress_alpha.webp"
+private const val SAKURA_MOON_ANIMATION_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sakura_moon_sorceress_alpha_hq.webp"
 private const val SAKURA_MOON_POSTER_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sakura_moon_sorceress_poster.png"
 private const val SAKURA_MOON_AUDIO_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sakura_moon_sorceress_sound.mp3"
 
