@@ -671,18 +671,22 @@ exports.respondRelationshipInvite = onCall(
         expired = true;
         return;
       }
+      const familiarityPoints = Number(pairSnap.get("familiarityPoints") || 0);
+      const canActivate = accept && familiarityPoints >= familiarityRequiredFor(invite.tagType);
+      let inviterProfile = null;
+      let recipientProfile = null;
+      if (canActivate) {
+        [inviterProfile, recipientProfile] = await Promise.all([
+          tx.get(db.collection("users").doc(inviterId)),
+          tx.get(db.collection("users").doc(userId))
+        ]);
+      }
       tx.update(inviteRef, {
         status: accept ? "ACCEPTED" : "REJECTED",
         respondedAt: now
       });
       if (accept) {
-        const familiarityPoints = Number(pairSnap.get("familiarityPoints") || 0);
-        const canActivate = familiarityPoints >= familiarityRequiredFor(invite.tagType);
         if (canActivate) {
-          const [inviterProfile, recipientProfile] = await Promise.all([
-            tx.get(db.collection("users").doc(inviterId)),
-            tx.get(db.collection("users").doc(userId))
-          ]);
           tx.set(db.collection("relationship_links").doc(inviterId), {
             partnerId: userId,
             partnerName: recipientProfile.get("username") || recipientProfile.get("displayName") || "VibePlay user",
