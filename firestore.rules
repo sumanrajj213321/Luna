@@ -341,7 +341,7 @@ service cloud.firestore {
       return data.coinBalance == oldData.coinBalance &&
         data.vipLevel == oldData.vipLevel && data.role == oldData.role &&
         data.accountStatus == oldData.accountStatus &&
-        active.size() <= 5 && active.toSet().size() == active.size() &&
+        active.size() <= 6 && active.toSet().size() == active.size() &&
         owned.hasAll(active) &&
         active.toSet().difference(['diamond_soul', 'heart_keeper', 'meowians', 'power_speaker',
           'royal_elite', 'star_voyager', 'vibe_icon', 'voice_legend'].toSet()).size() == 0 &&
