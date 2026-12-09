@@ -94,7 +94,7 @@ fun ShopScreen(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { VibeCoinIcon(modifier = Modifier.size(20.dp)); Text("${profile.coinBalance} Coins", color = VibeGold, fontWeight = FontWeight.Bold) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf("VIP", "Decoration", "Badges", "Titles").forEachIndexed { index, label ->
+            listOf("VIP", "Decoration", "Titles").forEachIndexed { index, label ->
                 FilterChip(
                     selected = selectedTab == index,
                     onClick = { selectedTab = index },
@@ -124,7 +124,6 @@ fun ShopScreen(
                     1 -> "Chat bubble decorations"
                     else -> "Entrance decorations"
                 }
-                2 -> "Collect badges and display up to 5 on your profile"
                 else -> "Profile titles · equip up to 5 at once"
             },
             style = MaterialTheme.typography.bodySmall,
@@ -199,29 +198,6 @@ fun ShopScreen(
                         }
                     }
                 }
-                2 -> items(VibeShopCatalog.badges.chunked(3)) { badgeRow ->
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-                        badgeRow.forEach { badge ->
-                            val owned = badge.id in profile.ownedBadgeIds
-                            val equipped = badge.id in profile.activeBadgeIds
-                            BadgeGridCard(
-                                modifier = Modifier.weight(1f),
-                                badge = badge,
-                                owned = owned,
-                                equipped = equipped,
-                                canEquip = profile.activeBadgeIds.size < 5 || equipped,
-                                canAfford = profile.coinBalance >= badge.coinPrice,
-                                onClick = {
-                                    when {
-                                        !owned && profile.coinBalance >= badge.coinPrice -> onPurchase("BADGE", badge.id)
-                                        owned -> onEquip("BADGE", badge.id)
-                                    }
-                                }
-                            )
-                        }
-                        repeat(3 - badgeRow.size) { Spacer(modifier = Modifier.weight(1f)) }
-                    }
-                }
                 1 -> if (selectedDecorationTab == 0) {
                     if (profile.vibeId.trim().uppercase().removePrefix("VP-") == "102033") {
                         item(key = "official_admin_frame_toggle") {
@@ -294,7 +270,7 @@ fun ShopScreen(
                     }
                 }
             }
-            if (selectedTab == 3) {
+            if (selectedTab == 2) {
                 item(key = "title_equipped_count") {
                     Text(
                         "Equipped: ${profile.equippedTitleIds.size.coerceAtMost(5)}/5",
@@ -339,12 +315,6 @@ fun ShopScreen(
                         }
                         repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
                     }
-                }
-            }
-            if (selectedTab == 2) {
-                item {
-                    Text("Equipped: ${profile.activeBadgeIds.size.coerceAtMost(5)}/5", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                    if (profile.activeBadgeIds.isNotEmpty()) Button(onClick = { onEquip("BADGE", null) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = VibeViolet)) { Text("Remove all badges") }
                 }
             }
             if (selectedTab == 1 && profile.isFrameActive(profile.activeFrameId)) {
