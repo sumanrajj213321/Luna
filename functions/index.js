@@ -508,6 +508,14 @@ exports.sendRelationshipInvite = onCall(
         throw new HttpsError("permission-denied", "You can invite only users you follow.");
       }
       const pair = pairSnap.exists ? pairSnap.data() : {};
+      const requiredFamiliarity = familiarityRequiredFor(tagType);
+      const currentFamiliarity = Number(pair.familiarityPoints || 0);
+      if (!Number.isSafeInteger(currentFamiliarity) || currentFamiliarity < requiredFamiliarity) {
+        throw new HttpsError(
+          "failed-precondition",
+          "You need " + requiredFamiliarity.toLocaleString("en-IN") + " familiarity for this relationship tag."
+        );
+      }
       if (pair.tagStatus === "ACTIVE") {
         throw new HttpsError("already-exists", "You already have an active relationship tag with this user.");
       }
