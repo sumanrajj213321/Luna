@@ -2,36 +2,36 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Brand Aurora Palette
-val VibeViolet = Color(0xFF7C3AED)
-val VibeVioletBright = Color(0xFF9D6BFF)
-val VibeVioletDeep = Color(0xFF4C1D95)
+// Yuna Moonlit Blossom palette
+val VibeViolet = Color(0xFF7652B8)
+val VibeVioletBright = Color(0xFFA98AE8)
+val VibeVioletDeep = Color(0xFF49316F)
 
-val VibeCyan = Color(0xFF06B6D4)
-val VibeCyanGlow = Color(0xFF22D3EE)
+val VibeCyan = Color(0xFF83CDE0)
+val VibeCyanGlow = Color(0xFFB7E8F2)
 
-val VibePink = Color(0xFFEC4899)
-val VibeMaleBlue = Color(0xFF3B82F6)
-val VibeCoral = Color(0xFFF43F5E)
+val VibePink = Color(0xFFD79ACB)
+val VibeMaleBlue = Color(0xFF789BCB)
+val VibeCoral = Color(0xFFC9829C)
 
-val VibeGold = Color(0xFFF59E0B)
-val VibeGoldSoft = Color(0xFFFDE68A)
+val VibeGold = Color(0xFFD6AE65)
+val VibeGoldSoft = Color(0xFFF2E2B8)
 
-val VibeEmerald = Color(0xFF10B981)
+val VibeEmerald = Color(0xFF76BFA8)
 
-// Dark Surface Hierarchy (Midnight Velvet)
-val DarkBackground = Color(0xFF000000)
-val DarkSurface = Color(0xFF080808)
-val DarkSurfaceVariant = Color(0xFF101010)
-val DarkSurfaceElevated = Color(0xFF181818)
-val DarkOutline = Color(0xFF292929)
-val DarkOnBackground = Color(0xFFF8F7FF)
-val DarkOnSurfaceVariant = Color(0xFFB8B0D8)
+// Midnight accents retained for components that explicitly request dark surfaces
+val DarkBackground = Color(0xFF171126)
+val DarkSurface = Color(0xFF211832)
+val DarkSurfaceVariant = Color(0xFF2B2140)
+val DarkSurfaceElevated = Color(0xFF35284D)
+val DarkOutline = Color(0xFF514365)
+val DarkOnBackground = Color(0xFFF8F3FF)
+val DarkOnSurfaceVariant = Color(0xFFD0C3E4)
 
-// Light Surface Hierarchy (Crisp Pearl Lavender)
-val LightBackground = Color(0xFFFFFFFF)
-val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFFFFFFF)
-val LightOutline = Color(0xFFE9ECEF)
-val LightOnBackground = Color(0xFF17191C)
-val LightOnSurfaceVariant = Color(0xFF737B80)
+// Light moonlit surface hierarchy
+val LightBackground = Color(0xFFFAF8FF)
+val LightSurface = Color(0xFFFFFEFF)
+val LightSurfaceVariant = Color(0xFFF3EEFB)
+val LightOutline = Color(0xFFE5DDF1)
+val LightOnBackground = Color(0xFF2D2438)
+val LightOnSurfaceVariant = Color(0xFF766C85)
