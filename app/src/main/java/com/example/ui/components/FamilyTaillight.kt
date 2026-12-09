@@ -12,8 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -40,17 +38,15 @@ fun FamilyTaillight(
         else -> 0.90f
     }).sp
 
-    val levelOneBlue = Color(0xFF246BFF)
     val levelOneCyan = Color(0xFF36E8FF)
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Image(
-            painter = painterResource(R.drawable.family_tailight),
+            painter = painterResource(R.drawable.family_badge),
             contentDescription = "Family Taillight",
             modifier = Modifier.fillMaxSize(),
             // Fit keeps the complete uploaded transparent artwork visible.
             contentScale = ContentScale.Fit,
-            colorFilter = if (familyLevel == 1) ColorFilter.tint(levelOneBlue, BlendMode.Color) else null
         )
         Text(
             text = displayName,
