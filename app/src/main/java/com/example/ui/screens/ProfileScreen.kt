@@ -464,7 +464,7 @@ fun ProfileScreen(
                     online = profile.online && profile.showOnlineStatus,
                     frameColorArgb = null,
                     superAdminFrame = false,
-                    modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 96.dp)
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 15.dp, top = 96.dp)
                 )
 
                 Column(
