@@ -2623,15 +2623,6 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                                 ?.toURI()?.toString()
                         } else null
                     }
-                    var sakuraAnimationReady by remember(event.id) { mutableStateOf(false) }
-                    if (!sakuraAnimationReady) {
-                        AsyncImage(
-                            model = SAKURA_MOON_POSTER_URL,
-                            contentDescription = "Sakura Moon gift poster fallback",
-                            modifier = Modifier.align(Alignment.Center).fillMaxWidth().height(520.dp),
-                            contentScale = ContentScale.Fit
-                        )
-                    }
                     if (sakuraAnimationSource != null) {
                         AsyncImage(
                             model = ImageRequest.Builder(context)
@@ -2641,8 +2632,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                             imageLoader = sakuraImageLoader,
                             contentDescription = "Sakura Moon transparent animated gift",
                             modifier = Modifier.align(Alignment.Center).fillMaxWidth().height(520.dp),
-                            contentScale = ContentScale.Fit,
-                            onSuccess = { sakuraAnimationReady = true }
+                            contentScale = ContentScale.Fit
                         )
                     }
             } else if (kissYou) {
