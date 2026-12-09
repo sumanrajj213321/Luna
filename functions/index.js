@@ -508,6 +508,23 @@ exports.sendRelationshipInvite = onCall(
         throw new HttpsError("permission-denied", "You can invite only users you follow.");
       }
       const pair = pairSnap.exists ? pairSnap.data() : {};
+      if (tagType === "COUPLE") {
+        const [senderPairs, recipientPairs] = await Promise.all([
+          tx.get(db.collection("relationship_pairs").where("userIds", "array-contains", senderId)),
+          tx.get(db.collection("relationship_pairs").where("userIds", "array-contains", otherUserId))
+        ]);
+        const hasExistingCouple = [...senderPairs.docs, ...recipientPairs.docs]
+          .filter((doc) => doc.id !== pairId)
+          .some((doc) => {
+            const data = doc.data();
+            return data.tagType === "COUPLE" ||
+              data.acceptedTagType === "COUPLE" ||
+              data.pendingTagType === "COUPLE";
+          });
+        if (hasExistingCouple) {
+          throw new HttpsError("failed-precondition", "Each user can have only one Couple relationship tag.");
+        }
+      }
       const requiredFamiliarity = familiarityRequiredFor(tagType);
       const currentFamiliarity = Number(pair.familiarityPoints || 0);
       if (!Number.isSafeInteger(currentFamiliarity) || currentFamiliarity < requiredFamiliarity) {
@@ -620,6 +637,23 @@ exports.respondRelationshipInvite = onCall(
           ? invite.createdAt.toMillis() + 48 * 60 * 60 * 1000
           : 0;
       const now = FieldValue.serverTimestamp();
+      if (accept && invite.tagType === "COUPLE") {
+        const [inviterPairs, recipientPairs] = await Promise.all([
+          tx.get(db.collection("relationship_pairs").where("userIds", "array-contains", inviterId)),
+          tx.get(db.collection("relationship_pairs").where("userIds", "array-contains", userId))
+        ]);
+        const hasExistingCouple = [...inviterPairs.docs, ...recipientPairs.docs]
+          .filter((doc) => doc.id !== pairId)
+          .some((doc) => {
+            const data = doc.data();
+            return data.tagType === "COUPLE" ||
+              data.acceptedTagType === "COUPLE" ||
+              data.pendingTagType === "COUPLE";
+          });
+        if (hasExistingCouple) {
+          throw new HttpsError("failed-precondition", "Each user can have only one Couple relationship tag.");
+        }
+      }
       if (expiryMs > 0 && expiryMs <= Date.now()) {
         tx.update(inviteRef, {
           status: "REJECTED", autoRejected: true,
