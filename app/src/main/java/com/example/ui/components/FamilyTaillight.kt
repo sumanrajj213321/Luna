@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -48,31 +51,50 @@ fun FamilyTaillight(
             // Fit keeps the complete uploaded transparent artwork visible.
             contentScale = ContentScale.Fit,
         )
-        Text(
-            text = displayName,
-            style = TextStyle(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xFFF5FBFF),
-                        levelOneCyan,
-                        Color(0xFFFFFFFF),
-                        Color(0xFF9BBEFF)
-                    )
-                ),
-                fontSize = fittedTextSize,
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Black,
-                textAlign = TextAlign.Center,
-                letterSpacing = (-0.35).sp
-            ),
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
+        // Cover the fixed "Meow" lettering baked into family_badge.png,
+        // then render the editable family taillight name exactly once.
+        Box(
             modifier = Modifier
                 .align(Alignment.Center)
-                .fillMaxWidth(0.46f)
-                .offset(y = (-0.5).dp)
-                .shadow(1.dp)
-        )
+                .fillMaxWidth(0.48f)
+                .fillMaxHeight(0.38f)
+                .clip(RoundedCornerShape(4.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            Color(0xFF020A2B),
+                            Color(0xFF06164A),
+                            Color(0xFF020A2B)
+                        )
+                    )
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = displayName,
+                style = TextStyle(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFFF5FBFF),
+                            levelOneCyan,
+                            Color(0xFFFFFFFF),
+                            Color(0xFF9BBEFF)
+                        )
+                    ),
+                    fontSize = fittedTextSize,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Black,
+                    textAlign = TextAlign.Center,
+                    letterSpacing = (-0.35).sp
+                ),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth(0.96f)
+                    .offset(y = (-0.5).dp)
+                    .shadow(1.dp)
+            )
+        }
     }
 }
