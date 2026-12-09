@@ -560,7 +560,7 @@ fun ProfileScreen(
                         "vibe_icon" to (R.drawable.vibe_icon to "Vibe Icon"),
                         "voice_legend" to (R.drawable.voice_legend to "Voice Legend")
                     )
-                    val equippedTitleArtworks = profile.equippedTitleIds.distinct().mapNotNull { titleArtworks[it] }
+                    val equippedTitleArtworks = profile.equippedTitleIds.distinct().take(3).mapNotNull { titleArtworks[it] }
                     if (equippedTitleArtworks.isNotEmpty()) {
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(top = 4.dp, start = 2.dp, end = 2.dp),
