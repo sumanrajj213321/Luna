@@ -531,7 +531,23 @@ test("Relationship invitations are follow-only and only the invited user can res
   const inviteBatch = aliceDb.batch();
   inviteBatch.set(aliceDb.collection("relationship_invites").doc(pairId), invite);
   inviteBatch.set(aliceDb.collection("notifications").doc(notificationId), notification);
+  inviteBatch.set(aliceDb.collection("relationship_proposal_limits").doc(ALICE_UID), {
+    senderId: ALICE_UID,
+    recipientId: BOB_UID,
+    tagType: "COUPLE",
+    inviteId: pairId,
+    sentAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
   await assertSucceeds(inviteBatch.commit());
+
+  // The same sender cannot reset or bypass the 24-hour limit immediately.
+  await assertFails(aliceDb.collection("relationship_proposal_limits").doc(ALICE_UID).set({
+    senderId: ALICE_UID,
+    recipientId: "another_user",
+    tagType: "BESTIE",
+    inviteId: "c".repeat(64),
+    sentAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
 
   // A person the sender does not follow cannot create an invitation.
   const invalidPairId = "b".repeat(64);
