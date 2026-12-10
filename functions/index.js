@@ -687,9 +687,11 @@ exports.sendRelationshipInvite = onCall(
       const [senderSnap, recipientSnap, pairSnap, followingSnap] = await Promise.all([
         tx.get(senderRef), tx.get(recipientRef), tx.get(pairRef), tx.get(senderFollowingRef)
       ]);
+      // Older valid profiles may not have accountStatus populated yet.
+      // Treat a missing status as active; block only explicitly disabled accounts.
       if (!senderSnap.exists || !recipientSnap.exists ||
-          senderSnap.get("accountStatus") !== "ACTIVE" ||
-          recipientSnap.get("accountStatus") !== "ACTIVE") {
+          (senderSnap.get("accountStatus") != null && senderSnap.get("accountStatus") !== "ACTIVE") ||
+          (recipientSnap.get("accountStatus") != null && recipientSnap.get("accountStatus") !== "ACTIVE")) {
         throw new HttpsError("not-found", "The selected user is unavailable.");
       }
       if (!followingSnap.exists) {
