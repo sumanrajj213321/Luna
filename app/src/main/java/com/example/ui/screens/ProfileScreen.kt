@@ -870,18 +870,24 @@ fun ProfileScreen(
 
         // Gift Wall: distinct gifts received by this profile with their combined quantities.
         item {
+            // Only show gifts that still exist in the same active catalogue used by
+            // the room gift box. Old/removed gift IDs in historical transactions
+            // must not create extra cards on the profile Gift Wall.
             val receivedGiftWall = remember(giftHistory, profile.userId) {
+                val roomGiftCatalog = VibeCatalogDefaults.defaultGifts
+                    .filter { it.active }
+                    .associateBy { it.id }
                 giftHistory
-                    .filter {
-                        it.recipientId == profile.userId &&
-                            it.giftName.isNotBlank() &&
-                            it.giftId.isNotBlank()
+                    .asSequence()
+                    .filter { transaction ->
+                        transaction.recipientId == profile.userId &&
+                            transaction.giftId.isNotBlank() &&
+                            transaction.giftId in roomGiftCatalog
                     }
-                    .groupBy { it.giftId.ifBlank { it.giftName.trim().lowercase() } }
-                    .map { (_, transactions) ->
-                        val first = transactions.first()
-                        GiftCatalogItem(id = first.giftId, name = first.giftName, coinCost = first.coinCost) to
-                            transactions.sumOf { it.quantity.coerceAtLeast(1L) }
+                    .groupBy { it.giftId }
+                    .mapNotNull { (giftId, transactions) ->
+                        val catalogGift = roomGiftCatalog[giftId] ?: return@mapNotNull null
+                        catalogGift to transactions.sumOf { it.quantity.coerceAtLeast(1L) }
                     }
                     .sortedByDescending { it.second }
             }
