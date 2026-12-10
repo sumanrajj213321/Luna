@@ -536,6 +536,47 @@ exports.breakRelationshipTag = onCall(
 );
 
 
+// Buy a Couple ring securely and add it to the user's private ring inventory.
+exports.buyRelationshipRing = onCall(
+  { region: "asia-south1" },
+  async (request) => {
+    if (!request.auth) throw new HttpsError("unauthenticated", "Please sign in first.");
+    const userId = request.auth.uid;
+    const ringId = request.data && request.data.ringId;
+    const catalog = {
+      "butterfly_love": { name: "Butterfly Love", price: 10000, asset: "butterfly_love_ring" }
+    };
+    const ring = catalog[ringId];
+    if (!ring) throw new HttpsError("invalid-argument", "Choose a valid Couple ring.");
+    const userRef = db.collection("users").doc(userId);
+    let balance = 0;
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(userRef);
+      if (!snap.exists || snap.get("accountStatus") !== "ACTIVE") {
+        throw new HttpsError("failed-precondition", "Your account is unavailable.");
+      }
+      const owned = Array.isArray(snap.get("ownedRelationshipRingIds"))
+        ? snap.get("ownedRelationshipRingIds") : [];
+      if (owned.includes(ringId)) {
+        balance = Number(snap.get("coinBalance") || 0);
+        return;
+      }
+      balance = Number(snap.get("coinBalance") || 0);
+      if (!Number.isSafeInteger(balance) || balance < ring.price) {
+        throw new HttpsError("failed-precondition", "Not enough coins to buy this ring.");
+      }
+      tx.update(userRef, {
+        coinBalance: balance - ring.price,
+        ownedRelationshipRingIds: FieldValue.arrayUnion(ringId),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      balance -= ring.price;
+    });
+    return { success: true, ringId, owned: true, coinBalance: balance, price: ring.price };
+  }
+);
+
+
 // Create a pending relationship invitation and enforce pair cooldown server-side.
 exports.sendRelationshipInvite = onCall(
   { region: "asia-south1" },
@@ -544,10 +585,14 @@ exports.sendRelationshipInvite = onCall(
     const senderId = request.auth.uid;
     const otherUserId = request.data && request.data.otherUserId;
     const tagType = request.data && request.data.tagType;
+    const ringId = request.data && request.data.ringId;
+    const proposalMessage = typeof (request.data && request.data.proposalMessage) === "string"
+      ? request.data.proposalMessage.trim().slice(0, 300) : "";
     const allowedTags = ["COUPLE", "BRO", "BESTIE", "CONFIDANT"];
     if (typeof otherUserId !== "string" || !otherUserId || otherUserId === senderId ||
-        otherUserId.length > 128 || !allowedTags.includes(tagType)) {
-      throw new HttpsError("invalid-argument", "Choose a valid user and relationship tag.");
+        otherUserId.length > 128 || !allowedTags.includes(tagType) ||
+        (tagType === "COUPLE" && ringId !== "butterfly_love")) {
+      throw new HttpsError("invalid-argument", "Choose a valid user, relationship tag, and Couple ring.");
     }
 
     const senderRef = db.collection("users").doc(senderId);
@@ -632,13 +677,25 @@ exports.sendRelationshipInvite = onCall(
 
       const senderName = String(senderSnap.get("username") || "VibeUser").slice(0, 60);
       const recipientName = String(recipientSnap.get("username") || "VibeUser").slice(0, 60);
+      if (tagType === "COUPLE") {
+        const ownedRings = Array.isArray(senderSnap.get("ownedRelationshipRingIds"))
+          ? senderSnap.get("ownedRelationshipRingIds") : [];
+        if (!ownedRings.includes(ringId)) {
+          throw new HttpsError("failed-precondition", "Buy the selected Couple ring before proposing.");
+        }
+      }
+      const ringName = ringId === "butterfly_love" ? "Butterfly Love" : "";
       const senderAvatar = String(senderSnap.get("avatarUrl") || "");
       const recipientAvatar = String(recipientSnap.get("avatarUrl") || "");
       tx.create(inviteRef, {
         pairId, inviterId: senderId, invitedTo: otherUserId,
         inviterName: senderName, invitedName: recipientName,
         inviterAvatarUrl: senderAvatar, invitedAvatarUrl: recipientAvatar,
-        tagType, status: "PENDING", notificationId: notificationRef.id,
+        tagType, ringId: tagType === "COUPLE" ? ringId : "",
+        ringName, proposalMessage: tagType === "COUPLE"
+          ? (proposalMessage || "A little ring, a special promise. Will you be my partner?")
+          : "",
+        status: "PENDING", notificationId: notificationRef.id,
         createdAt: FieldValue.serverTimestamp(),
         expiresAt: Timestamp.fromMillis(Date.now() + 48 * 60 * 60 * 1000)
       });
@@ -653,7 +710,9 @@ exports.sendRelationshipInvite = onCall(
       tx.create(notificationRef, {
         recipientId: otherUserId, senderId, senderName,
         type: "RELATIONSHIP_INVITE", title: "Relationship invitation",
-        body: senderName + " invited you to become " + tagType.toLowerCase() + ".",
+        body: tagType === "COUPLE"
+          ? senderName + " sent you a Couple proposal with " + ringName + "."
+          : senderName + " invited you to become " + tagType.toLowerCase() + ".",
         targetId: inviteRef.id, read: false, createdAt: FieldValue.serverTimestamp()
       });
     });
