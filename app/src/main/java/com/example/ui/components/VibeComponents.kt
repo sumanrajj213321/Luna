@@ -2947,7 +2947,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                             .height(460.dp),
                         contentScale = ContentScale.Fit
                     )
-                } else if (!videoGift && !couple && !sakuraMoon) {
+                } else if (!videoGift && !couple && !sakuraMoon && !blueSakuraKiss && !royalRomance) {
                     GiftCatalogArtwork(
                         gift = GiftCatalogItem(id = event.giftId, name = event.giftName, coinCost = event.coinCost),
                         modifier = Modifier
