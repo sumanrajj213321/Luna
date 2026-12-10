@@ -2486,7 +2486,7 @@ test("Ocean Mermaid gift transaction enforces the exact 70,000 coin unit price",
   }));
 });
 
-test("Blue Sakura Kiss gift transaction enforces the exact 70,000 coin unit price", async () => {
+test("Blue Sakura Kiss gift transaction enforces the exact 49,000 coin unit price", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   await seedGiftPriceTestUsers();
 
