@@ -81,6 +81,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -2636,10 +2637,13 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                             // The source animation has a thin rectangular edge near
                             // the canvas boundary. Slightly overscale and clip it so
                             // the edge stays outside the visible gift viewport.
+                            // Keep the viewport fixed, then scale the animation inside it.
+                            // This prevents the transformed layer's own bounds from growing
+                            // with the image and exposing its rectangular canvas edges.
+                            .clipToBounds()
                             .graphicsLayer {
-                                scaleX = 1.08f
-                                scaleY = 1.08f
-                                clip = true
+                                scaleX = 1.14f
+                                scaleY = 1.14f
                             },
                         contentScale = ContentScale.Fit
                     )
