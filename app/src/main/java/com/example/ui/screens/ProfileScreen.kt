@@ -771,6 +771,41 @@ fun ProfileScreen(
 
         
 
+        // Restore the Relationship heading and the existing Couple artwork card.
+        // The Connected Relationship and All Relationship Tags panels remain removed.
+        item(key = "profile_relationship_section") {
+            if (linkedTagType.equals("COUPLE", ignoreCase = true) && linkedPartnerId.isNotBlank()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 1.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenRelationships),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Relationship", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                        Icon(
+                            Icons.Filled.ChevronRight,
+                            contentDescription = "Open Relationship",
+                            tint = Color(0xFFAAAAAA),
+                            modifier = Modifier.size(25.dp)
+                        )
+                    }
+                    Box(modifier = Modifier.width(245.dp)) {
+                        RelationshipProfileTagCard(
+                            tagTitle = "COUPLE",
+                            tagLevel = "LV-1",
+                            partnerName = linkedPartnerName,
+                            partnerAvatarUrl = linkedPartnerAvatar,
+                            icon = Icons.Filled.Favorite,
+                            onClick = onOpenRelationships
+                        )
+                    }
+                }
+            }
+        }
+
         // Signature uses the user-editable Bio field.
         item {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 0.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
