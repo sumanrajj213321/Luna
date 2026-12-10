@@ -14,35 +14,7 @@ service cloud.firestore {
 
     // Spark-plan event administration: only the fixed official account or
     // the account whose server-stored Vibe ID is 102033 may edit event cards.
-    function isOfficialEventAdmin() {
-      return isSignedIn() && (
-        request.auth.uid == 'u1FN0fPZ23TNt3wC8Yfed8tQ6tH3' ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.vibeId in ['102033', 'VP-102033'])
-      );
-    }
 
-    function validEventDocument() {
-      return request.resource.data.keys().hasOnly([
-        'title', 'subtitle', 'description', 'bannerImageUrl', 'registrationUrl',
-        'startsAt', 'endsAt', 'status', 'leaderboardFrozen', 'createdBy',
-        'createdAt', 'updatedAt', 'totalGiftCoins', 'giftTransactionCount',
-        'participantCount', 'endedAt', 'cancelledAt'
-      ]) &&
-      request.resource.data.title is string && request.resource.data.title.size() >= 3 &&
-      request.resource.data.title.size() <= 70 &&
-      request.resource.data.subtitle is string && request.resource.data.subtitle.size() <= 100 &&
-      request.resource.data.description is string && request.resource.data.description.size() <= 1200 &&
-      request.resource.data.bannerImageUrl is string && request.resource.data.bannerImageUrl.size() <= 1000 &&
-      request.resource.data.registrationUrl is string && request.resource.data.registrationUrl.size() <= 1000 &&
-      request.resource.data.startsAt is timestamp && request.resource.data.endsAt is timestamp &&
-      request.resource.data.endsAt > request.resource.data.startsAt &&
-      request.resource.data.status in ['SCHEDULED', 'ACTIVE', 'PAUSED', 'CANCELLED', 'ENDED'] &&
-      request.resource.data.leaderboardFrozen is bool &&
-      request.resource.data.totalGiftCoins is int && request.resource.data.totalGiftCoins >= 0 &&
-      request.resource.data.giftTransactionCount is int && request.resource.data.giftTransactionCount >= 0 &&
-      request.resource.data.participantCount is int && request.resource.data.participantCount >= 0;
-    }
 
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
@@ -62,136 +34,15 @@ service cloud.firestore {
 
     // Free-tier daily reward validation. Firestore request.time is authoritative,
     // and each account can receive only the exact reward for its current IST streak day.
-    function isValidDailyRewardClaim(userId) {
-      let oldData = resource.data;
-      let newData = request.resource.data;
-      let changed = newData.diff(oldData).affectedKeys();
-      let oldStreak = ('loginRewardStreakDay' in oldData && oldData.loginRewardStreakDay is int)
-        ? oldData.loginRewardStreakDay : 0;
-      let consecutiveDay = ('lastDailyClaimAt' in oldData) &&
-        oldData.lastDailyClaimAt is timestamp &&
-        (oldData.lastDailyClaimAt + duration.value(1, 'd') + duration.value(330, 'm')).date() ==
-        (request.time + duration.value(330, 'm')).date();
-      let expectedDay = consecutiveDay ? (oldStreak % 7) + 1 : 1;
-      let expectedCoins = expectedDay == 1 ? 40 :
-        expectedDay == 2 ? 80 :
-        expectedDay == 3 ? 100 :
-        expectedDay == 4 ? 150 :
-        expectedDay == 5 ? 200 :
-        expectedDay == 6 ? 250 : -1;
-      let coinDelta = newData.coinBalance - oldData.coinBalance;
-      return isValidId(userId) && isSignedIn() && request.auth.uid == userId &&
-        newData.role == oldData.role &&
-        newData.accountStatus == 'ACTIVE' && oldData.accountStatus == 'ACTIVE' &&
-        newData.vipLevel == oldData.vipLevel &&
-        oldData.coinBalance is int && newData.coinBalance is int &&
-        newData.coinBalance >= oldData.coinBalance &&
-        (expectedDay == 7 ? (coinDelta >= 400 && coinDelta <= 500) : coinDelta == expectedCoins) &&
-        newData.loginRewardStreakDay is int && newData.loginRewardStreakDay == expectedDay &&
-        newData.loginRewardLastDay is string && newData.loginRewardLastDay == newData.lastDailyClaimDay &&
-        newData.lastDailyClaimDay is string && newData.lastDailyClaimDay.size() == 10 &&
-        (!('lastDailyClaimDay' in oldData) || newData.lastDailyClaimDay != oldData.lastDailyClaimDay) &&
-        newData.lastDailyClaimAt is timestamp && newData.lastDailyClaimAt == request.time &&
-        (!('lastDailyClaimAt' in oldData) ||
-          (oldData.lastDailyClaimAt + duration.value(330, 'm')).date() !=
-          (request.time + duration.value(330, 'm')).date()) &&
-        newData.updatedAt == request.time &&
-        changed.hasOnly([
-          'coinBalance', 'lastDailyClaimDay', 'lastDailyClaimAt',
-          'loginRewardStreakDay', 'loginRewardLastDay', 'updatedAt'
-        ]);
-    }
 
     // Spark-plan Couple ring purchase: atomic, fixed-price, one-time client transaction.
-    function isValidRelationshipRingPurchase(userId) {
-      let oldRings = ('ownedRelationshipRingIds' in existing() &&
-        existing().ownedRelationshipRingIds is list)
-        ? existing().ownedRelationshipRingIds : [];
-      let newRings = incoming().ownedRelationshipRingIds;
-      return request.auth.uid == userId &&
-        existing().role == incoming().role &&
-        existing().accountStatus == incoming().accountStatus &&
-        existing().vipLevel == incoming().vipLevel &&
-        existing().coinBalance is int && incoming().coinBalance is int &&
-        existing().coinBalance >= 10000 &&
-        incoming().coinBalance == existing().coinBalance - 10000 &&
-        newRings is list &&
-        !('butterfly_love' in oldRings) &&
-        newRings.hasAll(oldRings) &&
-        'butterfly_love' in newRings &&
-        newRings.size() == oldRings.size() + 1 &&
-        incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'coinBalance', 'ownedRelationshipRingIds', 'updatedAt'
-        ]);
-    }
-
-
-    function isValidVisitorCreate(userId, visitorId) {
-      let profilePath = /databases/$(database)/documents/users/$(userId);
-      let oldCount = ('totalVisitors' in get(profilePath).data) ? get(profilePath).data.totalVisitors : 0;
-      return isSignedIn() && request.auth.uid == visitorId && visitorId != userId &&
-        !exists(/databases/$(database)/documents/users/$(userId)/visitors/$(visitorId)) &&
-        incoming().keys().hasOnly(['visitorId', 'visitorName', 'visitorAvatarUrl', 'visitedAt']) &&
-        incoming().visitorId == visitorId &&
-        incoming().visitorName is string && incoming().visitorName.size() <= 60 &&
-        incoming().visitorAvatarUrl is string && incoming().visitorAvatarUrl.size() <= 500 &&
-        incoming().visitedAt == request.time &&
-        existsAfter(profilePath) && oldCount is int && oldCount >= 0 &&
-        getAfter(profilePath).data.totalVisitors == oldCount + 1 &&
-        getAfter(profilePath).data.totalVisitorsUpdatedAt == request.time;
-    }
-
-    function isValidVisitorsSubscriptionPurchase(data, oldData) {
-      let coinDelta = oldData.coinBalance - data.coinBalance;
-      let days = coinDelta == 50000 ? 3 : (coinDelta == 500000 ? 30 : 0);
-      let oldExpiry = ('visitorsExpiresAt' in oldData && oldData.visitorsExpiresAt is timestamp)
-        ? oldData.visitorsExpiresAt : request.time;
-      let baseExpiry = oldExpiry > request.time ? oldExpiry : request.time;
-      let expectedExpiry = baseExpiry + duration.value(days, 'd');
-      return days in [3, 30] &&
-        oldData.coinBalance is int && data.coinBalance is int &&
-        data.coinBalance >= 0 &&
-        data.visitorsExpiresAt is timestamp &&
-        data.visitorsExpiresAt > expectedExpiry - duration.value(1, 'm') &&
-        data.visitorsExpiresAt <= expectedExpiry + duration.value(1, 'm') &&
-        data.visitorsSubscriptionUpdatedAt == request.time &&
-        data.updatedAt == request.time &&
-        data.diff(oldData).affectedKeys().hasOnly([
-          'coinBalance', 'visitorsExpiresAt', 'visitorsSubscriptionUpdatedAt', 'updatedAt'
-        ]);
-    }
-
-    function vipTierPrice(level) {
-      // Prices are in coins and must match VibeCatalogDefaults.vipTiers.
-      return level == 1 ? 15000 :
-             level == 2 ? 30000 :
-             level == 3 ? 60000 :
-             level == 4 ? 100000 :
-             level == 5 ? 175000 :
-             level == 6 ? 275000 :
-             level == 7 ? 400000 :
-             level == 8 ? 600000 :
-             level == 9 ? 900000 :
-             level == 10 ? 1300000 :
-             level == 11 ? 1800000 :
-             level == 12 ? 2500000 :
-             level == 13 ? 4000000 :
-             level == 14 ? 6000000 : -1;
-    }
 
 
 
-    function isRoomSpeakerOccupant(roomId, userId) {
-      return (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/1) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/1).data.occupantId == userId) ||
-             (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/2) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/2).data.occupantId == userId) ||
-             (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/3) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/3).data.occupantId == userId) ||
-             (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/4) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/4).data.occupantId == userId) ||
-             (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/5) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/5).data.occupantId == userId) ||
-             (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/6) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/6).data.occupantId == userId) ||
-             (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/7) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/7).data.occupantId == userId) ||
-             (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/8) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/8).data.occupantId == userId);
-    }
+
+
+
+
 
     function isNotAlreadyOnAnotherSpeakerSeat(roomId, seatIndex) {
       // Check the other regular seats in the atomic batch. Partner-seat
@@ -204,23 +55,6 @@ service cloud.firestore {
              (seatIndex == '6' || getAfter(/databases/$(database)/documents/rooms/$(roomId)/seats/6).data.occupantId != request.auth.uid) &&
              (seatIndex == '7' || getAfter(/databases/$(database)/documents/rooms/$(roomId)/seats/7).data.occupantId != request.auth.uid) &&
              (seatIndex == '8' || getAfter(/databases/$(database)/documents/rooms/$(roomId)/seats/8).data.occupantId != request.auth.uid);
-    }
-    function isDirectSpeakerSeatJoin(roomId, roomData) {
-      let seatIndex = ('lastSpeakerSeatJoinSeatIndex' in roomData) ? roomData.lastSpeakerSeatJoinSeatIndex : -1;
-      let regularSeatPath = /databases/$(database)/documents/rooms/$(roomId)/seats/$(seatIndex);
-      let partnerSeatPath = /databases/$(database)/documents/rooms/$(roomId)/partner_seat/current;
-      return ('lastSpeakerSeatJoinUserId' in roomData) &&
-             roomData.lastSpeakerSeatJoinUserId == request.auth.uid &&
-             seatIndex is int && seatIndex >= 1 && seatIndex <= 9 &&
-             (seatIndex == 9
-               ? exists(partnerSeatPath) &&
-                 existsAfter(partnerSeatPath) &&
-                 getAfter(partnerSeatPath).data.occupantId == request.auth.uid &&
-                 get(partnerSeatPath).data.occupantId == ''
-               : exists(regularSeatPath) &&
-                 existsAfter(regularSeatPath) &&
-                 getAfter(regularSeatPath).data.occupantId == request.auth.uid &&
-                 get(regularSeatPath).data.occupantId == '');
     }
 
     // --- Validation Helpers ---
@@ -279,149 +113,12 @@ service cloud.firestore {
         ]);
     }
 
-    function isValidFramePurchase(data, oldData) {
-      let frameLevel = vipFrameLevel(data.activeFrameId);
-      return data.activeFrameId is string &&
-        (frameLevel > 0
-          ? isValidVipFramePurchase(data, oldData, frameLevel)
-          : ((!('vipLevel' in oldData) ||
-              (('vipLevel' in data) && data.vipLevel == oldData.vipLevel)) &&
-             isValidLegacyFramePurchase(data, oldData)));
-    }
     
 
-    function isValidTitlePurchase(data, oldData) {
-      let oldOwned = ('ownedTitleIds' in oldData && oldData.ownedTitleIds is list) ? oldData.ownedTitleIds : [];
-      let newOwned = ('ownedTitleIds' in data && data.ownedTitleIds is list) ? data.ownedTitleIds : [];
-      let added = newOwned.toSet().difference(oldOwned.toSet());
-      let oldExpiryMap = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
-      let changedExpiry = data.titleExpiresAt.diff(oldExpiryMap).affectedKeys();
-      // Resolve the single changed title using supported Set membership checks.
-      // Firestore Rules Set does not provide toList().
-      let titleId =
-        added.hasAny(['diamond_soul']) || changedExpiry.hasAny(['diamond_soul']) ? 'diamond_soul' :
-        added.hasAny(['heart_keeper']) || changedExpiry.hasAny(['heart_keeper']) ? 'heart_keeper' :
-        added.hasAny(['meowians']) || changedExpiry.hasAny(['meowians']) ? 'meowians' :
-        added.hasAny(['power_speaker']) || changedExpiry.hasAny(['power_speaker']) ? 'power_speaker' :
-        added.hasAny(['royal_elite']) || changedExpiry.hasAny(['royal_elite']) ? 'royal_elite' :
-        added.hasAny(['star_voyager']) || changedExpiry.hasAny(['star_voyager']) ? 'star_voyager' :
-        added.hasAny(['vibe_icon']) || changedExpiry.hasAny(['vibe_icon']) ? 'vibe_icon' :
-        added.hasAny(['voice_legend']) || changedExpiry.hasAny(['voice_legend']) ? 'voice_legend' : '';
-      let allowed = ['diamond_soul', 'heart_keeper', 'meowians', 'power_speaker',
-                     'royal_elite', 'star_voyager', 'vibe_icon', 'voice_legend'];
-      let oldExpiry = titleId in oldExpiryMap ? oldExpiryMap[titleId] : null;
-      let expectedExpiry = request.time + duration.value(3, 'd');
-      return titleId in allowed && (added.size() == 1 || changedExpiry.size() == 1) &&
-        oldData.coinBalance is int && data.coinBalance is int &&
-        data.coinBalance == oldData.coinBalance - 1000 && data.coinBalance >= 0 &&
-        // Compare unique IDs so legacy duplicate entries cannot block a valid purchase.
-        newOwned.toSet().size() == oldOwned.toSet().size() + (titleId in oldOwned.toSet() ? 0 : 1) &&
-        newOwned.hasAll(oldOwned) &&
-        (titleId in oldOwned ? (oldExpiry == null || (oldExpiry is timestamp && oldExpiry <= request.time)) : true) &&
-        data.titleExpiresAt is map &&
-        data.titleExpiresAt[titleId] is timestamp &&
-        data.titleExpiresAt[titleId] > expectedExpiry - duration.value(10, 'm') &&
-        data.titleExpiresAt[titleId] <= expectedExpiry + duration.value(10, 'm') &&
-        data.role == oldData.role && data.accountStatus == oldData.accountStatus &&
-        data.vipLevel == oldData.vipLevel && data.updatedAt == request.time &&
-        data.diff(oldData).affectedKeys().hasOnly(['coinBalance', 'ownedTitleIds', 'titleExpiresAt', 'updatedAt']);
-    }
 
-    function isValidTitleEquip(data, oldData) {
-      let owned = ('ownedTitleIds' in oldData && oldData.ownedTitleIds is list) ? oldData.ownedTitleIds : [];
-      let active = ('activeTitleIds' in data && data.activeTitleIds is list) ? data.activeTitleIds : [];
-      let expiryMap = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
-      return data.coinBalance == oldData.coinBalance &&
-        data.vipLevel == oldData.vipLevel && data.role == oldData.role &&
-        data.accountStatus == oldData.accountStatus &&
-        active.size() <= 6 && active.toSet().size() == active.size() &&
-        owned.hasAll(active) &&
-        active.toSet().difference(['diamond_soul', 'heart_keeper', 'meowians', 'power_speaker',
-          'royal_elite', 'star_voyager', 'vibe_icon', 'voice_legend'].toSet()).size() == 0 &&
-        (active.size() == 0 || (active[0] == data.activeTitleId)) &&
-        (active.size() == 0 || (active[0] in expiryMap &&
-          expiryMap[active[0]] is timestamp && expiryMap[active[0]] > request.time)) &&
-        data.updatedAt == request.time &&
-        data.diff(oldData).affectedKeys().hasOnly(['activeTitleIds', 'activeTitleId', 'updatedAt']);
-    }
 
-    function isValidBadgePurchase(data, oldData) {
-      let oldOwned = ('ownedBadgeIds' in oldData && oldData.ownedBadgeIds is list)
-        ? oldData.ownedBadgeIds : [];
-      let newOwned = ('ownedBadgeIds' in data && data.ownedBadgeIds is list)
-        ? data.ownedBadgeIds : [];
-      let added = newOwned.toSet().difference(oldOwned.toSet());
-      let price = added.hasAny(['lucky_star']) ? 0 :
-                  added.hasAny(['top_fan']) ? 5000 :
-                  added.hasAny(['social_star']) ? 8000 :
-                  added.hasAny(['explorer']) ? 12000 :
-                  added.hasAny(['dreamer']) ? 15000 :
-                  added.hasAny(['super_star']) ? 18000 :
-                  added.hasAny(['friendship']) ? 20000 :
-                  added.hasAny(['party_king']) ? 22000 :
-                  added.hasAny(['fashion_icon']) ? 25000 :
-                  added.hasAny(['royal']) ? 28000 :
-                  added.hasAny(['legend_badge']) ? 30000 :
-                  added.hasAny(['vibeplay_star']) ? 35000 : -1;
-      return added.size() == 1 &&
-        price >= 0 &&
-        oldData.coinBalance is int && data.coinBalance is int &&
-        data.coinBalance == oldData.coinBalance - price &&
-        data.coinBalance >= 0 &&
-        newOwned.size() == oldOwned.size() + 1 &&
-        newOwned.hasAll(oldOwned) &&
-        data.role == oldData.role &&
-        data.accountStatus == oldData.accountStatus &&
-        data.vipLevel == oldData.vipLevel &&
-        data.updatedAt == request.time &&
-        data.diff(oldData).affectedKeys().hasOnly(['coinBalance', 'ownedBadgeIds', 'updatedAt']);
-    }
 
-    function isValidBadgeEquip(data, oldData) {
-      let owned = ('ownedBadgeIds' in oldData && oldData.ownedBadgeIds is list)
-        ? oldData.ownedBadgeIds : [];
-      let active = ('activeBadgeIds' in data && data.activeBadgeIds is list)
-        ? data.activeBadgeIds : [];
-      return data.coinBalance == oldData.coinBalance &&
-        data.vipLevel == oldData.vipLevel &&
-        data.role == oldData.role &&
-        data.accountStatus == oldData.accountStatus &&
-        active.size() <= 5 &&
-        active.toSet().size() == active.size() &&
-        owned.hasAll(active) &&
-        active.toSet().difference([
-          'lucky_star', 'top_fan', 'social_star', 'explorer', 'dreamer',
-          'super_star', 'friendship', 'party_king', 'fashion_icon',
-          'royal', 'legend_badge', 'vibeplay_star'
-        ].toSet()).size() == 0 &&
-        data.updatedAt == request.time &&
-        data.diff(oldData).affectedKeys().hasOnly(['activeBadgeIds', 'updatedAt']);
-    }
 
-    function isValidFrameEquip(data, oldData) {
-      let changed = data.diff(oldData).affectedKeys();
-      let officialToggle = changed.hasOnly(['officialFrameEquipped', 'updatedAt']) &&
-        data.activeFrameId == oldData.activeFrameId &&
-        data.officialFrameEquipped is bool &&
-        (data.officialFrameEquipped == false ||
-          (oldData.vibeId is string && oldData.vibeId.matches('(?i)(VP-)?102033')));
-      let shopToggle = changed.hasOnly(['activeFrameId', 'updatedAt']) &&
-        data.activeFrameId is string &&
-        data.activeFrameId.size() <= 40 &&
-        data.coinBalance == oldData.coinBalance &&
-        data.vipLevel == oldData.vipLevel &&
-        (data.activeFrameId == '' ||
-          (data.activeFrameId == 'vip_elite_frame_14' &&
-           oldData.vipLevel == 14 &&
-           oldData.vipExpiresAt is timestamp &&
-           oldData.vipExpiresAt > request.time) ||
-          (data.ownedFrameIds is list &&
-           data.activeFrameId in data.ownedFrameIds &&
-           data.frameExpiresAt is map &&
-           data.frameExpiresAt[data.activeFrameId] is timestamp &&
-           data.frameExpiresAt[data.activeFrameId] > request.time));
-      return data.updatedAt == request.time && (officialToggle || shopToggle);
-    }
 
     function isValidLegacyFramePurchase(data, oldData) {
       let price = shopFramePrice(data.activeFrameId);
@@ -466,24 +163,6 @@ service cloud.firestore {
     // protects role, account status, wallet, VIP and immutable account fields.
     // Reusing isValidUserProfile() incorrectly rejects legitimate legacy/admin
     // profiles because that helper is intentionally strict for user creation.
-    function isValidProfileEdit(data) {
-      return data.username is string && data.username.size() >= 2 && data.username.size() <= 30 &&
-             (!('bio' in data) || (data.bio is string && data.bio.size() <= 200)) &&
-             (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
-             (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 500)) &&
-             (!('gender' in data) || data.gender in ['UNSPECIFIED', 'FEMALE', 'MALE', 'NON_BINARY']) &&
-             (!('genderChangeCount' in data) || (data.genderChangeCount is int && data.genderChangeCount >= 0 && data.genderChangeCount <= 1)) &&
-             (!('age' in data) || (data.age is int && (data.age == 0 || (data.age >= 13 && data.age <= 120)))) &&
-             (!('ageRange' in data) || data.ageRange in ['HIDDEN', '18-24', '25-34', '35-44', '45+']) &&
-             (!('showAge' in data) || data.showAge is bool) &&
-             (!('showGender' in data) || data.showGender is bool) &&
-             (!('showOnlineStatus' in data) || data.showOnlineStatus is bool) &&
-             (!('online' in data) || data.online is bool) &&
-             (!('profileTags' in data) || (data.profileTags is list && data.profileTags.size() <= 4)) &&
-             (!('location' in data) || (data.location is string && data.location.size() <= 80)) &&
-             (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() == 10)) &&
-             (!('profileSetupComplete' in data) || data.profileSetupComplete is bool);
-    }
 
     function isValidUserProfile(data) {
       return (!('userId' in data) || (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128)) &&
@@ -526,12 +205,6 @@ service cloud.firestore {
              (!('createdRoomId' in data) || (data.createdRoomId is string && data.createdRoomId.size() <= 128));
     }
 
-    function isValidPrivateAccount(data, userId) {
-      return data.userId == userId &&
-             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
-             (!('blockedUserIds' in data) || (data.blockedUserIds is list && data.blockedUserIds.size() <= 200 && (data.blockedUserIds.size() == 0 || data.blockedUserIds[0] is string))) &&
-             (!('pinnedConversationIds' in data) || (data.pinnedConversationIds is list && data.pinnedConversationIds.size() <= 100 && (data.pinnedConversationIds.size() == 0 || data.pinnedConversationIds[0] is string)));
-    }
 
     function isValidFollowEdge(data) {
       return data.peerId is string && data.peerId.size() >= 1 && data.peerId.size() <= 128 &&
@@ -540,10 +213,6 @@ service cloud.firestore {
              (!('peerGender' in data) || data.peerGender in ['UNSPECIFIED', 'FEMALE', 'MALE', 'NON_BINARY']);
     }
 
-    function isValidRoomCreationLock(data, userId) {
-      return data.userId == userId &&
-             isValidId(data.roomId);
-    }
 
     function effectiveRoomOwnerId(roomData) {
       return ('ownerId' in roomData && roomData.ownerId is string && roomData.ownerId.size() > 0)
@@ -573,101 +242,10 @@ service cloud.firestore {
     // Narrow validation path for room controls. The rest of the room document
     // is immutable in this branch, so re-running the full room schema validator
     // is unnecessary and can exceed Firestore's expression budget in batches.
-    function isValidRoomControlUpdate(data, oldData) {
-      let changed = data.diff(oldData).affectedKeys();
-      return oldData.status == 'LIVE' &&
-        isRoomManager(oldData) &&
-        changed.hasOnly(['partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt', 'updatedAt']) &&
-        changed.hasAny(['partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt']) &&
-        data.hostId == oldData.hostId &&
-        data.createdAt == oldData.createdAt &&
-        data.featured == oldData.featured &&
-        data.status == oldData.status &&
-        (!('ownerId' in oldData) || data.ownerId == oldData.ownerId) &&
-        (!('adminIds' in oldData) || data.adminIds == oldData.adminIds) &&
-        (!('partnerSeatEnabled' in data) || data.partnerSeatEnabled is bool) &&
-        (!('partnerSeatLocked' in data) || data.partnerSeatLocked is bool) &&
-        (!('pkEnabled' in data) || data.pkEnabled is bool) &&
-        (!('pkDurationMinutes' in data) || (data.pkDurationMinutes is int && data.pkDurationMinutes in [5, 10, 15])) &&
-        (!('pkStartedAt' in data) || data.pkStartedAt == null || data.pkStartedAt is timestamp) &&
-        data.updatedAt == request.time;
-    }
 
-    function isValidRoomPresenceUpdate(data, oldData) {
-      return oldData.status == 'LIVE' &&
-             isRoomOwner(oldData) &&
-             data.diff(oldData).affectedKeys().hasOnly([
-               'ownerOnline', 'ownerName', 'hostName', 'hostAvatarUrl',
-               'listenerCount', 'activeSpeakersCount', 'updatedAt'
-             ]) &&
-             (!('ownerOnline' in data) || data.ownerOnline is bool) &&
-             (!('ownerName' in data) || (data.ownerName is string && data.ownerName.size() <= 60)) &&
-             (!('hostName' in data) || (data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 60)) &&
-             (!('hostAvatarUrl' in data) || (data.hostAvatarUrl is string && data.hostAvatarUrl.size() <= 500)) &&
-             (!('listenerCount' in data) || (data.listenerCount is int && data.listenerCount >= 0)) &&
-             (!('activeSpeakersCount' in data) || (data.activeSpeakersCount is int && data.activeSpeakersCount >= 0 && data.activeSpeakersCount <= 9)) &&
-             isValidTs(data.updatedAt);
-    }
 
-    function isValidRoom(data) {
-      return (!('publicRoomId' in data) || (data.publicRoomId is string && data.publicRoomId.matches('^[0-9]{6}$'))) &&
-             (!('creatorId' in data) || (data.creatorId is string && data.creatorId.size() <= 128)) &&
-             data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
-             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 60 &&
-             (!('hostAvatarUrl' in data) || (data.hostAvatarUrl is string && data.hostAvatarUrl.size() <= 500)) &&
-             (!('ownerId' in data) || (data.ownerId is string && data.ownerId.size() <= 128)) &&
-             (!('ownerName' in data) || (data.ownerName is string && data.ownerName.size() <= 60)) &&
-             (!('ownerOnline' in data) || data.ownerOnline is bool) &&
-             (!('adminIds' in data) || (data.adminIds is list && data.adminIds.size() <= 20 && (data.adminIds.size() == 0 || data.adminIds[0] is string))) &&
-             (!('activeAdminIds' in data) || (data.activeAdminIds is list && data.activeAdminIds.size() <= 20 && (data.activeAdminIds.size() == 0 || data.activeAdminIds[0] is string))) &&
-             (!('bannedUserIds' in data) || (data.bannedUserIds is list && data.bannedUserIds.size() <= 500 && (data.bannedUserIds.size() == 0 || data.bannedUserIds[0] is string))) &&
-             (!('bannedUserProfiles' in data) || (data.bannedUserProfiles is map && data.bannedUserProfiles.size() <= 500)) &&
-             data.title is string && data.title.size() >= 2 && data.title.size() <= 60 &&
-             (!('announcement' in data) || (data.announcement is string && data.announcement.size() <= 200)) &&
-             data.category in ['Chill', 'Music', 'Gaming', 'Dating', 'Karaoke', 'Chat'] &&
-             (!('coverKey' in data) || (data.coverKey is string && data.coverKey.size() <= 120)) &&
-             (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 1000)) &&
-             (!('roomAvatarUrl' in data) || (data.roomAvatarUrl is string && data.roomAvatarUrl.size() <= 1000)) &&
-             (!('tags' in data) || (data.tags is list && data.tags.size() <= 5 && (data.tags.size() == 0 || data.tags[0] is string))) &&
-             (!('listenerCount' in data) || (data.listenerCount is int && data.listenerCount >= 0)) &&
-             (!('activeSpeakersCount' in data) || (data.activeSpeakersCount is int && data.activeSpeakersCount >= 0 && data.activeSpeakersCount <= 10)) &&
-             data.locked is bool &&
-             data.hasPassword is bool &&
-             (!('partnerSeatEnabled' in data) || data.partnerSeatEnabled is bool) &&
-             (!('partnerSeatLocked' in data) || data.partnerSeatLocked is bool) &&
-             (!('pkEnabled' in data) || data.pkEnabled is bool) &&
-             (!('pkDurationMinutes' in data) || (data.pkDurationMinutes is int && data.pkDurationMinutes in [5, 10, 15])) &&
-             (!('pkStartedAt' in data) || data.pkStartedAt == null || data.pkStartedAt is timestamp) &&
-             (!('passcodeHash' in data) || (data.passcodeHash is string && data.passcodeHash.size() <= 128)) &&
-             data.status in ['LIVE', 'ENDED'] &&
-             (!('featured' in data) || data.featured is bool);
-    }
 
-    function isValidSeat(data, seatIndex) {
-      return data.seatIndex is int &&
-             data.occupantId is string && data.occupantId.size() <= 128 &&
-             (!('occupantName' in data) || (data.occupantName is string && data.occupantName.size() <= 60)) &&
-             (!('occupantAvatarUrl' in data) || (data.occupantAvatarUrl is string && data.occupantAvatarUrl.size() <= 500)) &&
-             (!('occupantVipLevel' in data) || (data.occupantVipLevel is int && data.occupantVipLevel >= 0 && data.occupantVipLevel <= 30)) &&
-             (!('occupantGender' in data) || (data.occupantGender is string && data.occupantGender.size() <= 24)) &&
-             data.muted is bool &&
-             (!('seatLocked' in data) || data.seatLocked is bool) &&
-             data.speaking is bool &&
-             (
-               (seatIndex == '0' && data.seatIndex == 0 && data.role == 'HOST' && data.occupantId.size() > 0) ||
-               (seatIndex in ['1', '2', '3', '4', '5', '6', '7', '8'] && data.seatIndex >= 1 && data.seatIndex <= 8 && data.role == 'SPEAKER')
-             );
-    }
 
-    function isValidSpeakerRequest(data) {
-      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
-             data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
-             data.username is string && data.username.size() >= 1 && data.username.size() <= 60 &&
-             (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
-             (!('vipLevel' in data) || (data.vipLevel is int && data.vipLevel >= 0 && data.vipLevel <= 30)) &&
-             (!('preferredSeatIndex' in data) || (data.preferredSeatIndex is int && data.preferredSeatIndex >= 0 && data.preferredSeatIndex <= 9)) &&
-             data.status in ['INVITED', 'ACCEPTED', 'APPROVED', 'REJECTED'];
-    }
 
     function isValidRoomMessage(data) {
       return data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
@@ -688,29 +266,7 @@ service cloud.firestore {
              (!('emojiId' in data) || (data.emojiId is string && data.emojiId in ['laugh', 'cry', 'sing', 'sleep', 'eat', 'angry', 'love', 'hug', 'party', 'dizzy', 'hype', 'celebrate']));
     }
 
-    function isValidRoomListener(data) {
-      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
-             data.username is string && data.username.size() >= 1 && data.username.size() <= 60 &&
-             data.role == 'LISTENER' &&
-             (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
-             (!('vipLevel' in data) || (data.vipLevel is int && data.vipLevel >= 0 && data.vipLevel <= 30)) &&
-             (!('gender' in data) || (data.gender is string && data.gender.size() <= 24));
-    }
 
-    function isValidConversation(data) {
-      return data.participantIds is list && data.participantIds.size() >= 1 && data.participantIds.size() <= 50 &&
-             data.participantIds[0] is string &&
-             (!('conversationType' in data) || data.conversationType in ['DIRECT', 'GROUP']) &&
-             (!('groupName' in data) || (data.groupName is string && data.groupName.size() <= 60)) &&
-             (!('groupAvatarUrl' in data) || (data.groupAvatarUrl is string && data.groupAvatarUrl.size() <= 500)) &&
-             (!('ownerId' in data) || (data.ownerId is string && data.ownerId.size() <= 128)) &&
-             (!('adminIds' in data) || (data.adminIds is list && data.adminIds.size() <= 50 && (data.adminIds.size() == 0 || data.adminIds[0] is string))) &&
-             data.lastMessage is string && data.lastMessage.size() <= 400 &&
-             data.lastSenderId is string && data.lastSenderId.size() <= 128 &&
-             (!('unreadBy' in data) || (data.unreadBy is list && data.unreadBy.size() <= 50)) &&
-             (!('participantNames' in data) || data.participantNames is map) &&
-             (!('participantAvatars' in data) || data.participantAvatars is map);
-    }
 
     function isValidDirectMessage(data) {
       return data.participantIds is list && data.participantIds.size() >= 1 && data.participantIds.size() <= 50 &&
@@ -767,57 +323,7 @@ service cloud.firestore {
              giftId == 'gift_ocean_mermaid' ? 70000 : -1;
     }
 
-    function isTrustedGiftPrice(data) {
-      let catalogPath = /databases/$(database)/documents/gifts_catalog/$(data.giftId);
-      return data.giftId == 'gift_royal_garden'
-        ? data.coinCost == 9999 * data.quantity
-        : data.giftId == 'gift_kiss_you'
-        ? data.coinCost == 100 * data.quantity
-        : data.giftId == 'gift_sunset_love'
-          ? data.coinCost == 19999 * data.quantity
-        : data.giftId == 'gift_sunlit_dream'
-          ? data.coinCost == 29999 * data.quantity
-          : data.giftId == 'gift_prism_muse'
-            ? data.coinCost == 49999 * data.quantity
-            : data.giftId == 'gift_royal_vows'
-              ? data.coinCost == 99999 * data.quantity
-          : data.giftId == 'gift_royal_ride'
-            ? data.coinCost == 99999 * data.quantity
-            : data.giftId == 'gift_enchanted_heart'
-            ? data.coinCost == 50000 * data.quantity
-            : data.giftId == 'gift_blue_sakura_kiss'
-          ? data.coinCost == 49000 * data.quantity
-        : data.giftId == 'gift_royal_romance'
-              ? data.coinCost == 55000 * data.quantity
-            : data.giftId == 'gift_neon_car'
-              ? data.coinCost == 29999 * data.quantity
-            : data.giftId == 'gift_ocean_mermaid'
-              ? data.coinCost == 70000 * data.quantity
-            : (exists(catalogPath)
-          ? (get(catalogPath).data.active == true &&
-             get(catalogPath).data.coinCost is int &&
-             data.coinCost == get(catalogPath).data.coinCost * data.quantity)
-          : (defaultGiftUnitPrice(data.giftId) > 0 &&
-             data.coinCost == defaultGiftUnitPrice(data.giftId) * data.quantity));
-    }
 
-    function giftMatchesCoinUpdates(data, txId) {
-      let senderPath = /databases/$(database)/documents/users/$(data.senderId);
-      let before = get(senderPath).data;
-      let after = getAfter(senderPath).data;
-      let sent = ('totalGiftsSent' in before) ? before.totalGiftsSent : 0;
-      let sentCoins = ('totalGiftCoinsSent' in before) ? before.totalGiftCoinsSent : 0;
-      let received = ('totalGiftsReceived' in before) ? before.totalGiftsReceived : 0;
-      let receivedCoins = ('totalGiftCoinsReceived' in before) ? before.totalGiftCoinsReceived : 0;
-      return after.lastGiftTransactionId == txId &&
-        after.coinBalance == before.coinBalance - data.coinCost &&
-        after.totalGiftsSent == sent + data.quantity &&
-        after.totalGiftCoinsSent == sentCoins + data.coinCost &&
-        (data.recipientId == data.senderId
-          ? after.totalGiftsReceived == received + data.quantity &&
-            after.totalGiftCoinsReceived == receivedCoins + data.coinCost
-          : giftRecipientCountersMatch(data, txId));
-    }
 
     function giftRecipientCountersMatch(data, txId) {
       let path = /databases/$(database)/documents/users/$(data.recipientId);
@@ -830,40 +336,8 @@ service cloud.firestore {
         after.totalGiftCoinsReceived == receivedCoins + data.coinCost;
     }
 
-    function isValidGiftTransaction(data) {
-      return data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
-             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60 &&
-             data.recipientId is string && data.recipientId.size() >= 1 && data.recipientId.size() <= 128 &&
-             data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 60 &&
-             (!('roomId' in data) || (data.roomId is string && data.roomId.size() <= 128)) &&
-             data.giftId is string && data.giftId.size() >= 1 && data.giftId.size() <= 128 &&
-             data.giftName is string && data.giftName.size() >= 1 && data.giftName.size() <= 60 &&
-             data.coinCost is int && data.coinCost >= 1 &&
-             data.quantity is int && data.quantity >= 1 && data.quantity <= 999 &&
-             data.participantIds is list && data.participantIds.size() == 2;
-    }
 
-    function isValidNotification(data) {
-      return data.recipientId is string && data.recipientId.size() >= 1 && data.recipientId.size() <= 128 &&
-             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
-             (!('senderName' in data) || (data.senderName is string && data.senderName.size() <= 60)) &&
-             data.type in ['FOLLOW', 'FRIEND_REQUEST', 'MESSAGE', 'ROOM_INVITE', 'GIFT', 'SYSTEM', 'RELATIONSHIP_INVITE'] &&
-             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
-             data.body is string && data.body.size() >= 1 && data.body.size() <= 240 &&
-             (!('targetId' in data) || (data.targetId is string && data.targetId.size() <= 128)) &&
-             data.read is bool;
-    }
 
-    function isValidReport(data) {
-      return data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
-             (!('reporterName' in data) || (data.reporterName is string && data.reporterName.size() <= 60)) &&
-             data.targetType in ['USER', 'ROOM', 'MESSAGE'] &&
-             data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
-             (!('targetName' in data) || (data.targetName is string && data.targetName.size() <= 100)) &&
-             data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 100 &&
-             (!('details' in data) || (data.details is string && data.details.size() <= 500)) &&
-             data.status in ['OPEN', 'REVIEWED', 'DISMISSED', 'ACTION_TAKEN'];
-    }
 
 
 
@@ -873,12 +347,6 @@ service cloud.firestore {
     // --- Collection Rules ---
 
 
-    function isGiftProfileUpdate(userId) {
-      let txId = ('lastGiftTransactionId' in incoming()) ? incoming().lastGiftTransactionId : '';
-      let giftPath = /databases/$(database)/documents/gift_transactions/$(txId);
-      return txId is string && txId.size() > 0 && existsAfter(giftPath) &&
-        giftProfileUpdateMatches(userId, getAfter(giftPath).data);
-    }
 
     function giftProfileUpdateMatches(userId, gift) {
       let oldSent = ('totalGiftsSent' in existing()) ? existing().totalGiftsSent : 0;
@@ -923,6 +391,276 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
+      function isValidDailyRewardClaim(userId) {
+        let oldData = resource.data;
+        let newData = request.resource.data;
+        let changed = newData.diff(oldData).affectedKeys();
+        let oldStreak = ('loginRewardStreakDay' in oldData && oldData.loginRewardStreakDay is int)
+          ? oldData.loginRewardStreakDay : 0;
+        let consecutiveDay = ('lastDailyClaimAt' in oldData) &&
+          oldData.lastDailyClaimAt is timestamp &&
+          (oldData.lastDailyClaimAt + duration.value(1, 'd') + duration.value(330, 'm')).date() ==
+          (request.time + duration.value(330, 'm')).date();
+        let expectedDay = consecutiveDay ? (oldStreak % 7) + 1 : 1;
+        let expectedCoins = expectedDay == 1 ? 40 :
+          expectedDay == 2 ? 80 :
+          expectedDay == 3 ? 100 :
+          expectedDay == 4 ? 150 :
+          expectedDay == 5 ? 200 :
+          expectedDay == 6 ? 250 : -1;
+        let coinDelta = newData.coinBalance - oldData.coinBalance;
+        return isValidId(userId) && isSignedIn() && request.auth.uid == userId &&
+          newData.role == oldData.role &&
+          newData.accountStatus == 'ACTIVE' && oldData.accountStatus == 'ACTIVE' &&
+          newData.vipLevel == oldData.vipLevel &&
+          oldData.coinBalance is int && newData.coinBalance is int &&
+          newData.coinBalance >= oldData.coinBalance &&
+          (expectedDay == 7 ? (coinDelta >= 400 && coinDelta <= 500) : coinDelta == expectedCoins) &&
+          newData.loginRewardStreakDay is int && newData.loginRewardStreakDay == expectedDay &&
+          newData.loginRewardLastDay is string && newData.loginRewardLastDay == newData.lastDailyClaimDay &&
+          newData.lastDailyClaimDay is string && newData.lastDailyClaimDay.size() == 10 &&
+          (!('lastDailyClaimDay' in oldData) || newData.lastDailyClaimDay != oldData.lastDailyClaimDay) &&
+          newData.lastDailyClaimAt is timestamp && newData.lastDailyClaimAt == request.time &&
+          (!('lastDailyClaimAt' in oldData) ||
+            (oldData.lastDailyClaimAt + duration.value(330, 'm')).date() !=
+            (request.time + duration.value(330, 'm')).date()) &&
+          newData.updatedAt == request.time &&
+          changed.hasOnly([
+            'coinBalance', 'lastDailyClaimDay', 'lastDailyClaimAt',
+            'loginRewardStreakDay', 'loginRewardLastDay', 'updatedAt'
+          ]);
+      }
+
+      function isValidRelationshipRingPurchase(userId) {
+        let oldRings = ('ownedRelationshipRingIds' in existing() &&
+          existing().ownedRelationshipRingIds is list)
+          ? existing().ownedRelationshipRingIds : [];
+        let newRings = incoming().ownedRelationshipRingIds;
+        return request.auth.uid == userId &&
+          existing().role == incoming().role &&
+          existing().accountStatus == incoming().accountStatus &&
+          existing().vipLevel == incoming().vipLevel &&
+          existing().coinBalance is int && incoming().coinBalance is int &&
+          existing().coinBalance >= 10000 &&
+          incoming().coinBalance == existing().coinBalance - 10000 &&
+          newRings is list &&
+          !('butterfly_love' in oldRings) &&
+          newRings.hasAll(oldRings) &&
+          'butterfly_love' in newRings &&
+          newRings.size() == oldRings.size() + 1 &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'coinBalance', 'ownedRelationshipRingIds', 'updatedAt'
+          ]);
+      }
+
+      function isValidVisitorsSubscriptionPurchase(data, oldData) {
+        let coinDelta = oldData.coinBalance - data.coinBalance;
+        let days = coinDelta == 50000 ? 3 : (coinDelta == 500000 ? 30 : 0);
+        let oldExpiry = ('visitorsExpiresAt' in oldData && oldData.visitorsExpiresAt is timestamp)
+          ? oldData.visitorsExpiresAt : request.time;
+        let baseExpiry = oldExpiry > request.time ? oldExpiry : request.time;
+        let expectedExpiry = baseExpiry + duration.value(days, 'd');
+        return days in [3, 30] &&
+          oldData.coinBalance is int && data.coinBalance is int &&
+          data.coinBalance >= 0 &&
+          data.visitorsExpiresAt is timestamp &&
+          data.visitorsExpiresAt > expectedExpiry - duration.value(1, 'm') &&
+          data.visitorsExpiresAt <= expectedExpiry + duration.value(1, 'm') &&
+          data.visitorsSubscriptionUpdatedAt == request.time &&
+          data.updatedAt == request.time &&
+          data.diff(oldData).affectedKeys().hasOnly([
+            'coinBalance', 'visitorsExpiresAt', 'visitorsSubscriptionUpdatedAt', 'updatedAt'
+          ]);
+      }
+
+      function vipTierPrice(level) {
+        // Prices are in coins and must match VibeCatalogDefaults.vipTiers.
+        return level == 1 ? 15000 :
+               level == 2 ? 30000 :
+               level == 3 ? 60000 :
+               level == 4 ? 100000 :
+               level == 5 ? 175000 :
+               level == 6 ? 275000 :
+               level == 7 ? 400000 :
+               level == 8 ? 600000 :
+               level == 9 ? 900000 :
+               level == 10 ? 1300000 :
+               level == 11 ? 1800000 :
+               level == 12 ? 2500000 :
+               level == 13 ? 4000000 :
+               level == 14 ? 6000000 : -1;
+      }
+
+      function isValidFramePurchase(data, oldData) {
+        let frameLevel = vipFrameLevel(data.activeFrameId);
+        return data.activeFrameId is string &&
+          (frameLevel > 0
+            ? isValidVipFramePurchase(data, oldData, frameLevel)
+            : ((!('vipLevel' in oldData) ||
+                (('vipLevel' in data) && data.vipLevel == oldData.vipLevel)) &&
+               isValidLegacyFramePurchase(data, oldData)));
+      }
+
+      function isValidTitlePurchase(data, oldData) {
+        let oldOwned = ('ownedTitleIds' in oldData && oldData.ownedTitleIds is list) ? oldData.ownedTitleIds : [];
+        let newOwned = ('ownedTitleIds' in data && data.ownedTitleIds is list) ? data.ownedTitleIds : [];
+        let added = newOwned.toSet().difference(oldOwned.toSet());
+        let oldExpiryMap = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
+        let changedExpiry = data.titleExpiresAt.diff(oldExpiryMap).affectedKeys();
+        // Resolve the single changed title using supported Set membership checks.
+        // Firestore Rules Set does not provide toList().
+        let titleId =
+          added.hasAny(['diamond_soul']) || changedExpiry.hasAny(['diamond_soul']) ? 'diamond_soul' :
+          added.hasAny(['heart_keeper']) || changedExpiry.hasAny(['heart_keeper']) ? 'heart_keeper' :
+          added.hasAny(['meowians']) || changedExpiry.hasAny(['meowians']) ? 'meowians' :
+          added.hasAny(['power_speaker']) || changedExpiry.hasAny(['power_speaker']) ? 'power_speaker' :
+          added.hasAny(['royal_elite']) || changedExpiry.hasAny(['royal_elite']) ? 'royal_elite' :
+          added.hasAny(['star_voyager']) || changedExpiry.hasAny(['star_voyager']) ? 'star_voyager' :
+          added.hasAny(['vibe_icon']) || changedExpiry.hasAny(['vibe_icon']) ? 'vibe_icon' :
+          added.hasAny(['voice_legend']) || changedExpiry.hasAny(['voice_legend']) ? 'voice_legend' : '';
+        let allowed = ['diamond_soul', 'heart_keeper', 'meowians', 'power_speaker',
+                       'royal_elite', 'star_voyager', 'vibe_icon', 'voice_legend'];
+        let oldExpiry = titleId in oldExpiryMap ? oldExpiryMap[titleId] : null;
+        let expectedExpiry = request.time + duration.value(3, 'd');
+        return titleId in allowed && (added.size() == 1 || changedExpiry.size() == 1) &&
+          oldData.coinBalance is int && data.coinBalance is int &&
+          data.coinBalance == oldData.coinBalance - 1000 && data.coinBalance >= 0 &&
+          // Compare unique IDs so legacy duplicate entries cannot block a valid purchase.
+          newOwned.toSet().size() == oldOwned.toSet().size() + (titleId in oldOwned.toSet() ? 0 : 1) &&
+          newOwned.hasAll(oldOwned) &&
+          (titleId in oldOwned ? (oldExpiry == null || (oldExpiry is timestamp && oldExpiry <= request.time)) : true) &&
+          data.titleExpiresAt is map &&
+          data.titleExpiresAt[titleId] is timestamp &&
+          data.titleExpiresAt[titleId] > expectedExpiry - duration.value(10, 'm') &&
+          data.titleExpiresAt[titleId] <= expectedExpiry + duration.value(10, 'm') &&
+          data.role == oldData.role && data.accountStatus == oldData.accountStatus &&
+          data.vipLevel == oldData.vipLevel && data.updatedAt == request.time &&
+          data.diff(oldData).affectedKeys().hasOnly(['coinBalance', 'ownedTitleIds', 'titleExpiresAt', 'updatedAt']);
+      }
+
+      function isValidTitleEquip(data, oldData) {
+        let owned = ('ownedTitleIds' in oldData && oldData.ownedTitleIds is list) ? oldData.ownedTitleIds : [];
+        let active = ('activeTitleIds' in data && data.activeTitleIds is list) ? data.activeTitleIds : [];
+        let expiryMap = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
+        return data.coinBalance == oldData.coinBalance &&
+          data.vipLevel == oldData.vipLevel && data.role == oldData.role &&
+          data.accountStatus == oldData.accountStatus &&
+          active.size() <= 6 && active.toSet().size() == active.size() &&
+          owned.hasAll(active) &&
+          active.toSet().difference(['diamond_soul', 'heart_keeper', 'meowians', 'power_speaker',
+            'royal_elite', 'star_voyager', 'vibe_icon', 'voice_legend'].toSet()).size() == 0 &&
+          (active.size() == 0 || (active[0] == data.activeTitleId)) &&
+          (active.size() == 0 || (active[0] in expiryMap &&
+            expiryMap[active[0]] is timestamp && expiryMap[active[0]] > request.time)) &&
+          data.updatedAt == request.time &&
+          data.diff(oldData).affectedKeys().hasOnly(['activeTitleIds', 'activeTitleId', 'updatedAt']);
+      }
+
+      function isValidBadgePurchase(data, oldData) {
+        let oldOwned = ('ownedBadgeIds' in oldData && oldData.ownedBadgeIds is list)
+          ? oldData.ownedBadgeIds : [];
+        let newOwned = ('ownedBadgeIds' in data && data.ownedBadgeIds is list)
+          ? data.ownedBadgeIds : [];
+        let added = newOwned.toSet().difference(oldOwned.toSet());
+        let price = added.hasAny(['lucky_star']) ? 0 :
+                    added.hasAny(['top_fan']) ? 5000 :
+                    added.hasAny(['social_star']) ? 8000 :
+                    added.hasAny(['explorer']) ? 12000 :
+                    added.hasAny(['dreamer']) ? 15000 :
+                    added.hasAny(['super_star']) ? 18000 :
+                    added.hasAny(['friendship']) ? 20000 :
+                    added.hasAny(['party_king']) ? 22000 :
+                    added.hasAny(['fashion_icon']) ? 25000 :
+                    added.hasAny(['royal']) ? 28000 :
+                    added.hasAny(['legend_badge']) ? 30000 :
+                    added.hasAny(['vibeplay_star']) ? 35000 : -1;
+        return added.size() == 1 &&
+          price >= 0 &&
+          oldData.coinBalance is int && data.coinBalance is int &&
+          data.coinBalance == oldData.coinBalance - price &&
+          data.coinBalance >= 0 &&
+          newOwned.size() == oldOwned.size() + 1 &&
+          newOwned.hasAll(oldOwned) &&
+          data.role == oldData.role &&
+          data.accountStatus == oldData.accountStatus &&
+          data.vipLevel == oldData.vipLevel &&
+          data.updatedAt == request.time &&
+          data.diff(oldData).affectedKeys().hasOnly(['coinBalance', 'ownedBadgeIds', 'updatedAt']);
+      }
+
+      function isValidBadgeEquip(data, oldData) {
+        let owned = ('ownedBadgeIds' in oldData && oldData.ownedBadgeIds is list)
+          ? oldData.ownedBadgeIds : [];
+        let active = ('activeBadgeIds' in data && data.activeBadgeIds is list)
+          ? data.activeBadgeIds : [];
+        return data.coinBalance == oldData.coinBalance &&
+          data.vipLevel == oldData.vipLevel &&
+          data.role == oldData.role &&
+          data.accountStatus == oldData.accountStatus &&
+          active.size() <= 5 &&
+          active.toSet().size() == active.size() &&
+          owned.hasAll(active) &&
+          active.toSet().difference([
+            'lucky_star', 'top_fan', 'social_star', 'explorer', 'dreamer',
+            'super_star', 'friendship', 'party_king', 'fashion_icon',
+            'royal', 'legend_badge', 'vibeplay_star'
+          ].toSet()).size() == 0 &&
+          data.updatedAt == request.time &&
+          data.diff(oldData).affectedKeys().hasOnly(['activeBadgeIds', 'updatedAt']);
+      }
+
+      function isValidFrameEquip(data, oldData) {
+        let changed = data.diff(oldData).affectedKeys();
+        let officialToggle = changed.hasOnly(['officialFrameEquipped', 'updatedAt']) &&
+          data.activeFrameId == oldData.activeFrameId &&
+          data.officialFrameEquipped is bool &&
+          (data.officialFrameEquipped == false ||
+            (oldData.vibeId is string && oldData.vibeId.matches('(?i)(VP-)?102033')));
+        let shopToggle = changed.hasOnly(['activeFrameId', 'updatedAt']) &&
+          data.activeFrameId is string &&
+          data.activeFrameId.size() <= 40 &&
+          data.coinBalance == oldData.coinBalance &&
+          data.vipLevel == oldData.vipLevel &&
+          (data.activeFrameId == '' ||
+            (data.activeFrameId == 'vip_elite_frame_14' &&
+             oldData.vipLevel == 14 &&
+             oldData.vipExpiresAt is timestamp &&
+             oldData.vipExpiresAt > request.time) ||
+            (data.ownedFrameIds is list &&
+             data.activeFrameId in data.ownedFrameIds &&
+             data.frameExpiresAt is map &&
+             data.frameExpiresAt[data.activeFrameId] is timestamp &&
+             data.frameExpiresAt[data.activeFrameId] > request.time));
+        return data.updatedAt == request.time && (officialToggle || shopToggle);
+      }
+
+      function isValidProfileEdit(data) {
+        return data.username is string && data.username.size() >= 2 && data.username.size() <= 30 &&
+               (!('bio' in data) || (data.bio is string && data.bio.size() <= 200)) &&
+               (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+               (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 500)) &&
+               (!('gender' in data) || data.gender in ['UNSPECIFIED', 'FEMALE', 'MALE', 'NON_BINARY']) &&
+               (!('genderChangeCount' in data) || (data.genderChangeCount is int && data.genderChangeCount >= 0 && data.genderChangeCount <= 1)) &&
+               (!('age' in data) || (data.age is int && (data.age == 0 || (data.age >= 13 && data.age <= 120)))) &&
+               (!('ageRange' in data) || data.ageRange in ['HIDDEN', '18-24', '25-34', '35-44', '45+']) &&
+               (!('showAge' in data) || data.showAge is bool) &&
+               (!('showGender' in data) || data.showGender is bool) &&
+               (!('showOnlineStatus' in data) || data.showOnlineStatus is bool) &&
+               (!('online' in data) || data.online is bool) &&
+               (!('profileTags' in data) || (data.profileTags is list && data.profileTags.size() <= 4)) &&
+               (!('location' in data) || (data.location is string && data.location.size() <= 80)) &&
+               (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() == 10)) &&
+               (!('profileSetupComplete' in data) || data.profileSetupComplete is bool);
+      }
+
+      function isGiftProfileUpdate(userId) {
+        let txId = ('lastGiftTransactionId' in incoming()) ? incoming().lastGiftTransactionId : '';
+        let giftPath = /databases/$(database)/documents/gift_transactions/$(txId);
+        return txId is string && txId.size() > 0 && existsAfter(giftPath) &&
+          giftProfileUpdateMatches(userId, getAfter(giftPath).data);
+      }
+
       allow update: if isSignedIn() && (
         incoming().diff(existing()).affectedKeys().hasAny(['lastDailyClaimDay', 'lastDailyClaimAt'])
           ? isValidDailyRewardClaim(userId)
@@ -1264,6 +1002,21 @@ service cloud.firestore {
       // Visitor history is private to the profile owner and gated by an active subscription.
       // A signed-in visitor may write only their own UID-keyed visit record.
       match /visitors/{visitorId} {
+      function isValidVisitorCreate(userId, visitorId) {
+        let profilePath = /databases/$(database)/documents/users/$(userId);
+        let oldCount = ('totalVisitors' in get(profilePath).data) ? get(profilePath).data.totalVisitors : 0;
+        return isSignedIn() && request.auth.uid == visitorId && visitorId != userId &&
+          !exists(/databases/$(database)/documents/users/$(userId)/visitors/$(visitorId)) &&
+          incoming().keys().hasOnly(['visitorId', 'visitorName', 'visitorAvatarUrl', 'visitedAt']) &&
+          incoming().visitorId == visitorId &&
+          incoming().visitorName is string && incoming().visitorName.size() <= 60 &&
+          incoming().visitorAvatarUrl is string && incoming().visitorAvatarUrl.size() <= 500 &&
+          incoming().visitedAt == request.time &&
+          existsAfter(profilePath) && oldCount is int && oldCount >= 0 &&
+          getAfter(profilePath).data.totalVisitors == oldCount + 1 &&
+          getAfter(profilePath).data.totalVisitorsUpdatedAt == request.time;
+      }
+
         // The visitor may read only their own UID-keyed record so the app can
         // distinguish a first visit from a repeat visit. Only the subscribed
         // profile owner may list the visitor history.
@@ -1310,6 +1063,13 @@ service cloud.firestore {
         allow delete: if isSignedIn() && request.auth.uid == userId;
       }
       match /private/{docId} {
+      function isValidPrivateAccount(data, userId) {
+        return data.userId == userId &&
+               (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+               (!('blockedUserIds' in data) || (data.blockedUserIds is list && data.blockedUserIds.size() <= 200 && (data.blockedUserIds.size() == 0 || data.blockedUserIds[0] is string))) &&
+               (!('pinnedConversationIds' in data) || (data.pinnedConversationIds is list && data.pinnedConversationIds.size() <= 100 && (data.pinnedConversationIds.size() == 0 || data.pinnedConversationIds[0] is string)));
+      }
+
         allow get, list: if isSignedIn() && (request.auth.uid == userId);
         allow create, update: if isSignedIn() && isValidId(userId) && isValidId(docId) &&
                                  request.auth.uid == userId &&
@@ -1368,6 +1128,11 @@ service cloud.firestore {
     }
 
     match /room_creation_locks/{userId} {
+      function isValidRoomCreationLock(data, userId) {
+        return data.userId == userId &&
+               isValidId(data.roomId);
+      }
+
       allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId);
       allow list: if false;
       allow create: if isSignedIn() && isValidId(userId) &&
@@ -1394,6 +1159,94 @@ service cloud.firestore {
     }
 
     match /rooms/{roomId} {
+      function isDirectSpeakerSeatJoin(roomId, roomData) {
+        let seatIndex = ('lastSpeakerSeatJoinSeatIndex' in roomData) ? roomData.lastSpeakerSeatJoinSeatIndex : -1;
+        let regularSeatPath = /databases/$(database)/documents/rooms/$(roomId)/seats/$(seatIndex);
+        let partnerSeatPath = /databases/$(database)/documents/rooms/$(roomId)/partner_seat/current;
+        return ('lastSpeakerSeatJoinUserId' in roomData) &&
+               roomData.lastSpeakerSeatJoinUserId == request.auth.uid &&
+               seatIndex is int && seatIndex >= 1 && seatIndex <= 9 &&
+               (seatIndex == 9
+                 ? exists(partnerSeatPath) &&
+                   existsAfter(partnerSeatPath) &&
+                   getAfter(partnerSeatPath).data.occupantId == request.auth.uid &&
+                   get(partnerSeatPath).data.occupantId == ''
+                 : exists(regularSeatPath) &&
+                   existsAfter(regularSeatPath) &&
+                   getAfter(regularSeatPath).data.occupantId == request.auth.uid &&
+                   get(regularSeatPath).data.occupantId == '');
+      }
+
+      function isValidRoomControlUpdate(data, oldData) {
+        let changed = data.diff(oldData).affectedKeys();
+        return oldData.status == 'LIVE' &&
+          isRoomManager(oldData) &&
+          changed.hasOnly(['partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt', 'updatedAt']) &&
+          changed.hasAny(['partnerSeatEnabled', 'partnerSeatLocked', 'pkEnabled', 'pkDurationMinutes', 'pkStartedAt']) &&
+          data.hostId == oldData.hostId &&
+          data.createdAt == oldData.createdAt &&
+          data.featured == oldData.featured &&
+          data.status == oldData.status &&
+          (!('ownerId' in oldData) || data.ownerId == oldData.ownerId) &&
+          (!('adminIds' in oldData) || data.adminIds == oldData.adminIds) &&
+          (!('partnerSeatEnabled' in data) || data.partnerSeatEnabled is bool) &&
+          (!('partnerSeatLocked' in data) || data.partnerSeatLocked is bool) &&
+          (!('pkEnabled' in data) || data.pkEnabled is bool) &&
+          (!('pkDurationMinutes' in data) || (data.pkDurationMinutes is int && data.pkDurationMinutes in [5, 10, 15])) &&
+          (!('pkStartedAt' in data) || data.pkStartedAt == null || data.pkStartedAt is timestamp) &&
+          data.updatedAt == request.time;
+      }
+
+      function isValidRoomPresenceUpdate(data, oldData) {
+        return oldData.status == 'LIVE' &&
+               isRoomOwner(oldData) &&
+               data.diff(oldData).affectedKeys().hasOnly([
+                 'ownerOnline', 'ownerName', 'hostName', 'hostAvatarUrl',
+                 'listenerCount', 'activeSpeakersCount', 'updatedAt'
+               ]) &&
+               (!('ownerOnline' in data) || data.ownerOnline is bool) &&
+               (!('ownerName' in data) || (data.ownerName is string && data.ownerName.size() <= 60)) &&
+               (!('hostName' in data) || (data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 60)) &&
+               (!('hostAvatarUrl' in data) || (data.hostAvatarUrl is string && data.hostAvatarUrl.size() <= 500)) &&
+               (!('listenerCount' in data) || (data.listenerCount is int && data.listenerCount >= 0)) &&
+               (!('activeSpeakersCount' in data) || (data.activeSpeakersCount is int && data.activeSpeakersCount >= 0 && data.activeSpeakersCount <= 9)) &&
+               isValidTs(data.updatedAt);
+      }
+
+      function isValidRoom(data) {
+        return (!('publicRoomId' in data) || (data.publicRoomId is string && data.publicRoomId.matches('^[0-9]{6}$'))) &&
+               (!('creatorId' in data) || (data.creatorId is string && data.creatorId.size() <= 128)) &&
+               data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+               data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 60 &&
+               (!('hostAvatarUrl' in data) || (data.hostAvatarUrl is string && data.hostAvatarUrl.size() <= 500)) &&
+               (!('ownerId' in data) || (data.ownerId is string && data.ownerId.size() <= 128)) &&
+               (!('ownerName' in data) || (data.ownerName is string && data.ownerName.size() <= 60)) &&
+               (!('ownerOnline' in data) || data.ownerOnline is bool) &&
+               (!('adminIds' in data) || (data.adminIds is list && data.adminIds.size() <= 20 && (data.adminIds.size() == 0 || data.adminIds[0] is string))) &&
+               (!('activeAdminIds' in data) || (data.activeAdminIds is list && data.activeAdminIds.size() <= 20 && (data.activeAdminIds.size() == 0 || data.activeAdminIds[0] is string))) &&
+               (!('bannedUserIds' in data) || (data.bannedUserIds is list && data.bannedUserIds.size() <= 500 && (data.bannedUserIds.size() == 0 || data.bannedUserIds[0] is string))) &&
+               (!('bannedUserProfiles' in data) || (data.bannedUserProfiles is map && data.bannedUserProfiles.size() <= 500)) &&
+               data.title is string && data.title.size() >= 2 && data.title.size() <= 60 &&
+               (!('announcement' in data) || (data.announcement is string && data.announcement.size() <= 200)) &&
+               data.category in ['Chill', 'Music', 'Gaming', 'Dating', 'Karaoke', 'Chat'] &&
+               (!('coverKey' in data) || (data.coverKey is string && data.coverKey.size() <= 120)) &&
+               (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 1000)) &&
+               (!('roomAvatarUrl' in data) || (data.roomAvatarUrl is string && data.roomAvatarUrl.size() <= 1000)) &&
+               (!('tags' in data) || (data.tags is list && data.tags.size() <= 5 && (data.tags.size() == 0 || data.tags[0] is string))) &&
+               (!('listenerCount' in data) || (data.listenerCount is int && data.listenerCount >= 0)) &&
+               (!('activeSpeakersCount' in data) || (data.activeSpeakersCount is int && data.activeSpeakersCount >= 0 && data.activeSpeakersCount <= 10)) &&
+               data.locked is bool &&
+               data.hasPassword is bool &&
+               (!('partnerSeatEnabled' in data) || data.partnerSeatEnabled is bool) &&
+               (!('partnerSeatLocked' in data) || data.partnerSeatLocked is bool) &&
+               (!('pkEnabled' in data) || data.pkEnabled is bool) &&
+               (!('pkDurationMinutes' in data) || (data.pkDurationMinutes is int && data.pkDurationMinutes in [5, 10, 15])) &&
+               (!('pkStartedAt' in data) || data.pkStartedAt == null || data.pkStartedAt is timestamp) &&
+               (!('passcodeHash' in data) || (data.passcodeHash is string && data.passcodeHash.size() <= 128)) &&
+               data.status in ['LIVE', 'ENDED'] &&
+               (!('featured' in data) || data.featured is bool);
+      }
+
       allow get: if isSignedIn() && isValidId(roomId) &&
                     (!exists(/databases/$(database)/documents/rooms/$(roomId)) ||
                      existing().status == 'LIVE' || isRoomManager(existing()));
@@ -1562,6 +1415,22 @@ service cloud.firestore {
 
       // Strict 9-Seat Stage: 0 = Host, 1..8 = 8 Regular Speaker Seats
       match /seats/{seatIndex} {
+      function isValidSeat(data, seatIndex) {
+        return data.seatIndex is int &&
+               data.occupantId is string && data.occupantId.size() <= 128 &&
+               (!('occupantName' in data) || (data.occupantName is string && data.occupantName.size() <= 60)) &&
+               (!('occupantAvatarUrl' in data) || (data.occupantAvatarUrl is string && data.occupantAvatarUrl.size() <= 500)) &&
+               (!('occupantVipLevel' in data) || (data.occupantVipLevel is int && data.occupantVipLevel >= 0 && data.occupantVipLevel <= 30)) &&
+               (!('occupantGender' in data) || (data.occupantGender is string && data.occupantGender.size() <= 24)) &&
+               data.muted is bool &&
+               (!('seatLocked' in data) || data.seatLocked is bool) &&
+               data.speaking is bool &&
+               (
+                 (seatIndex == '0' && data.seatIndex == 0 && data.role == 'HOST' && data.occupantId.size() > 0) ||
+                 (seatIndex in ['1', '2', '3', '4', '5', '6', '7', '8'] && data.seatIndex >= 1 && data.seatIndex <= 8 && data.role == 'SPEAKER')
+               );
+      }
+
         allow get: if isSignedIn() && seatIndex in ['0', '1', '2', '3', '4', '5', '6', '7', '8'];
         allow list: if isSignedIn() && existing().seatIndex >= 0 && existing().seatIndex <= 8;
 
@@ -1663,6 +1532,16 @@ service cloud.firestore {
       }
 
       match /speaker_requests/{requestId} {
+      function isValidSpeakerRequest(data) {
+        return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+               data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+               data.username is string && data.username.size() >= 1 && data.username.size() <= 60 &&
+               (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+               (!('vipLevel' in data) || (data.vipLevel is int && data.vipLevel >= 0 && data.vipLevel <= 30)) &&
+               (!('preferredSeatIndex' in data) || (data.preferredSeatIndex is int && data.preferredSeatIndex >= 0 && data.preferredSeatIndex <= 9)) &&
+               data.status in ['INVITED', 'ACCEPTED', 'APPROVED', 'REJECTED'];
+      }
+
         allow get: if isSignedIn() && isValidId(requestId) && (existing().userId == request.auth.uid || existing().hostId == request.auth.uid || isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data));
         allow list: if isSignedIn() && (existing().userId == request.auth.uid || existing().hostId == request.auth.uid || isRoomManager(get(/databases/$(database)/documents/rooms/$(roomId)).data));
         allow create: if isSignedIn() && isValidId(requestId) &&
@@ -1811,6 +1690,26 @@ service cloud.firestore {
       }
 
       match /listeners/{listenerId} {
+      function isRoomSpeakerOccupant(roomId, userId) {
+        return (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/1) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/1).data.occupantId == userId) ||
+               (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/2) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/2).data.occupantId == userId) ||
+               (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/3) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/3).data.occupantId == userId) ||
+               (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/4) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/4).data.occupantId == userId) ||
+               (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/5) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/5).data.occupantId == userId) ||
+               (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/6) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/6).data.occupantId == userId) ||
+               (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/7) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/7).data.occupantId == userId) ||
+               (exists(/databases/$(database)/documents/rooms/$(roomId)/seats/8) && get(/databases/$(database)/documents/rooms/$(roomId)/seats/8).data.occupantId == userId);
+      }
+
+      function isValidRoomListener(data) {
+        return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+               data.username is string && data.username.size() >= 1 && data.username.size() <= 60 &&
+               data.role == 'LISTENER' &&
+               (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+               (!('vipLevel' in data) || (data.vipLevel is int && data.vipLevel >= 0 && data.vipLevel <= 30)) &&
+               (!('gender' in data) || (data.gender is string && data.gender.size() <= 24));
+      }
+
         allow get: if isSignedIn() && isValidId(listenerId);
         allow list: if isSignedIn() && existing().role == 'LISTENER';
         allow create, update: if isSignedIn() && isValidId(listenerId) &&
@@ -1833,6 +1732,21 @@ service cloud.firestore {
     }
 
     match /conversations/{conversationId} {
+      function isValidConversation(data) {
+        return data.participantIds is list && data.participantIds.size() >= 1 && data.participantIds.size() <= 50 &&
+               data.participantIds[0] is string &&
+               (!('conversationType' in data) || data.conversationType in ['DIRECT', 'GROUP']) &&
+               (!('groupName' in data) || (data.groupName is string && data.groupName.size() <= 60)) &&
+               (!('groupAvatarUrl' in data) || (data.groupAvatarUrl is string && data.groupAvatarUrl.size() <= 500)) &&
+               (!('ownerId' in data) || (data.ownerId is string && data.ownerId.size() <= 128)) &&
+               (!('adminIds' in data) || (data.adminIds is list && data.adminIds.size() <= 50 && (data.adminIds.size() == 0 || data.adminIds[0] is string))) &&
+               data.lastMessage is string && data.lastMessage.size() <= 400 &&
+               data.lastSenderId is string && data.lastSenderId.size() <= 128 &&
+               (!('unreadBy' in data) || (data.unreadBy is list && data.unreadBy.size() <= 50)) &&
+               (!('participantNames' in data) || data.participantNames is map) &&
+               (!('participantAvatars' in data) || data.participantAvatars is map);
+      }
+
       // Signed-in users may check whether a deterministic conversation ID exists.
       // Existing conversations remain readable only by their participants.
       allow get: if isSignedIn() && isValidId(conversationId) &&
@@ -1938,6 +1852,71 @@ service cloud.firestore {
     }
 
     match /gift_transactions/{txId} {
+      function isTrustedGiftPrice(data) {
+        let catalogPath = /databases/$(database)/documents/gifts_catalog/$(data.giftId);
+        return data.giftId == 'gift_royal_garden'
+          ? data.coinCost == 9999 * data.quantity
+          : data.giftId == 'gift_kiss_you'
+          ? data.coinCost == 100 * data.quantity
+          : data.giftId == 'gift_sunset_love'
+            ? data.coinCost == 19999 * data.quantity
+          : data.giftId == 'gift_sunlit_dream'
+            ? data.coinCost == 29999 * data.quantity
+            : data.giftId == 'gift_prism_muse'
+              ? data.coinCost == 49999 * data.quantity
+              : data.giftId == 'gift_royal_vows'
+                ? data.coinCost == 99999 * data.quantity
+            : data.giftId == 'gift_royal_ride'
+              ? data.coinCost == 99999 * data.quantity
+              : data.giftId == 'gift_enchanted_heart'
+              ? data.coinCost == 50000 * data.quantity
+              : data.giftId == 'gift_blue_sakura_kiss'
+            ? data.coinCost == 49000 * data.quantity
+          : data.giftId == 'gift_royal_romance'
+                ? data.coinCost == 55000 * data.quantity
+              : data.giftId == 'gift_neon_car'
+                ? data.coinCost == 29999 * data.quantity
+              : data.giftId == 'gift_ocean_mermaid'
+                ? data.coinCost == 70000 * data.quantity
+              : (exists(catalogPath)
+            ? (get(catalogPath).data.active == true &&
+               get(catalogPath).data.coinCost is int &&
+               data.coinCost == get(catalogPath).data.coinCost * data.quantity)
+            : (defaultGiftUnitPrice(data.giftId) > 0 &&
+               data.coinCost == defaultGiftUnitPrice(data.giftId) * data.quantity));
+      }
+
+      function giftMatchesCoinUpdates(data, txId) {
+        let senderPath = /databases/$(database)/documents/users/$(data.senderId);
+        let before = get(senderPath).data;
+        let after = getAfter(senderPath).data;
+        let sent = ('totalGiftsSent' in before) ? before.totalGiftsSent : 0;
+        let sentCoins = ('totalGiftCoinsSent' in before) ? before.totalGiftCoinsSent : 0;
+        let received = ('totalGiftsReceived' in before) ? before.totalGiftsReceived : 0;
+        let receivedCoins = ('totalGiftCoinsReceived' in before) ? before.totalGiftCoinsReceived : 0;
+        return after.lastGiftTransactionId == txId &&
+          after.coinBalance == before.coinBalance - data.coinCost &&
+          after.totalGiftsSent == sent + data.quantity &&
+          after.totalGiftCoinsSent == sentCoins + data.coinCost &&
+          (data.recipientId == data.senderId
+            ? after.totalGiftsReceived == received + data.quantity &&
+              after.totalGiftCoinsReceived == receivedCoins + data.coinCost
+            : giftRecipientCountersMatch(data, txId));
+      }
+
+      function isValidGiftTransaction(data) {
+        return data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+               data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60 &&
+               data.recipientId is string && data.recipientId.size() >= 1 && data.recipientId.size() <= 128 &&
+               data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 60 &&
+               (!('roomId' in data) || (data.roomId is string && data.roomId.size() <= 128)) &&
+               data.giftId is string && data.giftId.size() >= 1 && data.giftId.size() <= 128 &&
+               data.giftName is string && data.giftName.size() >= 1 && data.giftName.size() <= 60 &&
+               data.coinCost is int && data.coinCost >= 1 &&
+               data.quantity is int && data.quantity >= 1 && data.quantity <= 999 &&
+               data.participantIds is list && data.participantIds.size() == 2;
+      }
+
       allow get: if isSignedIn() && isValidId(txId) && (
         request.auth.uid in existing().participantIds ||
         (existing().roomId is string &&
@@ -1980,6 +1959,17 @@ service cloud.firestore {
     }
 
     match /notifications/{notificationId} {
+      function isValidNotification(data) {
+        return data.recipientId is string && data.recipientId.size() >= 1 && data.recipientId.size() <= 128 &&
+               data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+               (!('senderName' in data) || (data.senderName is string && data.senderName.size() <= 60)) &&
+               data.type in ['FOLLOW', 'FRIEND_REQUEST', 'MESSAGE', 'ROOM_INVITE', 'GIFT', 'SYSTEM', 'RELATIONSHIP_INVITE'] &&
+               data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+               data.body is string && data.body.size() >= 1 && data.body.size() <= 240 &&
+               (!('targetId' in data) || (data.targetId is string && data.targetId.size() <= 128)) &&
+               data.read is bool;
+      }
+
       allow get: if isSignedIn() && isValidId(notificationId) && (existing().recipientId == request.auth.uid);
       allow list: if isSignedIn() && (existing().recipientId == request.auth.uid);
       allow create: if isSignedIn() && isValidId(notificationId) &&
@@ -1994,6 +1984,17 @@ service cloud.firestore {
     }
 
     match /reports/{reportId} {
+      function isValidReport(data) {
+        return data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+               (!('reporterName' in data) || (data.reporterName is string && data.reporterName.size() <= 60)) &&
+               data.targetType in ['USER', 'ROOM', 'MESSAGE'] &&
+               data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+               (!('targetName' in data) || (data.targetName is string && data.targetName.size() <= 100)) &&
+               data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 100 &&
+               (!('details' in data) || (data.details is string && data.details.size() <= 500)) &&
+               data.status in ['OPEN', 'REVIEWED', 'DISMISSED', 'ACTION_TAKEN'];
+      }
+
       allow get: if isSignedIn() && isValidId(reportId) && (existing().reporterId == request.auth.uid);
       allow list: if isSignedIn() && (existing().reporterId == request.auth.uid);
       allow create: if isSignedIn() && isValidId(reportId) &&
@@ -2443,6 +2444,36 @@ service cloud.firestore {
 
     // Event cards are public to signed-in users; only trusted Functions can mutate them.
     match /events/{eventId} {
+      function isOfficialEventAdmin() {
+        return isSignedIn() && (
+          request.auth.uid == 'u1FN0fPZ23TNt3wC8Yfed8tQ6tH3' ||
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/users/$(request.auth.uid)).data.vibeId in ['102033', 'VP-102033'])
+        );
+      }
+
+      function validEventDocument() {
+        return request.resource.data.keys().hasOnly([
+          'title', 'subtitle', 'description', 'bannerImageUrl', 'registrationUrl',
+          'startsAt', 'endsAt', 'status', 'leaderboardFrozen', 'createdBy',
+          'createdAt', 'updatedAt', 'totalGiftCoins', 'giftTransactionCount',
+          'participantCount', 'endedAt', 'cancelledAt'
+        ]) &&
+        request.resource.data.title is string && request.resource.data.title.size() >= 3 &&
+        request.resource.data.title.size() <= 70 &&
+        request.resource.data.subtitle is string && request.resource.data.subtitle.size() <= 100 &&
+        request.resource.data.description is string && request.resource.data.description.size() <= 1200 &&
+        request.resource.data.bannerImageUrl is string && request.resource.data.bannerImageUrl.size() <= 1000 &&
+        request.resource.data.registrationUrl is string && request.resource.data.registrationUrl.size() <= 1000 &&
+        request.resource.data.startsAt is timestamp && request.resource.data.endsAt is timestamp &&
+        request.resource.data.endsAt > request.resource.data.startsAt &&
+        request.resource.data.status in ['SCHEDULED', 'ACTIVE', 'PAUSED', 'CANCELLED', 'ENDED'] &&
+        request.resource.data.leaderboardFrozen is bool &&
+        request.resource.data.totalGiftCoins is int && request.resource.data.totalGiftCoins >= 0 &&
+        request.resource.data.giftTransactionCount is int && request.resource.data.giftTransactionCount >= 0 &&
+        request.resource.data.participantCount is int && request.resource.data.participantCount >= 0;
+      }
+
       allow get, list: if isSignedIn();
       allow create: if isOfficialEventAdmin() && validEventDocument() &&
         request.resource.data.createdBy == request.auth.uid &&
