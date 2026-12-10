@@ -196,6 +196,7 @@ fun ProfileScreen(
     onOpenAdmin: () -> Unit = {}
 ) {
     val clipboardManager = LocalClipboardManager.current
+    val profileContext = LocalContext.current
     val isOwnProfile = FirebaseAuth.getInstance().currentUser?.uid == profile.userId
     // Keep the Settings shortcut aligned with the server-side official admin allowlist.
     val canManageEvents = isOfficialAdmin || profile.vibeId.trim().uppercase().removePrefix("VP-") == "102033"
@@ -221,7 +222,7 @@ fun ProfileScreen(
         // Use the same named Firestore database as RoomRepository.sendVirtualGift().
         // Reading the default database here misses effects written to the configured app database.
         val firestore = FirebaseFirestore.getInstance(
-            LocalContext.current.applicationContext.getString(R.string.firestore_database_id)
+            profileContext.applicationContext.getString(R.string.firestore_database_id)
         )
         val registration = firestore
             .collection("users").document(profile.userId)
