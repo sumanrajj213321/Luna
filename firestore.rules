@@ -947,6 +947,7 @@ service cloud.firestore {
           'notificationId', 'createdAt', 'expiresAt',
           'ringId', 'ringName', 'proposalMessage'
         ]) &&
+        exists(senderPath) &&
         (incoming().tagType == 'COUPLE'
           ? ('ringId' in incoming() && incoming().ringId == 'butterfly_love' &&
              incoming().ringName == 'Butterfly Love' &&
