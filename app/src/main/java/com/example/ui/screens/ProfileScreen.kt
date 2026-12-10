@@ -1601,7 +1601,9 @@ private fun RelationshipProfileTagCard(
                 }
             }
 
-            // Mask the example name in the artwork so the current partner name stays dynamic.
+            // Show the partner's actual profile name as ordinary text.
+            // Keep any emoji or symbols that are already part of their username;
+            // do not append decorative characters or apply a special name effect.
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -1613,10 +1615,10 @@ private fun RelationshipProfileTagCard(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = partnerName.ifBlank { "Partner" } + "✨",
+                    text = partnerName.ifBlank { "Partner" },
                     color = Color(0xFFFFF0C4),
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
