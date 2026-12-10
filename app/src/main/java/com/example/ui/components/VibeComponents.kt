@@ -2439,16 +2439,16 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                 player.setVolume(0.95f, 0.95f)
                 player.setOnPreparedListener { prepared -> prepared.start() }
                 player.setOnCompletionListener { completed ->
-                    completed.release()
                     if (eternalTrinityPlayer === completed) eternalTrinityPlayer = null
                 }
                 player.setOnErrorListener { failed, _, _ ->
-                    failed.release()
                     if (eternalTrinityPlayer === failed) eternalTrinityPlayer = null
                     true
                 }
-                player.prepareAsync()
+                // Publish ownership before prepareAsync so callbacks cannot race
+                // ahead of the Compose disposal effect.
                 eternalTrinityPlayer = player
+                player.prepareAsync()
             }.onFailure {
                 runCatching { player.release() }
             }
@@ -2457,7 +2457,8 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
     DisposableEffect(eternalTrinityPlayer) {
         onDispose {
             eternalTrinityPlayer?.let { player ->
-                runCatching { player.stop() }
+                runCatching { if (player.isPlaying) player.stop() }
+                // Completion/error callbacks only clear state; disposal owns release.
                 runCatching { player.release() }
             }
         }
@@ -2700,9 +2701,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                                 exoPlayer.setVideoTextureView(textureView)
                             }
                         },
-                        update = { textureView ->
-                            exoPlayer.setVideoTextureView(textureView)
-                        },
+                        update = { /* TextureView is attached once in factory; avoid rebinding on recomposition. */ },
                         onRelease = { textureView ->
                             exoPlayer.clearVideoTextureView(textureView)
                         }
@@ -2839,14 +2838,21 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                     // Load the animated WebP directly through Coil. The old manual
                     // cache path could return null (or a stale partial file), which
                     // left the audio playing while no image was ever composed.
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(if (blueSakuraKiss) BLUE_SAKURA_KISS_ANIMATION_URL else SAKURA_MOON_ANIMATION_URL)
+                    val sakuraAnimationUrl = if (blueSakuraKiss) BLUE_SAKURA_KISS_ANIMATION_URL else SAKURA_MOON_ANIMATION_URL
+                    // Keep the same request for the lifetime of this gift event.
+                    // Gift progress updates recompose this overlay many times per second;
+                    // rebuilding ImageRequest on every frame restarts animated WebP playback.
+                    val sakuraAnimationRequest = remember(event?.id, sakuraAnimationUrl) {
+                        ImageRequest.Builder(context)
+                            .data(sakuraAnimationUrl)
                             .crossfade(false)
                             .listener(onSuccess = { _, result ->
                                 (result.drawable as? AnimatedImageDrawable)?.repeatCount = 0
                             })
-                            .build(),
+                            .build()
+                    }
+                    AsyncImage(
+                        model = sakuraAnimationRequest,
                         imageLoader = sakuraImageLoader,
                         contentDescription = if (blueSakuraKiss) "Blue Sakura Kiss transparent animated gift" else "Sakura Moon transparent animated gift",
                         modifier = Modifier
@@ -2862,14 +2868,18 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                             if (Build.VERSION.SDK_INT >= 28) add(ImageDecoderDecoder.Factory())
                         }.build()
                     }
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
+                    // Reuse the same request across animation progress recompositions.
+                    val royalRomanceAnimationRequest = remember(event?.id) {
+                        ImageRequest.Builder(context)
                             .data(ROYAL_ROMANCE_ANIMATION_URL)
                             .crossfade(false)
                             .listener(onSuccess = { _, result ->
                                 (result.drawable as? AnimatedImageDrawable)?.repeatCount = 0
                             })
-                            .build(),
+                            .build()
+                    }
+                    AsyncImage(
+                        model = royalRomanceAnimationRequest,
                         imageLoader = royalRomanceImageLoader,
                         contentDescription = "Royal Romance transparent animated gift",
                         modifier = Modifier
