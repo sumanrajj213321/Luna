@@ -438,23 +438,11 @@ fun RelationshipScreen(
                                     },
                                     sending = sendingTo == person.peerId,
                                     onSend = {
-                                        sendingTo = person.peerId
-                                        sendRelationshipInviteFree(
-                                            firestore = firestore,
-                                            senderId = currentUserId,
-                                            recipientId = person.peerId,
-                                            tagType = "COUPLE",
-                                            ringId = "butterfly_love",
-                                            onSuccess = {
-                                                sendingTo = null
-                                                statusMessage = "Invitation sent."
-                                                showInviteFriends = false
-                                            },
-                                            onFailure = { message ->
-                                                sendingTo = null
-                                                statusMessage = message
-                                            }
-                                        )
+                                        selectedFriend = person
+                                        selectedRingId = "butterfly_love"
+                                        proposalMessage = ""
+                                        showInviteFriends = false
+                                        showProposalComposer = true
                                     }
                                 )
                         }
