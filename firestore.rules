@@ -920,7 +920,6 @@ service cloud.firestore {
     function validRelationshipInvite(pairId) {
       let senderPath = /databases/$(database)/documents/users/$(request.auth.uid);
       let pairPath = /databases/$(database)/documents/relationship_pairs/$(pairId);
-      let requiredFamiliarity = incoming().tagType == 'COUPLE' ? 10000 : 5000;
       return isSignedIn() &&
         pairId.matches('^[a-f0-9]{64}$') &&
         incoming().pairId == pairId &&
@@ -948,14 +947,17 @@ service cloud.firestore {
           'ringId', 'ringName', 'proposalMessage'
         ]) &&
         exists(senderPath) &&
-        (incoming().tagType == 'COUPLE'
-          ? ('ringId' in incoming() && incoming().ringId == 'butterfly_love' &&
-             incoming().ringName == 'Butterfly Love' &&
-             incoming().proposalMessage is string &&
-             incoming().proposalMessage.size() <= 300 &&
-             get(senderPath).data.ownedRelationshipRingIds is list &&
-             get(senderPath).data.ownedRelationshipRingIds.hasAny([incoming().ringId])
-          : !('ringId' in incoming()) && !('ringName' in incoming()) && !('proposalMessage' in incoming())) &&
+        (
+          (incoming().tagType == 'COUPLE' &&
+           'ringId' in incoming() && incoming().ringId == 'butterfly_love' &&
+           incoming().ringName == 'Butterfly Love' &&
+           incoming().proposalMessage is string &&
+           incoming().proposalMessage.size() <= 300 &&
+           get(senderPath).data.ownedRelationshipRingIds is list &&
+           incoming().ringId in get(senderPath).data.ownedRelationshipRingIds) ||
+          (incoming().tagType != 'COUPLE' &&
+           !('ringId' in incoming()) && !('ringName' in incoming()) && !('proposalMessage' in incoming()))
+        ) &&
         incoming().createdAt == request.time &&
         incoming().expiresAt is timestamp &&
         incoming().expiresAt > request.time &&
@@ -967,7 +969,8 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(incoming().invitedTo)).data.accountStatus == 'ACTIVE' &&
         exists(pairPath) &&
         get(pairPath).data.familiarityPoints is int &&
-        get(pairPath).data.familiarityPoints >= requiredFamiliarity &&
+        ((incoming().tagType == 'COUPLE' && get(pairPath).data.familiarityPoints >= 10000) ||
+         (incoming().tagType != 'COUPLE' && get(pairPath).data.familiarityPoints >= 5000)) &&
         relationshipPairAllowsInvite(pairId) &&
         existsAfter(/databases/$(database)/documents/notifications/$(incoming().notificationId)) &&
         getAfter(/databases/$(database)/documents/notifications/$(incoming().notificationId)).data.senderId == request.auth.uid &&
