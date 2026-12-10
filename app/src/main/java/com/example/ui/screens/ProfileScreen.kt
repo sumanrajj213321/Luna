@@ -461,51 +461,48 @@ fun ProfileScreen(
                 }
 
                 if (linkedTagType.equals("COUPLE", ignoreCase = true) && linkedPartnerId.isNotBlank()) {
-                    val couplePulse = rememberInfiniteTransition(label = "coupleRibbonPulse").animateFloat(
-                        initialValue = 0.97f,
-                        targetValue = 1.0f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(1100, easing = LinearEasing),
-                            repeatMode = RepeatMode.Reverse
-                        ),
-                        label = "coupleRibbonScale"
-                    )
-                    Row(
+                    // Keep the ribbon anchored just above the cover's bottom edge.
+                    // The artwork never scales, pulses, or moves; only the partner photo is dynamic.
+                    Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(top = 164.dp, end = 10.dp)
+                            .padding(top = 72.dp, end = 0.dp)
                             .width(190.dp)
-                            .height(52.dp)
-                            .graphicsLayer { scaleX = couplePulse.value; scaleY = couplePulse.value }
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(Brush.horizontalGradient(listOf(Color(0xFFE92783), Color(0xFF9B35D8), Color(0xFF5424A8))))
-                            .border(1.5.dp, Color(0xFFFFD78A), RoundedCornerShape(28.dp))
+                            .height(62.dp)
                             .clickable { onOpenRelationships() }
-                            .padding(horizontal = 5.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.butterfly_love_ring),
-                            contentDescription = "Selected couple ring",
-                            modifier = Modifier.size(42.dp),
+                            painter = painterResource(id = R.drawable.blessing_ribbon),
+                            contentDescription = "Couple blessing ribbon",
+                            modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Fit
                         )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .padding(end = 18.dp)
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF25103E))
+                                .border(1.8.dp, Color(0xFFFFD78A), CircleShape),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text("♥ COUPLE ♥", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                            Text("LV-1", color = Color(0xFFFFE8A8), fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                            if (linkedPartnerAvatar.isNotBlank()) {
+                                AsyncImage(
+                                    model = linkedPartnerAvatar,
+                                    contentDescription = "Relationship partner profile photo",
+                                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Text(
+                                    linkedPartnerName.firstOrNull()?.uppercase() ?: "♥",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 17.sp
+                                )
+                            }
                         }
-                        AsyncImage(
-                            model = linkedPartnerAvatar,
-                            contentDescription = "Couple partner",
-                            modifier = Modifier.size(42.dp).clip(CircleShape)
-                                .border(2.dp, Color(0xFFFFE3A1), CircleShape),
-                            contentScale = ContentScale.Crop
-                        )
                     }
                 }
 
