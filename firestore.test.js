@@ -479,9 +479,17 @@ test("Relationship invitations are follow-only and only the invited user can res
 
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const admin = ctx.firestore();
-    await admin.collection("users").doc(ALICE_UID).set(makeUserPayload(ALICE_UID, "Alice", "VP-100001"));
+    await admin.collection("users").doc(ALICE_UID).set({
+      ...makeUserPayload(ALICE_UID, "Alice", "VP-100001"),
+      ownedRelationshipRingIds: ["butterfly_love"],
+    });
     await admin.collection("users").doc(BOB_UID).set(makeUserPayload(BOB_UID, "Bob", "VP-200002"));
     await admin.collection("users").doc("mallory_uid").set(makeUserPayload("mallory_uid", "Mallory", "VP-300003"));
+    await admin.collection("relationship_pairs").doc(pairId).set({
+      userIds: [ALICE_UID, BOB_UID].sort(),
+      tagStatus: "NONE",
+      familiarityPoints: 12000,
+    });
     await admin.collection("users").doc(ALICE_UID).collection("following").doc(BOB_UID).set({
       peerId: BOB_UID,
       peerName: "Bob",
@@ -500,6 +508,9 @@ test("Relationship invitations are follow-only and only the invited user can res
     inviterAvatarUrl: "",
     invitedAvatarUrl: "",
     tagType: "COUPLE",
+    ringId: "butterfly_love",
+    ringName: "Butterfly Love",
+    proposalMessage: "Will you be my partner?",
     status: "PENDING",
     notificationId,
     createdAt: firebase.firestore.FieldValue.serverTimestamp(),
