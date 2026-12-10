@@ -4,7 +4,7 @@ const admin = require("firebase-admin");
 const { createHash } = require("node:crypto");
 
 const LEVELS = [10000, 30000, 60000, 100000, 150000, 220000, 300000, 400000, 550000, 750000];
-const ALLOWED_TAGS = ["BUDDIES", "BRO", "CONFIDANT", "BESTIE"];
+const ALLOWED_TAGS = ["COUPLE", "BUDDIES", "BRO", "CONFIDANT", "BESTIE"];
 const PAGE_SIZE = 250;
 const EXPIRY_MS = 48 * 60 * 60 * 1000;
 
