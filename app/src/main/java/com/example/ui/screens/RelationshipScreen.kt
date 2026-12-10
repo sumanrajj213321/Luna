@@ -225,6 +225,7 @@ private fun sendRelationshipInviteFree(
             "recipientId" to recipientId,
             "senderId" to senderId,
             "senderName" to senderName,
+            "senderAvatarUrl" to senderAvatar,
             "type" to "RELATIONSHIP_INVITE",
             "title" to "Relationship invitation",
             "body" to body,
