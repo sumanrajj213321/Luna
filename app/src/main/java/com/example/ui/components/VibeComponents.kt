@@ -2629,7 +2629,18 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                             .build(),
                         imageLoader = sakuraImageLoader,
                         contentDescription = "Sakura Moon transparent animated gift",
-                        modifier = Modifier.align(Alignment.Center).fillMaxWidth().height(520.dp),
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .fillMaxWidth()
+                            .height(520.dp)
+                            // The source animation has a thin rectangular edge near
+                            // the canvas boundary. Slightly overscale and clip it so
+                            // the edge stays outside the visible gift viewport.
+                            .graphicsLayer {
+                                scaleX = 1.08f
+                                scaleY = 1.08f
+                                clip = true
+                            },
                         contentScale = ContentScale.Fit
                     )
             } else if (kissYou) {
