@@ -1976,6 +1976,11 @@ fun PreloadGiftVideo(gift: GiftCatalogItem?) {
             cacheGiftAsset(context, activeGift.id, "mp3", ROYAL_ROMANCE_AUDIO_URL)
             return@LaunchedEffect
         }
+        if (activeGift.id == "gift_eternal_trinity") {
+            cacheGiftAsset(context, activeGift.id, "mp3", ETERNAL_TRINITY_AUDIO_URL)
+            cacheGiftVideo(context, activeGift.id, ETERNAL_TRINITY_ANIMATION_URL)
+            return@LaunchedEffect
+        }
         val webpUrl = giftWebpAnimationUrl(activeGift.id)
         val audioUrl = giftWebpAudioUrl(activeGift.id)
         if (webpUrl != null && audioUrl != null) {
@@ -2314,9 +2319,10 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
     val royalRomance = event?.giftId == "gift_royal_romance"
     val neonCar = event?.giftId == "gift_neon_car"
     val oceanMermaid = event?.giftId == "gift_ocean_mermaid"
+    val eternalTrinity = event?.giftId == "gift_eternal_trinity"
     val newTransparentWebpGift = neonCar || oceanMermaid
-    // Video gifts play their exact uploaded source videos.
-    val videoGift = event?.giftId in setOf("gift_sunset_love", "gift_royal_vows", "gift_enchanted_heart", "gift_sunlit_dream", "gift_prism_muse")
+    // Video gifts play their exact uploaded source videos, including Eternal Trinity.
+    val videoGift = event?.giftId in setOf("gift_eternal_trinity", "gift_sunset_love", "gift_royal_vows", "gift_enchanted_heart", "gift_sunlit_dream", "gift_prism_muse")
     var videoUrl by remember(event?.id) { mutableStateOf<String?>(null) }
     var videoReady by remember(event?.id) { mutableStateOf(false) }
     var videoLoadFailed by remember(event?.id) { mutableStateOf(false) }
@@ -2338,6 +2344,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
     var royalGardenPlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
     var sakuraMoonPlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
     var royalRomancePlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
+    var eternalTrinityPlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
     var newWebpGiftPlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
     LaunchedEffect(event?.id, sakuraMoon, blueSakuraKiss) {
         if ((sakuraMoon || blueSakuraKiss) && event != null) {
@@ -2415,6 +2422,46 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
             }
         }
     }
+
+    // Eternal Trinity uses its separately uploaded MP3.
+    LaunchedEffect(event?.id, eternalTrinity) {
+        if (eternalTrinity && event != null) {
+            val cachedAudio = withContext(Dispatchers.IO) {
+                File(context.cacheDir, "gift-${event.giftId}.mp3").takeIf { it.exists() && it.length() > 0L }
+            }
+            val player = MediaPlayer()
+            runCatching {
+                player.setAudioAttributes(android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build())
+                player.setDataSource(cachedAudio?.absolutePath ?: ETERNAL_TRINITY_AUDIO_URL)
+                player.setVolume(0.95f, 0.95f)
+                player.setOnPreparedListener { prepared -> prepared.start() }
+                player.setOnCompletionListener { completed ->
+                    completed.release()
+                    if (eternalTrinityPlayer === completed) eternalTrinityPlayer = null
+                }
+                player.setOnErrorListener { failed, _, _ ->
+                    failed.release()
+                    if (eternalTrinityPlayer === failed) eternalTrinityPlayer = null
+                    true
+                }
+                player.prepareAsync()
+                eternalTrinityPlayer = player
+            }.onFailure {
+                runCatching { player.release() }
+            }
+        }
+    }
+    DisposableEffect(eternalTrinityPlayer) {
+        onDispose {
+            eternalTrinityPlayer?.let { player ->
+                runCatching { player.stop() }
+                runCatching { player.release() }
+            }
+        }
+    }
     LaunchedEffect(event?.id, newTransparentWebpGift) {
         val audioUrl = event?.giftId?.let(::giftWebpAudioUrl)
         if (newTransparentWebpGift && event != null && audioUrl != null) {
@@ -2487,7 +2534,8 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                     .build()
                 // Do not request audio focus: the room's shared song must continue underneath.
                 setAudioAttributes(giftAudioAttributes, false)
-                volume = 1f
+                // Eternal Trinity audio is played from its separately uploaded MP3.
+                volume = if (eternalTrinity) 0f else 1f
             }
         } else null
     }
@@ -2596,7 +2644,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
             modifier.fillMaxSize().zIndex(100f)
                 .then(
                 when {
-                    kissYou || royalGarden || sakuraMoon || blueSakuraKiss || royalRomance || newTransparentWebpGift -> Modifier.background(Color.Transparent)
+                    kissYou || royalGarden || sakuraMoon || blueSakuraKiss || royalRomance || newTransparentWebpGift || eternalTrinity -> Modifier.background(Color.Transparent)
                     videoGift && videoUrl != null && !videoLoadFailed -> Modifier.background(Color.Black)
                     else -> Modifier.background(Brush.verticalGradient(if (royalRide) listOf(Color(0xFF061A27), Color(0xFF123B38), Color(0xFF302C3E), Color(0xFF080F1C)) else listOf(Color(0xFF08091E), Color(0xFF171039), Color(0xFF260F36), Color(0xFF08091E))))
                 }
@@ -2605,7 +2653,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
             if (videoGift && videoUrl != null && !videoLoadFailed) {
                 // Draw an animated fallback immediately underneath the invisible
                 // VideoView. This prevents SurfaceView's black buffer from blanking the screen.
-                if (!videoReady) {
+                if (!videoReady && !eternalTrinity) {
                     Canvas(Modifier.fillMaxSize()) {
                         val w = size.width
                         val h = size.height
@@ -2645,6 +2693,10 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                         modifier = Modifier.fillMaxSize(),
                         factory = { ctx ->
                             TextureView(ctx).also { textureView ->
+                                if (eternalTrinity) {
+                                    textureView.isOpaque = false
+                                    textureView.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                                }
                                 exoPlayer.setVideoTextureView(textureView)
                             }
                         },
