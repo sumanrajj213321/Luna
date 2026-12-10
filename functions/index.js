@@ -141,6 +141,23 @@ exports.grantNewcomerFramesToExistingUsers = onCall(
   }
 );
 
+exports.markNewcomerFrameWelcomeSeen = onCall({ region: "asia-south1" }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const ref = db.collection("users").doc(request.auth.uid);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError("not-found", "Profile not found.");
+    if (!snap.get("newcomerFrameGrantedAt")) {
+      throw new HttpsError("failed-precondition", "No Newcomer frame grant exists.");
+    }
+    tx.update(ref, {
+      newcomerFrameWelcomeSeen: true,
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  });
+  return { success: true };
+});
+
 exports.equipShopFrame = onCall({ region: "asia-south1" }, async (request) => {
   if (!request.auth || !request.auth.uid) {
     throw new HttpsError("unauthenticated", "Please sign in before equipping a frame.");
