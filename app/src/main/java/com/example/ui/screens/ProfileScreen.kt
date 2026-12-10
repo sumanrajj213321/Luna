@@ -218,7 +218,12 @@ fun ProfileScreen(
 
     // Listen to the recipient's stored Sakura Kiss activation on own and public profiles.
     DisposableEffect(profile.userId) {
-        val registration = FirebaseFirestore.getInstance()
+        // Use the same named Firestore database as RoomRepository.sendVirtualGift().
+        // Reading the default database here misses effects written to the configured app database.
+        val firestore = FirebaseFirestore.getInstance(
+            LocalContext.current.applicationContext.getString(R.string.firestore_database_id)
+        )
+        val registration = firestore
             .collection("users").document(profile.userId)
             .collection("profile_effects").document("sakura_kiss")
             .addSnapshotListener { snapshot, _ ->
