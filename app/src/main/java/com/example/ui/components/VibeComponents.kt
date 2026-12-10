@@ -2761,19 +2761,9 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                         contentDescription = "Sakura Moon transparent animated gift",
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .fillMaxWidth()
-                            .height(520.dp)
-                            // The source animation has a thin rectangular edge near
-                            // the canvas boundary. Slightly overscale and clip it so
-                            // the edge stays outside the visible gift viewport.
-                            // Keep the viewport fixed, then scale the animation inside it.
-                            // This prevents the transformed layer's own bounds from growing
-                            // with the image and exposing its rectangular canvas edges.
-                            .clipToBounds()
-                            .graphicsLayer {
-                                scaleX = 1.14f
-                                scaleY = 1.14f
-                            },
+                            // Use the complete room overlay instead of a fixed-height
+                            // viewport. Fit preserves the full transparent animation canvas.
+                            .fillMaxSize(),
                         contentScale = ContentScale.Fit
                     )
                 } else if (royalRomance) {
@@ -2791,13 +2781,8 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                         contentDescription = "Royal Romance transparent animated gift",
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .fillMaxWidth()
-                            .height(520.dp)
-                            .clipToBounds()
-                            .graphicsLayer {
-                                scaleX = 1.14f
-                                scaleY = 1.14f
-                            },
+                            // Keep the entire animation visible; do not crop its canvas.
+                            .fillMaxSize(),
                         contentScale = ContentScale.Fit
                     )
                 } else if (newTransparentWebpGift) {
@@ -2816,9 +2801,9 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                         contentDescription = "${event.giftName} transparent animated gift",
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .fillMaxWidth()
-                            .height(520.dp)
-                            .clipToBounds(),
+                            // Full-screen bounds prevent the transparent WebP artwork
+                            // from being cut off by the old 520dp gift viewport.
+                            .fillMaxSize(),
                         contentScale = ContentScale.Fit
                     )
             } else if (kissYou) {
