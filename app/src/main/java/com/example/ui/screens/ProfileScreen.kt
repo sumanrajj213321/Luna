@@ -461,51 +461,82 @@ fun ProfileScreen(
                 }
 
                 if (linkedTagType.equals("COUPLE", ignoreCase = true) && linkedPartnerId.isNotBlank()) {
-                    val couplePulse = rememberInfiniteTransition(label = "coupleRibbonPulse").animateFloat(
-                        initialValue = 0.97f,
-                        targetValue = 1.0f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(1100, easing = LinearEasing),
-                            repeatMode = RepeatMode.Reverse
-                        ),
-                        label = "coupleRibbonScale"
-                    )
-                    Row(
+                    // Slow, continuous sparkle shimmer. The ring artwork intentionally
+                    // breaks out of the left edge: no enclosing left border or capsule cap.
+                    val sparkleMotion = rememberInfiniteTransition(label = "coupleRibbonSparkles")
+                        .animateFloat(
+                            initialValue = 0f,
+                            targetValue = 1f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(1800, easing = LinearEasing),
+                                repeatMode = RepeatMode.Restart
+                            ),
+                            label = "coupleRibbonSparklePhase"
+                        )
+                    Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(top = 164.dp, end = 10.dp)
                             .width(190.dp)
                             .height(52.dp)
-                            .graphicsLayer { scaleX = couplePulse.value; scaleY = couplePulse.value }
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(Brush.horizontalGradient(listOf(Color(0xFFE92783), Color(0xFF9B35D8), Color(0xFF5424A8))))
-                            .border(1.5.dp, Color(0xFFFFD78A), RoundedCornerShape(28.dp))
                             .clickable { onOpenRelationships() }
-                            .padding(horizontal = 5.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .padding(start = 22.dp)
+                                .clip(RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color(0xFFE92783), Color(0xFFB52BD0), Color(0xFF5424A8))
+                                    )
+                                )
+                        )
                         Image(
                             painter = painterResource(id = R.drawable.butterfly_love_ring),
-                            contentDescription = "Selected couple ring",
-                            modifier = Modifier.size(42.dp),
+                            contentDescription = "Butterfly Love couple ring",
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .offset(x = (-5).dp)
+                                .size(58.dp),
                             contentScale = ContentScale.Fit
                         )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text("♥ COUPLE ♥", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                            Text("LV-1", color = Color(0xFFFFE8A8), fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                        }
                         AsyncImage(
                             model = linkedPartnerAvatar,
                             contentDescription = "Couple partner",
-                            modifier = Modifier.size(42.dp).clip(CircleShape)
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .padding(end = 4.dp)
+                                .size(42.dp)
+                                .clip(CircleShape)
                                 .border(2.dp, Color(0xFFFFE3A1), CircleShape),
                             contentScale = ContentScale.Crop
                         )
+                        Canvas(modifier = Modifier.matchParentSize()) {
+                            val phase = sparkleMotion.value
+                            val sparklePoints = listOf(
+                                Offset(size.width * 0.34f, size.height * 0.22f),
+                                Offset(size.width * 0.48f, size.height * 0.72f),
+                                Offset(size.width * 0.61f, size.height * 0.30f),
+                                Offset(size.width * 0.76f, size.height * 0.68f),
+                                Offset(size.width * 0.88f, size.height * 0.20f)
+                            )
+                            sparklePoints.forEachIndexed { index, point ->
+                                val wave = ((phase + index * 0.19f) % 1f)
+                                val pulse = kotlin.math.abs(kotlin.math.sin(wave * Math.PI * 2.0)).toFloat()
+                                drawCircle(
+                                    color = Color(0xFFFFF4C7).copy(alpha = 0.22f + pulse * 0.68f),
+                                    radius = 1.1.dp.toPx() + pulse * 1.5.dp.toPx(),
+                                    center = point
+                                )
+                            }
+                            val heartPulse = kotlin.math.abs(kotlin.math.sin(phase * Math.PI * 2.0)).toFloat()
+                            drawCircle(
+                                color = Color(0xFFFFD5F0).copy(alpha = 0.16f + heartPulse * 0.30f),
+                                radius = 7.dp.toPx() + heartPulse * 3.dp.toPx(),
+                                center = Offset(size.width * 0.58f, size.height * 0.50f)
+                            )
+                        }
                     }
                 }
 
@@ -536,7 +567,7 @@ fun ProfileScreen(
                         )
                         BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
-                        if (linkedTagType.isNotBlank()) {
+                        if (linkedTagType.isNotBlank() && !linkedTagType.equals("COUPLE", ignoreCase = true)) {
                             val relationshipLabel = when (linkedTagType.uppercase()) {
                                 "COUPLE" -> "Couple"
                                 "BRO" -> "Bro"
