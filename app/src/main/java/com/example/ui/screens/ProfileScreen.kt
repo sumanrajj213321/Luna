@@ -481,14 +481,36 @@ fun ProfileScreen(
                             .height(52.dp)
                             .clickable { onOpenRelationships() }
                     ) {
+                        // Luxury jewel-tone ribbon body. Its left edge starts behind
+                        // the ring artwork and remains fully open/transparent.
                         Box(
                             modifier = Modifier
                                 .matchParentSize()
-                                .padding(start = 22.dp)
+                                .padding(start = 25.dp)
                                 .clip(RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp))
                                 .background(
                                     Brush.horizontalGradient(
-                                        listOf(Color(0xFFE92783), Color(0xFFB52BD0), Color(0xFF5424A8))
+                                        colorStops = arrayOf(
+                                            0.00f to Color(0xFF8E164F),
+                                            0.34f to Color(0xFF6E174F),
+                                            0.68f to Color(0xFF49206F),
+                                            1.00f to Color(0xFF24133F)
+                                        )
+                                    )
+                                )
+                        )
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .padding(start = 25.dp, top = 2.dp, bottom = 2.dp, end = 2.dp)
+                                .clip(RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color(0xFFFFE7B0).copy(alpha = 0.18f),
+                                            Color.Transparent,
+                                            Color(0xFF12091F).copy(alpha = 0.22f)
+                                        )
                                     )
                                 )
                         )
@@ -498,7 +520,7 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .align(Alignment.CenterStart)
                                 .offset(x = (-5).dp)
-                                .size(58.dp),
+                                .size(62.dp),
                             contentScale = ContentScale.Fit
                         )
                         AsyncImage(
@@ -509,7 +531,7 @@ fun ProfileScreen(
                                 .padding(end = 4.dp)
                                 .size(42.dp)
                                 .clip(CircleShape)
-                                .border(2.dp, Color(0xFFFFE3A1), CircleShape),
+                                .border(2.5.dp, Color(0xFFFFD98A), CircleShape),
                             contentScale = ContentScale.Crop
                         )
                         Canvas(modifier = Modifier.matchParentSize()) {
