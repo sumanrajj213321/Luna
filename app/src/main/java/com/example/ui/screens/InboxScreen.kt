@@ -139,7 +139,6 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.Timestamp
-import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.delay
 import java.security.MessageDigest
@@ -2370,18 +2369,16 @@ fun NotificationsCenterSheet(
                                         onClick = {
                                             respondingInviteId = item.targetId
                                             inviteResponseMessage = ""
-                                            FirebaseFunctions.getInstance("asia-south1")
-                                                .getHttpsCallable("respondRelationshipInvite")
-                                                .call(mapOf("inviteId" to item.targetId, "accept" to true))
-                                                .addOnSuccessListener { result ->
+                                            FirebaseFirestore.getInstance()
+                                                .collection("relationship_invites").document(item.targetId)
+                                                .update(
+                                                    "status", "ACCEPTED",
+                                                    "respondedAt", FieldValue.serverTimestamp()
+                                                )
+                                                .addOnSuccessListener {
                                                     respondingInviteId = null
                                                     onMarkRead(item.id)
-                                                    val response = result.data as? Map<*, *>
-                                                    inviteResponseMessage = if (response?.get("expired") == true) {
-                                                        "This invitation expired after 48 hours and was automatically rejected."
-                                                    } else {
-                                                        "Relationship invitation accepted."
-                                                    }
+                                                    inviteResponseMessage = "Relationship invitation accepted. Activation will be processed automatically."
                                                 }
                                                 .addOnFailureListener { error ->
                                                     respondingInviteId = null
@@ -2396,18 +2393,16 @@ fun NotificationsCenterSheet(
                                         onClick = {
                                             respondingInviteId = item.targetId
                                             inviteResponseMessage = ""
-                                            FirebaseFunctions.getInstance("asia-south1")
-                                                .getHttpsCallable("respondRelationshipInvite")
-                                                .call(mapOf("inviteId" to item.targetId, "accept" to false))
-                                                .addOnSuccessListener { result ->
+                                            FirebaseFirestore.getInstance()
+                                                .collection("relationship_invites").document(item.targetId)
+                                                .update(
+                                                    "status", "REJECTED",
+                                                    "respondedAt", FieldValue.serverTimestamp()
+                                                )
+                                                .addOnSuccessListener {
                                                     respondingInviteId = null
                                                     onMarkRead(item.id)
-                                                    val response = result.data as? Map<*, *>
-                                                    inviteResponseMessage = if (response?.get("expired") == true) {
-                                                        "This invitation expired after 48 hours and was automatically rejected."
-                                                    } else {
-                                                        "Relationship invitation declined."
-                                                    }
+                                                    inviteResponseMessage = "Relationship invitation declined."
                                                 }
                                                 .addOnFailureListener { error ->
                                                     respondingInviteId = null
