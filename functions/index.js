@@ -84,13 +84,70 @@ exports.migrateApprovedLegacyVibeIds = onCall({ region: "asia-south1", timeoutSe
   return { dryRun: false, updated: plans.map(({ oldId, newId }) => ({ oldId, newId })) };
 });
 
+
+const NEWCOMER_FRAME_ID = "newcomer_frame";
+const NEWCOMER_FRAME_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function grantNewcomerFrame(userRef) {
+  const now = Timestamp.now();
+  const expiry = Timestamp.fromMillis(now.toMillis() + NEWCOMER_FRAME_MS);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(userRef);
+    if (!snap.exists || snap.get("newcomerFrameGrantedAt")) return false;
+    const data = snap.data();
+    const owned = Array.isArray(data.ownedFrameIds) ? data.ownedFrameIds : [];
+    const expiries = data.frameExpiresAt && typeof data.frameExpiresAt === "object" ? data.frameExpiresAt : {};
+    tx.update(userRef, {
+      ownedFrameIds: owned.includes(NEWCOMER_FRAME_ID) ? owned : [...owned, NEWCOMER_FRAME_ID],
+      frameExpiresAt: { ...expiries, [NEWCOMER_FRAME_ID]: expiry },
+      activeFrameId: NEWCOMER_FRAME_ID,
+      newcomerFrameGrantedAt: now,
+      newcomerFrameExpiresAt: expiry,
+      newcomerFrameWelcomeSeen: false,
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return true;
+  });
+}
+
+exports.grantNewcomerFrameOnUserCreated = onDocumentCreated(
+  { document: "users/{userId}", region: "asia-south1", retry: true },
+  async (event) => { if (event.data) await grantNewcomerFrame(event.data.ref); }
+);
+
+exports.grantNewcomerFramesToExistingUsers = onCall(
+  { region: "asia-south1", timeoutSeconds: 540, memory: "512MiB" },
+  async (request) => {
+    if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+    const caller = await db.collection("users").doc(request.auth.uid).get();
+    if (!["ADMIN", "SUPER_ADMIN"].includes(String(caller.get("role") || "").toUpperCase())) {
+      throw new HttpsError("permission-denied", "Admin access required.");
+    }
+    let granted = 0, skipped = 0, cursor = null;
+    while (true) {
+      let query = db.collection("users").orderBy(FieldPath.documentId()).limit(400);
+      if (cursor) query = query.startAfter(cursor);
+      const page = await query.get();
+      if (page.empty) break;
+      for (const doc of page.docs) {
+        if (doc.get("newcomerFrameGrantedAt")) { skipped++; continue; }
+        if (await grantNewcomerFrame(doc.ref)) granted++; else skipped++;
+      }
+      cursor = page.docs[page.docs.length - 1];
+      if (page.size < 400) break;
+    }
+    logger.info("Newcomer frame rollout finished", { granted, skipped, by: request.auth.uid });
+    return { success: true, granted, skipped };
+  }
+);
+
 exports.equipShopFrame = onCall({ region: "asia-south1" }, async (request) => {
   if (!request.auth || !request.auth.uid) {
     throw new HttpsError("unauthenticated", "Please sign in before equipping a frame.");
   }
   const frameId = request.data && request.data.frameId;
   if (frameId !== null && frameId !== "" &&
-      frameId !== "super_admin_frame" && frameId !== "__unequip_super_admin_frame" &&
+      frameId !== "super_admin_frame" && frameId !== "__unequip_super_admin_frame" && frameId !== NEWCOMER_FRAME_ID &&
       (typeof frameId !== "string" || !Object.prototype.hasOwnProperty.call(SHOP_FRAME_PRICES, frameId))) {
     throw new HttpsError("invalid-argument", "Invalid frame item.");
   }
@@ -121,7 +178,13 @@ exports.equipShopFrame = onCall({ region: "asia-south1" }, async (request) => {
     } else {
       const owned = Array.isArray(profile.ownedFrameIds) ? profile.ownedFrameIds : [];
       const expiry = profile.frameExpiresAt && profile.frameExpiresAt[frameId];
-      if (!owned.includes(frameId) || !expiry || typeof expiry.toMillis !== "function" ||
+      if (frameId === NEWCOMER_FRAME_ID) {
+        const grantExpiry = profile.newcomerFrameExpiresAt;
+        if (!profile.newcomerFrameGrantedAt || !grantExpiry ||
+            typeof grantExpiry.toMillis !== "function" || grantExpiry.toMillis() <= Date.now()) {
+          throw new HttpsError("failed-precondition", "Your Newcomer frame has expired.");
+        }
+      } else if (!owned.includes(frameId) || !expiry || typeof expiry.toMillis !== "function" ||
           expiry.toMillis() <= Date.now()) {
         throw new HttpsError("failed-precondition", "This item has expired. Purchase it again.");
       }
