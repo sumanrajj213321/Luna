@@ -1337,7 +1337,7 @@ private fun RelationshipProfileTagCard(
                 .clickable(onClick = onClick)
         ) {
             Image(
-                painter = painterResource(R.drawable.couple_level_cardd),
+                painter = painterResource(R.drawable.couple_card),
                 contentDescription = "Couple relationship card",
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.FillBounds
