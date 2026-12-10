@@ -2592,6 +2592,22 @@ class RoomRepository(
                     )
                 }
 
+                // Sakura Kiss alone activates the receiver's persistent profile effect.
+                // activatedAt is server-authored; the profile derives expiry as activatedAt + 24h.
+                if (gift.id == "gift_blue_sakura_kiss" && recipientId != uid) {
+                    tx.set(
+                        db.collection("users").document(recipientId)
+                            .collection("profile_effects").document("sakura_kiss"),
+                        mapOf(
+                            "effectId" to "sakura_kiss",
+                            "giftId" to "gift_blue_sakura_kiss",
+                            "giftTransactionId" to giftTransactionRef.id,
+                            "activatedAt" to FieldValue.serverTimestamp(),
+                            "senderId" to uid
+                        )
+                    )
+                }
+
                 tx.set(
                     giftTransactionRef,
                     mapOf(
