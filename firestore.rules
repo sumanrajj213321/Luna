@@ -164,80 +164,14 @@ service cloud.firestore {
     // Reusing isValidUserProfile() incorrectly rejects legitimate legacy/admin
     // profiles because that helper is intentionally strict for user creation.
 
-    function isValidUserProfile(data) {
-      return (!('userId' in data) || (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128)) &&
-             (!('vibeId' in data) || (data.vibeId is string && data.vibeId.size() >= 3 && data.vibeId.size() <= 24)) &&
-             data.username is string && data.username.size() >= 2 && data.username.size() <= 30 &&
-             (!('bio' in data) || (data.bio is string && data.bio.size() <= 200)) &&
-             (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
-             (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 500)) &&
-             (!('gender' in data) || data.gender in ['UNSPECIFIED', 'FEMALE', 'MALE', 'NON_BINARY']) &&
-             (!('age' in data) || (data.age is int && (data.age == 0 || (data.age >= 13 && data.age <= 120)))) &&
-             (!('ageRange' in data) || data.ageRange in ['HIDDEN', '18-24', '25-34', '35-44', '45+']) &&
-             (!('showAge' in data) || data.showAge is bool) &&
-             (!('showGender' in data) || data.showGender is bool) &&
-             (!('showOnlineStatus' in data) || data.showOnlineStatus is bool) &&
-             (!('online' in data) || data.online is bool) &&
-             (!('level' in data) || (data.level is int && data.level >= 1 && data.level <= 999)) &&
-             (!('xp' in data) || (data.xp is int && data.xp >= 0)) &&
-             data.vipLevel is int && data.vipLevel >= 0 && data.vipLevel <= 30 &&
-             (!('ownedTitleIds' in data) || (data.ownedTitleIds is list && data.ownedTitleIds.size() <= 20)) &&
-             (!('activeTitleId' in data) || (data.activeTitleId is string && data.activeTitleId.size() <= 40)) &&
-             (!('ownedFrameIds' in data) || (data.ownedFrameIds is list && data.ownedFrameIds.size() <= 20)) &&
-             (!('activeFrameId' in data) || (data.activeFrameId is string && data.activeFrameId.size() <= 40)) &&
-             (!('ownedBadgeIds' in data) || (data.ownedBadgeIds is list && data.ownedBadgeIds.size() <= 100)) &&
-             (!('activeBadgeIds' in data) || (data.activeBadgeIds is list && data.activeBadgeIds.size() <= 5)) &&
-             (!('vipExpiresAt' in data) || data.vipExpiresAt is timestamp) &&
-             (!('titleExpiresAt' in data) || data.titleExpiresAt is map) &&
-             (!('frameExpiresAt' in data) || data.frameExpiresAt is map) &&
-             data.coinBalance is int && data.coinBalance >= 0 &&
-             (!('totalGiftsReceived' in data) || (data.totalGiftsReceived is int && data.totalGiftsReceived >= 0)) &&
-             (!('totalGiftsSent' in data) || (data.totalGiftsSent is int && data.totalGiftsSent >= 0)) &&
-             (!('totalGiftCoinsSent' in data) || (data.totalGiftCoinsSent is int && data.totalGiftCoinsSent >= 0)) &&
-             (!('totalGiftCoinsReceived' in data) || (data.totalGiftCoinsReceived is int && data.totalGiftCoinsReceived >= 0)) &&
-             (!('followersCount' in data) || (data.followersCount is int && data.followersCount >= 0)) &&
-             (!('followingCount' in data) || (data.followingCount is int && data.followingCount >= 0)) &&
-             data.accountStatus in ['ACTIVE', 'SUSPENDED', 'BANNED'] &&
-             data.role == 'USER' &&
-             (!('lastDailyClaimDay' in data) || (data.lastDailyClaimDay is string && data.lastDailyClaimDay.size() <= 20)) &&
-             (!('lastDailyClaimAt' in data) || data.lastDailyClaimAt is timestamp) &&
-             (!('hasCreatedRoom' in data) || data.hasCreatedRoom is bool) &&
-             (!('createdRoomId' in data) || (data.createdRoomId is string && data.createdRoomId.size() <= 128));
-    }
 
 
-    function isValidFollowEdge(data) {
-      return data.peerId is string && data.peerId.size() >= 1 && data.peerId.size() <= 128 &&
-             data.peerName is string && data.peerName.size() >= 1 && data.peerName.size() <= 60 &&
-             (!('peerAvatarUrl' in data) || (data.peerAvatarUrl is string && data.peerAvatarUrl.size() <= 500)) &&
-             (!('peerGender' in data) || data.peerGender in ['UNSPECIFIED', 'FEMALE', 'MALE', 'NON_BINARY']);
-    }
 
 
-    function effectiveRoomOwnerId(roomData) {
-      return ('ownerId' in roomData && roomData.ownerId is string && roomData.ownerId.size() > 0)
-        ? roomData.ownerId
-        : roomData.hostId;
-    }
 
-    function isRoomOwner(roomData) {
-      return effectiveRoomOwnerId(roomData) == request.auth.uid || roomData.hostId == request.auth.uid;
-    }
 
-    function isRoomAdminUser(roomData) {
-      return 'adminIds' in roomData && roomData.adminIds is list && request.auth.uid in roomData.adminIds;
-    }
 
-    function isRoomManager(roomData) {
-      return isRoomOwner(roomData) || isRoomAdminUser(roomData);
-    }
 
-    function isRoomMemberBanned(roomId) {
-      let roomPath = /databases/$(database)/documents/rooms/$(roomId);
-      return existsAfter(roomPath) &&
-             ('bannedUserIds' in getAfter(roomPath).data) &&
-             request.auth.uid in getAfter(roomPath).data.bannedUserIds;
-    }
 
     // Narrow validation path for room controls. The rest of the room document
     // is immutable in this branch, so re-running the full room schema validator
@@ -295,46 +229,9 @@ service cloud.firestore {
              data.read is bool;
     }
 
-    function defaultGiftUnitPrice(giftId) {
-      return giftId == 'gift_royal_garden' ? 9999 :
-             giftId == 'gift_kiss_you' ? 100 :
-             giftId == 'gift_aurora_bloom' ? 20 :
-             giftId == 'gift_starfall' ? 45 :
-             giftId == 'gift_crystal_wave' ? 90 :
-             giftId == 'gift_love_promise' ? 180 :
-             giftId == 'gift_couple_kiss' ? 360 :
-             giftId == 'gift_sunset_love' ? 19999 :
-             giftId == 'gift_royal_vows' ? 99999 :
-             giftId == 'gift_sunlit_dream' ? 29999 :
-             giftId == 'gift_prism_muse' ? 49999 :
-             giftId == 'gift_royal_ride' ? 99999 :
-             giftId == 'gift_enchanted_heart' ? 50000 :
-             giftId == 'gift_moonlight_dance' ? 520 :
-             giftId == 'gift_royal_phoenix' ? 850 :
-             giftId == 'gift_galaxy_crown' ? 1200 :
-             giftId == 'gift_diamond_rain' ? 1800 :
-             giftId == 'gift_dragon_flight' ? 2600 :
-             giftId == 'gift_ocean_palace' ? 3800 :
-             giftId == 'gift_vibe_universe' ? 5500 :
-             giftId == 'gift_sakura_moon' ? 52000 :
-             giftId == 'gift_blue_sakura_kiss' ? 49000 :
-             giftId == 'gift_royal_romance' ? 55000 :
-             giftId == 'gift_neon_car' ? 29999 :
-             giftId == 'gift_ocean_mermaid' ? 70000 : -1;
-    }
 
 
 
-    function giftRecipientCountersMatch(data, txId) {
-      let path = /databases/$(database)/documents/users/$(data.recipientId);
-      let before = get(path).data;
-      let after = getAfter(path).data;
-      let received = ('totalGiftsReceived' in before) ? before.totalGiftsReceived : 0;
-      let receivedCoins = ('totalGiftCoinsReceived' in before) ? before.totalGiftCoinsReceived : 0;
-      return after.lastGiftTransactionId == txId &&
-        after.totalGiftsReceived == received + data.quantity &&
-        after.totalGiftCoinsReceived == receivedCoins + data.coinCost;
-    }
 
 
 
@@ -391,6 +288,54 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
+      function isValidUserProfile(data) {
+        return (!('userId' in data) || (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128)) &&
+               (!('vibeId' in data) || (data.vibeId is string && data.vibeId.size() >= 3 && data.vibeId.size() <= 24)) &&
+               data.username is string && data.username.size() >= 2 && data.username.size() <= 30 &&
+               (!('bio' in data) || (data.bio is string && data.bio.size() <= 200)) &&
+               (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+               (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 500)) &&
+               (!('gender' in data) || data.gender in ['UNSPECIFIED', 'FEMALE', 'MALE', 'NON_BINARY']) &&
+               (!('age' in data) || (data.age is int && (data.age == 0 || (data.age >= 13 && data.age <= 120)))) &&
+               (!('ageRange' in data) || data.ageRange in ['HIDDEN', '18-24', '25-34', '35-44', '45+']) &&
+               (!('showAge' in data) || data.showAge is bool) &&
+               (!('showGender' in data) || data.showGender is bool) &&
+               (!('showOnlineStatus' in data) || data.showOnlineStatus is bool) &&
+               (!('online' in data) || data.online is bool) &&
+               (!('level' in data) || (data.level is int && data.level >= 1 && data.level <= 999)) &&
+               (!('xp' in data) || (data.xp is int && data.xp >= 0)) &&
+               data.vipLevel is int && data.vipLevel >= 0 && data.vipLevel <= 30 &&
+               (!('ownedTitleIds' in data) || (data.ownedTitleIds is list && data.ownedTitleIds.size() <= 20)) &&
+               (!('activeTitleId' in data) || (data.activeTitleId is string && data.activeTitleId.size() <= 40)) &&
+               (!('ownedFrameIds' in data) || (data.ownedFrameIds is list && data.ownedFrameIds.size() <= 20)) &&
+               (!('activeFrameId' in data) || (data.activeFrameId is string && data.activeFrameId.size() <= 40)) &&
+               (!('ownedBadgeIds' in data) || (data.ownedBadgeIds is list && data.ownedBadgeIds.size() <= 100)) &&
+               (!('activeBadgeIds' in data) || (data.activeBadgeIds is list && data.activeBadgeIds.size() <= 5)) &&
+               (!('vipExpiresAt' in data) || data.vipExpiresAt is timestamp) &&
+               (!('titleExpiresAt' in data) || data.titleExpiresAt is map) &&
+               (!('frameExpiresAt' in data) || data.frameExpiresAt is map) &&
+               data.coinBalance is int && data.coinBalance >= 0 &&
+               (!('totalGiftsReceived' in data) || (data.totalGiftsReceived is int && data.totalGiftsReceived >= 0)) &&
+               (!('totalGiftsSent' in data) || (data.totalGiftsSent is int && data.totalGiftsSent >= 0)) &&
+               (!('totalGiftCoinsSent' in data) || (data.totalGiftCoinsSent is int && data.totalGiftCoinsSent >= 0)) &&
+               (!('totalGiftCoinsReceived' in data) || (data.totalGiftCoinsReceived is int && data.totalGiftCoinsReceived >= 0)) &&
+               (!('followersCount' in data) || (data.followersCount is int && data.followersCount >= 0)) &&
+               (!('followingCount' in data) || (data.followingCount is int && data.followingCount >= 0)) &&
+               data.accountStatus in ['ACTIVE', 'SUSPENDED', 'BANNED'] &&
+               data.role == 'USER' &&
+               (!('lastDailyClaimDay' in data) || (data.lastDailyClaimDay is string && data.lastDailyClaimDay.size() <= 20)) &&
+               (!('lastDailyClaimAt' in data) || data.lastDailyClaimAt is timestamp) &&
+               (!('hasCreatedRoom' in data) || data.hasCreatedRoom is bool) &&
+               (!('createdRoomId' in data) || (data.createdRoomId is string && data.createdRoomId.size() <= 128));
+      }
+
+      function isValidFollowEdge(data) {
+        return data.peerId is string && data.peerId.size() >= 1 && data.peerId.size() <= 128 &&
+               data.peerName is string && data.peerName.size() >= 1 && data.peerName.size() <= 60 &&
+               (!('peerAvatarUrl' in data) || (data.peerAvatarUrl is string && data.peerAvatarUrl.size() <= 500)) &&
+               (!('peerGender' in data) || data.peerGender in ['UNSPECIFIED', 'FEMALE', 'MALE', 'NON_BINARY']);
+      }
+
       function isValidDailyRewardClaim(userId) {
         let oldData = resource.data;
         let newData = request.resource.data;
@@ -1159,6 +1104,31 @@ service cloud.firestore {
     }
 
     match /rooms/{roomId} {
+      function effectiveRoomOwnerId(roomData) {
+        return ('ownerId' in roomData && roomData.ownerId is string && roomData.ownerId.size() > 0)
+          ? roomData.ownerId
+          : roomData.hostId;
+      }
+
+      function isRoomOwner(roomData) {
+        return effectiveRoomOwnerId(roomData) == request.auth.uid || roomData.hostId == request.auth.uid;
+      }
+
+      function isRoomAdminUser(roomData) {
+        return 'adminIds' in roomData && roomData.adminIds is list && request.auth.uid in roomData.adminIds;
+      }
+
+      function isRoomManager(roomData) {
+        return isRoomOwner(roomData) || isRoomAdminUser(roomData);
+      }
+
+      function isRoomMemberBanned(roomId) {
+        let roomPath = /databases/$(database)/documents/rooms/$(roomId);
+        return existsAfter(roomPath) &&
+               ('bannedUserIds' in getAfter(roomPath).data) &&
+               request.auth.uid in getAfter(roomPath).data.bannedUserIds;
+      }
+
       function isDirectSpeakerSeatJoin(roomId, roomData) {
         let seatIndex = ('lastSpeakerSeatJoinSeatIndex' in roomData) ? roomData.lastSpeakerSeatJoinSeatIndex : -1;
         let regularSeatPath = /databases/$(database)/documents/rooms/$(roomId)/seats/$(seatIndex);
@@ -1852,6 +1822,45 @@ service cloud.firestore {
     }
 
     match /gift_transactions/{txId} {
+      function defaultGiftUnitPrice(giftId) {
+        return giftId == 'gift_royal_garden' ? 9999 :
+               giftId == 'gift_kiss_you' ? 100 :
+               giftId == 'gift_aurora_bloom' ? 20 :
+               giftId == 'gift_starfall' ? 45 :
+               giftId == 'gift_crystal_wave' ? 90 :
+               giftId == 'gift_love_promise' ? 180 :
+               giftId == 'gift_couple_kiss' ? 360 :
+               giftId == 'gift_sunset_love' ? 19999 :
+               giftId == 'gift_royal_vows' ? 99999 :
+               giftId == 'gift_sunlit_dream' ? 29999 :
+               giftId == 'gift_prism_muse' ? 49999 :
+               giftId == 'gift_royal_ride' ? 99999 :
+               giftId == 'gift_enchanted_heart' ? 50000 :
+               giftId == 'gift_moonlight_dance' ? 520 :
+               giftId == 'gift_royal_phoenix' ? 850 :
+               giftId == 'gift_galaxy_crown' ? 1200 :
+               giftId == 'gift_diamond_rain' ? 1800 :
+               giftId == 'gift_dragon_flight' ? 2600 :
+               giftId == 'gift_ocean_palace' ? 3800 :
+               giftId == 'gift_vibe_universe' ? 5500 :
+               giftId == 'gift_sakura_moon' ? 52000 :
+               giftId == 'gift_blue_sakura_kiss' ? 49000 :
+               giftId == 'gift_royal_romance' ? 55000 :
+               giftId == 'gift_neon_car' ? 29999 :
+               giftId == 'gift_ocean_mermaid' ? 70000 : -1;
+      }
+
+      function giftRecipientCountersMatch(data, txId) {
+        let path = /databases/$(database)/documents/users/$(data.recipientId);
+        let before = get(path).data;
+        let after = getAfter(path).data;
+        let received = ('totalGiftsReceived' in before) ? before.totalGiftsReceived : 0;
+        let receivedCoins = ('totalGiftCoinsReceived' in before) ? before.totalGiftCoinsReceived : 0;
+        return after.lastGiftTransactionId == txId &&
+          after.totalGiftsReceived == received + data.quantity &&
+          after.totalGiftCoinsReceived == receivedCoins + data.coinCost;
+      }
+
       function isTrustedGiftPrice(data) {
         let catalogPath = /databases/$(database)/documents/gifts_catalog/$(data.giftId);
         return data.giftId == 'gift_royal_garden'
