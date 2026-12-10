@@ -1,12 +1,11 @@
-name: Deploy Yuna Firestore Rules (Spark Free)
+name: Deploy Yuna Firebase Cloud Functions
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
-      - 'firestore.rules'
+      - 'functions/**'
       - 'firebase.json'
       - '.github/workflows/deploy-firebase-functions.yml'
 
@@ -19,25 +18,27 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-
       - name: Set up Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-
+      - name: Install Cloud Functions dependencies
+        working-directory: functions
+        run: npm install --no-audit --no-fund
+      - name: Validate Cloud Functions source
+        run: node --check functions/index.js
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
-
       - name: Configure Firebase service account
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: |
+          set -euo pipefail
           if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
-            echo "Missing repository secret FIREBASE_SERVICE_ACCOUNT_JSON."
+            echo "::error::Missing repository secret FIREBASE_SERVICE_ACCOUNT_JSON."
             exit 1
           fi
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-service-account.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
-
-      - name: Deploy Firestore security rules only (Spark free)
-        run: firebase deploy --only firestore:rules --project vibeplay-anshu --non-interactive
+      - name: Deploy Firebase Cloud Functions
+        run: firebase deploy --only functions --project vibeplay-anshu --non-interactive

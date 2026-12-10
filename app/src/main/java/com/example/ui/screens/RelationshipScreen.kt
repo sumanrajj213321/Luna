@@ -91,6 +91,7 @@ fun RelationshipScreen(
     var selectedRingId by remember { mutableStateOf("") }
     var proposalMessage by remember { mutableStateOf("") }
     var sendingProposal by remember { mutableStateOf(false) }
+    var purchasingRing by remember { mutableStateOf(false) }
     val firestore = remember { FirebaseFirestore.getInstance() }
     DisposableEffect(currentUserId) {
         val registration = firestore.collection("users").document(currentUserId)
@@ -295,13 +296,33 @@ fun RelationshipScreen(
                             color = Color(0xFF8B5B19)
                         )
                     }
-                    Button(onClick = {
-                        com.google.firebase.functions.FirebaseFunctions.getInstance("asia-south1")
-                            .getHttpsCallable("buyRelationshipRing")
-                            .call(mapOf("ringId" to "butterfly_love"))
-                            .addOnSuccessListener { statusMessage = "Butterfly Love ring added to your collection." }
-                            .addOnFailureListener { error -> statusMessage = error.localizedMessage ?: "Ring purchase failed." }
-                    }) { Text("Buy Ring") }
+                    Button(
+                        onClick = {
+                            if (!purchasingRing && !ownedRingIds.contains("butterfly_love")) {
+                                purchasingRing = true
+                                statusMessage = ""
+                                com.google.firebase.functions.FirebaseFunctions.getInstance("asia-south1")
+                                    .getHttpsCallable("buyRelationshipRing")
+                                    .call(mapOf("ringId" to "butterfly_love"))
+                                    .addOnSuccessListener {
+                                        purchasingRing = false
+                                        ownedRingIds = ownedRingIds + "butterfly_love"
+                                        statusMessage = "Butterfly Love ring added to your collection."
+                                    }
+                                    .addOnFailureListener { error ->
+                                        purchasingRing = false
+                                        statusMessage = error.localizedMessage ?: "Ring purchase failed."
+                                    }
+                            }
+                        },
+                        enabled = !purchasingRing && !ownedRingIds.contains("butterfly_love")
+                    ) {
+                        Text(when {
+                            purchasingRing -> "Purchasing…"
+                            ownedRingIds.contains("butterfly_love") -> "Owned"
+                            else -> "Buy Ring"
+                        })
+                    }
                 }
             }
         }
@@ -324,14 +345,26 @@ fun RelationshipScreen(
                         Text("Butterfly Love • 10,000 Coins", fontWeight = FontWeight.Bold, color = Color(0xFF8B5B19))
                         Button(
                             onClick = {
-                                com.google.firebase.functions.FirebaseFunctions.getInstance("asia-south1")
-                                    .getHttpsCallable("buyRelationshipRing")
-                                    .call(mapOf("ringId" to "butterfly_love"))
-                                    .addOnSuccessListener { statusMessage = "Ring purchased. You can now select it to propose." }
-                                    .addOnFailureListener { error -> statusMessage = error.localizedMessage ?: "Ring purchase failed." }
+                                if (!purchasingRing) {
+                                    purchasingRing = true
+                                    com.google.firebase.functions.FirebaseFunctions.getInstance("asia-south1")
+                                        .getHttpsCallable("buyRelationshipRing")
+                                        .call(mapOf("ringId" to "butterfly_love"))
+                                        .addOnSuccessListener {
+                                            purchasingRing = false
+                                            ownedRingIds = ownedRingIds + "butterfly_love"
+                                            selectedRingId = "butterfly_love"
+                                            statusMessage = "Ring purchased. Butterfly Love is selected for your proposal."
+                                        }
+                                        .addOnFailureListener { error ->
+                                            purchasingRing = false
+                                            statusMessage = error.localizedMessage ?: "Ring purchase failed."
+                                        }
+                                }
                             },
+                            enabled = !purchasingRing,
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Buy Ring – 10,000 Coins") }
+                        ) { Text(if (purchasingRing) "Purchasing…" else "Buy Ring – 10,000 Coins") }
                     } else {
                         Text("Select one ring to propose to " + proposalRecipient.peerName.ifBlank { "this user" } + ".")
                         ownedRingIds.forEach { ringId ->
