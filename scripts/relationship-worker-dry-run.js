@@ -240,8 +240,14 @@ async function processRespondedInvite(db, inviteDoc, dryRun, stats) {
   const responseNotificationRef = db.collection("notifications").doc("relationship-response-" + inviteDoc.id);
 
   const outcome = await db.runTransaction(async (tx) => {
-    const [freshInvite, pairSnap, inviter, invited, responseNotification] = await Promise.all([
-      tx.get(inviteRef), tx.get(pairRef), tx.get(inviterRef), tx.get(invitedRef), tx.get(responseNotificationRef)
+    const [freshInvite, pairSnap, inviter, invited, responseNotification, inviterPairs, invitedPairs] = await Promise.all([
+      tx.get(inviteRef),
+      tx.get(pairRef),
+      tx.get(inviterRef),
+      tx.get(invitedRef),
+      tx.get(responseNotificationRef),
+      tx.get(db.collection("relationship_pairs").where("userIds", "array-contains", initial.inviterId)),
+      tx.get(db.collection("relationship_pairs").where("userIds", "array-contains", initial.invitedTo))
     ]);
     if (!freshInvite.exists) return "missing";
     const invite = freshInvite.data();
@@ -267,6 +273,23 @@ async function processRespondedInvite(db, inviteDoc, dryRun, stats) {
     }
 
     const pair = pairSnap.exists ? pairSnap.data() : {};
+    if (invite.tagType === "COUPLE") {
+      const alreadyCoupled = [...inviterPairs.docs, ...invitedPairs.docs]
+        .filter((doc) => doc.id !== invite.pairId)
+        .some((doc) => {
+          const data = doc.data();
+          return data.tagType === "COUPLE" ||
+            data.acceptedTagType === "COUPLE" ||
+            data.pendingTagType === "COUPLE";
+        });
+      if (alreadyCoupled) {
+        tx.update(inviteRef, {
+          processedAt: admin.firestore.FieldValue.serverTimestamp(),
+          processingError: "COUPLE_ALREADY_EXISTS"
+        });
+        return "pair_unavailable";
+      }
+    }
     if (pair.tagStatus === "ACTIVE" || pair.tagStatus === "WAITING_FAMILIARITY" || pair.tagStatus === "PENDING") {
       tx.update(inviteRef, { processedAt: admin.firestore.FieldValue.serverTimestamp(), processingError: "PAIR_NOT_AVAILABLE" });
       return "pair_unavailable";
@@ -301,6 +324,11 @@ async function processRespondedInvite(db, inviteDoc, dryRun, stats) {
         tagStartedAt: admin.firestore.FieldValue.serverTimestamp(),
         activatedAtFamiliarity: familiarity
       } : { acceptedTagType: tagType }),
+      ...(tagType === "COUPLE" ? {
+        coupleRingId: invite.ringId || "",
+        coupleRingName: invite.ringName || "",
+        coupleProposalMessage: invite.proposalMessage || ""
+      } : {}),
       activeInviteId: inviteDoc.id,
       pendingInviteId: admin.firestore.FieldValue.delete(),
       pendingTagType: admin.firestore.FieldValue.delete(),
