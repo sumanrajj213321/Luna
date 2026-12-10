@@ -250,15 +250,18 @@ fun ShopScreen(
                                 accent = Color(item.colorArgb),
                                 status = when {
                                     equipped -> if (item.id == "newcomer_frame") "Unequip" else "Equipped"
+                                    item.id == "newcomer_frame" && !owned -> "FREE"
                                     owned -> "Equip"
                                     !hasRequiredVip && requiredVipLevel == effectiveVipLevel -> "VIP expired"
                                     !hasRequiredVip -> "Only VIP $requiredVipLevel"
                                     isVipEliteFrame -> "Equip"
                                     else -> "Buy"
                                 },
-                                enabled = hasRequiredVip && (equipped || isVipEliteFrame || owned || profile.coinBalance >= item.coinPrice),
+                                enabled = if (item.id == "newcomer_frame") owned else
+                                    hasRequiredVip && (equipped || isVipEliteFrame || owned || profile.coinBalance >= item.coinPrice),
                                 onClick = {
                                     when {
+                                        item.id == "newcomer_frame" && !owned -> Unit
                                         equipped -> onEquip("FRAME", null)
                                         isVipEliteFrame || owned -> onEquip("FRAME", item.id)
                                         else -> onPurchase("FRAME", item.id)
