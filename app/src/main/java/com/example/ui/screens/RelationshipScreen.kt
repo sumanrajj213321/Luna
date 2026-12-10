@@ -131,6 +131,7 @@ private fun sendRelationshipInviteFree(
     val followingRef = senderRef.collection("following").document(recipientId)
     val pairRef = firestore.collection("relationship_pairs").document(pairId)
     val inviteRef = firestore.collection("relationship_invites").document(pairId)
+    val proposalLimitRef = firestore.collection("relationship_proposal_limits").document(senderId)
     val senderLinkRef = firestore.collection("relationship_links").document(senderId)
     val recipientLinkRef = firestore.collection("relationship_links").document(recipientId)
     val notificationRef = firestore.collection("notifications").document()
@@ -140,6 +141,7 @@ private fun sendRelationshipInviteFree(
         val recipient = transaction.get(recipientRef)
         val following = transaction.get(followingRef)
         val pair = transaction.get(pairRef)
+        val proposalLimit = transaction.get(proposalLimitRef)
         val senderLink = transaction.get(senderLinkRef)
         val recipientLink = transaction.get(recipientLinkRef)
 
@@ -149,6 +151,12 @@ private fun sendRelationshipInviteFree(
             "The selected user is unavailable."
         }
         require(following.exists()) { "You can invite only users you follow." }
+
+        val lastProposalAt = proposalLimit.getTimestamp("sentAt")
+        require(lastProposalAt == null ||
+            lastProposalAt.toDate().time <= System.currentTimeMillis() - 24L * 60L * 60L * 1000L) {
+            "You can send only one relationship proposal every 24 hours."
+        }
 
         val pairStatus = pair.getString("tagStatus").orEmpty()
         require(pairStatus !in setOf("ACTIVE", "WAITING_FAMILIARITY", "PENDING")) {
@@ -204,6 +212,13 @@ private fun sendRelationshipInviteFree(
         } else {
             "$senderName invited you to become ${tagType.lowercase()}."
         }
+        transaction.set(proposalLimitRef, mapOf(
+            "senderId" to senderId,
+            "recipientId" to recipientId,
+            "tagType" to tagType,
+            "inviteId" to pairId,
+            "sentAt" to FieldValue.serverTimestamp()
+        ))
         transaction.set(inviteRef, inviteData)
         transaction.set(notificationRef, mapOf(
             "recipientId" to recipientId,
