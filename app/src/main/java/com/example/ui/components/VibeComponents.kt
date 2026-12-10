@@ -1919,7 +1919,6 @@ fun PreloadGiftVideo(gift: GiftCatalogItem?) {
         if (activeGift.id == "gift_royal_romance") {
             cacheGiftAsset(context, activeGift.id, "webp", ROYAL_ROMANCE_ANIMATION_URL)
             cacheGiftAsset(context, activeGift.id, "mp3", ROYAL_ROMANCE_AUDIO_URL)
-            cacheGiftAsset(context, activeGift.id, "png", ROYAL_ROMANCE_POSTER_URL)
             return@LaunchedEffect
         }
         val sourceUrl = giftVideoSourceUrl(activeGift.id) ?: return@LaunchedEffect
@@ -2264,7 +2263,6 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
     var royalGardenPlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
     var sakuraMoonPlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
     var royalRomancePlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
-    var royalRomanceAnimationLoaded by remember(event?.id) { mutableStateOf(false) }
     LaunchedEffect(event?.id, sakuraMoon) {
         if (sakuraMoon && event != null) {
             val cachedAudio = withContext(Dispatchers.IO) {
@@ -2704,24 +2702,12 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                             if (Build.VERSION.SDK_INT >= 28) add(ImageDecoderDecoder.Factory())
                         }.build()
                     }
-                    if (!royalRomanceAnimationLoaded) {
-                        AsyncImage(
-                            model = ROYAL_ROMANCE_POSTER_URL,
-                            contentDescription = "Royal Romance loading poster",
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .fillMaxWidth()
-                                .height(520.dp),
-                            contentScale = ContentScale.Fit
-                        )
-                    }
                     AsyncImage(
                         model = ImageRequest.Builder(context)
                             .data(ROYAL_ROMANCE_ANIMATION_URL)
                             .crossfade(false)
                             .build(),
                         imageLoader = royalRomanceImageLoader,
-                        onSuccess = { royalRomanceAnimationLoaded = true },
                         contentDescription = "Royal Romance transparent animated gift",
                         modifier = Modifier
                             .align(Alignment.Center)
