@@ -140,7 +140,6 @@ private fun sendRelationshipInviteFree(
         val recipient = transaction.get(recipientRef)
         val following = transaction.get(followingRef)
         val pair = transaction.get(pairRef)
-        val existingInvite = transaction.get(inviteRef)
         val senderLink = transaction.get(senderLinkRef)
         val recipientLink = transaction.get(recipientLinkRef)
 
@@ -174,16 +173,6 @@ private fun sendRelationshipInviteFree(
                 recipientLink.getString("tagType") != "COUPLE") {
                 "Each user can have only one active Couple relationship tag."
             }
-        }
-
-        if (existingInvite.exists()) {
-            val oldStatus = existingInvite.getString("status").orEmpty()
-            val oldExpiry = existingInvite.getTimestamp("expiresAt")?.toDate()?.time ?: 0L
-            val replaceable = oldStatus == "REJECTED" ||
-                (oldStatus == "PENDING" && oldExpiry <= System.currentTimeMillis()) ||
-                (oldStatus == "ACCEPTED" && pairStatus == "BROKEN" &&
-                    cooldown != null && cooldown.toDate().time <= System.currentTimeMillis())
-            require(replaceable) { "A relationship invitation is already pending or has already been processed." }
         }
 
         val senderName = (sender.getString("username") ?: "VibeUser").take(60)
