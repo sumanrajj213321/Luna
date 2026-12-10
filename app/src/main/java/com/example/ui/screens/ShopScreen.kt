@@ -241,8 +241,12 @@ fun ShopScreen(
                                 modifier = Modifier.weight(1f),
                                 title = if (item.id == "purple_music") "Purple Music" else if (item.id == "newcomer_frame") "NEWCOMER" else if (isVipEliteFrame) "VIP ELITE" else item.title,
                                 price = item.coinPrice,
-                                showPrice = !isVipEliteFrame,
-                                subtitle = if (isVipEliteFrame) "EXCLUSIVE • FREE WITH VIP ELITE" else null,
+                                showPrice = !isVipEliteFrame && item.id != "newcomer_frame",
+                                subtitle = when (item.id) {
+                                    "newcomer_frame" -> "FREE • 7 DAYS • NO COINS"
+                                    "vip_elite_frame_14" -> "EXCLUSIVE • FREE WITH VIP ELITE"
+                                    else -> null
+                                },
                                 accent = Color(item.colorArgb),
                                 status = when {
                                     equipped -> if (item.id == "newcomer_frame") "Unequip" else "Equipped"
@@ -261,7 +265,8 @@ fun ShopScreen(
                                     }
                                 },
                                 avatarUrl = profile.avatarUrl,
-                                frameColorArgb = item.colorArgb
+                                frameColorArgb = item.colorArgb,
+                                newcomerFramePreview = item.id == "newcomer_frame"
                             )
                         }
                         repeat(4 - frameRow.size) { Spacer(modifier = Modifier.weight(1f)) }
@@ -427,7 +432,8 @@ private fun FrameGridCard(
     onClick: () -> Unit,
     avatarUrl: String,
     frameColorArgb: Long,
-    officialFramePreview: Boolean = false
+    officialFramePreview: Boolean = false,
+    newcomerFramePreview: Boolean = false
 ) {
     Surface(
         modifier = modifier,
@@ -445,7 +451,8 @@ private fun FrameGridCard(
                 username = "Preview",
                 size = 48.dp,
                 frameColorArgb = frameColorArgb,
-                superAdminFrame = officialFramePreview
+                superAdminFrame = officialFramePreview,
+                newcomerFrame = newcomerFramePreview
             )
             Text(
                 text = title,
