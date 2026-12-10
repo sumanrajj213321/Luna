@@ -476,7 +476,7 @@ fun ProfileScreen(
                             .padding(top = 164.dp, end = 10.dp)
                             .width(190.dp)
                             .height(52.dp)
-                            .graphicsLayer { scaleX = couplePulse; scaleY = couplePulse }
+                            .graphicsLayer { scaleX = couplePulse.value; scaleY = couplePulse.value }
                             .clip(RoundedCornerShape(28.dp))
                             .background(Brush.horizontalGradient(listOf(Color(0xFFE92783), Color(0xFF9B35D8), Color(0xFF5424A8))))
                             .border(1.5.dp, Color(0xFFFFD78A), RoundedCornerShape(28.dp))
