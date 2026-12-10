@@ -814,6 +814,8 @@ exports.respondRelationshipInvite = onCall(
             partnerName: recipientProfile.get("username") || recipientProfile.get("displayName") || "VibePlay user",
             partnerAvatarUrl: recipientProfile.get("avatarUrl") || "",
             tagType: invite.tagType,
+            ringId: invite.tagType === "COUPLE" ? (invite.ringId || "") : "",
+            ringName: invite.tagType === "COUPLE" ? (invite.ringName || "") : "",
             updatedAt: now
           });
           tx.set(db.collection("relationship_links").doc(userId), {
@@ -821,6 +823,8 @@ exports.respondRelationshipInvite = onCall(
             partnerName: inviterProfile.get("username") || inviterProfile.get("displayName") || "VibePlay user",
             partnerAvatarUrl: inviterProfile.get("avatarUrl") || "",
             tagType: invite.tagType,
+            ringId: invite.tagType === "COUPLE" ? (invite.ringId || "") : "",
+            ringName: invite.tagType === "COUPLE" ? (invite.ringName || "") : "",
             updatedAt: now
           });
           const [userAId, userBId] = [inviterId, userId].sort();
@@ -833,6 +837,8 @@ exports.respondRelationshipInvite = onCall(
             userBName: userBProfile.get("username") || userBProfile.get("displayName") || "VibePlay user",
             userBAvatarUrl: userBProfile.get("avatarUrl") || "",
             tagType: invite.tagType,
+            ringId: invite.tagType === "COUPLE" ? (invite.ringId || "") : "",
+            ringName: invite.tagType === "COUPLE" ? (invite.ringName || "") : "",
             updatedAt: now
           });
         }
@@ -840,6 +846,10 @@ exports.respondRelationshipInvite = onCall(
           tagStatus: canActivate ? "ACTIVE" : "WAITING_FAMILIARITY",
           ...(canActivate ? {
             tagType: invite.tagType,
+            ...(invite.tagType === "COUPLE" ? {
+              ringId: invite.ringId || "",
+              ringName: invite.ringName || ""
+            } : {}),
             tagStartedAt: now,
             activatedAtFamiliarity: familiarityPoints
           } : {
