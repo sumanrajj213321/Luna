@@ -605,6 +605,8 @@ exports.breakRelationshipTag = onCall(
       tx.delete(db.collection("relationship_links").doc(userId));
       tx.delete(db.collection("relationship_links").doc(otherUserId));
       tx.delete(db.collection("relationship_public_tags").doc(pairId));
+      tx.delete(db.collection("relationship_couple_locks").doc(userId));
+      tx.delete(db.collection("relationship_couple_locks").doc(otherUserId));
     });
 
     return {
