@@ -475,7 +475,7 @@ fun RelationshipScreen(
                         shape = RoundedCornerShape(18.dp),
                         color = Color(0xFFFFF3F8),
                         border = BorderStroke(1.dp, Color(0xFFE9B9D8)),
-                        modifier = Modifier.fillMaxWidth().clickable { selectedRingId = "butterfly_love" }
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Image(
@@ -486,12 +486,13 @@ fun RelationshipScreen(
                             )
                             Column(Modifier.weight(1f)) {
                                 Text("Butterfly Love", fontWeight = FontWeight.Bold, color = Color(0xFF713A79))
-                                Text("Owned ring • Selected", color = Color(0xFF8B5B19),
+                                Text("Included with this proposal", color = Color(0xFF8B5B19),
                                     style = MaterialTheme.typography.labelSmall)
                             }
-                            androidx.compose.material3.RadioButton(
-                                selected = selectedRingId == "butterfly_love",
-                                onClick = { selectedRingId = "butterfly_love" }
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = "Included ring",
+                                tint = Color(0xFFC95B8A)
                             )
                         }
                     }
