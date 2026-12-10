@@ -586,22 +586,116 @@ test("Relationship invitations are follow-only and only the invited user can res
     })
   );
 
-  await assertSucceeds(
-    bobDb.collection("relationship_invites").doc(pairId).update({
+  // Acceptance, pair activation, couple locks, and public profile cards must be atomic.
+  await assertSucceeds(bobDb.runTransaction(async (tx) => {
+    const inviteRef = bobDb.collection("relationship_invites").doc(pairId);
+    const pairRef = bobDb.collection("relationship_pairs").doc(pairId);
+    const aliceRef = bobDb.collection("users").doc(ALICE_UID);
+    const bobRef = bobDb.collection("users").doc(BOB_UID);
+    const [inviteSnap, pairSnap, aliceProfile, bobProfile] = await Promise.all([
+      tx.get(inviteRef), tx.get(pairRef), tx.get(aliceRef), tx.get(bobRef),
+    ]);
+    if (!inviteSnap.exists || !pairSnap.exists || !aliceProfile.exists || !bobProfile.exists) {
+      throw new Error("Relationship acceptance fixtures are incomplete.");
+    }
+    const now = firebase.firestore.FieldValue.serverTimestamp();
+    tx.update(inviteRef, {
       status: "ACCEPTED",
-      respondedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      respondedAt: now,
+    });
+    tx.update(pairRef, {
+      tagStatus: "ACTIVE",
+      tagType: "COUPLE",
+      ringId: "butterfly_love",
+      ringName: "Butterfly Love",
+      tagStartedAt: now,
+      activatedAtFamiliarity: 12000,
+      activeInviteId: pairId,
+      updatedAt: now,
+    });
+    tx.set(bobDb.collection("relationship_couple_locks").doc(ALICE_UID), {
+      userId: ALICE_UID,
+      partnerId: BOB_UID,
+      pairId,
+      createdAt: now,
+    });
+    tx.set(bobDb.collection("relationship_couple_locks").doc(BOB_UID), {
+      userId: BOB_UID,
+      partnerId: ALICE_UID,
+      pairId,
+      createdAt: now,
+    });
+    tx.set(bobDb.collection("relationship_links").doc(ALICE_UID), {
+      userId: ALICE_UID,
+      pairId,
+      partnerId: BOB_UID,
+      partnerName: bobProfile.get("username"),
+      partnerAvatarUrl: bobProfile.get("avatarUrl"),
+      tagType: "COUPLE",
+      ringId: "butterfly_love",
+      ringName: "Butterfly Love",
+      updatedAt: now,
+    });
+    tx.set(bobDb.collection("relationship_links").doc(BOB_UID), {
+      userId: BOB_UID,
+      pairId,
+      partnerId: ALICE_UID,
+      partnerName: aliceProfile.get("username"),
+      partnerAvatarUrl: aliceProfile.get("avatarUrl"),
+      tagType: "COUPLE",
+      ringId: "butterfly_love",
+      ringName: "Butterfly Love",
+      updatedAt: now,
+    });
+    const sortedIds = [ALICE_UID, BOB_UID].sort();
+    tx.set(bobDb.collection("relationship_public_tags").doc(pairId), {
+      userIds: sortedIds,
+      userAName: sortedIds[0] === ALICE_UID ? aliceProfile.get("username") : bobProfile.get("username"),
+      userAAvatarUrl: sortedIds[0] === ALICE_UID ? aliceProfile.get("avatarUrl") : bobProfile.get("avatarUrl"),
+      userBName: sortedIds[1] === ALICE_UID ? aliceProfile.get("username") : bobProfile.get("username"),
+      userBAvatarUrl: sortedIds[1] === ALICE_UID ? aliceProfile.get("avatarUrl") : bobProfile.get("avatarUrl"),
+      tagType: "COUPLE",
+      ringId: "butterfly_love",
+      ringName: "Butterfly Love",
+      updatedAt: now,
+    });
+  }));
+
+  const activatedPair = await assertSucceeds(bobDb.collection("relationship_pairs").doc(pairId).get());
+  if (activatedPair.get("tagStatus") !== "ACTIVE" || activatedPair.get("tagType") !== "COUPLE") {
+    throw new Error("Accepting the invitation did not activate the Couple relationship.");
+  }
+  await assertSucceeds(bobDb.collection("relationship_public_tags").doc(pairId).get());
+
+  // A third party cannot forge activation, public cards, or Couple locks.
+  await assertFails(
+    malloryDb.collection("relationship_pairs").doc(pairId).update({
+      tagStatus: "ACTIVE",
+      tagType: "COUPLE",
+    })
+  );
+  await assertFails(
+    malloryDb.collection("relationship_public_tags").doc("forged_pair").set({
+      userIds: [ALICE_UID, "mallory_uid"],
+      userAName: "Alice",
+      userAAvatarUrl: "",
+      userBName: "Mallory",
+      userBAvatarUrl: "",
+      tagType: "COUPLE",
+      ringId: "butterfly_love",
+      ringName: "Butterfly Love",
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("relationship_couple_locks").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      partnerId: "mallory_uid",
+      pairId: "c".repeat(64),
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
     })
   );
 
-  // The client cannot write protected pair familiarity or activation records.
-  await assertFails(
-    bobDb.collection("relationship_pairs").doc(pairId).set({
-      userIds: [ALICE_UID, BOB_UID],
-      tagStatus: "ACTIVE",
-      tagType: "BUDDIES",
-      familiarityPoints: 10000,
-    })
-  );
 });
 
 test("Unique profile visitor total increments atomically only on the first visit", async () => {
