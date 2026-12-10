@@ -1894,6 +1894,7 @@ private const val SAKURA_MOON_ANIMATION_URL = "https://raw.githubusercontent.com
 private const val SAKURA_MOON_POSTER_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sakura_moon_sorceress_poster.png"
 private const val SAKURA_MOON_AUDIO_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sakura_moon_sorceress_sound.mp3"
 private const val ROYAL_ROMANCE_ANIMATION_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/royal_romance_alpha.webp"
+private const val ROYAL_ROMANCE_POSTER_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/royal_romance_poster.png"
 private const val ROYAL_ROMANCE_AUDIO_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/royal_romance_sound.mp3"
 
 private fun giftVideoSourceUrl(giftId: String): String? = when (giftId) {
@@ -1918,6 +1919,7 @@ fun PreloadGiftVideo(gift: GiftCatalogItem?) {
         if (activeGift.id == "gift_royal_romance") {
             cacheGiftAsset(context, activeGift.id, "webp", ROYAL_ROMANCE_ANIMATION_URL)
             cacheGiftAsset(context, activeGift.id, "mp3", ROYAL_ROMANCE_AUDIO_URL)
+            cacheGiftAsset(context, activeGift.id, "png", ROYAL_ROMANCE_POSTER_URL)
             return@LaunchedEffect
         }
         val sourceUrl = giftVideoSourceUrl(activeGift.id) ?: return@LaunchedEffect
@@ -1978,9 +1980,9 @@ private suspend fun cacheGiftVideo(context: Context, giftId: String, sourceUrl: 
 @Composable
 fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    if (gift.id == "gift_sakura_moon") {
+    if (gift.id == "gift_sakura_moon" || gift.id == "gift_royal_romance") {
         AsyncImage(
-            model = SAKURA_MOON_POSTER_URL,
+            model = if (gift.id == "gift_sakura_moon") SAKURA_MOON_POSTER_URL else ROYAL_ROMANCE_POSTER_URL,
             contentDescription = gift.name,
             modifier = modifier,
             contentScale = ContentScale.Fit
@@ -2262,6 +2264,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
     var royalGardenPlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
     var sakuraMoonPlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
     var royalRomancePlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
+    var royalRomanceAnimationLoaded by remember(event?.id) { mutableStateOf(false) }
     LaunchedEffect(event?.id, sakuraMoon) {
         if (sakuraMoon && event != null) {
             val cachedAudio = withContext(Dispatchers.IO) {
@@ -2701,12 +2704,24 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                             if (Build.VERSION.SDK_INT >= 28) add(ImageDecoderDecoder.Factory())
                         }.build()
                     }
+                    if (!royalRomanceAnimationLoaded) {
+                        AsyncImage(
+                            model = ROYAL_ROMANCE_POSTER_URL,
+                            contentDescription = "Royal Romance loading poster",
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .fillMaxWidth()
+                                .height(520.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
                     AsyncImage(
                         model = ImageRequest.Builder(context)
                             .data(ROYAL_ROMANCE_ANIMATION_URL)
                             .crossfade(false)
                             .build(),
                         imageLoader = royalRomanceImageLoader,
+                        onSuccess = { royalRomanceAnimationLoaded = true },
                         contentDescription = "Royal Romance transparent animated gift",
                         modifier = Modifier
                             .align(Alignment.Center)
