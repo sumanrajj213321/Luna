@@ -142,10 +142,13 @@ private fun sendRelationshipInviteFree(
         val pair = transaction.get(pairRef)
         val limit = transaction.get(limitRef)
         val following = transaction.get(senderRef.collection("following").document(recipientId))
+        val followedBack = transaction.get(recipientRef.collection("following").document(senderId))
         val existingInvite = transaction.get(inviteRef)
 
         require(sender.exists() && recipient.exists()) { "The selected user is unavailable." }
-        require(following.exists()) { "You can invite only users you follow." }
+        require(following.exists() && followedBack.exists()) {
+            "Both users must follow each other before sending a relationship invitation."
+        }
         val senderStatus = sender.getString("accountStatus")
         val recipientStatus = recipient.getString("accountStatus")
         require(senderStatus.isNullOrBlank() || senderStatus == "ACTIVE") { "Your account is unavailable." }
@@ -197,7 +200,7 @@ private fun sendRelationshipInviteFree(
         )
         if (tagType == "COUPLE") {
             invite["ringId"] = ringId
-            invite["ringName"] = "Butterfly Love"
+            invite["ringName"] = if (ringId == "butterfly_love") "Butterfly Love" else "Couple Ring"
             invite["proposalMessage"] = proposalMessage.trim().take(300)
                 .ifBlank { "A little ring, a special promise. Will you be my partner?" }
         }
@@ -248,6 +251,10 @@ fun RelationshipScreen(
     var ownedRing by remember { mutableStateOf(false) }
     var showRingPurchase by remember { mutableStateOf(false) }
     var showInviteFriends by remember { mutableStateOf(false) }
+    var showProposalComposer by remember { mutableStateOf(false) }
+    var selectedFriend by remember { mutableStateOf<FollowEdge?>(null) }
+    var selectedRingId by remember { mutableStateOf("butterfly_love") }
+    var proposalMessage by remember { mutableStateOf("") }
     var purchasingRing by remember { mutableStateOf(false) }
     var sendingTo by remember { mutableStateOf<String?>(null) }
     var loadedFriends by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -279,6 +286,39 @@ fun RelationshipScreen(
             Text("Relationship", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
 
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = Color(0xFFFFF0F7),
+            border = BorderStroke(1.dp, Color(0xFFE8B7D2))
+        ) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("♡  RELATIONSHIP", color = Color(0xFFC95B8A),
+                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
+                Text("Make every bond special", color = Color(0xFF2D2438),
+                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                Text("Choose a bond and celebrate the people who matter.",
+                    color = Color(0xFF6E657A), style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    relationshipStyles.forEach { style ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = style.accent.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, style.accent.copy(alpha = 0.45f)),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(Modifier.padding(vertical = 9.dp, horizontal = 3.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                RelationshipCustomMark(style.symbol, style.accent, Modifier.size(30.dp))
+                                Text(style.title, color = Color(0xFF49364E),
+                                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
         Text("Rings", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
         Spacer(Modifier.height(12.dp))
         Surface(
@@ -436,6 +476,89 @@ fun RelationshipScreen(
             }
         )
     }
+    if (showProposalComposer && selectedFriend != null) {
+        AlertDialog(
+            onDismissRequest = { if (sendingTo == null) showProposalComposer = false },
+            title = { Text("Your Couple Proposal", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("To: ${selectedFriend?.peerName?.ifBlank { "Friend" } ?: "Friend"}")
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = Color(0xFFFFF3F8),
+                        border = BorderStroke(1.dp, Color(0xFFE9B9D8)),
+                        modifier = Modifier.fillMaxWidth().clickable { selectedRingId = "butterfly_love" }
+                    ) {
+                        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Image(
+                                painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
+                                contentDescription = "Butterfly Love ring",
+                                modifier = Modifier.size(86.dp),
+                                contentScale = ContentScale.Fit
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text("Butterfly Love", fontWeight = FontWeight.Bold, color = Color(0xFF713A79))
+                                Text("Owned ring • Selected", color = Color(0xFF8B5B19),
+                                    style = MaterialTheme.typography.labelSmall)
+                            }
+                            androidx.compose.material3.RadioButton(
+                                selected = selectedRingId == "butterfly_love",
+                                onClick = { selectedRingId = "butterfly_love" }
+                            )
+                        }
+                    }
+                    Text("Choose a message", fontWeight = FontWeight.Bold)
+                    OutlinedButton(
+                        onClick = { proposalMessage = "A little ring, a special promise. Will you be my partner? 💍" },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Use suggested message") }
+                    OutlinedTextField(
+                        value = proposalMessage,
+                        onValueChange = { proposalMessage = it.take(300) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Custom message (optional)") },
+                        placeholder = { Text("Write something from your heart…") },
+                        supportingText = { Text("${proposalMessage.length}/300") },
+                        minLines = 2,
+                        maxLines = 4
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = sendingTo == null && selectedRingId == "butterfly_love",
+                    onClick = {
+                        val friendId = selectedFriend?.peerId ?: return@Button
+                        sendingTo = friendId
+                        sendRelationshipInviteFree(
+                            firestore = firestore,
+                            senderId = currentUserId,
+                            recipientId = friendId,
+                            tagType = "COUPLE",
+                            ringId = selectedRingId,
+                            proposalMessage = proposalMessage,
+                            onSuccess = {
+                                sendingTo = null
+                                showProposalComposer = false
+                                selectedFriend = null
+                                statusMessage = "Couple proposal sent."
+                            },
+                            onFailure = { message ->
+                                sendingTo = null
+                                statusMessage = message
+                            }
+                        )
+                    }
+                ) { Text(if (sendingTo != null) "Sending…" else "Send Proposal") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showProposalComposer = false }, enabled = sendingTo == null) {
+                    Text("Back")
+                }
+            }
+        )
+    }
+
 }
 
 @Composable
