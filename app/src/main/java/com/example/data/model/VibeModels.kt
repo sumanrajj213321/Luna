@@ -832,7 +832,7 @@ object VibeCatalogDefaults {
         GiftCatalogItem(id = "gift_kiss_you", name = "Kiss You", category = "Love", coinCost = 100L, emoji = "💋", accentColorHex = "#FF4E91"),
         GiftCatalogItem(id = "gift_royal_garden", name = "Royal Garden", category = "Premium", coinCost = 9_999L, emoji = "🌹", accentColorHex = "#D4AF37"),
         GiftCatalogItem(id = "gift_sakura_moon", name = "Sakura Moon", category = "Premium", coinCost = 52_000L, emoji = "🌸", accentColorHex = "#C9A7FF"),
-        GiftCatalogItem(id = "gift_blue_sakura_kiss", name = "Blue Sakura Kiss", category = "Premium", coinCost = 49_000L, emoji = "💙", accentColorHex = "#45C7E8"),
+        GiftCatalogItem(id = "gift_blue_sakura_kiss", name = "Sakura Kiss", category = "Premium", coinCost = 49_000L, emoji = "💙", accentColorHex = "#45C7E8"),
         GiftCatalogItem(id = "gift_royal_romance", name = "Royal Romance", category = "Premium", coinCost = 55_000L, emoji = "💚", accentColorHex = "#67D6A5"),
         GiftCatalogItem(id = "gift_neon_car", name = "Neon Car", category = "Premium", coinCost = 29_999L, emoji = "🏎️", accentColorHex = "#35D9FF"),
         GiftCatalogItem(id = "gift_ocean_mermaid", name = "Ocean Mermaid", category = "Premium", coinCost = 70_000L, emoji = "🧜‍♀️", accentColorHex = "#55DDF5")
