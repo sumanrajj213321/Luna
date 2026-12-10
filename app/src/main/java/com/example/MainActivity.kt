@@ -466,6 +466,25 @@ private fun AuthenticatedVibePlayApp(
                     !currentUser.newcomerFrameWelcomeSeen &&
                     currentUser.newcomerFrameExpiresAt?.toDate()?.after(Date()) == true
             }
+            LaunchedEffect(uid, currentUser.role) {
+                if (currentUser.role.uppercase() in setOf("ADMIN", "SUPER_ADMIN")) {
+                    val rolloutPrefs = context.getSharedPreferences("newcomer_frame_rollout", Context.MODE_PRIVATE)
+                    if (!rolloutPrefs.getBoolean("existing_users_granted", false)) {
+                        runCatching {
+                            com.google.firebase.functions.FirebaseFunctions
+                                .getInstance("asia-south1")
+                                .getHttpsCallable("grantNewcomerFramesToExistingUsers")
+                                .call().await()
+                        }.onSuccess {
+                            rolloutPrefs.edit().putBoolean("existing_users_granted", true).apply()
+                            android.util.Log.i("NewcomerFrame", "Existing-user frame rollout completed.")
+                        }.onFailure {
+                            android.util.Log.e("NewcomerFrame", "Existing-user frame rollout failed.", it)
+                        }
+                    }
+                }
+            }
+
             val activeDailyRewardDay = if (currentUser.lastDailyClaimDay == previousIstDateKey()) {
                 ((currentUser.loginRewardStreakDay % 7L) + 1L).toInt()
             } else 1
