@@ -264,6 +264,7 @@ fun VibeAvatar(
     modifier: Modifier = Modifier,
     frameColorArgb: Long? = null,
     superAdminFrame: Boolean = false,
+    newcomerFrame: Boolean = false,
     userId: String? = null
 ) {
     val firestoreAvatar = avatarUrl.startsWith("firestore-avatar://")
@@ -516,6 +517,23 @@ fun VibeAvatar(
                     )
                 }
             }
+        }
+        if (newcomerFrame) {
+            val newcomerFrameLoader = remember(avatarContext) {
+                ImageLoader.Builder(avatarContext)
+                    .components { add(GifDecoder.Factory()) }
+                    .build()
+            }
+            AsyncImage(
+                model = ImageRequest.Builder(avatarContext)
+                    .data(R.drawable.newcomer_frame_1)
+                    .crossfade(false)
+                    .build(),
+                imageLoader = newcomerFrameLoader,
+                contentDescription = "Newcomer animated profile frame",
+                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.72f),
+                contentScale = ContentScale.Fit
+            )
         }
         if (isNewYear2027Frame) {
             NewYear2027FrameOverlay(Modifier.align(Alignment.Center).requiredSize(size * 1.82f), pulseAlpha)
