@@ -918,6 +918,9 @@ service cloud.firestore {
     }
 
     function validRelationshipInvite(pairId) {
+      let senderPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      let pairPath = /databases/$(database)/documents/relationship_pairs/$(pairId);
+      let requiredFamiliarity = incoming().tagType == 'COUPLE' ? 10000 : 5000;
       return isSignedIn() &&
         pairId.matches('^[a-f0-9]{64}$') &&
         incoming().pairId == pairId &&
@@ -941,18 +944,29 @@ service cloud.firestore {
         incoming().keys().hasOnly([
           'pairId', 'inviterId', 'invitedTo', 'inviterName', 'invitedName',
           'inviterAvatarUrl', 'invitedAvatarUrl', 'tagType', 'status',
-          'notificationId', 'createdAt', 'expiresAt'
+          'notificationId', 'createdAt', 'expiresAt',
+          'ringId', 'ringName', 'proposalMessage'
         ]) &&
+        (incoming().tagType == 'COUPLE'
+          ? ('ringId' in incoming() && incoming().ringId == 'butterfly_love' &&
+             incoming().ringName == 'Butterfly Love' &&
+             incoming().proposalMessage is string &&
+             incoming().proposalMessage.size() <= 300 &&
+             get(senderPath).data.ownedRelationshipRingIds is list &&
+             get(senderPath).data.ownedRelationshipRingIds.hasAny([incoming().ringId])
+          : !('ringId' in incoming()) && !('ringName' in incoming()) && !('proposalMessage' in incoming())) &&
         incoming().createdAt == request.time &&
         incoming().expiresAt is timestamp &&
         incoming().expiresAt > request.time &&
-        // Allow a small client/server clock-skew margin while the app still sets a 48-hour expiry.
         incoming().expiresAt <= request.time + duration.value(48, 'h') + duration.value(2, 'm') &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid)/following/$(incoming().invitedTo)) &&
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountStatus == 'ACTIVE' &&
+        exists(senderPath) &&
+        get(senderPath).data.accountStatus == 'ACTIVE' &&
         exists(/databases/$(database)/documents/users/$(incoming().invitedTo)) &&
         get(/databases/$(database)/documents/users/$(incoming().invitedTo)).data.accountStatus == 'ACTIVE' &&
+        exists(pairPath) &&
+        get(pairPath).data.familiarityPoints is int &&
+        get(pairPath).data.familiarityPoints >= requiredFamiliarity &&
         relationshipPairAllowsInvite(pairId) &&
         existsAfter(/databases/$(database)/documents/notifications/$(incoming().notificationId)) &&
         getAfter(/databases/$(database)/documents/notifications/$(incoming().notificationId)).data.senderId == request.auth.uid &&
