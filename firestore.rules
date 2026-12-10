@@ -2261,7 +2261,7 @@ service cloud.firestore {
     match /relationship_links/{userId} {
       allow get: if isSignedIn() && isValidId(userId);
       allow list: if false;
-      allow create: if isSignedIn() &&
+      allow create, update: if isSignedIn() &&
         incoming().userId == userId &&
         incoming().pairId is string &&
         incoming().partnerId is string && incoming().partnerId != userId &&
