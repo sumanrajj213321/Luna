@@ -126,23 +126,6 @@ service cloud.firestore {
         ]);
     }
 
-    function isValidUniqueVisitorCountUpdate(userId) {
-      let visitorId = request.auth.uid;
-      let visitorPath = /databases/$(database)/documents/users/$(userId)/visitors/$(visitorId);
-      let oldCount = ('totalVisitors' in existing()) ? existing().totalVisitors : 0;
-      return isSignedIn() && visitorId != userId &&
-        oldCount is int && oldCount >= 0 &&
-        incoming().totalVisitors is int && incoming().totalVisitors == oldCount + 1 &&
-        incoming().totalVisitorsUpdatedAt == request.time &&
-        incoming().role == existing().role &&
-        incoming().accountStatus == existing().accountStatus &&
-        incoming().coinBalance == existing().coinBalance &&
-        incoming().vipLevel == existing().vipLevel &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['totalVisitors', 'totalVisitorsUpdatedAt']) &&
-        !exists(visitorPath) && existsAfter(visitorPath) &&
-        getAfter(visitorPath).data.visitorId == visitorId &&
-        getAfter(visitorPath).data.visitedAt == request.time;
-    }
 
     function isValidVisitorCreate(userId, visitorId) {
       let profilePath = /databases/$(database)/documents/users/$(userId);
@@ -306,20 +289,6 @@ service cloud.firestore {
              isValidLegacyFramePurchase(data, oldData)));
     }
     
-    function badgeShopPrice(badgeId) {
-      return badgeId == 'lucky_star' ? 0 :
-             badgeId == 'top_fan' ? 5000 :
-             badgeId == 'social_star' ? 8000 :
-             badgeId == 'explorer' ? 12000 :
-             badgeId == 'dreamer' ? 15000 :
-             badgeId == 'super_star' ? 18000 :
-             badgeId == 'friendship' ? 20000 :
-             badgeId == 'party_king' ? 22000 :
-             badgeId == 'fashion_icon' ? 25000 :
-             badgeId == 'royal' ? 28000 :
-             badgeId == 'legend_badge' ? 30000 :
-             badgeId == 'vibeplay_star' ? 35000 : -1;
-    }
 
     function isValidTitlePurchase(data, oldData) {
       let oldOwned = ('ownedTitleIds' in oldData && oldData.ownedTitleIds is list) ? oldData.ownedTitleIds : [];
@@ -896,14 +865,6 @@ service cloud.firestore {
              data.status in ['OPEN', 'REVIEWED', 'DISMISSED', 'ACTION_TAKEN'];
     }
 
-    function isValidGiftCatalogItem(data) {
-      return data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
-             data.category in ['Popular', 'Luxury', 'Romantic', 'Party', 'Premium', 'VIP', 'Love', 'Daily', 'Special'] &&
-             data.coinCost is int && data.coinCost >= 1 && data.coinCost <= 1000000 &&
-             data.emoji is string && data.emoji.size() >= 1 && data.emoji.size() <= 16 &&
-             (!('accentColorHex' in data) || (data.accentColorHex is string && data.accentColorHex.size() <= 12)) &&
-             data.active is bool;
-    }
 
 
 
