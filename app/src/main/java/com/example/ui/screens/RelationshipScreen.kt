@@ -25,6 +25,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -83,7 +86,20 @@ fun RelationshipScreen(
     var statusMessage by remember { mutableStateOf("") }
     var sendingTo by remember { mutableStateOf<String?>(null) }
     var selectedRelationship by remember { mutableStateOf("COUPLE") }
+    var ownedRingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showRingDialogFor by remember { mutableStateOf<FollowEdge?>(null) }
+    var selectedRingId by remember { mutableStateOf("") }
+    var proposalMessage by remember { mutableStateOf("") }
+    var sendingProposal by remember { mutableStateOf(false) }
     val firestore = remember { FirebaseFirestore.getInstance() }
+    DisposableEffect(currentUserId) {
+        val registration = firestore.collection("users").document(currentUserId)
+            .addSnapshotListener { snapshot, _ ->
+                ownedRingIds = (snapshot?.get("ownedRelationshipRingIds") as? List<*>)
+                    ?.filterIsInstance<String>()?.toSet().orEmpty()
+            }
+        onDispose { registration.remove() }
+    }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(
@@ -154,7 +170,11 @@ fun RelationshipScreen(
                     sending = sendingTo == person.peerId,
                     selectedTag = selectedRelationship,
                     onInvite = { tagType ->
-                        if (person.peerId.isBlank() || person.peerId == currentUserId) {
+                        if (tagType == "COUPLE") {
+                            selectedRingId = ownedRingIds.firstOrNull().orEmpty()
+                            proposalMessage = "A little ring, a special promise. Will you be my partner? 💍"
+                            showRingDialogFor = person
+                        } else if (person.peerId.isBlank() || person.peerId == currentUserId) {
                             statusMessage = "This user cannot receive an invitation."
                         } else {
                             sendingTo = person.peerId
@@ -275,9 +295,91 @@ fun RelationshipScreen(
                             color = Color(0xFF8B5B19)
                         )
                     }
+                    Button(onClick = {
+                        com.google.firebase.functions.FirebaseFunctions.getInstance("asia-south1")
+                            .getHttpsCallable("buyRelationshipRing")
+                            .call(mapOf("ringId" to "butterfly_love"))
+                            .addOnSuccessListener { statusMessage = "Butterfly Love ring added to your collection." }
+                            .addOnFailureListener { error -> statusMessage = error.localizedMessage ?: "Ring purchase failed." }
+                    }) { Text("Buy Ring") }
                 }
             }
         }
+    }
+    val proposalRecipient = showRingDialogFor
+    if (proposalRecipient != null) {
+        AlertDialog(
+            onDismissRequest = { if (!sendingProposal) showRingDialogFor = null },
+            title = { Text("Choose a Couple Ring", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (ownedRingIds.isEmpty()) {
+                        Text("You don't own any Couple rings yet. Buy a ring below before sending a proposal.")
+                    } else {
+                        Text("Select one ring to propose to " + proposalRecipient.peerName.ifBlank { "this user" } + ".")
+                        ownedRingIds.forEach { ringId ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().clickable { selectedRingId = ringId },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (selectedRingId == ringId) Color(0xFFFFE8F2) else MaterialTheme.colorScheme.surfaceVariant,
+                                border = BorderStroke(1.dp, if (selectedRingId == ringId) Color(0xFFE66BA5) else Color.Transparent)
+                            ) {
+                                Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Image(
+                                        painter = painterResource(id = com.example.app.R.drawable.butterfly_love_ring),
+                                        contentDescription = "Butterfly Love ring",
+                                        modifier = Modifier.size(76.dp),
+                                        contentScale = ContentScale.Fit
+                                    )
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Butterfly Love", fontWeight = FontWeight.Bold)
+                                        Text("Owned • Ready to propose", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    Text(if (selectedRingId == ringId) "✓" else "○", color = Color(0xFFE66BA5))
+                                }
+                            }
+                        }
+                        OutlinedTextField(
+                            value = proposalMessage,
+                            onValueChange = { proposalMessage = it.take(300) },
+                            label = { Text("Your proposal message") },
+                            placeholder = { Text("Write something special…") },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 2,
+                            maxLines = 4
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !sendingProposal && selectedRingId.isNotBlank() && ownedRingIds.contains(selectedRingId),
+                    onClick = {
+                        sendingProposal = true
+                        com.google.firebase.functions.FirebaseFunctions.getInstance("asia-south1")
+                            .getHttpsCallable("sendRelationshipInvite")
+                            .call(mapOf(
+                                "otherUserId" to proposalRecipient.peerId,
+                                "tagType" to "COUPLE",
+                                "ringId" to selectedRingId,
+                                "proposalMessage" to proposalMessage.trim()
+                            ))
+                            .addOnSuccessListener {
+                                sendingProposal = false
+                                statusMessage = "Couple proposal sent with your selected ring."
+                                showRingDialogFor = null
+                            }
+                            .addOnFailureListener { error ->
+                                sendingProposal = false
+                                statusMessage = error.localizedMessage ?: "Could not send proposal."
+                            }
+                    }
+                ) { Text(if (sendingProposal) "Sending…" else "Send Proposal") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRingDialogFor = null }, enabled = !sendingProposal) { Text("Cancel") }
+            }
+        )
     }
 }
 
