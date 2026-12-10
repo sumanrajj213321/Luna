@@ -1929,27 +1929,25 @@ private const val ETERNAL_TRINITY_POSTER_URL = "https://raw.githubusercontent.co
 private const val ETERNAL_TRINITY_AUDIO_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/eternal_trinity_sound.mp3"
 
 private fun giftWebpAnimationUrl(giftId: String): String? = when (giftId) {
-    "gift_eternal_trinity" -> ETERNAL_TRINITY_ANIMATION_URL
     "gift_neon_car" -> NEON_CAR_ANIMATION_URL
     "gift_ocean_mermaid" -> OCEAN_MERMAID_ANIMATION_URL
     else -> null
 }
 
 private fun giftWebpPosterUrl(giftId: String): String? = when (giftId) {
-    "gift_eternal_trinity" -> ETERNAL_TRINITY_POSTER_URL
     "gift_neon_car" -> NEON_CAR_POSTER_URL
     "gift_ocean_mermaid" -> OCEAN_MERMAID_POSTER_URL
     else -> null
 }
 
 private fun giftWebpAudioUrl(giftId: String): String? = when (giftId) {
-    "gift_eternal_trinity" -> ETERNAL_TRINITY_AUDIO_URL
     "gift_neon_car" -> NEON_CAR_AUDIO_URL
     "gift_ocean_mermaid" -> OCEAN_MERMAID_AUDIO_URL
     else -> null
 }
 
 private fun giftVideoSourceUrl(giftId: String): String? = when (giftId) {
+    "gift_eternal_trinity" -> "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/eternal_trinity_transparentt%20%282%29.webm"
     "gift_sunset_love" -> "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sunset_love_gift.mp4"
     "gift_royal_vows" -> "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/From%20Klickpin.com-%20Discover%20Simple%20family%20dinner%20ideas%20that%20are%20trending%20right%20now%20across%20Pinterest%20boards%20for%20ideas%20worth%20saving%20right%20now-pin-id%20%28online-video-cutter.com%29.mp4"
     "gift_enchanted_heart" -> "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/enchanted_heart_gift.mp4"
@@ -2018,7 +2016,8 @@ private suspend fun cacheGiftAsset(context: Context, giftId: String, extension: 
 
 private suspend fun cacheGiftVideo(context: Context, giftId: String, sourceUrl: String): java.io.File? =
     withContext(Dispatchers.IO) {
-        val cacheFile = java.io.File(context.cacheDir, "gift-video-$giftId.mp4")
+        val extension = if (sourceUrl.substringBefore("?").endsWith(".webm", ignoreCase = true)) "webm" else "mp4"
+        val cacheFile = java.io.File(context.cacheDir, "gift-video-$giftId.$extension")
         if (cacheFile.exists() && cacheFile.length() > 0L) return@withContext cacheFile
         runCatching {
             val tempFile = java.io.File(context.cacheDir, "gift-video-$giftId.tmp")
@@ -2550,7 +2549,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                 // Catalog artwork preloads these clips into app cache. Prefer the local
                 // copy so video frames and their original audio start without a network wait.
                 val cachedFile = withContext(Dispatchers.IO) {
-                    java.io.File(context.cacheDir, "gift-video-${active.giftId}.mp4")
+                    java.io.File(context.cacheDir, "gift-video-${active.giftId}.${if (sourceUrl.substringBefore("?").endsWith(".webm", ignoreCase = true)) "webm" else "mp4"}")
                         .takeIf { it.exists() && it.length() > 0L }
                 }
                 videoUrl = cachedFile?.toURI()?.toString() ?: sourceUrl
