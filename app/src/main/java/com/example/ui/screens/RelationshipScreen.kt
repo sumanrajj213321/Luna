@@ -70,6 +70,36 @@ private data class RelationshipStyle(
     val backendType: String
 )
 
+private fun purchaseCoupleRing(
+    firestore: FirebaseFirestore,
+    userId: String,
+    onSuccess: () -> Unit,
+    onFailure: (String) -> Unit
+) {
+    val userRef = firestore.collection("users").document(userId)
+    firestore.runTransaction { transaction ->
+        val snapshot = transaction.get(userRef)
+        val balance = snapshot.getLong("coinBalance") ?: 0L
+        val owned = (snapshot.get("ownedRelationshipRingIds") as? List<*>)
+            ?.filterIsInstance<String>().orEmpty()
+        require(balance >= 10_000L) { "Not enough coins to buy this ring." }
+        require("butterfly_love" !in owned) { "You already own this ring." }
+        transaction.update(
+            userRef,
+            mapOf(
+                "coinBalance" to balance - 10_000L,
+                "ownedRelationshipRingIds" to (owned + "butterfly_love"),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        )
+        true
+    }.addOnSuccessListener {
+        onSuccess()
+    }.addOnFailureListener { error ->
+        onFailure(error.localizedMessage ?: "Ring purchase failed.")
+    }
+}
+
 private val relationshipStyles = listOf(
     RelationshipStyle("Couple", "A special bond shared by two partners.", Color(0xFF35C8F2), 0, "COUPLE"),
     RelationshipStyle("Bro", "A bold, steadfast bond with a shield crest.", Color(0xFF9B83FF), 1, "BRO"),
@@ -301,18 +331,20 @@ fun RelationshipScreen(
                             if (!purchasingRing && !ownedRingIds.contains("butterfly_love")) {
                                 purchasingRing = true
                                 statusMessage = ""
-                                com.google.firebase.functions.FirebaseFunctions.getInstance("asia-south1")
-                                    .getHttpsCallable("buyRelationshipRing")
-                                    .call(mapOf("ringId" to "butterfly_love"))
-                                    .addOnSuccessListener {
+                                purchaseCoupleRing(
+                                    firestore = firestore,
+                                    userId = currentUserId,
+                                    onSuccess = {
                                         purchasingRing = false
                                         ownedRingIds = ownedRingIds + "butterfly_love"
+                                        selectedRingId = "butterfly_love"
                                         statusMessage = "Butterfly Love ring added to your collection."
-                                    }
-                                    .addOnFailureListener { error ->
+                                    },
+                                    onFailure = { message ->
                                         purchasingRing = false
-                                        statusMessage = error.localizedMessage ?: "Ring purchase failed."
+                                        statusMessage = message
                                     }
+                                )
                             }
                         },
                         enabled = !purchasingRing && !ownedRingIds.contains("butterfly_love")
@@ -347,19 +379,20 @@ fun RelationshipScreen(
                             onClick = {
                                 if (!purchasingRing) {
                                     purchasingRing = true
-                                    com.google.firebase.functions.FirebaseFunctions.getInstance("asia-south1")
-                                        .getHttpsCallable("buyRelationshipRing")
-                                        .call(mapOf("ringId" to "butterfly_love"))
-                                        .addOnSuccessListener {
+                                    purchaseCoupleRing(
+                                        firestore = firestore,
+                                        userId = currentUserId,
+                                        onSuccess = {
                                             purchasingRing = false
                                             ownedRingIds = ownedRingIds + "butterfly_love"
                                             selectedRingId = "butterfly_love"
                                             statusMessage = "Ring purchased. Butterfly Love is selected for your proposal."
-                                        }
-                                        .addOnFailureListener { error ->
+                                        },
+                                        onFailure = { message ->
                                             purchasingRing = false
-                                            statusMessage = error.localizedMessage ?: "Ring purchase failed."
+                                            statusMessage = message
                                         }
+                                    )
                                 }
                             },
                             enabled = !purchasingRing,
