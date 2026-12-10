@@ -485,7 +485,12 @@ fun ProfileScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("💍", fontSize = 25.sp)
+                        Image(
+                            painter = painterResource(id = R.drawable.butterfly_love_ring),
+                            contentDescription = "Selected couple ring",
+                            modifier = Modifier.size(42.dp),
+                            contentScale = ContentScale.Fit
+                        )
                         Column(
                             modifier = Modifier.weight(1f),
                             horizontalAlignment = Alignment.CenterHorizontally,
