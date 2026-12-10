@@ -1892,6 +1892,9 @@ private fun giftGifSourceUrl(giftId: String): String? = when (giftId) {
 }
 
 private const val SAKURA_MOON_ANIMATION_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sakura_moon_sorceress_alpha_hq.webp"
+private const val BLUE_SAKURA_KISS_ANIMATION_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/blue_sakura_kiss_v2_alpha.webp"
+private const val BLUE_SAKURA_KISS_POSTER_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/blue_sakura_kiss_v2_poster.png"
+private const val BLUE_SAKURA_KISS_AUDIO_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/blue_sakura_kiss_v2_sound.mp3"
 private const val SAKURA_MOON_POSTER_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sakura_moon_sorceress_poster.png"
 private const val SAKURA_MOON_AUDIO_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/sakura_moon_sorceress_sound.mp3"
 private const val ROYAL_ROMANCE_ANIMATION_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/royal_romance_alpha.webp"
@@ -1939,6 +1942,11 @@ fun PreloadGiftVideo(gift: GiftCatalogItem?) {
         if (activeGift.id == "gift_sakura_moon") {
             cacheGiftAsset(context, activeGift.id, "webp", SAKURA_MOON_ANIMATION_URL)
             cacheGiftAsset(context, activeGift.id, "mp3", SAKURA_MOON_AUDIO_URL)
+            return@LaunchedEffect
+        }
+        if (activeGift.id == "gift_blue_sakura_kiss") {
+            cacheGiftAsset(context, activeGift.id, "webp", BLUE_SAKURA_KISS_ANIMATION_URL)
+            cacheGiftAsset(context, activeGift.id, "mp3", BLUE_SAKURA_KISS_AUDIO_URL)
             return@LaunchedEffect
         }
         if (activeGift.id == "gift_royal_romance") {
@@ -2011,10 +2019,11 @@ private suspend fun cacheGiftVideo(context: Context, giftId: String, sourceUrl: 
 @Composable
 fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    if (gift.id == "gift_sakura_moon" || gift.id == "gift_royal_romance" ||
+    if (gift.id == "gift_sakura_moon" || gift.id == "gift_blue_sakura_kiss" || gift.id == "gift_royal_romance" ||
         gift.id == "gift_neon_car" || gift.id == "gift_ocean_mermaid") {
         val posterUrl = when (gift.id) {
             "gift_sakura_moon" -> SAKURA_MOON_POSTER_URL
+            "gift_blue_sakura_kiss" -> BLUE_SAKURA_KISS_POSTER_URL
             "gift_royal_romance" -> ROYAL_ROMANCE_POSTER_URL
             else -> giftWebpPosterUrl(gift.id)
         }
@@ -2277,6 +2286,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
     val couple = event?.giftId == "gift_couple_kiss" || kissYou
     val royalRide = event?.giftId == "gift_royal_ride"
     val sakuraMoon = event?.giftId == "gift_sakura_moon"
+    val blueSakuraKiss = event?.giftId == "gift_blue_sakura_kiss"
     val royalRomance = event?.giftId == "gift_royal_romance"
     val neonCar = event?.giftId == "gift_neon_car"
     val oceanMermaid = event?.giftId == "gift_ocean_mermaid"
@@ -2305,10 +2315,10 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
     var sakuraMoonPlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
     var royalRomancePlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
     var newWebpGiftPlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
-    LaunchedEffect(event?.id, sakuraMoon) {
-        if (sakuraMoon && event != null) {
+    LaunchedEffect(event?.id, sakuraMoon, blueSakuraKiss) {
+        if ((sakuraMoon || blueSakuraKiss) && event != null) {
             val cachedAudio = withContext(Dispatchers.IO) {
-                File(context.cacheDir, "gift-gift_sakura_moon.mp3").takeIf { it.exists() && it.length() > 0L }
+                File(context.cacheDir, "gift-${event.giftId}.mp3").takeIf { it.exists() && it.length() > 0L }
             }
             val player = MediaPlayer()
             runCatching {
@@ -2316,7 +2326,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                     .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
                     .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build())
-                player.setDataSource(cachedAudio?.absolutePath ?: SAKURA_MOON_AUDIO_URL)
+                player.setDataSource(cachedAudio?.absolutePath ?: if (blueSakuraKiss) BLUE_SAKURA_KISS_AUDIO_URL else SAKURA_MOON_AUDIO_URL)
                 player.setVolume(0.9f, 0.9f)
                 player.setOnPreparedListener { prepared -> prepared.start() }
                 player.setOnCompletionListener { completed ->
@@ -2504,7 +2514,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(if (sakuraMoon || royalRomance) 16000 else if (newTransparentWebpGift) 8000 else if (videoGift) 6900 else if (royalRide) 8500 else 5000, easing = LinearEasing)
+            animationSpec = tween(if (sakuraMoon || royalRomance) 16000 else if (blueSakuraKiss || newTransparentWebpGift) 8000 else if (videoGift) 6900 else if (royalRide) 8500 else 5000, easing = LinearEasing)
         )
     }
 
@@ -2523,7 +2533,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
             } else {
                 // Gift visuals must never request or emit STREAM_MUSIC audio:
                 // keep the shared room song uninterrupted while the animation runs.
-                delay(if (active.giftId == "gift_sakura_moon" || active.giftId == "gift_royal_romance") 16000L else if (active.giftId == "gift_neon_car" || active.giftId == "gift_ocean_mermaid") 8000L else if (active.giftId == "gift_royal_ride") 8500L else if (active.giftId == "gift_kiss_you") 6700L else if (active.giftId == "gift_royal_garden") 6270L else 5000L)
+                delay(if (active.giftId == "gift_sakura_moon" || active.giftId == "gift_royal_romance") 16000L else if (active.giftId == "gift_blue_sakura_kiss" || active.giftId == "gift_neon_car" || active.giftId == "gift_ocean_mermaid") 8000L else if (active.giftId == "gift_royal_ride") 8500L else if (active.giftId == "gift_kiss_you") 6700L else if (active.giftId == "gift_royal_garden") 6270L else 5000L)
                 onFinished()
             }
         }
@@ -2562,7 +2572,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
             modifier.fillMaxSize().zIndex(100f)
                 .then(
                 when {
-                    kissYou || royalGarden || sakuraMoon || royalRomance || newTransparentWebpGift -> Modifier.background(Color.Transparent)
+                    kissYou || royalGarden || sakuraMoon || blueSakuraKiss || royalRomance || newTransparentWebpGift -> Modifier.background(Color.Transparent)
                     videoGift && videoUrl != null && !videoLoadFailed -> Modifier.background(Color.Black)
                     else -> Modifier.background(Brush.verticalGradient(if (royalRide) listOf(Color(0xFF061A27), Color(0xFF123B38), Color(0xFF302C3E), Color(0xFF080F1C)) else listOf(Color(0xFF08091E), Color(0xFF171039), Color(0xFF260F36), Color(0xFF08091E))))
                 }
@@ -2671,7 +2681,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
             } else if (!videoGift || !videoReady || videoLoadFailed) {
                 // Keep an animated visual on screen while a remote gift video buffers,
                 // and fall back to it if the clip cannot be loaded.
-                if (!sakuraMoon && !royalRomance && !newTransparentWebpGift) {
+                if (!sakuraMoon && !blueSakuraKiss && !royalRomance && !newTransparentWebpGift) {
                 Canvas(Modifier.fillMaxSize()) {
                     val w=size.width; val h=size.height
                     if (kissYou) {
@@ -2744,7 +2754,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                     }
                 }
                 }
-                if (sakuraMoon) {
+                if (sakuraMoon || blueSakuraKiss) {
                     val sakuraImageLoader = remember(context) {
                         ImageLoader.Builder(context).components {
                             if (Build.VERSION.SDK_INT >= 28) add(ImageDecoderDecoder.Factory())
@@ -2755,14 +2765,14 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                     // left the audio playing while no image was ever composed.
                     AsyncImage(
                         model = ImageRequest.Builder(context)
-                            .data(SAKURA_MOON_ANIMATION_URL)
+                            .data(if (blueSakuraKiss) BLUE_SAKURA_KISS_ANIMATION_URL else SAKURA_MOON_ANIMATION_URL)
                             .crossfade(false)
                             .listener(onSuccess = { _, result ->
                                 (result.drawable as? AnimatedImageDrawable)?.repeatCount = 0
                             })
                             .build(),
                         imageLoader = sakuraImageLoader,
-                        contentDescription = "Sakura Moon transparent animated gift",
+                        contentDescription = if (blueSakuraKiss) "Blue Sakura Kiss transparent animated gift" else "Sakura Moon transparent animated gift",
                         modifier = Modifier
                             .align(Alignment.Center)
                             // Use the complete room overlay instead of a fixed-height
