@@ -421,6 +421,19 @@ class InboxRepository(
                     "participantIds" to listOf(uid, recipientId),
                     "createdAt" to FieldValue.serverTimestamp()
                 ))
+                // Sakura Kiss activates the recipient's 24-hour profile effect for Inbox gifts too.
+                if (gift.id == "gift_blue_sakura_kiss") {
+                    tx.set(
+                        recipientRef.collection("profile_effects").document("sakura_kiss"),
+                        mapOf(
+                            "effectId" to "sakura_kiss",
+                            "giftId" to "gift_blue_sakura_kiss",
+                            "giftTransactionId" to giftRef.id,
+                            "activatedAt" to FieldValue.serverTimestamp(),
+                            "senderId" to uid
+                        )
+                    )
+                }
                 tx.set(messageRef, mapOf(
                     "participantIds" to conversation.participantIds,
                     "senderId" to uid,
