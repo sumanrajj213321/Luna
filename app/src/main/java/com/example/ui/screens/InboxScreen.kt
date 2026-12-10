@@ -257,18 +257,24 @@ private fun respondRelationshipInviteFree(
         transaction.update(pairRef, pairUpdate)
 
         val links = firestore.collection("relationship_links")
-        transaction.set(links.document(inviterId), mapOf(
+        val inviterLink = hashMapOf<String, Any>(
             "userId" to inviterId, "pairId" to pairId, "partnerId" to currentUserId,
             "partnerName" to recipientName, "partnerAvatarUrl" to recipientAvatar,
-            "tagType" to tagType,
-            "ringId" to ringId, "ringName" to ringName, "updatedAt" to now
-        ))
-        transaction.set(links.document(currentUserId), mapOf(
+            "tagType" to tagType, "updatedAt" to now
+        )
+        val recipientLink = hashMapOf<String, Any>(
             "userId" to currentUserId, "pairId" to pairId, "partnerId" to inviterId,
             "partnerName" to inviterName, "partnerAvatarUrl" to inviterAvatar,
-            "tagType" to tagType,
-            "ringId" to ringId, "ringName" to ringName, "updatedAt" to now
-        ))
+            "tagType" to tagType, "updatedAt" to now
+        )
+        if (tagType == "COUPLE") {
+            inviterLink["ringId"] = ringId
+            inviterLink["ringName"] = ringName
+            recipientLink["ringId"] = ringId
+            recipientLink["ringName"] = ringName
+        }
+        transaction.set(links.document(inviterId), inviterLink)
+        transaction.set(links.document(currentUserId), recipientLink)
 
         val sortedIds = userIds.sorted()
         val userA = if (sortedIds[0] == inviterId) inviterProfile else recipientProfile
