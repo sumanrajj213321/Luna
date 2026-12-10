@@ -2803,23 +2803,42 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                         contentScale = ContentScale.Fit
                     )
                 } else if (newTransparentWebpGift) {
+                    // Show the static poster immediately while the large animated WebP
+                    // downloads/decodes. Keep it as a fallback if decoding fails.
+                    var animationLoaded by remember(event?.id) { mutableStateOf(false) }
                     val newGiftImageLoader = remember(context) {
                         ImageLoader.Builder(context).components {
                             if (Build.VERSION.SDK_INT >= 28) add(ImageDecoderDecoder.Factory())
                         }.build()
                     }
                     val animationUrl = event.giftId.let(::giftWebpAnimationUrl)
+                    val posterUrl = event.giftId.let(::giftWebpPosterUrl)
+                    if (!animationLoaded && posterUrl != null) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(posterUrl)
+                                .crossfade(false)
+                                .build(),
+                            contentDescription = "${event.giftName} gift poster",
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
                     AsyncImage(
                         model = ImageRequest.Builder(context)
                             .data(animationUrl)
                             .crossfade(false)
+                            .listener(
+                                onSuccess = { _, _ -> animationLoaded = true },
+                                onError = { _, _ -> animationLoaded = false }
+                            )
                             .build(),
                         imageLoader = newGiftImageLoader,
                         contentDescription = "${event.giftName} transparent animated gift",
                         modifier = Modifier
                             .align(Alignment.Center)
-                            // Full-screen bounds prevent the transparent WebP artwork
-                            // from being cut off by the old 520dp gift viewport.
                             .fillMaxSize(),
                         contentScale = ContentScale.Fit
                     )
