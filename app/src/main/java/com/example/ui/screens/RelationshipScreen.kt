@@ -124,121 +124,20 @@ private fun sendRelationshipInviteFree(
         return
     }
 
-    val pairId = MessageDigest.getInstance("SHA-256")
-        .digest(listOf(senderId, recipientId).sorted().joinToString(":").toByteArray())
-        .joinToString("") { "%02x".format(it) }
-    val senderRef = firestore.collection("users").document(senderId)
-    val recipientRef = firestore.collection("users").document(recipientId)
-    val followingRef = senderRef.collection("following").document(recipientId)
-    val pairRef = firestore.collection("relationship_pairs").document(pairId)
-    val inviteRef = firestore.collection("relationship_invites").document(pairId)
-    val proposalLimitRef = firestore.collection("relationship_proposal_limits").document(senderId)
-    val senderLinkRef = firestore.collection("relationship_links").document(senderId)
-    val recipientLinkRef = firestore.collection("relationship_links").document(recipientId)
-    val notificationRef = firestore.collection("notifications").document()
-
-    firestore.runTransaction { transaction ->
-        val sender = transaction.get(senderRef)
-        val recipient = transaction.get(recipientRef)
-        val following = transaction.get(followingRef)
-        val pair = transaction.get(pairRef)
-        val proposalLimit = transaction.get(proposalLimitRef)
-        val senderLink = transaction.get(senderLinkRef)
-        val recipientLink = transaction.get(recipientLinkRef)
-
-        require(sender.exists() && recipient.exists() &&
-            sender.getString("accountStatus") == "ACTIVE" &&
-            recipient.getString("accountStatus") == "ACTIVE") {
-            "The selected user is unavailable."
-        }
-        require(following.exists()) { "You can invite only users you follow." }
-
-        val lastProposalAt = proposalLimit.getTimestamp("sentAt")
-        require(lastProposalAt == null ||
-            lastProposalAt.toDate().time <= System.currentTimeMillis() - 24L * 60L * 60L * 1000L) {
-            "You can send only one relationship proposal every 24 hours."
-        }
-
-        val pairStatus = pair.getString("tagStatus").orEmpty()
-        require(pairStatus !in setOf("ACTIVE", "WAITING_FAMILIARITY", "PENDING")) {
-            "A relationship invitation or active tag already exists with this user."
-        }
-        val cooldown = pair.getTimestamp("tagCooldownUntil")
-        require(cooldown == null || cooldown.toDate().time <= System.currentTimeMillis()) {
-            "You can invite this user again after the seven-day cooldown."
-        }
-
-        val required = if (tagType == "COUPLE") 10_000L else 5_000L
-        val familiarity = pair.getLong("familiarityPoints") ?: 0L
-        require(familiarity >= required) {
-            "You need ${String.format("%,d", required)} familiarity for this relationship tag."
-        }
-
-        if (tagType == "COUPLE") {
-            val owned = (sender.get("ownedRelationshipRingIds") as? List<*>)
-                ?.filterIsInstance<String>().orEmpty()
-            require(ringId in owned) { "Buy the selected Couple ring before proposing." }
-            require(senderLink.getString("tagType") != "COUPLE" &&
-                recipientLink.getString("tagType") != "COUPLE") {
-                "Each user can have only one active Couple relationship tag."
-            }
-        }
-
-        val senderName = (sender.getString("username") ?: "VibeUser").take(60)
-        val recipientName = (recipient.getString("username") ?: "VibeUser").take(60)
-        val senderAvatar = sender.getString("avatarUrl").orEmpty().take(2048)
-        val recipientAvatar = recipient.getString("avatarUrl").orEmpty().take(2048)
-        val inviteData = mutableMapOf<String, Any>(
-            "pairId" to pairId,
-            "inviterId" to senderId,
-            "invitedTo" to recipientId,
-            "inviterName" to senderName,
-            "invitedName" to recipientName,
-            "inviterAvatarUrl" to senderAvatar,
-            "invitedAvatarUrl" to recipientAvatar,
+    // Use the trusted callable workflow. It creates the invite, pair state and
+    // Inbox notification atomically with Admin SDK, avoiding client-rule denials.
+    com.google.firebase.functions.FirebaseFunctions.getInstance("asia-south1")
+        .getHttpsCallable("sendRelationshipInvite")
+        .call(mapOf(
+            "otherUserId" to recipientId,
             "tagType" to tagType,
-            "status" to "PENDING",
-            "notificationId" to notificationRef.id,
-            "createdAt" to FieldValue.serverTimestamp(),
-            "expiresAt" to Timestamp(Date(System.currentTimeMillis() + 48L * 60L * 60L * 1000L))
-        )
-        if (tagType == "COUPLE") {
-            inviteData["ringId"] = ringId
-            inviteData["ringName"] = "Butterfly Love"
-            inviteData["proposalMessage"] = proposalMessage.trim().take(300)
-                .ifBlank { "A little ring, a special promise. Will you be my partner? 💍" }
-        }
-        val body = if (tagType == "COUPLE") {
-            "$senderName sent you a Couple proposal with Butterfly Love."
-        } else {
-            "$senderName invited you to become ${tagType.lowercase()}."
-        }
-        transaction.set(proposalLimitRef, mapOf(
-            "senderId" to senderId,
-            "recipientId" to recipientId,
-            "tagType" to tagType,
-            "inviteId" to pairId,
-            "sentAt" to FieldValue.serverTimestamp()
+            "ringId" to ringId,
+            "proposalMessage" to proposalMessage.trim().take(300)
         ))
-        transaction.set(inviteRef, inviteData)
-        transaction.set(notificationRef, mapOf(
-            "recipientId" to recipientId,
-            "senderId" to senderId,
-            "senderName" to senderName,
-            "senderAvatarUrl" to senderAvatar,
-            "type" to "RELATIONSHIP_INVITE",
-            "title" to "Relationship invitation",
-            "body" to body,
-            "targetId" to pairId,
-            "read" to false,
-            "createdAt" to FieldValue.serverTimestamp()
-        ))
-        true
-    }.addOnSuccessListener {
-        onSuccess()
-    }.addOnFailureListener { error ->
-        onFailure(error.localizedMessage ?: "Could not send invitation.")
-    }
+        .addOnSuccessListener { onSuccess() }
+        .addOnFailureListener { error ->
+            onFailure(error.localizedMessage ?: "Could not send invitation.")
+        }
 }
 
 private val relationshipStyles = listOf(
