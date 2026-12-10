@@ -268,7 +268,7 @@ fun RelationshipScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Image(
-                    painter = painterResource(id = com.example.app.R.drawable.butterfly_love_ring),
+                    painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
                     contentDescription = "Butterfly Love couple ring",
                     modifier = Modifier.size(width = 148.dp, height = 132.dp),
                     contentScale = ContentScale.Fit
@@ -316,7 +316,7 @@ fun RelationshipScreen(
                     if (ownedRingIds.isEmpty()) {
                         Text("You don't own a Couple ring yet. You must purchase one before you can send an invitation.")
                         Image(
-                            painter = painterResource(id = com.example.app.R.drawable.butterfly_love_ring),
+                            painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
                             contentDescription = "Butterfly Love ring",
                             modifier = Modifier.size(112.dp).align(Alignment.CenterHorizontally),
                             contentScale = ContentScale.Fit
@@ -343,7 +343,7 @@ fun RelationshipScreen(
                             ) {
                                 Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Image(
-                                        painter = painterResource(id = com.example.app.R.drawable.butterfly_love_ring),
+                                        painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
                                         contentDescription = "Butterfly Love ring",
                                         modifier = Modifier.size(76.dp),
                                         contentScale = ContentScale.Fit

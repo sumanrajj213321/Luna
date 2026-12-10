@@ -2475,7 +2475,7 @@ private fun RelationshipProposalPreview(inviteId: String) {
         ) {
             Text("A SPECIAL COUPLE PROPOSAL", color = Color(0xFFB34D83), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
             Image(
-                painter = painterResource(id = com.example.app.R.drawable.butterfly_love_ring),
+                painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
                 contentDescription = ringName,
                 modifier = Modifier.size(148.dp).graphicsLayer {
                     scaleX = scale
