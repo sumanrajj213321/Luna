@@ -2388,7 +2388,7 @@ fun NotificationsCenterSheet(
                                                 .addOnSuccessListener {
                                                     respondingInviteId = null
                                                     onMarkRead(item.id)
-                                                    inviteResponseMessage = "Relationship invitation accepted. Activation will be processed automatically."
+                                                    inviteResponseMessage = "Invitation accepted. Your response has been saved."
                                                 }
                                                 .addOnFailureListener { error ->
                                                     respondingInviteId = null
