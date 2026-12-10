@@ -1163,6 +1163,7 @@ private fun AuthenticatedVibePlayApp(
 
             if (showNotificationsSheet) {
                 NotificationsCenterSheet(
+                    currentUserId = currentUser.userId,
                     notifications = notifications,
                     onMarkRead = { viewModel.markNotificationRead(it) },
                     onMarkAllRead = { viewModel.markAllNotificationsRead(notifications) },
