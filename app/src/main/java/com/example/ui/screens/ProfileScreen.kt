@@ -902,7 +902,7 @@ fun ProfileScreen(
                                     "BESTIE" -> "BESTIE"
                                     else -> "CONFIDANT"
                                 },
-                                tagLevel = "LEVEL SOON",
+                                tagLevel = "LV-1",
                                 ownerName = profile.username,
                                 ownerAvatarUrl = profile.avatarUrl,
                                 partnerName = tag["partnerName"].orEmpty(),
@@ -1503,7 +1503,7 @@ private fun ProfileSettingsRow(
 private fun RelationshipProfileTagCard(
     modifier: Modifier = Modifier,
     tagTitle: String? = null,
-    tagLevel: String = "LEVEL SOON",
+    tagLevel: String = "LV-1",
     ownerName: String = "",
     ownerAvatarUrl: String = "",
     partnerName: String = "",
