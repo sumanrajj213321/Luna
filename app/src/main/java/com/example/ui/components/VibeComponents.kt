@@ -1924,20 +1924,26 @@ private const val NEON_CAR_AUDIO_URL = "https://raw.githubusercontent.com/sumanr
 private const val OCEAN_MERMAID_ANIMATION_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/mermaid_transparent_upload.webp"
 private const val OCEAN_MERMAID_POSTER_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/mermaid_transparent_poster_medium.png"
 private const val OCEAN_MERMAID_AUDIO_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/mermaid_sound.mp3"
+private const val ETERNAL_TRINITY_ANIMATION_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/eternal_trinity_transparentt%20%282%29.webm"
+private const val ETERNAL_TRINITY_POSTER_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/eterna_trinity_poster.png"
+private const val ETERNAL_TRINITY_AUDIO_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/eternal_trinity_sound.mp3"
 
 private fun giftWebpAnimationUrl(giftId: String): String? = when (giftId) {
+    "gift_eternal_trinity" -> ETERNAL_TRINITY_ANIMATION_URL
     "gift_neon_car" -> NEON_CAR_ANIMATION_URL
     "gift_ocean_mermaid" -> OCEAN_MERMAID_ANIMATION_URL
     else -> null
 }
 
 private fun giftWebpPosterUrl(giftId: String): String? = when (giftId) {
+    "gift_eternal_trinity" -> ETERNAL_TRINITY_POSTER_URL
     "gift_neon_car" -> NEON_CAR_POSTER_URL
     "gift_ocean_mermaid" -> OCEAN_MERMAID_POSTER_URL
     else -> null
 }
 
 private fun giftWebpAudioUrl(giftId: String): String? = when (giftId) {
+    "gift_eternal_trinity" -> ETERNAL_TRINITY_AUDIO_URL
     "gift_neon_car" -> NEON_CAR_AUDIO_URL
     "gift_ocean_mermaid" -> OCEAN_MERMAID_AUDIO_URL
     else -> null
