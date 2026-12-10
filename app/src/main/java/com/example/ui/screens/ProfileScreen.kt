@@ -1373,7 +1373,7 @@ private fun RelationshipProfileTagCard(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .height(178.dp)
+                .height(110.dp)
                 .clip(RoundedCornerShape(13.dp))
                 .clickable(onClick = onClick)
         ) {
@@ -1391,7 +1391,7 @@ private fun RelationshipProfileTagCard(
                     .offset(y = 1.dp)
                     // Cover the sample portrait embedded in the card artwork;
                     // only the live partner avatar should remain visible.
-                    .size(88.dp)
+                    .size(54.dp)
                     .clip(CircleShape)
                     .background(Color(0xFFFFD7E8))
                     .border(2.dp, Color(0xFFFFD58A), CircleShape),
@@ -1415,15 +1415,15 @@ private fun RelationshipProfileTagCard(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 25.dp)
+                    .padding(bottom = 15.dp)
                     .fillMaxWidth(0.82f)
-                    .height(22.dp),
+                    .height(14.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = partnerName.ifBlank { "Partner" },
                     color = Color(0xFF9B5B79),
-                    fontSize = 13.sp,
+                    fontSize = 9.sp,
                     fontWeight = FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
