@@ -78,7 +78,7 @@ fun ShopScreen(
                     requiredVipLevel != null && profile.isVipActive && effectiveVipLevel == requiredVipLevel
                 }
                 item.id.startsWith("vip_elite_frame_") -> profile.isVipActive && effectiveVipLevel == 14L
-                else -> item.id == "purple_music"
+                else -> item.id == "purple_music" || item.id == "newcomer_frame"
             }
         }
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -239,22 +239,27 @@ fun ShopScreen(
                                 (profile.isVipActive && effectiveVipLevel == requiredVipLevel)
                             FrameGridCard(
                                 modifier = Modifier.weight(1f),
-                                title = if (item.id == "purple_music") "Purple Music" else if (isVipEliteFrame) "VIP ELITE" else item.title,
+                                title = if (item.id == "purple_music") "Purple Music" else if (item.id == "newcomer_frame") "NEWCOMER" else if (isVipEliteFrame) "VIP ELITE" else item.title,
                                 price = item.coinPrice,
                                 showPrice = !isVipEliteFrame,
                                 subtitle = if (isVipEliteFrame) "EXCLUSIVE • FREE WITH VIP ELITE" else null,
                                 accent = Color(item.colorArgb),
                                 status = when {
-                                    equipped -> "Equipped"
+                                    equipped -> if (item.id == "newcomer_frame") "Unequip" else "Equipped"
                                     owned -> "Equip"
                                     !hasRequiredVip && requiredVipLevel == effectiveVipLevel -> "VIP expired"
                                     !hasRequiredVip -> "Only VIP $requiredVipLevel"
                                     isVipEliteFrame -> "Equip"
                                     else -> "Buy"
                                 },
-                                enabled = !equipped && hasRequiredVip &&
-                                    (isVipEliteFrame || owned || profile.coinBalance >= item.coinPrice),
-                                onClick = { if (isVipEliteFrame || owned) onEquip("FRAME", item.id) else onPurchase("FRAME", item.id) },
+                                enabled = hasRequiredVip && (equipped || isVipEliteFrame || owned || profile.coinBalance >= item.coinPrice),
+                                onClick = {
+                                    when {
+                                        equipped -> onEquip("FRAME", null)
+                                        isVipEliteFrame || owned -> onEquip("FRAME", item.id)
+                                        else -> onPurchase("FRAME", item.id)
+                                    }
+                                },
                                 avatarUrl = profile.avatarUrl,
                                 frameColorArgb = item.colorArgb
                             )
