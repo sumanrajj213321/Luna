@@ -158,6 +158,7 @@ import com.example.util.countryFlagEmoji
 import com.example.util.countryOptionForName
 import com.example.data.firebase.AuthHelper
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
@@ -213,6 +214,21 @@ fun ProfileScreen(
     var coverLoadFailed by remember(profile.coverUrl) { mutableStateOf(false) }
     var familyTaillight by remember(profile.userId) { mutableStateOf("") }
     var familyTaillightLevel by remember(profile.userId) { mutableStateOf(1) }
+    var sakuraActivatedAtMillis by remember(profile.userId) { mutableStateOf<Long?>(null) }
+
+    // Listen to the recipient's stored Sakura Kiss activation on own and public profiles.
+    DisposableEffect(profile.userId) {
+        val registration = FirebaseFirestore.getInstance()
+            .collection("users").document(profile.userId)
+            .collection("profile_effects").document("sakura_kiss")
+            .addSnapshotListener { snapshot, _ ->
+                val activatedAt = snapshot?.getTimestamp("activatedAt")
+                sakuraActivatedAtMillis = if (
+                    snapshot?.getString("giftId") == "gift_blue_sakura_kiss" && activatedAt != null
+                ) activatedAt.toDate().time else null
+            }
+        onDispose { registration.remove() }
+    }
 
     DisposableEffect(profile.userId) {
         val db = FirebaseFirestore.getInstance()
@@ -401,6 +417,7 @@ fun ProfileScreen(
             }
         }
     } else {
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(Color(0xFFFAF8F6)),
         contentPadding = PaddingValues(bottom = 24.dp),
@@ -996,6 +1013,41 @@ fun ProfileScreen(
 
     }
 
+    val sakuraTransition = rememberInfiniteTransition(label = "sakura_profile_effect")
+    val sakuraDrift by sakuraTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(animation = tween(5200, easing = LinearEasing)),
+        label = "sakura_petals_drift"
+    )
+    val sakuraActive = sakuraActivatedAtMillis?.let { activatedAt ->
+        System.currentTimeMillis() < activatedAt + 24L * 60L * 60L * 1000L
+    } == true
+    if (sakuraActive) {
+        val petals = remember(profile.userId) {
+            List(28) { index ->
+                Triple(
+                    ((index * 37) % 100) / 100f,
+                    ((index * 61) % 100) / 100f,
+                    2.2f + (index % 4) * 0.8f
+                )
+            }
+        }
+        Canvas(Modifier.fillMaxSize()) {
+            petals.forEachIndexed { index, petal ->
+                val x = (petal.first * size.width +
+                    ((index % 3) - 1) * 18f +
+                    size.width * 0.025f * kotlin.math.sin((sakuraDrift * 6.283f) + index)
+                ).mod(size.width)
+                val y = ((petal.second + sakuraDrift) % 1f) * size.height
+                drawCircle(
+                    color = Color(0xFFE98BB7).copy(alpha = 0.48f),
+                    radius = petal.third,
+                    center = androidx.compose.ui.geometry.Offset(x, y)
+                )
+            }
+        }
+    }
     }
 
         if (showProfileOptions && isOwnProfile) {
