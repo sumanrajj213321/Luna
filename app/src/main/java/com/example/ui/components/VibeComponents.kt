@@ -64,6 +64,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import android.graphics.drawable.AnimatedImageDrawable
 import android.view.TextureView
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.common.Player
@@ -2756,6 +2757,9 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                         model = ImageRequest.Builder(context)
                             .data(SAKURA_MOON_ANIMATION_URL)
                             .crossfade(false)
+                            .listener(onSuccess = { _, result ->
+                                (result.drawable as? AnimatedImageDrawable)?.repeatCount = 0
+                            })
                             .build(),
                         imageLoader = sakuraImageLoader,
                         contentDescription = "Sakura Moon transparent animated gift",
@@ -2776,6 +2780,9 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                         model = ImageRequest.Builder(context)
                             .data(ROYAL_ROMANCE_ANIMATION_URL)
                             .crossfade(false)
+                            .listener(onSuccess = { _, result ->
+                                (result.drawable as? AnimatedImageDrawable)?.repeatCount = 0
+                            })
                             .build(),
                         imageLoader = royalRomanceImageLoader,
                         contentDescription = "Royal Romance transparent animated gift",
