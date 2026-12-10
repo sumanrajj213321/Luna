@@ -2351,14 +2351,24 @@ fun NotificationsCenterSheet(
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                if (item.type == "RELATIONSHIP_INVITE") {
+                                    VibeAvatar(
+                                        avatarUrl = item.senderAvatarUrl.ifBlank { "firestore-avatar://${item.senderId}" },
+                                        username = item.senderName.ifBlank { "Friend" },
+                                        size = 44.dp
+                                    )
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                    Text(item.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                                 if (!item.read) {
                                     Text("NEW", style = MaterialTheme.typography.labelSmall, color = VibePink, fontWeight = FontWeight.Bold)
                                 }
                             }
-                            Text(item.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (item.type == "RELATIONSHIP_INVITE") {
                                 RelationshipProposalPreview(inviteId = item.targetId)
                                 Row(
