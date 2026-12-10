@@ -21,6 +21,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.offset
@@ -452,6 +454,17 @@ private fun AuthenticatedVibePlayApp(
             var showDailyRewardDialog by remember(uid) { mutableStateOf(false) }
             var claimedDailyRewardCoins by remember(uid) { mutableStateOf<Int?>(null) }
             var dismissedDailyRewardDate by remember(uid) { mutableStateOf("") }
+            var showNewcomerWelcome by remember(uid) { mutableStateOf(false) }
+            LaunchedEffect(
+                currentUser.newcomerFrameGrantedAt,
+                currentUser.newcomerFrameWelcomeSeen,
+                currentUser.newcomerFrameExpiresAt
+            ) {
+                showNewcomerWelcome =
+                    currentUser.newcomerFrameGrantedAt != null &&
+                    !currentUser.newcomerFrameWelcomeSeen &&
+                    currentUser.newcomerFrameExpiresAt?.toDate()?.after(Date()) == true
+            }
             val activeDailyRewardDay = if (currentUser.lastDailyClaimDay == previousIstDateKey()) {
                 ((currentUser.loginRewardStreakDay % 7L) + 1L).toInt()
             } else 1
@@ -1152,6 +1165,40 @@ private fun AuthenticatedVibePlayApp(
                         inspectUserById(targetId)
                     },
                     onDismiss = { showNotificationsSheet = false }
+                )
+            }
+
+            if (showNewcomerWelcome && !isVoiceRoomScreen) {
+                AlertDialog(
+                    onDismissRequest = { },
+                    title = { Text("Congratulations!") },
+                    text = {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Image(
+                                painter = painterResource(R.drawable.newcomer_frame_1),
+                                contentDescription = "Newcomer animated frame preview",
+                                modifier = Modifier.size(164.dp)
+                            )
+                            Text(
+                                "You received a FREE Newcomer frame! It has been added to your profile and equipped automatically for 7 days.",
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(onClick = {
+                            showNewcomerWelcome = false
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                runCatching {
+                                    com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                                        .collection("users").document(uid)
+                                        .update("newcomerFrameWelcomeSeen", true).await()
+                                }.onFailure {
+                                    android.util.Log.w("NewcomerFrame", "Could not mark welcome popup as seen.", it)
+                                }
+                            }
+                        }) { Text("Okay") }
+                    }
                 )
             }
 
