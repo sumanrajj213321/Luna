@@ -2757,7 +2757,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
             } else if (!videoGift || !videoReady || videoLoadFailed) {
                 // Keep an animated visual on screen while a remote gift video buffers,
                 // and fall back to it if the clip cannot be loaded.
-                if (!sakuraMoon && !blueSakuraKiss && !royalRomance && !newTransparentWebpGift && !eternalTrinity) {
+                if (!sakuraMoon && !blueSakuraKiss && !royalRomance && !newTransparentWebpGift && !eternalTrinity && !kissYou && !royalGarden) {
                 Canvas(Modifier.fillMaxSize()) {
                     val w=size.width; val h=size.height
                     if (kissYou) {
