@@ -2043,11 +2043,12 @@ private suspend fun cacheGiftVideo(context: Context, giftId: String, sourceUrl: 
 fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     if (gift.id == "gift_sakura_moon" || gift.id == "gift_blue_sakura_kiss" || gift.id == "gift_royal_romance" ||
-        gift.id == "gift_neon_car" || gift.id == "gift_ocean_mermaid") {
+        gift.id == "gift_neon_car" || gift.id == "gift_ocean_mermaid" || gift.id == "gift_eternal_trinity") {
         val posterUrl = when (gift.id) {
             "gift_sakura_moon" -> SAKURA_MOON_POSTER_URL
             "gift_blue_sakura_kiss" -> BLUE_SAKURA_KISS_POSTER_URL
             "gift_royal_romance" -> ROYAL_ROMANCE_POSTER_URL
+            "gift_eternal_trinity" -> ETERNAL_TRINITY_POSTER_URL
             else -> giftWebpPosterUrl(gift.id)
         }
         AsyncImage(
