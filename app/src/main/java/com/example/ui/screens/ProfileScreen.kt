@@ -1512,6 +1512,7 @@ private fun RelationshipProfileTagCard(
     onClick: () -> Unit
 ) {
     val active = !tagTitle.isNullOrBlank()
+    val isCouple = tagTitle.equals("COUPLE", ignoreCase = true)
     val accent = when (tagTitle?.uppercase()) {
         "COUPLE" -> Color(0xFFE45B91)
         "BRO" -> Color(0xFF8970DC)
@@ -1522,13 +1523,23 @@ private fun RelationshipProfileTagCard(
         modifier = modifier
             .clip(RoundedCornerShape(17.dp))
             .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFFFFFBFF), Color(0xFFF1EAFE), Color(0xFFE7F4FF))
-                )
+                if (isCouple) {
+                    Brush.verticalGradient(
+                        listOf(Color(0xFFFFE3EF), Color(0xFFFFC5DD), Color(0xFFFFEDF5))
+                    )
+                } else {
+                    Brush.verticalGradient(
+                        listOf(Color(0xFFFFFBFF), Color(0xFFF1EAFE), Color(0xFFE7F4FF))
+                    )
+                }
             )
             .border(
-                1.5.dp,
-                Brush.linearGradient(listOf(accent.copy(alpha = 0.8f), Color(0xFF8CCFEA), accent.copy(alpha = 0.55f))),
+                if (isCouple) 2.dp else 1.5.dp,
+                if (isCouple) {
+                    Brush.linearGradient(listOf(Color(0xFFFF78B5), Color(0xFFFFD58A), Color(0xFFE85A9D)))
+                } else {
+                    Brush.linearGradient(listOf(accent.copy(alpha = 0.8f), Color(0xFF8CCFEA), accent.copy(alpha = 0.55f)))
+                },
                 RoundedCornerShape(17.dp)
             )
             .clickable(onClick = onClick)
@@ -1539,21 +1550,21 @@ private fun RelationshipProfileTagCard(
         if (active) {
             Text(
                 tagTitle!!.uppercase(),
-                color = accent,
-                fontSize = 12.sp,
+                color = if (isCouple) Color(0xFFB51F68) else accent,
+                fontSize = if (isCouple) 13.sp else 12.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = 1.4.sp,
+                letterSpacing = if (isCouple) 1.8.sp else 1.4.sp,
                 maxLines = 1
             )
             Surface(
                 shape = RoundedCornerShape(50),
-                color = Color(0xFF3A2B56),
-                border = BorderStroke(1.dp, Color(0xFFE8C77A))
+                color = if (isCouple) Color(0xFF9E245F) else Color(0xFF3A2B56),
+                border = BorderStroke(1.dp, if (isCouple) Color(0xFFFFD58A) else Color(0xFFE8C77A))
             ) {
                 Text(
                     tagLevel,
                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
-                    color = Color(0xFFFFE6A6),
+                    color = if (isCouple) Color(0xFFFFE7F1) else Color(0xFFFFE6A6),
                     fontSize = 9.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.5.sp
@@ -1571,8 +1582,8 @@ private fun RelationshipProfileTagCard(
                 ) {
                     Box(
                         modifier = Modifier.size(43.dp).clip(CircleShape)
-                            .background(Color(0xFFE9DDF5))
-                            .border(2.dp, Color.White, CircleShape),
+                            .background(if (isCouple) Color(0xFFFFD4E6) else Color(0xFFE9DDF5))
+                            .border(if (isCouple) 2.5.dp else 2.dp, if (isCouple) Color(0xFFFFD58A) else Color.White, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         if (ownerAvatarUrl.isNotBlank()) {
@@ -1588,7 +1599,7 @@ private fun RelationshipProfileTagCard(
                     }
                     Text(
                         ownerName.ifBlank { "You" },
-                        color = Color(0xFF40344F),
+                        color = if (isCouple) Color(0xFF9D245F) else Color(0xFF40344F),
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
@@ -1597,8 +1608,8 @@ private fun RelationshipProfileTagCard(
                 Text(
                     "♥",
                     modifier = Modifier.padding(top = 12.dp),
-                    color = accent,
-                    fontSize = 16.sp,
+                    color = if (isCouple) Color(0xFFD93683) else accent,
+                    fontSize = if (isCouple) 18.sp else 16.sp,
                     fontWeight = FontWeight.Black
                 )
                 Column(
@@ -1608,8 +1619,8 @@ private fun RelationshipProfileTagCard(
                 ) {
                     Box(
                         modifier = Modifier.size(43.dp).clip(CircleShape)
-                            .background(Color(0xFFE9DDF5))
-                            .border(2.dp, Color.White, CircleShape),
+                            .background(if (isCouple) Color(0xFFFFD4E6) else Color(0xFFE9DDF5))
+                            .border(if (isCouple) 2.5.dp else 2.dp, if (isCouple) Color(0xFFFFD58A) else Color.White, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         if (partnerAvatarUrl.isNotBlank()) {
