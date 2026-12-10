@@ -976,7 +976,12 @@ service cloud.firestore {
         getAfter(/databases/$(database)/documents/notifications/$(incoming().notificationId)).data.senderId == request.auth.uid &&
         getAfter(/databases/$(database)/documents/notifications/$(incoming().notificationId)).data.recipientId == incoming().invitedTo &&
         getAfter(/databases/$(database)/documents/notifications/$(incoming().notificationId)).data.type == 'RELATIONSHIP_INVITE' &&
-        getAfter(/databases/$(database)/documents/notifications/$(incoming().notificationId)).data.targetId == pairId;
+        getAfter(/databases/$(database)/documents/notifications/$(incoming().notificationId)).data.targetId == pairId &&
+        existsAfter(/databases/$(database)/documents/relationship_proposal_limits/$(request.auth.uid)) &&
+        getAfter(/databases/$(database)/documents/relationship_proposal_limits/$(request.auth.uid)).data.senderId == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/relationship_proposal_limits/$(request.auth.uid)).data.recipientId == incoming().invitedTo &&
+        getAfter(/databases/$(database)/documents/relationship_proposal_limits/$(request.auth.uid)).data.inviteId == pairId &&
+        getAfter(/databases/$(database)/documents/relationship_proposal_limits/$(request.auth.uid)).data.sentAt == request.time;
     }
 
     function canReplaceRelationshipInvite(pairId) {
@@ -2150,6 +2155,457 @@ service cloud.firestore {
         incoming().respondedAt == request.time &&
         existing().expiresAt is timestamp && existing().expiresAt > request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'respondedAt']));
+      allow delete: if false;
+    }
+
+    // A sender may create one relationship proposal in any rolling 24-hour window.
+    // The timestamp is checked against request.time, so changing the device clock cannot bypass it.
+    match /relationship_proposal_limits/{senderId} {
+      allow get: if isSignedIn() && request.auth.uid == senderId;
+      allow list: if false;
+      allow create: if isSignedIn() &&
+        request.auth.uid == senderId &&
+        incoming().senderId == senderId &&
+        incoming().recipientId is string &&
+        incoming().recipientId.size() >= 1 &&
+        incoming().recipientId.size() <= 128 &&
+        incoming().recipientId != senderId &&
+        isAllowedRelationshipTag(incoming().tagType) &&
+        incoming().inviteId is string &&
+        incoming().inviteId.matches('^[a-f0-9]{64}
+    match /relationship_pairs/{pairId} {
+      allow get, list: if isSignedIn() &&
+        request.auth.uid in existing().userIds;
+      allow create, update, delete: if false;
+    }
+
+    // Public, minimal relationship card projection; only trusted Functions may write it.
+    match /relationship_links/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Public tag cards contain only profile-safe names, avatars and tag type.
+    match /relationship_public_tags/{pairId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
+    }
+
+    match /relationship_profile_selection/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId;
+      allow list: if false;
+      // Users may feature only an existing ACTIVE pair they belong to.
+      // Pair familiarity and relationship status remain server-worker controlled.
+      allow create, update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        incoming().userId == userId &&
+        incoming().partnerId is string &&
+        incoming().partnerId != userId &&
+        incoming().pairId is string &&
+        incoming().keys().hasOnly(['userId', 'partnerId', 'pairId', 'updatedAt']) &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)) &&
+        get(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.tagStatus == 'ACTIVE' &&
+        userId in get(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.userIds &&
+        incoming().partnerId in get(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.userIds;
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
+
+    // Family feature: each user may belong to one family through their private membership pointer.
+    match /families/{familyId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() &&
+        request.resource.data.familyId == familyId &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() >= 3 &&
+        request.resource.data.name.size() <= 30 &&
+        request.resource.data.memberIds == [request.auth.uid] &&
+        request.resource.data.memberCount == 1 &&
+        request.resource.data.maxMembers == 800 &&
+        request.resource.data.keys().hasOnly([
+          'familyId', 'name', 'ownerId', 'ownerName', 'ownerAvatarUrl',
+          'coverUrl', 'location', 'familyTaillight', 'bulletin', 'tags', 'memberCount',
+          'maxMembers', 'familyLevel', 'memberIds', 'createdAt', 'updatedAt'
+        ]);
+      allow update: if isSignedIn() && (
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'memberCount', 'updatedAt']) &&
+          request.resource.data.memberIds is list &&
+          request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1 &&
+          request.auth.uid in request.resource.data.memberIds &&
+          !(request.auth.uid in resource.data.memberIds) &&
+          request.resource.data.memberCount == resource.data.memberCount + 1 &&
+          request.resource.data.updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)) &&
+          getAfter(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role == 'Member' &&
+          existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current) &&
+          getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current).data.familyId == familyId
+        ) || (
+          resource.data.ownerId == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'location', 'familyTaillight', 'bulletin', 'tags', 'coverUrl', 'requiresApproval', 'updatedAt']) &&
+          (!('coverUrl' in request.resource.data) || (request.resource.data.coverUrl is string && request.resource.data.coverUrl.size() <= 2048)) &&
+          (!('requiresApproval' in request.resource.data) || request.resource.data.requiresApproval is bool) &&
+          request.resource.data.location is string &&
+          request.resource.data.location.size() <= 120 &&
+          request.resource.data.familyTaillight is string &&
+          request.resource.data.familyTaillight.size() <= 24 &&
+          request.resource.data.bulletin is string &&
+          request.resource.data.bulletin.size() <= 500 &&
+          request.resource.data.tags is list &&
+          request.resource.data.tags.size() <= 8 &&
+          request.resource.data.updatedAt == request.time
+        )
+      );
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        function isFamilyMember() {
+          return isSignedIn() &&
+            request.auth.uid in get(/databases/$(database)/documents/families/$(familyId)).data.memberIds;
+        }
+        allow get, list: if isFamilyMember();
+        allow create: if isFamilyMember() &&
+          request.resource.data.keys().hasOnly([
+            'senderId', 'senderName', 'senderAvatarUrl', 'text', 'type', 'imageData',
+            'voiceData', 'voiceDurationMs', 'replyToId', 'replyToSenderId',
+            'replyToSenderName', 'replyToText', 'createdAt'
+          ]) &&
+          request.resource.data.senderId == request.auth.uid &&
+          request.resource.data.senderName is string &&
+          request.resource.data.senderName.size() >= 1 &&
+          request.resource.data.senderName.size() <= 60 &&
+          (!('senderAvatarUrl' in request.resource.data) || (request.resource.data.senderAvatarUrl is string && request.resource.data.senderAvatarUrl.size() <= 500)) &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() <= 1000 &&
+          (!('type' in request.resource.data) || request.resource.data.type in ['TEXT', 'IMAGE', 'VOICE']) &&
+          (!('imageData' in request.resource.data) || (request.resource.data.imageData is string && request.resource.data.imageData.size() <= 819200)) &&
+          (!('voiceData' in request.resource.data) || (request.resource.data.voiceData is string && request.resource.data.voiceData.size() <= 700000)) &&
+          (!('voiceDurationMs' in request.resource.data) || (request.resource.data.voiceDurationMs is int && request.resource.data.voiceDurationMs >= 0 && request.resource.data.voiceDurationMs <= 120000)) &&
+          (!('replyToId' in request.resource.data) || (request.resource.data.replyToId is string && request.resource.data.replyToId.size() <= 128)) &&
+          (!('replyToSenderId' in request.resource.data) || (request.resource.data.replyToSenderId is string && request.resource.data.replyToSenderId.size() <= 128)) &&
+          (!('replyToSenderName' in request.resource.data) || (request.resource.data.replyToSenderName is string && request.resource.data.replyToSenderName.size() <= 60)) &&
+          (!('replyToText' in request.resource.data) || (request.resource.data.replyToText is string && request.resource.data.replyToText.size() <= 300)) &&
+          (request.resource.data.text.size() > 0 || ('imageData' in request.resource.data) || ('voiceData' in request.resource.data)) &&
+          request.resource.data.createdAt == request.time;
+        allow update: if isFamilyMember() && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedFor']) &&
+           request.resource.data.deletedFor is list &&
+           request.auth.uid in request.resource.data.deletedFor &&
+           ((!('deletedFor' in resource.data) && request.resource.data.deletedFor.size() == 1) ||
+            (('deletedFor' in resource.data) &&
+             request.resource.data.deletedFor.hasAll(resource.data.deletedFor) &&
+             request.resource.data.deletedFor.size() <= resource.data.deletedFor.size() + 1)) &&
+           request.resource.data.deletedFor.size() <= 800) ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recalled', 'text', 'imageData', 'voiceData']) &&
+           resource.data.senderId == request.auth.uid &&
+           resource.data.createdAt is timestamp &&
+           request.time <= resource.data.createdAt + duration.value(3, 'm') &&
+           request.resource.data.recalled == true &&
+           request.resource.data.text == 'Message recalled' &&
+           (!('imageData' in request.resource.data) || request.resource.data.imageData == '') &&
+           (!('voiceData' in request.resource.data) || request.resource.data.voiceData == ''))
+        );
+        allow delete: if false;
+      }
+
+      match /members/{userId} {
+        allow get, list: if isSignedIn();
+        allow create: if isSignedIn() && request.auth.uid == userId &&
+          request.resource.data.userId == userId &&
+          ((request.resource.data.role == 'Owner' &&
+            getAfter(/databases/$(database)/documents/families/$(familyId)).data.ownerId == request.auth.uid) ||
+           (request.resource.data.role == 'Member' &&
+            existsAfter(/databases/$(database)/documents/users/$(userId)/family/current) &&
+            getAfter(/databases/$(database)/documents/users/$(userId)/family/current).data.familyId == familyId));
+        allow update, delete: if false;
+      }
+    }
+
+    match /users/{userId}/family/{membershipId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId &&
+        membershipId == 'current' &&
+        request.resource.data.familyId is string &&
+        request.resource.data.familyName is string &&
+        request.resource.data.role in ['Owner', 'Member'] &&
+        request.resource.data.keys().hasOnly(['familyId', 'familyName', 'role', 'updatedAt']) &&
+        request.resource.data.updatedAt == request.time &&
+        !exists(/databases/$(database)/documents/users/$(userId)/family/current) &&
+        (request.resource.data.role == 'Owner' ||
+          (existsAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)) &&
+           request.auth.uid in getAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)).data.memberIds &&
+           existsAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)/members/$(userId))));
+      allow update, delete: if false;
+    }
+
+    match /relationship_gift_events/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /gifts_catalog/{giftId} {
+      allow get: if isSignedIn() && isValidId(giftId) && (existing().active == true);
+      allow list: if isSignedIn() && (existing().active == true);
+      allow create, update, delete: if false;
+    }
+
+    // Event cards are public to signed-in users; only trusted Functions can mutate them.
+    match /events/{eventId} {
+      allow get, list: if isSignedIn();
+      allow create: if isOfficialEventAdmin() && validEventDocument() &&
+        request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      allow update: if isOfficialEventAdmin() && validEventDocument() &&
+        request.resource.data.createdBy == resource.data.createdBy &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'title', 'subtitle', 'description', 'bannerImageUrl', 'registrationUrl',
+          'startsAt', 'endsAt', 'status', 'leaderboardFrozen', 'updatedAt', 'endedAt', 'cancelledAt'
+        ]) && request.resource.data.updatedAt == request.time;
+      allow delete: if isOfficialEventAdmin();
+
+      // Event leaderboard is readable by signed-in users and written only by Admin SDK.
+      match /leaderboard/{userId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if false;
+      }
+
+      // Detailed gift entries are private to the VibePlay Official admin account.
+      match /gift_entries/{giftId} {
+        allow get, list: if isSignedIn() && request.auth.uid == "u1FN0fPZ23TNt3wC8Yfed8tQ6tH3";
+        allow create, update, delete: if false;
+      }
+    }
+  }
+}
+) &&
+        incoming().sentAt == request.time &&
+        incoming().keys().hasOnly(['senderId', 'recipientId', 'tagType', 'inviteId', 'sentAt']);
+      allow update: if isSignedIn() &&
+        request.auth.uid == senderId &&
+        existing().senderId == senderId &&
+        existing().sentAt is timestamp &&
+        existing().sentAt + duration.value(24, 'h') <= request.time &&
+        incoming().senderId == senderId &&
+        incoming().recipientId is string &&
+        incoming().recipientId.size() >= 1 &&
+        incoming().recipientId.size() <= 128 &&
+        incoming().recipientId != senderId &&
+        isAllowedRelationshipTag(incoming().tagType) &&
+        incoming().inviteId is string &&
+        incoming().inviteId.matches('^[a-f0-9]{64}
+    match /relationship_pairs/{pairId} {
+      allow get, list: if isSignedIn() &&
+        request.auth.uid in existing().userIds;
+      allow create, update, delete: if false;
+    }
+
+    // Public, minimal relationship card projection; only trusted Functions may write it.
+    match /relationship_links/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Public tag cards contain only profile-safe names, avatars and tag type.
+    match /relationship_public_tags/{pairId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
+    }
+
+    match /relationship_profile_selection/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId;
+      allow list: if false;
+      // Users may feature only an existing ACTIVE pair they belong to.
+      // Pair familiarity and relationship status remain server-worker controlled.
+      allow create, update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        incoming().userId == userId &&
+        incoming().partnerId is string &&
+        incoming().partnerId != userId &&
+        incoming().pairId is string &&
+        incoming().keys().hasOnly(['userId', 'partnerId', 'pairId', 'updatedAt']) &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)) &&
+        get(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.tagStatus == 'ACTIVE' &&
+        userId in get(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.userIds &&
+        incoming().partnerId in get(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.userIds;
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
+
+    // Family feature: each user may belong to one family through their private membership pointer.
+    match /families/{familyId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() &&
+        request.resource.data.familyId == familyId &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() >= 3 &&
+        request.resource.data.name.size() <= 30 &&
+        request.resource.data.memberIds == [request.auth.uid] &&
+        request.resource.data.memberCount == 1 &&
+        request.resource.data.maxMembers == 800 &&
+        request.resource.data.keys().hasOnly([
+          'familyId', 'name', 'ownerId', 'ownerName', 'ownerAvatarUrl',
+          'coverUrl', 'location', 'familyTaillight', 'bulletin', 'tags', 'memberCount',
+          'maxMembers', 'familyLevel', 'memberIds', 'createdAt', 'updatedAt'
+        ]);
+      allow update: if isSignedIn() && (
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'memberCount', 'updatedAt']) &&
+          request.resource.data.memberIds is list &&
+          request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1 &&
+          request.auth.uid in request.resource.data.memberIds &&
+          !(request.auth.uid in resource.data.memberIds) &&
+          request.resource.data.memberCount == resource.data.memberCount + 1 &&
+          request.resource.data.updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)) &&
+          getAfter(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role == 'Member' &&
+          existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current) &&
+          getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current).data.familyId == familyId
+        ) || (
+          resource.data.ownerId == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'location', 'familyTaillight', 'bulletin', 'tags', 'coverUrl', 'requiresApproval', 'updatedAt']) &&
+          (!('coverUrl' in request.resource.data) || (request.resource.data.coverUrl is string && request.resource.data.coverUrl.size() <= 2048)) &&
+          (!('requiresApproval' in request.resource.data) || request.resource.data.requiresApproval is bool) &&
+          request.resource.data.location is string &&
+          request.resource.data.location.size() <= 120 &&
+          request.resource.data.familyTaillight is string &&
+          request.resource.data.familyTaillight.size() <= 24 &&
+          request.resource.data.bulletin is string &&
+          request.resource.data.bulletin.size() <= 500 &&
+          request.resource.data.tags is list &&
+          request.resource.data.tags.size() <= 8 &&
+          request.resource.data.updatedAt == request.time
+        )
+      );
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        function isFamilyMember() {
+          return isSignedIn() &&
+            request.auth.uid in get(/databases/$(database)/documents/families/$(familyId)).data.memberIds;
+        }
+        allow get, list: if isFamilyMember();
+        allow create: if isFamilyMember() &&
+          request.resource.data.keys().hasOnly([
+            'senderId', 'senderName', 'senderAvatarUrl', 'text', 'type', 'imageData',
+            'voiceData', 'voiceDurationMs', 'replyToId', 'replyToSenderId',
+            'replyToSenderName', 'replyToText', 'createdAt'
+          ]) &&
+          request.resource.data.senderId == request.auth.uid &&
+          request.resource.data.senderName is string &&
+          request.resource.data.senderName.size() >= 1 &&
+          request.resource.data.senderName.size() <= 60 &&
+          (!('senderAvatarUrl' in request.resource.data) || (request.resource.data.senderAvatarUrl is string && request.resource.data.senderAvatarUrl.size() <= 500)) &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() <= 1000 &&
+          (!('type' in request.resource.data) || request.resource.data.type in ['TEXT', 'IMAGE', 'VOICE']) &&
+          (!('imageData' in request.resource.data) || (request.resource.data.imageData is string && request.resource.data.imageData.size() <= 819200)) &&
+          (!('voiceData' in request.resource.data) || (request.resource.data.voiceData is string && request.resource.data.voiceData.size() <= 700000)) &&
+          (!('voiceDurationMs' in request.resource.data) || (request.resource.data.voiceDurationMs is int && request.resource.data.voiceDurationMs >= 0 && request.resource.data.voiceDurationMs <= 120000)) &&
+          (!('replyToId' in request.resource.data) || (request.resource.data.replyToId is string && request.resource.data.replyToId.size() <= 128)) &&
+          (!('replyToSenderId' in request.resource.data) || (request.resource.data.replyToSenderId is string && request.resource.data.replyToSenderId.size() <= 128)) &&
+          (!('replyToSenderName' in request.resource.data) || (request.resource.data.replyToSenderName is string && request.resource.data.replyToSenderName.size() <= 60)) &&
+          (!('replyToText' in request.resource.data) || (request.resource.data.replyToText is string && request.resource.data.replyToText.size() <= 300)) &&
+          (request.resource.data.text.size() > 0 || ('imageData' in request.resource.data) || ('voiceData' in request.resource.data)) &&
+          request.resource.data.createdAt == request.time;
+        allow update: if isFamilyMember() && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedFor']) &&
+           request.resource.data.deletedFor is list &&
+           request.auth.uid in request.resource.data.deletedFor &&
+           ((!('deletedFor' in resource.data) && request.resource.data.deletedFor.size() == 1) ||
+            (('deletedFor' in resource.data) &&
+             request.resource.data.deletedFor.hasAll(resource.data.deletedFor) &&
+             request.resource.data.deletedFor.size() <= resource.data.deletedFor.size() + 1)) &&
+           request.resource.data.deletedFor.size() <= 800) ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recalled', 'text', 'imageData', 'voiceData']) &&
+           resource.data.senderId == request.auth.uid &&
+           resource.data.createdAt is timestamp &&
+           request.time <= resource.data.createdAt + duration.value(3, 'm') &&
+           request.resource.data.recalled == true &&
+           request.resource.data.text == 'Message recalled' &&
+           (!('imageData' in request.resource.data) || request.resource.data.imageData == '') &&
+           (!('voiceData' in request.resource.data) || request.resource.data.voiceData == ''))
+        );
+        allow delete: if false;
+      }
+
+      match /members/{userId} {
+        allow get, list: if isSignedIn();
+        allow create: if isSignedIn() && request.auth.uid == userId &&
+          request.resource.data.userId == userId &&
+          ((request.resource.data.role == 'Owner' &&
+            getAfter(/databases/$(database)/documents/families/$(familyId)).data.ownerId == request.auth.uid) ||
+           (request.resource.data.role == 'Member' &&
+            existsAfter(/databases/$(database)/documents/users/$(userId)/family/current) &&
+            getAfter(/databases/$(database)/documents/users/$(userId)/family/current).data.familyId == familyId));
+        allow update, delete: if false;
+      }
+    }
+
+    match /users/{userId}/family/{membershipId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId &&
+        membershipId == 'current' &&
+        request.resource.data.familyId is string &&
+        request.resource.data.familyName is string &&
+        request.resource.data.role in ['Owner', 'Member'] &&
+        request.resource.data.keys().hasOnly(['familyId', 'familyName', 'role', 'updatedAt']) &&
+        request.resource.data.updatedAt == request.time &&
+        !exists(/databases/$(database)/documents/users/$(userId)/family/current) &&
+        (request.resource.data.role == 'Owner' ||
+          (existsAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)) &&
+           request.auth.uid in getAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)).data.memberIds &&
+           existsAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)/members/$(userId))));
+      allow update, delete: if false;
+    }
+
+    match /relationship_gift_events/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /gifts_catalog/{giftId} {
+      allow get: if isSignedIn() && isValidId(giftId) && (existing().active == true);
+      allow list: if isSignedIn() && (existing().active == true);
+      allow create, update, delete: if false;
+    }
+
+    // Event cards are public to signed-in users; only trusted Functions can mutate them.
+    match /events/{eventId} {
+      allow get, list: if isSignedIn();
+      allow create: if isOfficialEventAdmin() && validEventDocument() &&
+        request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      allow update: if isOfficialEventAdmin() && validEventDocument() &&
+        request.resource.data.createdBy == resource.data.createdBy &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'title', 'subtitle', 'description', 'bannerImageUrl', 'registrationUrl',
+          'startsAt', 'endsAt', 'status', 'leaderboardFrozen', 'updatedAt', 'endedAt', 'cancelledAt'
+        ]) && request.resource.data.updatedAt == request.time;
+      allow delete: if isOfficialEventAdmin();
+
+      // Event leaderboard is readable by signed-in users and written only by Admin SDK.
+      match /leaderboard/{userId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if false;
+      }
+
+      // Detailed gift entries are private to the VibePlay Official admin account.
+      match /gift_entries/{giftId} {
+        allow get, list: if isSignedIn() && request.auth.uid == "u1FN0fPZ23TNt3wC8Yfed8tQ6tH3";
+        allow create, update, delete: if false;
+      }
+    }
+  }
+}
+) &&
+        incoming().sentAt == request.time &&
+        incoming().keys().hasOnly(['senderId', 'recipientId', 'tagType', 'inviteId', 'sentAt']);
       allow delete: if false;
     }
 
