@@ -919,7 +919,13 @@ service cloud.firestore {
 
     function validRelationshipInvite(pairId) {
       let senderPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      let recipientPath = /databases/$(database)/documents/users/$(incoming().invitedTo);
       let pairPath = /databases/$(database)/documents/relationship_pairs/$(pairId);
+      let notificationPath = /databases/$(database)/documents/notifications/$(incoming().notificationId);
+      let sender = get(senderPath).data;
+      let recipient = get(recipientPath).data;
+      let pair = get(pairPath).data;
+      let notification = getAfter(notificationPath).data;
       return isSignedIn() &&
         pairId.matches('^[a-f0-9]{64}$') &&
         incoming().pairId == pairId &&
@@ -932,29 +938,32 @@ service cloud.firestore {
         incoming().status == 'PENDING' &&
         incoming().notificationId is string &&
         incoming().notificationId.size() >= 1 &&
-        incoming().inviterName is string &&
-        incoming().inviterName.size() <= 60 &&
-        incoming().invitedName is string &&
-        incoming().invitedName.size() <= 60 &&
-        incoming().inviterAvatarUrl is string &&
-        incoming().inviterAvatarUrl.size() <= 2048 &&
-        incoming().invitedAvatarUrl is string &&
-        incoming().invitedAvatarUrl.size() <= 2048 &&
+        incoming().inviterName is string && incoming().inviterName.size() <= 60 &&
+        incoming().invitedName is string && incoming().invitedName.size() <= 60 &&
+        incoming().inviterAvatarUrl is string && incoming().inviterAvatarUrl.size() <= 2048 &&
+        incoming().invitedAvatarUrl is string && incoming().invitedAvatarUrl.size() <= 2048 &&
         incoming().keys().hasOnly([
           'pairId', 'inviterId', 'invitedTo', 'inviterName', 'invitedName',
           'inviterAvatarUrl', 'invitedAvatarUrl', 'tagType', 'status',
           'notificationId', 'createdAt', 'expiresAt',
           'ringId', 'ringName', 'proposalMessage'
         ]) &&
-        exists(senderPath) &&
+        exists(senderPath) && exists(recipientPath) && exists(pairPath) &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)/following/$(incoming().invitedTo)) &&
+        sender.accountStatus == 'ACTIVE' &&
+        recipient.accountStatus == 'ACTIVE' &&
+        pair.familiarityPoints is int &&
+        ((incoming().tagType == 'COUPLE' && pair.familiarityPoints >= 10000) ||
+         (incoming().tagType != 'COUPLE' && pair.familiarityPoints >= 5000)) &&
+        (!('tagStatus' in pair) || !(pair.tagStatus in ['ACTIVE', 'WAITING_FAMILIARITY', 'PENDING'])) &&
+        (!('tagCooldownUntil' in pair) || pair.tagCooldownUntil <= request.time) &&
         (
           (incoming().tagType == 'COUPLE' &&
            'ringId' in incoming() && incoming().ringId == 'butterfly_love' &&
            incoming().ringName == 'Butterfly Love' &&
-           incoming().proposalMessage is string &&
-           incoming().proposalMessage.size() <= 300 &&
-           get(senderPath).data.ownedRelationshipRingIds is list &&
-           incoming().ringId in get(senderPath).data.ownedRelationshipRingIds) ||
+           incoming().proposalMessage is string && incoming().proposalMessage.size() <= 300 &&
+           sender.ownedRelationshipRingIds is list &&
+           incoming().ringId in sender.ownedRelationshipRingIds) ||
           (incoming().tagType != 'COUPLE' &&
            !('ringId' in incoming()) && !('ringName' in incoming()) && !('proposalMessage' in incoming()))
         ) &&
@@ -962,21 +971,14 @@ service cloud.firestore {
         incoming().expiresAt is timestamp &&
         incoming().expiresAt > request.time &&
         incoming().expiresAt <= request.time + duration.value(48, 'h') + duration.value(2, 'm') &&
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)/following/$(incoming().invitedTo)) &&
-        exists(senderPath) &&
-        get(senderPath).data.accountStatus == 'ACTIVE' &&
-        exists(/databases/$(database)/documents/users/$(incoming().invitedTo)) &&
-        get(/databases/$(database)/documents/users/$(incoming().invitedTo)).data.accountStatus == 'ACTIVE' &&
-        exists(pairPath) &&
-        get(pairPath).data.familiarityPoints is int &&
-        ((incoming().tagType == 'COUPLE' && get(pairPath).data.familiarityPoints >= 10000) ||
-         (incoming().tagType != 'COUPLE' && get(pairPath).data.familiarityPoints >= 5000)) &&
-        relationshipPairAllowsInvite(pairId) &&
-        existsAfter(/databases/$(database)/documents/notifications/$(incoming().notificationId)) &&
-        getAfter(/databases/$(database)/documents/notifications/$(incoming().notificationId)).data.senderId == request.auth.uid &&
-        getAfter(/databases/$(database)/documents/notifications/$(incoming().notificationId)).data.recipientId == incoming().invitedTo &&
-        getAfter(/databases/$(database)/documents/notifications/$(incoming().notificationId)).data.type == 'RELATIONSHIP_INVITE' &&
-        getAfter(/databases/$(database)/documents/notifications/$(incoming().notificationId)).data.targetId == pairId;
+        existsAfter(notificationPath) &&
+        notification.senderId == request.auth.uid &&
+        notification.recipientId == incoming().invitedTo &&
+        notification.type == 'RELATIONSHIP_INVITE' &&
+        notification.targetId == pairId &&
+        existsAfter(/databases/$(database)/documents/relationship_proposal_limits/$(request.auth.uid)) &&
+        getAfter(/databases/$(database)/documents/relationship_proposal_limits/$(request.auth.uid)).data.inviteId == pairId &&
+        getAfter(/databases/$(database)/documents/relationship_proposal_limits/$(request.auth.uid)).data.sentAt == request.time;
     }
 
     function canReplaceRelationshipInvite(pairId) {
@@ -2150,6 +2152,40 @@ service cloud.firestore {
         incoming().respondedAt == request.time &&
         existing().expiresAt is timestamp && existing().expiresAt > request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'respondedAt']));
+      allow delete: if false;
+    }
+
+    // One proposal per sender per rolling 24-hour window.
+    match /relationship_proposal_limits/{senderId} {
+      allow get: if isSignedIn() && request.auth.uid == senderId;
+      allow list: if false;
+      allow create: if isSignedIn() &&
+        request.auth.uid == senderId &&
+        incoming().senderId == senderId &&
+        incoming().recipientId is string &&
+        incoming().tagType in ['COUPLE', 'BRO', 'BESTIE', 'CONFIDANT'] &&
+        incoming().inviteId is string &&
+        incoming().inviteId.matches('^[a-f0-9]{64}$') &&
+        incoming().sentAt == request.time &&
+        incoming().keys().hasOnly(['senderId', 'recipientId', 'tagType', 'inviteId', 'sentAt']) &&
+        existsAfter(/databases/$(database)/documents/relationship_invites/$(incoming().inviteId)) &&
+        getAfter(/databases/$(database)/documents/relationship_invites/$(incoming().inviteId)).data.inviterId == senderId &&
+        getAfter(/databases/$(database)/documents/relationship_invites/$(incoming().inviteId)).data.invitedTo == incoming().recipientId;
+      allow update: if isSignedIn() &&
+        request.auth.uid == senderId &&
+        existing().senderId == senderId &&
+        existing().sentAt is timestamp &&
+        existing().sentAt <= request.time - duration.value(24, 'h') &&
+        incoming().senderId == senderId &&
+        incoming().recipientId is string &&
+        incoming().tagType in ['COUPLE', 'BRO', 'BESTIE', 'CONFIDANT'] &&
+        incoming().inviteId is string &&
+        incoming().inviteId.matches('^[a-f0-9]{64}$') &&
+        incoming().sentAt == request.time &&
+        incoming().keys().hasOnly(['senderId', 'recipientId', 'tagType', 'inviteId', 'sentAt']) &&
+        existsAfter(/databases/$(database)/documents/relationship_invites/$(incoming().inviteId)) &&
+        getAfter(/databases/$(database)/documents/relationship_invites/$(incoming().inviteId)).data.inviterId == senderId &&
+        getAfter(/databases/$(database)/documents/relationship_invites/$(incoming().inviteId)).data.invitedTo == incoming().recipientId;
       allow delete: if false;
     }
 
