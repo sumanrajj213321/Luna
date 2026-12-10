@@ -820,6 +820,7 @@ exports.respondRelationshipInvite = onCall(
     let inviterId = "";
     let pairId = "";
     let expired = false;
+    let coupleLockRefs = null;
     await db.runTransaction(async (tx) => {
       const inviteSnap = await tx.get(inviteRef);
       if (!inviteSnap.exists) throw new HttpsError("not-found", "Invitation not found.");
@@ -859,6 +860,15 @@ exports.respondRelationshipInvite = onCall(
         if (hasExistingCouple) {
           throw new HttpsError("failed-precondition", "Each user can have only one Couple relationship tag.");
         }
+        const inviterLockRef = db.collection("relationship_couple_locks").doc(inviterId);
+        const recipientLockRef = db.collection("relationship_couple_locks").doc(userId);
+        const [inviterLock, recipientLock] = await Promise.all([
+          tx.get(inviterLockRef), tx.get(recipientLockRef)
+        ]);
+        if (inviterLock.exists || recipientLock.exists) {
+          throw new HttpsError("failed-precondition", "One of these users already has a Couple relationship.");
+        }
+        coupleLockRefs = { inviterLockRef, recipientLockRef };
       }
       if (expiryMs > 0 && expiryMs <= Date.now()) {
         tx.update(inviteRef, {
@@ -925,6 +935,20 @@ exports.respondRelationshipInvite = onCall(
             ringName: invite.tagType === "COUPLE" ? (invite.ringName || "") : "",
             updatedAt: now
           });
+          if (coupleLockRefs) {
+            tx.create(coupleLockRefs.inviterLockRef, {
+              userId: inviterId,
+              partnerId: userId,
+              pairId,
+              createdAt: now
+            });
+            tx.create(coupleLockRefs.recipientLockRef, {
+              userId,
+              partnerId: inviterId,
+              pairId,
+              createdAt: now
+            });
+          }
         }
         tx.update(pairRef, {
           tagStatus: canActivate ? "ACTIVE" : "WAITING_FAMILIARITY",
