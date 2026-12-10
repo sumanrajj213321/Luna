@@ -2211,7 +2211,8 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'tagStatus', 'tagType', 'ringId', 'ringName',
-          'tagStartedAt', 'activatedAtFamiliarity', 'activeInviteId', 'updatedAt'
+          'tagStartedAt', 'activatedAtFamiliarity', 'activeInviteId', 'updatedAt',
+          'pendingInviteId', 'pendingTagType', 'invitedBy', 'invitedTo', 'pendingAt'
         ]) &&
         (!('tagStatus' in existing()) || existing().tagStatus in ['NONE', 'PENDING']) &&
         existsAfter(/databases/$(database)/documents/relationship_invites/$(incoming().activeInviteId)) &&
