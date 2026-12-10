@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -15,11 +16,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -43,6 +47,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.FollowEdge
@@ -178,24 +184,96 @@ fun RelationshipScreen(
             Text(statusMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
         Spacer(Modifier.height(16.dp))
-        Text("Relationship categories", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        relationshipStyles.forEach { style ->
+        Spacer(Modifier.height(14.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Surface(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                shape = RoundedCornerShape(18.dp),
-                color = style.accent.copy(alpha = 0.08f),
-                border = BorderStroke(1.dp, style.accent.copy(alpha = 0.58f))
+                shape = RoundedCornerShape(50),
+                color = Color(0xFFFFE4F0),
+                modifier = Modifier.size(38.dp)
             ) {
-                Row(
-                    Modifier.padding(13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                Icon(
+                    imageVector = Icons.Filled.Favorite,
+                    contentDescription = "Relationship categories",
+                    tint = Color(0xFFE34D91),
+                    modifier = Modifier.padding(9.dp)
+                )
+            }
+            Column {
+                Text(
+                    "Relationship Categories",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFF39264F)
+                )
+                Text(
+                    "Choose the bond you want to build",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Diamond,
+                contentDescription = null,
+                tint = Color(0xFFB77A32),
+                modifier = Modifier.size(28.dp)
+            )
+            Text(
+                "Rings",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color(0xFF39264F)
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = Color(0xFFFFF7FC),
+            border = BorderStroke(1.dp, Color(0xFFE9B9D8))
+        ) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = com.example.app.R.drawable.butterfly_love_ring),
+                    contentDescription = "Butterfly Love couple ring",
+                    modifier = Modifier.size(width = 148.dp, height = 132.dp),
+                    contentScale = ContentScale.Fit
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    RelationshipCustomMark(style.symbol, style.accent, Modifier.size(48.dp))
-                    Column {
-                        Text(style.title, color = style.accent, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
-                        Text(style.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "Butterfly Love",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFF6E2C83)
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFFFFE9D2)
+                    ) {
+                        Text(
+                            "10,000 Coins",
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF8B5B19)
+                        )
                     }
                 }
             }
