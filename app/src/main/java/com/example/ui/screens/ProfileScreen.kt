@@ -460,6 +460,50 @@ fun ProfileScreen(
                     }
                 }
 
+                if (linkedTagType.equals("COUPLE", ignoreCase = true) && linkedPartnerId.isNotBlank()) {
+                    val couplePulse = rememberInfiniteTransition(label = "coupleRibbonPulse").animateFloat(
+                        initialValue = 0.97f,
+                        targetValue = 1.0f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(1100, easing = LinearEasing),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "coupleRibbonScale"
+                    )
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 164.dp, end = 10.dp)
+                            .width(190.dp)
+                            .height(52.dp)
+                            .graphicsLayer { scaleX = couplePulse; scaleY = couplePulse }
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(Brush.horizontalGradient(listOf(Color(0xFFE92783), Color(0xFF9B35D8), Color(0xFF5424A8))))
+                            .border(1.5.dp, Color(0xFFFFD78A), RoundedCornerShape(28.dp))
+                            .clickable { onOpenRelationships() }
+                            .padding(horizontal = 5.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("💍", fontSize = 25.sp)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text("♥ COUPLE ♥", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                            Text("LV-1", color = Color(0xFFFFE8A8), fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                        }
+                        AsyncImage(
+                            model = linkedPartnerAvatar,
+                            contentDescription = "Couple partner",
+                            modifier = Modifier.size(42.dp).clip(CircleShape)
+                                .border(2.dp, Color(0xFFFFE3A1), CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+
                 VibeAvatar(
                     avatarUrl = profile.avatarUrl,
                     username = profile.username,
