@@ -2217,7 +2217,12 @@ service cloud.firestore {
           'tagStartedAt', 'activatedAtFamiliarity', 'activeInviteId', 'updatedAt',
           'pendingInviteId', 'pendingTagType', 'invitedBy', 'invitedTo', 'pendingAt'
         ]) &&
-        (!('tagStatus' in existing()) || existing().tagStatus in ['NONE', 'PENDING']) &&
+        (!('tagStatus' in existing()) ||
+          existing().tagStatus in ['NONE', 'PENDING'] ||
+          (existing().tagStatus == 'BROKEN' &&
+           'tagCooldownUntil' in existing() &&
+           existing().tagCooldownUntil is timestamp &&
+           existing().tagCooldownUntil <= request.time)) &&
         existsAfter(/databases/$(database)/documents/relationship_invites/$(incoming().activeInviteId)) &&
         getAfter(/databases/$(database)/documents/relationship_invites/$(incoming().activeInviteId)).data.pairId == pairId &&
         getAfter(/databases/$(database)/documents/relationship_invites/$(incoming().activeInviteId)).data.status == 'ACCEPTED' &&
