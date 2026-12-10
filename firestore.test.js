@@ -696,6 +696,56 @@ test("Relationship invitations are follow-only and only the invited user can res
     })
   );
 
+  // An already-coupled user cannot send a second Couple proposal to another friend.
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const admin = ctx.firestore();
+    await admin.collection("users").doc(BOB_UID).update({
+      ownedRelationshipRingIds: ["butterfly_love"],
+    });
+    await admin.collection("relationship_pairs").doc("c".repeat(64)).set({
+      userIds: [BOB_UID, "mallory_uid"].sort(),
+      tagStatus: "NONE",
+      familiarityPoints: 12000,
+    });
+    await admin.collection("users").doc(BOB_UID).collection("following").doc("mallory_uid").set({
+      peerId: "mallory_uid", peerName: "Mallory", peerAvatarUrl: "",
+      peerGender: "UNSPECIFIED", createdAt: pastDate(),
+    });
+    await admin.collection("users").doc("mallory_uid").collection("following").doc(BOB_UID).set({
+      peerId: BOB_UID, peerName: "Bob", peerAvatarUrl: "",
+      peerGender: "UNSPECIFIED", createdAt: pastDate(),
+    });
+  });
+  const secondPairId = "c".repeat(64);
+  const secondInviteBatch = bobDb.batch();
+  secondInviteBatch.set(bobDb.collection("relationship_invites").doc(secondPairId), {
+    ...invite,
+    pairId: secondPairId,
+    inviterId: BOB_UID,
+    invitedTo: "mallory_uid",
+    inviterName: "Bob",
+    invitedName: "Mallory",
+    notificationId: "second-couple-proposal",
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+    expiresAt: new Date(Date.now() + 47 * 60 * 60 * 1000),
+  });
+  secondInviteBatch.set(bobDb.collection("notifications").doc("second-couple-proposal"), {
+    ...notification,
+    senderId: BOB_UID,
+    senderName: "Bob",
+    recipientId: "mallory_uid",
+    targetId: secondPairId,
+    body: "Bob invited Mallory to become a couple.",
+  });
+  secondInviteBatch.set(bobDb.collection("relationship_proposal_limits").doc(BOB_UID), {
+    senderId: BOB_UID,
+    recipientId: "mallory_uid",
+    tagType: "COUPLE",
+    inviteId: secondPairId,
+    sentAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  await assertFails(secondInviteBatch.commit());
+
 });
 
 test("Unique profile visitor total increments atomically only on the first visit", async () => {
