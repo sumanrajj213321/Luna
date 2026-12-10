@@ -1847,7 +1847,8 @@ service cloud.firestore {
                giftId == 'gift_blue_sakura_kiss' ? 49000 :
                giftId == 'gift_royal_romance' ? 55000 :
                giftId == 'gift_neon_car' ? 29999 :
-               giftId == 'gift_ocean_mermaid' ? 70000 : -1;
+               giftId == 'gift_ocean_mermaid' ? 70000 :
+               giftId == 'gift_eternal_trinity' ? 180000 : -1;
       }
 
       function giftRecipientCountersMatch(data, txId) {
@@ -1887,6 +1888,8 @@ service cloud.firestore {
                 ? data.coinCost == 29999 * data.quantity
               : data.giftId == 'gift_ocean_mermaid'
                 ? data.coinCost == 70000 * data.quantity
+              : data.giftId == 'gift_eternal_trinity'
+                ? data.coinCost == 180000 * data.quantity
               : (exists(catalogPath)
             ? (get(catalogPath).data.active == true &&
                get(catalogPath).data.coinCost is int &&
