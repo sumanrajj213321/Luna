@@ -2340,3 +2340,121 @@ test("Title purchase accepts the exact Android transaction shape and rejects inv
   }));
 });
 
+
+
+async function attemptPricedGiftTransaction({
+  db,
+  senderId,
+  recipientId,
+  giftId,
+  giftName,
+  unitPrice,
+  attemptedUnitPrice,
+  transactionId,
+}) {
+  const senderRef = db.collection("users").doc(senderId);
+  const recipientRef = db.collection("users").doc(recipientId);
+  const [senderSnap, recipientSnap] = await Promise.all([
+    senderRef.get(),
+    recipientRef.get(),
+  ]);
+  const quantity = 2;
+  const coinCost = attemptedUnitPrice * quantity;
+  const batch = db.batch();
+  batch.update(senderRef, {
+    coinBalance: senderSnap.get("coinBalance") - coinCost,
+    totalGiftsSent: (senderSnap.get("totalGiftsSent") || 0) + quantity,
+    totalGiftCoinsSent: (senderSnap.get("totalGiftCoinsSent") || 0) + coinCost,
+    lastGiftTransactionId: transactionId,
+    xp: (senderSnap.get("xp") || 0) + Math.floor(coinCost / 5),
+    level: senderSnap.get("level") || 1,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  batch.update(recipientRef, {
+    totalGiftsReceived: (recipientSnap.get("totalGiftsReceived") || 0) + quantity,
+    totalGiftCoinsReceived: (recipientSnap.get("totalGiftCoinsReceived") || 0) + coinCost,
+    lastGiftTransactionId: transactionId,
+    xp: (recipientSnap.get("xp") || 0) + Math.floor(coinCost / 5),
+    level: recipientSnap.get("level") || 1,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  batch.set(db.collection("gift_transactions").doc(transactionId), {
+    senderId,
+    senderName: "Alice",
+    recipientId,
+    recipientName: "Bob",
+    giftId,
+    giftName,
+    coinCost,
+    quantity,
+    participantIds: [senderId, recipientId],
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  return batch.commit();
+}
+
+async function seedGiftPriceTestUsers() {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const admin = ctx.firestore();
+    await admin.collection("users").doc(ALICE_UID).set(
+      makeUserPayload(ALICE_UID, "Alice", "VP-100001")
+    );
+    await admin.collection("users").doc(BOB_UID).set(
+      makeUserPayload(BOB_UID, "Bob", "VP-200002")
+    );
+  });
+}
+
+test("Neon Car gift transaction enforces the exact 29,999 coin unit price", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  await seedGiftPriceTestUsers();
+
+  await assertSucceeds(attemptPricedGiftTransaction({
+    db: aliceDb, senderId: ALICE_UID, recipientId: BOB_UID,
+    giftId: "gift_neon_car", giftName: "Neon Car",
+    unitPrice: 29999, attemptedUnitPrice: 29999,
+    transactionId: "neon_car_exact_price",
+  }));
+
+  // Both a discounted and an inflated client-supplied price must be rejected,
+  // even when the sender's coin deduction and transaction record agree.
+  await assertFails(attemptPricedGiftTransaction({
+    db: aliceDb, senderId: ALICE_UID, recipientId: BOB_UID,
+    giftId: "gift_neon_car", giftName: "Neon Car",
+    unitPrice: 29999, attemptedUnitPrice: 29998,
+    transactionId: "neon_car_underpriced",
+  }));
+  await assertFails(attemptPricedGiftTransaction({
+    db: aliceDb, senderId: ALICE_UID, recipientId: BOB_UID,
+    giftId: "gift_neon_car", giftName: "Neon Car",
+    unitPrice: 29999, attemptedUnitPrice: 30000,
+    transactionId: "neon_car_overpriced",
+  }));
+});
+
+test("Ocean Mermaid gift transaction enforces the exact 70,000 coin unit price", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  await seedGiftPriceTestUsers();
+
+  await assertSucceeds(attemptPricedGiftTransaction({
+    db: aliceDb, senderId: ALICE_UID, recipientId: BOB_UID,
+    giftId: "gift_ocean_mermaid", giftName: "Ocean Mermaid",
+    unitPrice: 70000, attemptedUnitPrice: 70000,
+    transactionId: "ocean_mermaid_exact_price",
+  }));
+
+  // Both a discounted and an inflated client-supplied price must be rejected,
+  // even when the sender's coin deduction and transaction record agree.
+  await assertFails(attemptPricedGiftTransaction({
+    db: aliceDb, senderId: ALICE_UID, recipientId: BOB_UID,
+    giftId: "gift_ocean_mermaid", giftName: "Ocean Mermaid",
+    unitPrice: 70000, attemptedUnitPrice: 69999,
+    transactionId: "ocean_mermaid_underpriced",
+  }));
+  await assertFails(attemptPricedGiftTransaction({
+    db: aliceDb, senderId: ALICE_UID, recipientId: BOB_UID,
+    giftId: "gift_ocean_mermaid", giftName: "Ocean Mermaid",
+    unitPrice: 70000, attemptedUnitPrice: 70001,
+    transactionId: "ocean_mermaid_overpriced",
+  }));
+});
