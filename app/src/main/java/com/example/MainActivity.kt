@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import com.example.data.model.GlobalGiftAnnouncement
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -1188,11 +1189,12 @@ private fun AuthenticatedVibePlayApp(
                     confirmButton = {
                         Button(onClick = {
                             showNewcomerWelcome = false
-                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                            scope.launch {
                                 runCatching {
-                                    com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                                        .collection("users").document(uid)
-                                        .update("newcomerFrameWelcomeSeen", true).await()
+                                    com.google.firebase.functions.FirebaseFunctions
+                                        .getInstance("asia-south1")
+                                        .getHttpsCallable("markNewcomerFrameWelcomeSeen")
+                                        .call().await()
                                 }.onFailure {
                                     android.util.Log.w("NewcomerFrame", "Could not mark welcome popup as seen.", it)
                                 }
