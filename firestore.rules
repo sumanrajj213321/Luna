@@ -792,6 +792,7 @@ service cloud.firestore {
              giftId == 'gift_ocean_palace' ? 3800 :
              giftId == 'gift_vibe_universe' ? 5500 :
              giftId == 'gift_sakura_moon' ? 52000 :
+             giftId == 'gift_blue_sakura_kiss' ? 49000 :
              giftId == 'gift_royal_romance' ? 55000 :
              giftId == 'gift_neon_car' ? 29999 :
              giftId == 'gift_ocean_mermaid' ? 70000 : -1;
@@ -815,7 +816,9 @@ service cloud.firestore {
             ? data.coinCost == 99999 * data.quantity
             : data.giftId == 'gift_enchanted_heart'
             ? data.coinCost == 50000 * data.quantity
-            : data.giftId == 'gift_royal_romance'
+            : data.giftId == 'gift_blue_sakura_kiss'
+          ? data.coinCost == 49000 * data.quantity
+        : data.giftId == 'gift_royal_romance'
               ? data.coinCost == 55000 * data.quantity
             : data.giftId == 'gift_neon_car'
               ? data.coinCost == 29999 * data.quantity
