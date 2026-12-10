@@ -262,6 +262,11 @@ fun RelationshipScreen(
     var loadedFriends by remember { mutableStateOf<Set<String>>(emptySet()) }
     var eligibleFriends by remember { mutableStateOf<Set<String>>(emptySet()) }
     val firestore = remember { FirebaseFirestore.getInstance() }
+    val candidateFriends = remember(followingList, currentUserId) {
+        followingList.map { edge ->
+            edge.copy(peerId = edge.id.ifBlank { edge.peerId })
+        }.filter { it.peerId.isNotBlank() && it.peerId != currentUserId }
+    }
 
     DisposableEffect(currentUserId) {
         val registration = firestore.collection("users").document(currentUserId)
@@ -388,14 +393,10 @@ fun RelationshipScreen(
             title = { Text("Choose a Friend", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (followingList.isEmpty()) {
+                    if (candidateFriends.isEmpty()) {
                         Text("You are not following anyone yet.")
                     } else {
-                        followingList.forEach { storedPerson ->
-                            val person = storedPerson.copy(
-                                peerId = storedPerson.id.ifBlank { storedPerson.peerId }
-                            )
-                            if (person.peerId.isNotBlank() && person.peerId != currentUserId) {
+                        candidateFriends.forEach { person ->
                                 RelationshipEligibleFriendRow(
                                     person = person,
                                     currentUserId = currentUserId,
@@ -425,9 +426,8 @@ fun RelationshipScreen(
                                         )
                                     }
                                 )
-                            }
                         }
-                        if (loadedFriends.size < followingList.size.coerceAtLeast(1)) {
+                        if (loadedFriends.size < candidateFriends.size) {
                             Text("Checking familiarity…", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else if (eligibleFriends.isEmpty()) {
@@ -461,8 +461,6 @@ private fun RelationshipEligibleFriendRow(
     var familiarity by remember(person.peerId, currentUserId) { mutableStateOf(0L) }
     var profileLoaded by remember(person.peerId) { mutableStateOf(false) }
     var pairLoaded by remember(person.peerId, currentUserId) { mutableStateOf(false) }
-    var giftLoaded by remember(person.peerId, currentUserId) { mutableStateOf(false) }
-    var giftFamiliarity by remember(person.peerId, currentUserId) { mutableStateOf(0L) }
     val db = remember { FirebaseFirestore.getInstance() }
 
     DisposableEffect(person.peerId, currentUserId) {
@@ -481,26 +479,14 @@ private fun RelationshipEligibleFriendRow(
                 familiarity = (snap?.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
                 pairLoaded = true
             }
-        val giftReg = db.collection("gift_transactions")
-            .whereArrayContains("participantIds", currentUserId)
-            .addSnapshotListener { snap, _ ->
-                val coins = snap?.documents.orEmpty().filter { doc ->
-                    (doc.getString("senderId") == currentUserId && doc.getString("recipientId") == person.peerId) ||
-                        (doc.getString("senderId") == person.peerId && doc.getString("recipientId") == currentUserId)
-                }.sumOf { (it.getLong("coinCost") ?: 0L).coerceAtLeast(0L) }
-                giftFamiliarity = coins / 10L
-                giftLoaded = true
-            }
         onDispose {
             profileReg.remove()
             pairReg.remove()
-            giftReg.remove()
         }
     }
 
-    val totalFamiliarity = maxOf(familiarity, giftFamiliarity)
-    val isEligible = totalFamiliarity >= 10_000L
-    val isLoaded = profileLoaded && pairLoaded && giftLoaded
+    val isEligible = familiarity >= 10_000L
+    val isLoaded = profileLoaded && pairLoaded
     androidx.compose.runtime.LaunchedEffect(isLoaded, isEligible) {
         onEligibilityChanged(isLoaded, isEligible)
     }
@@ -511,19 +497,23 @@ private fun RelationshipEligibleFriendRow(
             shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surfaceVariant
         ) {
-            Row(Modifier.padding(9.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(
+                Modifier.padding(9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
                 VibeAvatar(
                     avatarUrl = peerAvatar.ifBlank { "firestore-avatar://${person.peerId}" },
                     username = peerName.ifBlank { "Friend" },
                     size = 48.dp
                 )
                 Column(Modifier.weight(1f)) {
-                    Text(peerName.ifBlank { "Friend" }, fontWeight = FontWeight.Bold,
-                        maxLines = 1)
-                    Text(if (vibeId.isNotBlank()) "ID: $vibeId" else "ID unavailable",
+                    Text(peerName.ifBlank { "Friend" }, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(
+                        if (vibeId.isNotBlank()) "ID: $vibeId" else "ID unavailable",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Button(onClick = onSend, enabled = !sending) {
                     Text(if (sending) "Sending…" else "Send Invitation")
