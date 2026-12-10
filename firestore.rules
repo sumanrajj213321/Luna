@@ -956,6 +956,9 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/users/$(incoming().invitedTo)/following/$(request.auth.uid)) &&
         (!('accountStatus' in sender) || sender.accountStatus == 'ACTIVE') &&
         (!('accountStatus' in recipient) || recipient.accountStatus == 'ACTIVE') &&
+        (incoming().tagType != 'COUPLE' ||
+          (!exists(/databases/$(database)/documents/relationship_couple_locks/$(request.auth.uid)) &&
+           !exists(/databases/$(database)/documents/relationship_couple_locks/$(incoming().invitedTo)))) &&
         pair.familiarityPoints is int &&
         ((incoming().tagType == 'COUPLE' && pair.familiarityPoints >= 10000) ||
          (incoming().tagType != 'COUPLE' && pair.familiarityPoints >= 5000)) &&
