@@ -314,7 +314,24 @@ fun RelationshipScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (ownedRingIds.isEmpty()) {
-                        Text("You don't own any Couple rings yet. Buy a ring below before sending a proposal.")
+                        Text("You don't own a Couple ring yet. You must purchase one before you can send an invitation.")
+                        Image(
+                            painter = painterResource(id = com.example.app.R.drawable.butterfly_love_ring),
+                            contentDescription = "Butterfly Love ring",
+                            modifier = Modifier.size(112.dp).align(Alignment.CenterHorizontally),
+                            contentScale = ContentScale.Fit
+                        )
+                        Text("Butterfly Love • 10,000 Coins", fontWeight = FontWeight.Bold, color = Color(0xFF8B5B19))
+                        Button(
+                            onClick = {
+                                com.google.firebase.functions.FirebaseFunctions.getInstance("asia-south1")
+                                    .getHttpsCallable("buyRelationshipRing")
+                                    .call(mapOf("ringId" to "butterfly_love"))
+                                    .addOnSuccessListener { statusMessage = "Ring purchased. You can now select it to propose." }
+                                    .addOnFailureListener { error -> statusMessage = error.localizedMessage ?: "Ring purchase failed." }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Buy Ring – 10,000 Coins") }
                     } else {
                         Text("Select one ring to propose to " + proposalRecipient.peerName.ifBlank { "this user" } + ".")
                         ownedRingIds.forEach { ringId ->
