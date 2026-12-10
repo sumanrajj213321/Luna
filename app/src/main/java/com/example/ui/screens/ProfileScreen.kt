@@ -476,9 +476,9 @@ fun ProfileScreen(
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(top = 164.dp, end = 10.dp)
-                            .width(190.dp)
-                            .height(52.dp)
+                            .padding(top = 58.dp, end = 10.dp)
+                            .width(176.dp)
+                            .height(48.dp)
                             .clickable { onOpenRelationships() }
                     ) {
                         // Luxury jewel-tone ribbon body. Its left edge starts behind
@@ -486,15 +486,15 @@ fun ProfileScreen(
                         Box(
                             modifier = Modifier
                                 .matchParentSize()
-                                .padding(start = 25.dp)
-                                .clip(RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp))
+                                .padding(start = 24.dp)
+                                .clip(RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp))
                                 .background(
                                     Brush.horizontalGradient(
                                         colorStops = arrayOf(
-                                            0.00f to Color(0xFF8E164F),
-                                            0.34f to Color(0xFF6E174F),
-                                            0.68f to Color(0xFF49206F),
-                                            1.00f to Color(0xFF24133F)
+                                            0.00f to Color(0xFFFF4A9A),
+                                            0.30f to Color(0xFFB52BCE),
+                                            0.68f to Color(0xFF6D35D8),
+                                            1.00f to Color(0xFF28134F)
                                         )
                                     )
                                 )
@@ -502,7 +502,7 @@ fun ProfileScreen(
                         Box(
                             modifier = Modifier
                                 .matchParentSize()
-                                .padding(start = 25.dp, top = 2.dp, bottom = 2.dp, end = 2.dp)
+                                .padding(start = 24.dp, top = 1.dp, bottom = 1.dp, end = 1.dp)
                                 .clip(RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp))
                                 .background(
                                     Brush.verticalGradient(
@@ -520,7 +520,7 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .align(Alignment.CenterStart)
                                 .offset(x = (-5).dp)
-                                .size(62.dp),
+                                .size(58.dp),
                             contentScale = ContentScale.Fit
                         )
                         AsyncImage(
@@ -529,7 +529,7 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
                                 .padding(end = 4.dp)
-                                .size(42.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
                                 .border(2.5.dp, Color(0xFFFFD98A), CircleShape),
                             contentScale = ContentScale.Crop
