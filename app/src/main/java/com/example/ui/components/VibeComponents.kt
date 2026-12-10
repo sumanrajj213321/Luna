@@ -2696,7 +2696,6 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                             TextureView(ctx).also { textureView ->
                                 if (eternalTrinity) {
                                     textureView.isOpaque = false
-                                    textureView.setBackgroundColor(android.graphics.Color.TRANSPARENT)
                                 }
                                 exoPlayer.setVideoTextureView(textureView)
                             }
