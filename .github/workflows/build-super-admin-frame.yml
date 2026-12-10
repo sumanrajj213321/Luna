@@ -1,0 +1,48 @@
+name: Build Super Admin Frame GIF
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-super-admin-frame.yml"
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Download the verified original video
+        run: |
+          curl --fail --location --retry 3 \
+            "https://github.com/user-attachments/assets/060458ec-5b56-46e7-a2f4-be423da22612" \
+            --output /tmp/super-admin-original.mp4
+          test "$(stat -c%s /tmp/super-admin-original.mp4)" -eq 1478438
+      - name: Generate transparent animated frame
+        run: |
+          mkdir -p /tmp/frame
+          ffmpeg -y -i /tmp/super-admin-original.mp4 \
+            -vf "fps=10,crop=612:720:54:0,scale=480:565:flags=lanczos,format=rgba,colorkey=0xFFF7FB:0.08:0.05,crop=478:565:1:0,pad=480:565:1:0:color=black@0.0,format=yuva444p,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(eq(X,0)+eq(X,W-1),0,alpha(X,Y))',format=rgba,palettegen=max_colors=256:reserve_transparent=1:transparency_color=ffffff:stats_mode=full" \
+            /tmp/frame/palette.png
+          ffmpeg -y -i /tmp/super-admin-original.mp4 -i /tmp/frame/palette.png \
+            -filter_complex "[0:v]fps=10,crop=612:720:54:0,scale=480:565:flags=lanczos,format=rgba,colorkey=0xFFF7FB:0.08:0.05,crop=478:565:1:0,pad=480:565:1:0:color=black@0.0,format=yuva444p,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(eq(X,0)+eq(X,W-1),0,alpha(X,Y))',format=rgba[fg];[fg][1:v]paletteuse=dither=sierra2_4a:alpha_threshold=96" \
+            -loop 0 /tmp/frame/super_admin_raw.gif
+          # Keep full animation frames. ImageMagick layer optimization can create
+          # persistent vertical seams when Android's GIF decoder composites deltas.
+          cp /tmp/frame/super_admin_raw.gif app/src/main/res/drawable-nodpi/super_admin_frame.gif
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 app/src/main/res/drawable-nodpi/super_admin_frame.gif | grep -qx '480x565'
+          test "$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of default=nokey=1:noprint_wrappers=1 app/src/main/res/drawable-nodpi/super_admin_frame.gif)" -eq 70
+      - name: Commit verified GIF
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/res/drawable-nodpi/super_admin_frame.gif
+          if git diff --cached --quiet; then
+            echo "Generated frame is unchanged; no commit is needed."
+          else
+            git commit -m "Improve Super Admin frame animation quality"
+            git push
+          fi

@@ -1,0 +1,1161 @@
+package com.example.ui.screens
+
+import com.example.R
+import com.example.ui.components.FamilyTaillight
+import com.example.ui.components.VibeAvatar
+import com.example.data.model.VibeShopCatalog
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.google.firebase.auth.FirebaseAuth
+import android.os.Handler
+import android.os.Looper
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.concurrent.thread
+import java.util.UUID
+import androidx.compose.ui.unit.dp
+import com.example.data.model.UserProfile
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+
+private val FamilyAccent = Color(0xFF65F0C5)
+
+@Composable
+fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    val context = LocalContext.current
+    var familyId by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var uploadingCover by remember { mutableStateOf(false) }
+    var coverUploadError by remember { mutableStateOf<String?>(null) }
+    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val id = familyId
+        if (uri != null && id != null) {
+            uploadingCover = true
+            coverUploadError = null
+            FirebaseAuth.getInstance().currentUser?.getIdToken(false)
+                ?.addOnSuccessListener { tokenResult ->
+                    thread(name = "family-cover-upload") {
+                        try {
+                            val mime = context.contentResolver.getType(uri)?.lowercase()?.substringBefore(";")
+                                ?: throw IllegalStateException("Could not read image type.")
+                            if (mime !in setOf("image/jpeg", "image/png", "image/webp")) {
+                                throw IllegalStateException("Choose a JPG, PNG or WebP image.")
+                            }
+                            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                ?: throw IllegalStateException("Could not read selected image.")
+                            if (bytes.isEmpty() || bytes.size > 5 * 1024 * 1024) {
+                                throw IllegalStateException("Family cover must be smaller than 5 MB.")
+                            }
+                            val endpoint = com.example.BuildConfig.MUSIC_API_BASE_URL.trimEnd('/') +
+                                "/v1/family-covers/" + id
+                            val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                                requestMethod = "POST"
+                                connectTimeout = 20000
+                                readTimeout = 30000
+                                doOutput = true
+                                setRequestProperty("Authorization", "Bearer " + tokenResult.token)
+                                setRequestProperty("Content-Type", mime)
+                                setFixedLengthStreamingMode(bytes.size)
+                            }
+                            val status = try {
+                                connection.outputStream.use { it.write(bytes) }
+                                connection.responseCode
+                            } finally {
+                                // Keep the connection open until the response body is read below.
+                            }
+                            val responseText = (if (status in 200..299) connection.inputStream else connection.errorStream)
+                                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                            connection.disconnect()
+                            if (status !in 200..299) {
+                                throw IllegalStateException(
+                                    Regex("\\\"error\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"")
+                                        .find(responseText)?.groupValues?.getOrNull(1)
+                                        ?: "Family cover upload failed (HTTP $status)."
+                                )
+                            }
+                            val coverUrl = endpoint
+                            Handler(Looper.getMainLooper()).post {
+                                db.collection("families").document(id).update(
+                                    mapOf("coverUrl" to coverUrl, "updatedAt" to FieldValue.serverTimestamp())
+                                ).addOnSuccessListener {
+                                    uploadingCover = false
+                                }.addOnFailureListener {
+                                    uploadingCover = false
+                                    coverUploadError = it.localizedMessage ?: "Could not save Family cover."
+                                }
+                            }
+                        } catch (e: Exception) {
+                            Handler(Looper.getMainLooper()).post {
+                                uploadingCover = false
+                                coverUploadError = e.localizedMessage ?: "Family cover upload failed."
+                            }
+                        }
+                    }
+                }
+                ?.addOnFailureListener {
+                    uploadingCover = false
+                    coverUploadError = it.localizedMessage ?: "Could not authenticate Family cover upload."
+                }
+                ?: run {
+                    uploadingCover = false
+                    coverUploadError = "Please sign in again before uploading."
+                }
+        }
+    }
+    var family by remember { mutableStateOf<Map<String, Any>?>(null) }
+    var members by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var joinRequests by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var name by remember { mutableStateOf("") }
+    var joinId by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf("") }
+    var tags by remember { mutableStateOf("Make Friends, Newbie-friendly") }
+    var bulletin by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableStateOf("Daily") }
+    var familyMessages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var chatText by remember { mutableStateOf("") }
+    var familyActivity by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var activityCaption by remember { mutableStateOf("") }
+    var activityMediaUrl by remember { mutableStateOf("") }
+    var activityType by remember { mutableStateOf("MOMENT") }
+    var showLocationPicker by remember { mutableStateOf(false) }
+    var showTaillightDialog by remember { mutableStateOf(false) }
+    var showDetailsDialog by remember { mutableStateOf(false) }
+    var showFamilyNameDialog by remember { mutableStateOf(false) }
+    var familyNameDraft by remember { mutableStateOf("") }
+    var taillightDraft by remember { mutableStateOf("") }
+    var savingTaillight by remember { mutableStateOf(false) }
+    var familyChatFullScreen by remember { mutableStateOf(false) }
+
+    DisposableEffect(currentUser.userId) {
+        var familyReg: com.google.firebase.firestore.ListenerRegistration? = null
+        var membersReg: com.google.firebase.firestore.ListenerRegistration? = null
+        var joinRequestsReg: com.google.firebase.firestore.ListenerRegistration? = null
+        var messagesReg: com.google.firebase.firestore.ListenerRegistration? = null
+        var activityReg: com.google.firebase.firestore.ListenerRegistration? = null
+        val membershipReg = db.collection("users").document(currentUser.userId)
+            .collection("family").document("current")
+            .addSnapshotListener { snap, e ->
+                if (e != null) { error = e.localizedMessage; return@addSnapshotListener }
+                val id = snap?.getString("familyId").orEmpty()
+                familyId = id.ifBlank { null }
+                familyReg?.remove(); membersReg?.remove(); joinRequestsReg?.remove(); messagesReg?.remove(); activityReg?.remove()
+                if (id.isNotBlank()) {
+                    familyReg = db.collection("families").document(id).addSnapshotListener { doc, fe ->
+                        if (fe != null) error = fe.localizedMessage
+                        family = doc?.data
+                        joinRequestsReg?.remove()
+                        if (doc?.getString("ownerId") == currentUser.userId) {
+                            joinRequestsReg = db.collection("families").document(id).collection("joinRequests")
+                                .whereEqualTo("status", "PENDING")
+                                .addSnapshotListener { result, requestError ->
+                                    if (requestError != null) error = requestError.localizedMessage
+                                    joinRequests = result?.documents?.mapNotNull { item -> item.data?.plus("requestId" to item.id) } ?: emptyList()
+                                }
+                        } else {
+                            joinRequests = emptyList()
+                            joinRequestsReg = null
+                        }
+                    }
+                    membersReg = db.collection("families").document(id).collection("members")
+                        .addSnapshotListener { result, me ->
+                            if (me != null) error = me.localizedMessage
+                            members = result?.documents?.mapNotNull { it.data } ?: emptyList()
+                        }
+                    messagesReg = db.collection("families").document(id).collection("messages")
+                        .orderBy("createdAt").limit(150)
+                        .addSnapshotListener { result, chatError ->
+                            if (chatError != null) error = chatError.localizedMessage
+                            familyMessages = result?.documents?.mapNotNull { doc -> doc.data?.plus("messageId" to doc.id) } ?: emptyList()
+                        }
+                    activityReg = db.collection("families").document(id).collection("activity")
+                        .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(100)
+                        .addSnapshotListener { result, activityError ->
+                            if (activityError != null) error = activityError.localizedMessage
+                            familyActivity = result?.documents?.mapNotNull { doc -> doc.data?.plus("activityId" to doc.id) } ?: emptyList()
+                        }
+                } else { family = null; members = emptyList(); joinRequests = emptyList(); familyMessages = emptyList(); familyActivity = emptyList() }
+            }
+        onDispose { membershipReg.remove(); familyReg?.remove(); membersReg?.remove(); joinRequestsReg?.remove(); messagesReg?.remove(); activityReg?.remove() }
+    }
+
+    fun joinFamily() {
+        val id = joinId.trim()
+        if (id.isBlank()) { error = "Enter a Family ID."; return }
+        busy = true
+        val familyRef = db.collection("families").document(id)
+        val memberRef = familyRef.collection("members").document(currentUser.userId)
+        val membershipRef = db.collection("users").document(currentUser.userId).collection("family").document("current")
+        val requestRef = familyRef.collection("joinRequests").document(currentUser.userId)
+        db.runTransaction { tx ->
+            val familySnap = tx.get(familyRef)
+            check(familySnap.exists()) { "Family not found." }
+            check(!tx.get(membershipRef).exists()) { "You already belong to a Family." }
+            val requestSnap = tx.get(requestRef)
+            val requiresApproval = familySnap.getBoolean("requiresApproval") == true
+            if (requiresApproval && requestSnap.getString("status") != "APPROVED") {
+                tx.set(requestRef, mapOf(
+                    "userId" to currentUser.userId,
+                    "username" to currentUser.username,
+                    "avatarUrl" to currentUser.avatarUrl,
+                    "status" to "PENDING",
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                return@runTransaction "REQUESTED"
+            }
+            val count = (familySnap.getLong("memberCount") ?: 0L).toInt()
+            val max = (familySnap.getLong("maxMembers") ?: 800L).toInt()
+            check(count < max) { "This Family is full." }
+            tx.set(memberRef, mapOf("userId" to currentUser.userId, "username" to currentUser.username, "avatarUrl" to currentUser.avatarUrl, "role" to "Member", "joinedAt" to FieldValue.serverTimestamp()))
+            tx.set(membershipRef, mapOf("familyId" to id, "familyName" to (familySnap.getString("name") ?: "Family"), "role" to "Member", "updatedAt" to FieldValue.serverTimestamp()))
+            tx.update(familyRef, mapOf("memberCount" to count + 1, "memberIds" to FieldValue.arrayUnion(currentUser.userId), "updatedAt" to FieldValue.serverTimestamp()))
+            if (requestSnap.exists()) tx.update(requestRef, mapOf("status" to "JOINED", "updatedAt" to FieldValue.serverTimestamp()))
+            "JOINED"
+        }.addOnSuccessListener { result ->
+            busy = false
+            error = if (result == "REQUESTED") "Join request sent. You can join after the Family owner approves it." else null
+        }.addOnFailureListener { busy = false; error = it.localizedMessage ?: "Could not join Family." }
+    }
+
+    fun sendFamilyMessage() {
+        val text = chatText.trim()
+        val id = familyId ?: return
+        if (text.isBlank()) return
+        if (text.length > 1000) { error = "Message is too long."; return }
+        val message = mapOf(
+            "senderId" to currentUser.userId,
+            "senderName" to currentUser.username,
+            "text" to text,
+            "createdAt" to FieldValue.serverTimestamp()
+        )
+        db.collection("families").document(id).collection("messages").add(message)
+            .addOnSuccessListener { chatText = "" }
+            .addOnFailureListener { error = it.localizedMessage ?: "Message could not be sent." }
+    }
+
+    fun publishFamilyActivity() {
+        val id = familyId ?: return
+        val caption = activityCaption.trim()
+        val url = activityMediaUrl.trim()
+        if (caption.isBlank()) { error = "Add a caption first."; return }
+        if (caption.length > 500) { error = "Caption is too long."; return }
+        if (url.isNotBlank() && (!url.startsWith("https://") || url.length > 1000)) {
+            error = "Media link must be a valid HTTPS URL."; return
+        }
+        db.collection("families").document(id).collection("activity").add(mapOf(
+            "type" to activityType, "caption" to caption, "mediaUrl" to url,
+            "authorId" to currentUser.userId, "authorName" to currentUser.username,
+            "createdAt" to FieldValue.serverTimestamp()
+        )).addOnSuccessListener {
+            activityCaption = ""; activityMediaUrl = ""
+        }.addOnFailureListener { error = it.localizedMessage ?: "Could not publish." }
+    }
+
+    fun createFamily() {
+        val cleanName = name.trim()
+        if (cleanName.length !in 3..20) { error = "Family name must be 3–20 characters."; return }
+        if (location.isBlank()) { error = "Search and select a Family location first."; return }
+        if (busy) return
+        busy = true
+
+        fun tryCreateFamily(remainingAttempts: Int) {
+            if (remainingAttempts <= 0) {
+                busy = false
+                error = "Could not generate an available Family ID. Please try again."
+                return
+            }
+            val shortId = kotlin.random.Random.nextInt(1000, 10000).toString()
+            val ref = db.collection("families").document(shortId)
+            val memberRef = ref.collection("members").document(currentUser.userId)
+            val userFamilyRef = db.collection("users").document(currentUser.userId)
+                .collection("family").document("current")
+
+            db.runTransaction { tx ->
+                val existing = tx.get(ref)
+                if (existing.exists()) throw IllegalStateException("FAMILY_ID_TAKEN")
+                tx.set(ref, mapOf(
+                    "familyId" to shortId, "name" to cleanName, "ownerId" to currentUser.userId,
+                    "ownerName" to currentUser.username, "ownerAvatarUrl" to currentUser.avatarUrl,
+                    "coverUrl" to "", "location" to location.trim(), "familyTaillight" to "", "bulletin" to bulletin.trim(),
+                    "tags" to tags.split(",").map { it.trim() }.filter { it.isNotBlank() }.take(8),
+                    "memberCount" to 1, "maxMembers" to 800, "familyLevel" to 1L, "memberIds" to listOf(currentUser.userId),
+                    "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                tx.set(memberRef, mapOf(
+                    "userId" to currentUser.userId, "username" to currentUser.username,
+                    "avatarUrl" to currentUser.avatarUrl, "role" to "Owner",
+                    "joinedAt" to FieldValue.serverTimestamp()
+                ))
+                tx.set(userFamilyRef, mapOf(
+                    "familyId" to shortId, "familyName" to cleanName, "role" to "Owner",
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                shortId
+            }.addOnSuccessListener { createdId ->
+                busy = false
+                error = null
+                familyId = createdId
+            }.addOnFailureListener { exception ->
+                val message = exception.localizedMessage.orEmpty()
+                if (message.contains("FAMILY_ID_TAKEN")) {
+                    tryCreateFamily(remainingAttempts - 1)
+                } else {
+                    busy = false
+                    error = "Family creation failed: ${message.ifBlank { "Please try again." }}"
+                }
+            }
+        }
+
+        tryCreateFamily(20)
+    }
+
+    if (showLocationPicker) {
+        FamilyLocationPicker(
+            currentValue = if (familyId != null) (family?.get("location") as? String).orEmpty() else location,
+            onDismiss = { showLocationPicker = false },
+            onSave = { chosen ->
+            location = chosen
+            showLocationPicker = false
+            familyId?.let { id ->
+                db.collection("families").document(id).update(mapOf("location" to chosen, "updatedAt" to FieldValue.serverTimestamp()))
+                    .addOnFailureListener { error = it.localizedMessage ?: "Could not update location." }
+            }
+        })
+    }
+    if (showDetailsDialog) {
+        AlertDialog(
+            onDismissRequest = { showDetailsDialog = false },
+            title = { Text("Edit Family Details") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(value = bulletin, onValueChange = { bulletin = it }, label = { Text("Family Bulletin") }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4)
+                    OutlinedTextField(value = tags, onValueChange = { tags = it }, label = { Text("Family Tags (comma separated)") }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 3)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val id = familyId
+                    val cleanTags = tags.split(",").map { it.trim() }.filter { it.isNotBlank() && !it.equals("Sing", true) && !it.equals("Singing", true) }.take(8)
+                    if (bulletin.length > 500 || cleanTags.any { it.length > 24 }) {
+                        error = "Bulletin must be 500 characters or less; each tag must be 24 characters or less."
+                    } else if (id != null) {
+                        db.collection("families").document(id).update(mapOf(
+                            "bulletin" to bulletin.trim(), "tags" to cleanTags,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )).addOnSuccessListener { showDetailsDialog = false }
+                            .addOnFailureListener { error = it.localizedMessage ?: "Could not update Family details." }
+                    }
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { showDetailsDialog = false }) { Text("Cancel") } }
+        )
+    }
+
+    if (showFamilyNameDialog) {
+        AlertDialog(
+            onDismissRequest = { showFamilyNameDialog = false },
+            title = { Text("Edit Family Name") },
+            text = {
+                OutlinedTextField(
+                    value = familyNameDraft,
+                    onValueChange = { familyNameDraft = it.take(20) },
+                    label = { Text("Family Name") },
+                    supportingText = { Text("${familyNameDraft.length}/20 characters (minimum 3)") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val id = familyId
+                    val cleanName = familyNameDraft.trim()
+                    if (cleanName.length !in 3..20) {
+                        error = "Family name must be 3–20 characters."
+                    } else if (id != null && family?.get("ownerId") == currentUser.userId) {
+                        db.collection("families").document(id).update(
+                            mapOf("name" to cleanName, "updatedAt" to FieldValue.serverTimestamp())
+                        ).addOnSuccessListener { showFamilyNameDialog = false }
+                            .addOnFailureListener { error = it.localizedMessage ?: "Could not update Family name." }
+                    }
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { showFamilyNameDialog = false }) { Text("Cancel") } }
+        )
+    }
+
+    if (showTaillightDialog) {
+        AlertDialog(
+            onDismissRequest = { showTaillightDialog = false },
+            title = { Text("Family Taillight") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = taillightDraft,
+                        onValueChange = { taillightDraft = it.take(10) },
+                        label = { Text("Taillight name") },
+                        singleLine = true,
+                        supportingText = { Text("${taillightDraft.length}/10 characters (minimum 3)") }
+                    )
+                    if (taillightDraft.isNotBlank()) {
+                        FamilyTaillight(
+                            name = taillightDraft.trim(),
+                            modifier = Modifier.fillMaxWidth().height(76.dp),
+                            textSize = 17.sp,
+                            familyLevel = ((family?.get("familyLevel") as? Number)?.toInt() ?: 1).coerceIn(1, 20)
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(
+                enabled = !savingTaillight && taillightDraft.trim().length in 3..10,
+                onClick = {
+                    val id = familyId ?: return@TextButton
+                    val value = taillightDraft.trim()
+                    if (value.length !in 3..10) { error = "Taillight name must be 3–10 characters."; return@TextButton }
+                    savingTaillight = true
+                    db.collection("families").document(id).update(
+                        mapOf("familyTaillight" to value, "updatedAt" to FieldValue.serverTimestamp())
+                    ).addOnSuccessListener {
+                        family = family?.toMutableMap()?.apply { put("familyTaillight", value) }
+                        savingTaillight = false
+                        showTaillightDialog = false
+                    }.addOnFailureListener {
+                        savingTaillight = false
+                        error = it.localizedMessage ?: "Could not update Family Taillight."
+                    }
+                }
+            ) { Text(if (savingTaillight) "Saving…" else "Save") } },
+            dismissButton = { TextButton(onClick = { showTaillightDialog = false }) { Text("Cancel") } }
+        )
+    }
+
+    if (familyChatFullScreen && familyId != null) {
+        FamilyInboxChatScreen(
+            familyId = familyId!!,
+            familyName = family?.get("name") as? String ?: "Family",
+            familyCoverUrl = family?.get("coverUrl") as? String ?: "",
+            currentUser = currentUser,
+            onBack = { familyChatFullScreen = false }
+        )
+        return
+    }
+
+    Scaffold(
+        topBar = {
+            Row(Modifier.fillMaxWidth().height(56.dp).background(Color(0xFF031D20)), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = Color.White) }
+                Text("Family", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.weight(1f))
+                TextButton(onClick = { selectedTab = "Info" }) { Text("Info", color = Color(0xFFFFD978)) }
+                if (familyId != null) TextButton(onClick = {
+                    val inviteId = family?.get("familyId") as? String ?: familyId.orEmpty()
+                    val inviteName = family?.get("name") as? String ?: "our Family"
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, "Join my Yuna Family: $inviteName\\nFamily ID: $inviteId\\nOpen Yuna and enter this Family ID to join.")
+                    }
+                    context.startActivity(Intent.createChooser(send, "Invite to Family"))
+                }) { Text("Invite", color = Color(0xFFFFD978)) }
+            }
+        },
+        containerColor = Color(0xFF031D20)
+    ) { padding ->
+        if (familyId == null) {
+            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                item {
+                    Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFB88A3B), RoundedCornerShape(22.dp))) {
+                        Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(54.dp))
+                            Text("Create Your Family", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("Start your own community on Yuna.", color = Color.Gray)
+                        }
+                    }
+                }
+                item {
+                    Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(22.dp)) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            OutlinedTextField(name, { name = it.take(20) }, Modifier.fillMaxWidth(), label = { Text("Family Name") }, supportingText = { Text("${name.length}/20 characters (minimum 3)") }, singleLine = true)
+                            Box(
+                                modifier = Modifier.fillMaxWidth().clickable { showLocationPicker = true }
+                            ) {
+                                OutlinedTextField(
+                                    value = location,
+                                    onValueChange = {},
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text("Family Location · Select country and state") },
+                                    placeholder = { Text("Tap to choose country / state") },
+                                    trailingIcon = { Text("Select", color = FamilyAccent, fontWeight = FontWeight.SemiBold) },
+                                    singleLine = true,
+                                    enabled = false
+                                )
+                            }
+                            OutlinedTextField(tags, { tags = it }, Modifier.fillMaxWidth(), label = { Text("Family Tags") })
+                            OutlinedTextField(bulletin, { bulletin = it }, Modifier.fillMaxWidth(), label = { Text("Bulletin / Welcome Message") }, minLines = 3)
+                            Divider()
+                            Text("Already have a Family ID?", fontWeight = FontWeight.SemiBold)
+                            OutlinedTextField(joinId, { joinId = it }, Modifier.fillMaxWidth(), label = { Text("Enter Family ID") }, singleLine = true)
+                            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            OutlinedButton(onClick = ::joinFamily, enabled = !busy && joinId.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Join Family") }
+                            Button(onClick = ::createFamily, enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = FamilyAccent)) {
+                                if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White)
+                                else Text("Create Family", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            val f = family.orEmpty()
+            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Surface(color = Color(0xFF062C2B), shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp),
+                        modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFFFD978), RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp))) {
+                        Box(Modifier.fillMaxWidth()) {
+                            val cover = f["coverUrl"] as? String ?: ""
+                            if (cover.isNotBlank()) {
+                                AsyncImage(
+                                    model = cover,
+                                    contentDescription = "Faded Family cover background",
+                                    modifier = Modifier.fillMaxWidth().height(236.dp).graphicsLayer(alpha = 0.34f),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                            Box(Modifier.fillMaxWidth().height(236.dp).background(Color(0xA003171B)))
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    AsyncImage(
+                                        model = (f["coverUrl"] as? String).orEmpty().ifBlank { f["ownerAvatarUrl"] as? String ?: currentUser.avatarUrl },
+                                        contentDescription = "Family cover picture",
+                                        modifier = Modifier.size(82.dp).border(2.dp, Color(0xFFFFD66B), RoundedCornerShape(13.dp)),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                text = f["name"] as? String ?: "Family",
+                                                color = Color.White,
+                                                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 23.sp, lineHeight = 27.sp),
+                                                fontWeight = FontWeight.ExtraBold,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            if (f["ownerId"] == currentUser.userId) {
+                                                IconButton(onClick = {
+                                                    familyNameDraft = f["name"] as? String ?: ""
+                                                    showFamilyNameDialog = true
+                                                }) {
+                                                    Icon(Icons.Default.Edit, contentDescription = "Edit Family name", tint = Color.White)
+                                                }
+                                            }
+                                        }
+                                        Text(
+                                            "Family ID: ${f["familyId"] ?: familyId}  •  Members: ${f["memberCount"] ?: members.size}/800",
+                                            color = Color.White.copy(alpha = 0.92f),
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(12.dp))
+                                val weeklyExp = (f["weeklyExp"] as? Number)?.toInt() ?: 0
+                                Text("Today's EXP", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    val familyLevel = ((f["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 20)
+                                    val familyLevelColors = listOf(
+                                        Color(0xFFFF5C8A), Color(0xFFFF8A3D), Color(0xFFFFC107), Color(0xFF8BC34A),
+                                        Color(0xFF00BFA5), Color(0xFF00BCD4), Color(0xFF2196F3), Color(0xFF3F51B5),
+                                        Color(0xFF673AB7), Color(0xFF9C27B0), Color(0xFFE91E63), Color(0xFF795548),
+                                        Color(0xFF607D8B), Color(0xFF26A69A), Color(0xFF7E57C2), Color(0xFFEC407A),
+                                        Color(0xFFFF7043), Color(0xFF66BB6A), Color(0xFF42A5F5), Color(0xFFFFB300)
+                                    )
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(width = 42.dp, height = 44.dp)) {
+                                        Image(
+                                            painter = painterResource(R.drawable.family_level_badge),
+                                            contentDescription = "Family level $familyLevel badge",
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Fit
+                                        )
+                                        Text(
+                                            text = familyLevel.toString(),
+                                            color = Color.White,
+                                            fontSize = if (familyLevel >= 10) 10.sp else 12.sp,
+                                            lineHeight = 12.sp,
+                                            fontWeight = FontWeight.Black,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            modifier = Modifier.offset(y = 1.dp)
+                                        )
+                                    }
+                                    LinearProgressIndicator(
+                                        progress = { (weeklyExp.coerceIn(0, 40000) / 40000f) },
+                                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp).height(7.dp),
+                                        color = familyLevelColors[familyLevel - 1],
+                                        trackColor = Color.White.copy(alpha = 0.25f)
+                                    )
+                                    Text("$weeklyExp/40000", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                Text(f["bulletin"] as? String ?: "Welcome to our family ❤️",
+                                    color = Color.White, maxLines = 2)
+                            }
+                        }
+                    }
+                }
+                item {
+                    Row(Modifier.fillMaxWidth().background(Color(0xFF062523)).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                        listOf("Daily", "Members", "Chat", "Rankings", "Activity").forEach { tab ->
+                            Column(Modifier.clickable { selectedTab = tab }, horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(tab, color = if (selectedTab == tab) FamilyAccent else Color(0xFF8B8D98), fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium)
+                                if (selectedTab == tab) Spacer(Modifier.padding(top = 4.dp).width(24.dp).height(3.dp).background(FamilyAccent, RoundedCornerShape(3.dp)))
+                            }
+                        }
+                    }
+                }
+                when (selectedTab) {
+                    "Daily" -> {
+                        item { FamilyDailyContent(f = f, onOpenChat = { selectedTab = "Chat" }, onOpenMembers = { selectedTab = "Members" }) }
+                    }
+                    "Chat" -> {
+                        item {
+                            val familyCover = (f["coverUrl"] as? String).orEmpty()
+                            Surface(
+                                color = Color.White,
+                                shape = RoundedCornerShape(20.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)
+                                    .clickable { familyChatFullScreen = true }
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (familyCover.isNotBlank()) {
+                                        AsyncImage(
+                                            model = familyCover,
+                                            contentDescription = "Family cover",
+                                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(50)),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                    } else {
+                                        Surface(shape = RoundedCornerShape(50), color = Color(0xFF145047)) {
+                                            Icon(Icons.Filled.Groups, contentDescription = null, tint = FamilyAccent,
+                                                modifier = Modifier.size(64.dp).padding(16.dp))
+                                        }
+                                    }
+                                    Spacer(Modifier.width(14.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text("❤️ ${f["name"] as? String ?: "Family"} [Family]",
+                                            fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("Open Family group chat", color = Color(0xFF7B858A),
+                                            style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                    Icon(Icons.Filled.Send, contentDescription = "Open Family chat",
+                                        tint = Color(0xFF10B981), modifier = Modifier.size(30.dp))
+                                }
+                            }
+                        }
+                    }
+                    "Members" -> {
+                        item { FamilyMembersContent(members = members) }
+                    }
+                    "Info" -> {
+                        item {
+                            FamilyInfoCard(
+                                f = f, familyId = familyId, members = members,
+                                taillight = f["familyTaillight"] as? String ?: "",
+                                onEditLocation = { showLocationPicker = true },
+                                onChangeCover = { if (f["ownerId"] == currentUser.userId && !uploadingCover) coverPicker.launch("image/*") },
+                                uploadingCover = uploadingCover,
+                                coverUploadError = coverUploadError,
+                                onEditTaillight = {
+                                    taillightDraft = f["familyTaillight"] as? String ?: ""
+                                    showTaillightDialog = true
+                                },
+                                onEditDetails = {
+                                    bulletin = f["bulletin"] as? String ?: ""
+                                    tags = ((f["tags"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()).joinToString(", ")
+                                    showDetailsDialog = true
+                                },
+                                onOpenGroups = { selectedTab = "Members" },
+                                onOpenAlbum = { selectedTab = "Album" },
+                                requiresApproval = f["requiresApproval"] == true,
+                                onRequiresApprovalChange = { enabled ->
+                                    db.collection("families").document(familyId!!).update(
+                                        mapOf("requiresApproval" to enabled, "updatedAt" to FieldValue.serverTimestamp())
+                                    ).addOnFailureListener { error = it.localizedMessage ?: "Could not update join settings." }
+                                }
+                            )
+                        }
+                        if (f["ownerId"] == currentUser.userId) {
+                            item {
+                                FamilyJoinRequestsCard(
+                                    requests = joinRequests,
+                                    onRespond = { userId, approved ->
+                                        db.collection("families").document(familyId!!).collection("joinRequests")
+                                            .document(userId).update(mapOf(
+                                                "status" to if (approved) "APPROVED" else "REJECTED",
+                                                "reviewedBy" to currentUser.userId,
+                                                "updatedAt" to FieldValue.serverTimestamp()
+                                            )).addOnFailureListener { error = it.localizedMessage ?: "Could not update join request." }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    "Moment", "Album", "Activity" -> {
+                        item {
+                            FamilyActivityContent(
+                                tab = selectedTab, activities = familyActivity, members = members,
+                                caption = activityCaption, onCaptionChange = { activityCaption = it },
+                                mediaUrl = activityMediaUrl, onMediaUrlChange = { activityMediaUrl = it },
+                                onPublish = {
+                                    activityType = when (selectedTab) { "Moment" -> "MOMENT"; "Album" -> "ALBUM"; else -> "POST" }
+                                    publishFamilyActivity()
+                                }
+                            )
+                        }
+                    }
+                    "Rankings" -> {
+                        item { FamilyRankingsContent(members = members) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun FamilyDailyContent(
+    f: Map<String, Any>,
+    onOpenChat: () -> Unit,
+    onOpenMembers: () -> Unit
+) {
+    val weeklyExp = (f["weeklyExp"] as? Number)?.toInt() ?: 0
+    val tasks = listOf(
+        Triple("Family Check-in", "+50 Coins  •  +1 EXP", "CHECK IN"),
+        Triple("Send a message in the Family group chat", "+50 Coins  •  +1 EXP", "OPEN CHAT"),
+        Triple("Send gifts to a family member", "+200 Coins  •  +2 EXP", "COMING SOON"),
+        Triple("Invite 1 new member to join Family successfully", "+300 Coins  •  +2 EXP", "VIEW MEMBERS"),
+        Triple("Participate in a Family event", "+100 Coins  •  +1 EXP", "COMING SOON")
+    )
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFB88A3B), RoundedCornerShape(22.dp))) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Weekly EXP", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("Rankings ›", color = FamilyAccent)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.width(90.dp)) {
+                        Text("EXP", color = FamilyAccent, style = MaterialTheme.typography.headlineMedium)
+                        Text(weeklyExp.toString(), color = Color(0xFFD9EEE6))
+                    }
+                    listOf(18000, 30000, 48000, 75000).forEach { target ->
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("🎁", style = MaterialTheme.typography.headlineMedium)
+                            Text(target.toString(), color = Color.Gray, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+                Surface(color = Color(0xFF10443E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF2AAE91), RoundedCornerShape(18.dp))) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("🫙", style = MaterialTheme.typography.displaySmall)
+                        Text("Gifts sent", fontWeight = FontWeight.SemiBold)
+                        Text("0/2000", color = FamilyAccent)
+                    }
+                }
+                Surface(color = Color(0xFF092D3A), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFFFC85A), RoundedCornerShape(18.dp))) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("🌌", style = MaterialTheme.typography.headlineMedium)
+                        Spacer(Modifier.width(12.dp))
+                        Text("Free draw chance rewards", color = Color(0xFFFFD978), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text("›", color = Color(0xFFFFD978), style = MaterialTheme.typography.headlineSmall)
+                    }
+                }
+            }
+        }
+        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFB88A3B), RoundedCornerShape(22.dp))) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("Daily Tasks", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                tasks.forEachIndexed { index, task ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(task.first, fontWeight = FontWeight.Medium, color = Color(0xFFF1FFF9))
+                                Text(task.second, color = FamilyAccent, style = MaterialTheme.typography.labelMedium)
+                            }
+                            val action: (() -> Unit)? = when (index) {
+                                1 -> onOpenChat
+                                3 -> onOpenMembers
+                                else -> null
+                            }
+                            if (action != null) {
+                                TextButton(onClick = action) { Text(task.third, color = FamilyAccent) }
+                            } else {
+                                Text(task.third, color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        if (index != tasks.lastIndex) HorizontalDivider(color = Color(0xFF24514B))
+                    }
+                }
+                Text("Rewards are displayed as a preview; task completion and coin/EXP credit need trusted server-side validation.",
+                    color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FamilyMemberAvatar(member: Map<String, Any>, size: androidx.compose.ui.unit.Dp) {
+    val userId = member["userId"] as? String ?: ""
+    var profile by remember(userId) { mutableStateOf<UserProfile?>(null) }
+    DisposableEffect(userId) {
+        if (userId.isBlank()) { onDispose { } } else {
+            val registration = FirebaseFirestore.getInstance().collection("users").document(userId)
+                .addSnapshotListener { snapshot, _ -> profile = snapshot?.toObject(UserProfile::class.java) }
+            onDispose { registration.remove() }
+        }
+    }
+    val user = profile
+    val frameColor = user?.let { person ->
+        VibeShopCatalog.frames.firstOrNull { it.id == person.activeFrameId && person.isFrameActive(it.id) }?.colorArgb
+    }
+    VibeAvatar(
+        avatarUrl = user?.avatarUrl?.takeIf { it.isNotBlank() } ?: (member["avatarUrl"] as? String).orEmpty(),
+        username = user?.username?.takeIf { it.isNotBlank() } ?: (member["username"] as? String ?: "Member"),
+        size = size,
+        vipLevel = if (user?.isVipActive == true) user.vipLevel else 0L,
+        frameColorArgb = frameColor,
+        superAdminFrame = user?.vibeId?.trim()?.uppercase()?.removePrefix("VP-") == "102033",
+        userId = userId
+    )
+}
+@Composable
+private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
+    val ranked = members.sortedByDescending { (it["weeklyExp"] as? Number)?.toLong() ?: 0L }
+    Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("Family Weekly Rankings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            if (ranked.isEmpty()) Text("No member rankings yet.", color = Color.Gray)
+            ranked.forEachIndexed { index, member ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("#${index + 1}", color = FamilyAccent, fontWeight = FontWeight.Bold, modifier = Modifier.width(36.dp))
+                    FamilyMemberAvatar(member = member, size = 42.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(member["username"] as? String ?: "Member", modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                    Text("${(member["weeklyExp"] as? Number)?.toLong() ?: 0L} EXP", color = FamilyAccent, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            Text("Rankings use each member's stored weeklyExp value. Rewards are not automatically granted from this screen.",
+                color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun FamilyActivityContent(
+    tab: String,
+    activities: List<Map<String, Any>>,
+    members: List<Map<String, Any>>,
+    caption: String,
+    onCaptionChange: (String) -> Unit,
+    mediaUrl: String,
+    onMediaUrlChange: (String) -> Unit,
+    onPublish: () -> Unit
+) {
+    val kind = when (tab) { "Moment" -> "MOMENT"; "Album" -> "ALBUM"; else -> "POST" }
+    val filtered = activities.filter { post -> post["type"] == kind || (tab == "Activity" && (post["type"] == "MOMENT" || post["type"] == "ALBUM" || post["type"] == "POST")) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(when (tab) { "Moment" -> "Share a Family Moment"; "Album" -> "Family Album"; else -> "Family Activity" },
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                OutlinedTextField(value = caption, onValueChange = onCaptionChange, modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Write a caption") }, minLines = 2, maxLines = 4)
+                OutlinedTextField(value = mediaUrl, onValueChange = onMediaUrlChange, modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Photo / media URL (HTTPS)") }, singleLine = true)
+                Button(onClick = onPublish, modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = FamilyAccent)) { Text("Publish") }
+                Text("Only HTTPS media links are accepted here. Direct photo uploads are not included yet.",
+                    color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (filtered.isEmpty()) {
+            Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+                Text(if (tab == "Album") "Your Family Album is empty." else "No Family posts yet.",
+                    Modifier.padding(22.dp), color = Color.Gray)
+            }
+        } else {
+            filtered.forEach { post ->
+                Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(post["authorName"] as? String ?: "Family member", fontWeight = FontWeight.SemiBold)
+                        Text(post["caption"] as? String ?: "", color = Color(0xFFF1FFF9))
+                        val url = post["mediaUrl"] as? String ?: ""
+                        if (url.isNotBlank()) Text(url, color = Color(0xFF4776C7), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FamilyChatContent(
+    messages: List<Map<String, Any>>,
+    currentUserId: String,
+    message: String,
+    onMessageChange: (String) -> Unit,
+    onSend: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Family Group Chat", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                if (messages.isEmpty()) {
+                    Text("No messages yet. Say hello to your Family!", color = Color.Gray, modifier = Modifier.padding(vertical = 28.dp))
+                } else {
+                    messages.takeLast(150).forEach { item ->
+                        val mine = item["senderId"] == currentUserId
+                        Column(
+                            Modifier.fillMaxWidth(),
+                            horizontalAlignment = if (mine) Alignment.End else Alignment.Start
+                        ) {
+                            Text(if (mine) "You" else (item["senderName"] as? String ?: "Member"),
+                                color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                            Surface(
+                                color = if (mine) Color(0xFF145047) else Color(0xFF153E3A),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Text(item["text"] as? String ?: "",
+                                    Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                                    color = Color(0xFF38343D))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(value = message, onValueChange = onMessageChange,
+                modifier = Modifier.weight(1f), placeholder = { Text("Write a message...") }, maxLines = 4)
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = onSend, enabled = message.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = FamilyAccent)) {
+                Icon(Icons.Default.Send, contentDescription = "Send message")
+            }
+        }
+    }
+}
+
+@Composable
+private fun FamilyMembersContent(members: List<Map<String, Any>>) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("All Family Members", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                members.forEach { member ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        FamilyMemberAvatar(member = member, size = 48.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(member["username"] as? String ?: "Member", fontWeight = FontWeight.SemiBold)
+                            Text(member["role"] as? String ?: "Member", color = Color.Gray,
+                                style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FamilyInfoCard(
+    f: Map<String, Any>,
+    familyId: String?,
+    members: List<Map<String, Any>>,
+    taillight: String,
+    onEditLocation: () -> Unit,
+    onChangeCover: () -> Unit,
+    uploadingCover: Boolean,
+    coverUploadError: String?,
+    onEditTaillight: () -> Unit,
+    onEditDetails: () -> Unit,
+    onOpenGroups: () -> Unit,
+    onOpenAlbum: () -> Unit,
+    requiresApproval: Boolean,
+    onRequiresApprovalChange: (Boolean) -> Unit
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Family Cover", fontWeight = FontWeight.Bold, color = Color(0xFFB7D1C9))
+                TextButton(onClick = onChangeCover, enabled = !uploadingCover) { Text(if (uploadingCover) "Uploading…" else "Change") }
+                val cover = f["coverUrl"] as? String ?: ""
+                if (cover.isNotBlank()) AsyncImage(model = cover, contentDescription = "Family Cover", modifier = Modifier.size(76.dp), contentScale = ContentScale.Crop)
+                else Surface(color = Color(0xFF153E3A), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(76.dp)) {
+                    Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(32.dp)) }
+                }
+            }
+            if (!coverUploadError.isNullOrBlank()) {
+                Text(coverUploadError, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+            }
+        }
+        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Members", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("${f["memberCount"] ?: members.size}/800", color = Color.Gray)
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    members.take(12).forEach { member ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(66.dp)) {
+                            val avatar = member["avatarUrl"] as? String ?: ""
+                            if (avatar.isNotBlank()) AsyncImage(model = avatar, contentDescription = null, modifier = Modifier.size(54.dp).background(Color(0xFFF1EAF2), RoundedCornerShape(50)), contentScale = ContentScale.Crop)
+                            else Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(54.dp))
+                            Text(member["username"] as? String ?: "Member", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                Text("Invite members from the Family page.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                FamilyRow("Name", f["name"] as? String ?: "—")
+                FamilyRow("ID", f["familyId"] as? String ?: familyId ?: "—")
+                Column(
+                    Modifier.fillMaxWidth().clickable(onClick = onEditTaillight),
+                    horizontalAlignment = Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Family Taillight", color = Color(0xFFB7D1C9), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text("Edit", color = Color(0xFF087653), style = MaterialTheme.typography.labelLarge)
+                    }
+                    if (taillight.isNotBlank()) {
+                        FamilyTaillight(
+                            name = taillight,
+                            modifier = Modifier.width(230.dp).height(76.dp),
+                            textSize = 17.sp,
+                            familyLevel = ((f["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 20)
+                        )
+                    } else {
+                        Text("Set your decorative Taillight", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                Row(Modifier.fillMaxWidth().clickable(onClick = onEditLocation), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Family Location", color = Color(0xFFB7D1C9), fontWeight = FontWeight.SemiBold)
+                    Text(f["location"] as? String ?: "Select location", color = Color(0xFFB7D1C9))
+                }
+                Row(Modifier.fillMaxWidth().clickable(onClick = onOpenGroups), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Family Groups", color = Color(0xFFB7D1C9), fontWeight = FontWeight.SemiBold)
+                    Text("›", color = Color.LightGray)
+                }
+            }
+        }
+        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Join approval", fontWeight = FontWeight.Bold)
+                        Text(if (requiresApproval) "Owner approval required before joining" else "Anyone with the Family ID can join", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (f["ownerId"] == FirebaseAuth.getInstance().currentUser?.uid) {
+                        Switch(checked = requiresApproval, onCheckedChange = onRequiresApprovalChange)
+                    }
+                }
+                Text("Family Tag", fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ((f["tags"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()).filterNot { it.equals("Sing", ignoreCase = true) || it.equals("Singing", ignoreCase = true) }.take(5).forEach { tag ->
+                        Surface(color = Color(0xFF145047), shape = RoundedCornerShape(20.dp)) {
+                            Text(tag, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFF087653), style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Family Details", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onEditDetails) { Icon(Icons.Default.Edit, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Edit") }
+                }
+                Text("Bulletin", fontWeight = FontWeight.SemiBold)
+                Text(f["bulletin"] as? String ?: "No bulletin yet.", color = Color.Gray)
+                Text("Family Titles", fontWeight = FontWeight.Bold)
+                Text("Member titles are not enabled yet.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FamilyJoinRequestsCard(
+    requests: List<Map<String, Any>>,
+    onRespond: (String, Boolean) -> Unit
+) {
+    Surface(
+        color = Color(0xFF0A302E),
+        contentColor = Color(0xFFF4FFF9),
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+            .border(1.dp, Color(0xFFB88A3B), RoundedCornerShape(20.dp))
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Family Join Requests", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+            if (requests.isEmpty()) Text("No pending requests.", color = Color.Gray)
+            requests.forEach { request ->
+                val userId = request["requestId"] as? String ?: request["userId"] as? String ?: return@forEach
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(request["username"] as? String ?: "Yuna user", fontWeight = FontWeight.SemiBold)
+                        Text("Pending approval", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                    }
+                    TextButton(onClick = { onRespond(userId, false) }) { Text("Reject", color = Color(0xFFFF8A8A)) }
+                    Button(onClick = { onRespond(userId, true) }, colors = ButtonDefaults.buttonColors(containerColor = FamilyAccent)) {
+                        Text("Approve", color = Color(0xFF06332B))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FamilyRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = Color(0xFFB7D1C9), fontWeight = FontWeight.SemiBold)
+        Text(value, color = Color(0xFFB7D1C9))
+    }
+}

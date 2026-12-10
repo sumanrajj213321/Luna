@@ -1,0 +1,182 @@
+name: Build Yuna APK # Rebuild for Day 7 reward animation and claim sound # Rebuild after latest full-frame GIF asset
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'fix/frame-purchase-rule-short-circuit']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yuna-main-pipeline
+  cancel-in-progress: false
+
+jobs:
+  firestore-rules-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up JDK for Firebase Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Firebase test dependencies
+        run: |
+          npm init -y
+          npm install --no-audit --no-fund firebase-tools @firebase/rules-unit-testing firebase
+      - name: Run Firestore rules unit tests
+        run: npx firebase emulators:exec --only firestore --project demo-no-project --config firebase.json "node --test firestore.test.js"
+
+  functions-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Cloud Functions dependencies
+        working-directory: functions
+        run: npm install --no-audit --no-fund
+      - name: Validate Cloud Functions JavaScript syntax
+        run: node --check functions/index.js
+      - name: Test frame purchase validation
+        run: node --test functions/frame-purchase-validation.test.js
+
+  music-worker-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate music Worker bundle without deploying
+        working-directory: cloudflare/music-worker
+        run: npx --yes wrangler@4 deploy --dry-run
+
+  build-debug-apk:
+    needs: [firestore-rules-tests, functions-validation, music-worker-validation]
+    runs-on: ubuntu-latest
+    env:
+      DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+      MUSIC_API_BASE_URL: ${{ secrets.MUSIC_API_BASE_URL }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Apply uploaded Yuna launcher resource pack
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          PACK="Yuna-Launcher-Replace-Pack.zip"
+          test -f "$PACK"
+          DEST="$RUNNER_TEMP/yuna-launcher-pack"
+          mkdir -p "$DEST"
+          unzip -oq "$PACK" -d "$DEST"
+          for file in \
+            app/src/main/res/drawable/ic_launcher_art.jpg \
+            app/src/main/res/drawable/ic_launcher_foreground.png \
+            app/src/main/res/mipmap-mdpi/ic_launcher.png \
+            app/src/main/res/mipmap-mdpi/ic_launcher_round.png \
+            app/src/main/res/mipmap-hdpi/ic_launcher.png \
+            app/src/main/res/mipmap-hdpi/ic_launcher_round.png \
+            app/src/main/res/mipmap-xhdpi/ic_launcher.png \
+            app/src/main/res/mipmap-xhdpi/ic_launcher_round.png \
+            app/src/main/res/mipmap-xxhdpi/ic_launcher.png \
+            app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png \
+            app/src/main/res/mipmap-xxxhdpi/ic_launcher.png \
+            app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png; do
+            test -s "$DEST/$file"
+            install -D "$DEST/$file" "$file"
+          done
+          # Preserve the uploaded Yuna foreground PNG exactly; do not crop it into a dark/black tile.
+          # Legacy launcher mipmaps use the pack's white-backed variants.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          test -s app/src/main/res/drawable/ic_launcher_foreground.png
+          git add -A -- app/src/main/res/drawable/ic_launcher_foreground.png app/src/main/res/drawable/ic_launcher_art.jpg app/src/main/res/mipmap-*/ic_launcher.png app/src/main/res/mipmap-*/ic_launcher_round.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Fix duplicate Yuna launcher foreground resource"
+            git push origin HEAD:main
+          fi
+      - name: Optimize large static PNG assets for smaller APKs
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y webp
+          find app/src/main/res -type f -name '*.png' -size +150k -print0 | while IFS= read -r -d '' file; do
+            output="${file%.png}.webp"
+            cwebp -quiet -m 6 -q 92 -alpha_q 100 "$file" -o "$output"
+            test -s "$output"
+            rm "$file"
+            echo "Optimized $(basename "$file") -> $(basename "$output")"
+          done
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Restore Gradle wrapper files
+        run: |
+          set -euo pipefail
+          gradle wrapper --gradle-version 9.3.1 --distribution-type bin
+          test -s gradle/wrapper/gradle-wrapper.jar
+          test -s gradlew
+          chmod +x gradlew
+          ./gradlew --version
+      - name: Restore stable debug signing key
+        if: env.DEBUG_KEYSTORE_BASE64 != ''
+        run: echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
+      - name: Require stable debug signing key
+        if: env.DEBUG_KEYSTORE_BASE64 == ''
+        run: |
+          echo "Missing DEBUG_KEYSTORE_BASE64 repository secret."
+          exit 1
+      - name: Build debug APK
+        run: ./gradlew --no-daemon --stacktrace -PMUSIC_API_BASE_URL="$MUSIC_API_BASE_URL" :app:assembleDebug
+      - name: Verify Google Sign-In signing fingerprints
+        run: |
+          set -euo pipefail
+          echo "=== Restored debug keystore SHA-1 ==="
+          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E 'SHA1:|SHA-1:'
+          echo "=== Android OAuth SHA-1 stored in google-services.json ==="
+          jq -r '.client[].oauth_client[] | select(.client_type == 1) | .android_info.certificate_hash' app/google-services.json
+          echo "=== APK signing certificate ==="
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          mapfile -d '' APKS < <(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print0)
+          if [ "${#APKS[@]}" -eq 0 ]; then
+            echo "::error::No debug APKs were produced."
+            exit 1
+          fi
+          echo "Found ${#APKS[@]} ABI-specific APK(s)."
+          for APK in "${APKS[@]}"; do
+            echo "=== APK: $APK ==="
+            du -h "$APK"
+            "$APKSIGNER" verify --verbose --print-certs "$APK"
+          done
+      - name: Upload Yuna APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Yuna-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+# Rebuild against the committed launcher icon resource variants.
+
+# Rebuild APK after the latest Super Admin animated frame asset update.

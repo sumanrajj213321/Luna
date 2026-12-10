@@ -1,0 +1,70 @@
+name: Deploy VibePlay Music Worker
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'cloudflare/music-worker/**'
+      - '.github/workflows/deploy-music-worker.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yuna-music-worker-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Ensure free-tier R2 bucket and Family KV namespace exist
+        working-directory: cloudflare/music-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Cloudflare deployment secrets are missing. No deployment was attempted."
+            exit 1
+          fi
+          BUCKETS=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets?per_page=1000")
+          FOUND=$(printf '%s' "$BUCKETS" | jq -r '.result.buckets[]? | select(.name == "vibeplay-music") | .name' | head -n 1)
+          if [ -z "$FOUND" ]; then
+            curl -fsS -X POST \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data '{"name":"vibeplay-music","locationHint":"APAC"}' \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets" \
+              | jq -e '.success == true' >/dev/null
+          fi
+          KV_LIST=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces?per_page=1000")
+          KV_ID=$(printf '%s' "$KV_LIST" | jq -r '.result[]? | select(.title == "yuna-family-covers") | .id' | head -n 1)
+          if [ -z "$KV_ID" ]; then
+            KV_CREATE=$(curl -fsS -X POST \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data '{"title":"yuna-family-covers"}' \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces")
+            KV_ID=$(printf '%s' "$KV_CREATE" | jq -r '.result.id // empty')
+          fi
+          if [ -z "$KV_ID" ]; then
+            echo "Could not find/create the Family KV namespace. Ensure Workers KV Storage: Edit permission."
+            exit 1
+          fi
+          printf '\n[[kv_namespaces]]\nbinding = "FAMILY_COVERS"\nid = "%s"\n' "$KV_ID" >> wrangler.toml
+          npx --yes wrangler@4 deploy
+          if [ -n "${{ secrets.DBBYTE_API_KEY }}" ]; then
+            printf '%s' "${{ secrets.DBBYTE_API_KEY }}" | npx --yes wrangler@4 secret put DBBYTE_API_KEY
+          fi
