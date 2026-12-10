@@ -1348,7 +1348,9 @@ private fun RelationshipProfileTagCard(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .offset(y = 1.dp)
-                    .size(66.dp)
+                    // Cover the sample portrait embedded in the card artwork;
+                    // only the live partner avatar should remain visible.
+                    .size(88.dp)
                     .clip(CircleShape)
                     .background(Color(0xFFFFD7E8))
                     .border(2.dp, Color(0xFFFFD58A), CircleShape),
