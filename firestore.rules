@@ -102,6 +102,30 @@ service cloud.firestore {
         ]);
     }
 
+    // Spark-plan Couple ring purchase: atomic, fixed-price, one-time client transaction.
+    function isValidRelationshipRingPurchase(userId) {
+      let oldRings = ('ownedRelationshipRingIds' in existing() &&
+        existing().ownedRelationshipRingIds is list)
+        ? existing().ownedRelationshipRingIds : [];
+      let newRings = incoming().ownedRelationshipRingIds;
+      return request.auth.uid == userId &&
+        existing().role == incoming().role &&
+        existing().accountStatus == incoming().accountStatus &&
+        existing().vipLevel == incoming().vipLevel &&
+        existing().coinBalance is int && incoming().coinBalance is int &&
+        existing().coinBalance >= 10000 &&
+        incoming().coinBalance == existing().coinBalance - 10000 &&
+        newRings is list &&
+        !('butterfly_love' in oldRings) &&
+        newRings.hasAll(oldRings) &&
+        'butterfly_love' in newRings &&
+        newRings.size() == oldRings.size() + 1 &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'coinBalance', 'ownedRelationshipRingIds', 'updatedAt'
+        ]);
+    }
+
     function isValidUniqueVisitorCountUpdate(userId) {
       let visitorId = request.auth.uid;
       let visitorPath = /databases/$(database)/documents/users/$(userId)/visitors/$(visitorId);
@@ -1042,6 +1066,7 @@ service cloud.firestore {
              isValidBadgeEquip(incoming(), existing()))
           )
         : (
+                (isSignedIn() && isValidId(userId) && isValidRelationshipRingPurchase(userId)) ||
                 (isSignedIn() && isValidId(userId) &&
                                        request.auth.uid == userId &&
                                        (!('hasCreatedRoom' in existing()) || existing().hasCreatedRoom == false) &&
