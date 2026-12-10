@@ -329,9 +329,11 @@ fun ProfileScreen(
                         val familiarityByPair = pairSnapshot.documents
                             .filter { it.getString("tagStatus") == "ACTIVE" }
                             .associate { it.id to (it.getLong("familiarityPoints") ?: 0L).toString() }
-                        allRelationshipTags = publicTags.map { tag ->
-                            tag + ("familiarityPoints" to (familiarityByPair[tag["pairId"]].orEmpty().ifBlank { "0" }))
-                        }.sortedWith(
+                        allRelationshipTags = publicTags
+                            .filter { tag -> tag["pairId"].orEmpty() in familiarityByPair.keys }
+                            .map { tag ->
+                                tag + ("familiarityPoints" to (familiarityByPair[tag["pairId"]].orEmpty().ifBlank { "0" }))
+                            }.sortedWith(
                             compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
                                 .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
                         )
@@ -348,9 +350,11 @@ fun ProfileScreen(
                 val familiarityByPair = activePairs.associate { pair ->
                     pair.id to (pair.getLong("familiarityPoints") ?: 0L).toString()
                 }
-                allRelationshipTags = allRelationshipTags.map { tag ->
-                    tag + ("familiarityPoints" to (familiarityByPair[tag["pairId"]].orEmpty().ifBlank { "0" }))
-                }.sortedWith(
+                allRelationshipTags = allRelationshipTags
+                    .filter { tag -> tag["pairId"].orEmpty() in familiarityByPair.keys }
+                    .map { tag ->
+                        tag + ("familiarityPoints" to (familiarityByPair[tag["pairId"]].orEmpty().ifBlank { "0" }))
+                    }.sortedWith(
                     compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
                         .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
                 )
