@@ -3199,6 +3199,7 @@ private fun HostSeatTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (seat.occupantId.isNotBlank()) RoomSenderFamilyTaillight(senderId = seat.occupantId)
         }
     }
 }
@@ -3277,6 +3278,7 @@ private fun SpeakerSeatTile(
                     textAlign = TextAlign.Center
                 )
             }
+            if (seat.occupantId.isNotBlank()) RoomSenderFamilyTaillight(senderId = seat.occupantId)
             if (seat.seatLocked) {
                 Surface(
                     shape = RoundedCornerShape(50),
@@ -3893,6 +3895,7 @@ private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
 @Composable
 private fun RoomSenderFamilyTaillight(senderId: String) {
     var taillightName by remember(senderId) { mutableStateOf("") }
+    var familyLevel by remember(senderId) { mutableIntStateOf(1) }
 
     DisposableEffect(senderId) {
         var familyListener: ListenerRegistration? = null
@@ -3907,12 +3910,14 @@ private fun RoomSenderFamilyTaillight(senderId: String) {
                 familyListener = null
                 if (familyId.isBlank()) {
                     taillightName = ""
+                    familyLevel = 1
                 } else {
                     familyListener = FirebaseFirestore.getInstance()
                         .collection("families")
                         .document(familyId)
                         .addSnapshotListener { family, _ ->
                             taillightName = family?.getString("familyTaillight").orEmpty().trim()
+                            familyLevel = ((family?.getLong("familyLevel") ?: 1L).toInt()).coerceIn(1, 20)
                         }
                 }
             }
@@ -3925,8 +3930,9 @@ private fun RoomSenderFamilyTaillight(senderId: String) {
     if (taillightName.isNotBlank()) {
         FamilyTaillight(
             name = taillightName,
-            modifier = Modifier.width(92.dp).height(52.dp),
-            textSize = 10.sp
+            modifier = Modifier.width(112.dp).height(36.dp),
+            textSize = 11.sp,
+            familyLevel = familyLevel
         )
     }
 }
