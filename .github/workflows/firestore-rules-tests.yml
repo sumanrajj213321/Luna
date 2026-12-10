@@ -46,4 +46,5 @@ jobs:
         env:
           FIRESTORE_EMULATOR_HOST: 127.0.0.1:8085
           GCP_PROJECT: demo-no-project
-        run: npx firebase emulators:exec --only firestore --project demo-no-project "node --test firestore.test.js"
+        run: |
+          npx firebase emulators:exec --config "$GITHUB_WORKSPACE/firebase.json" --only firestore --project demo-no-project "cd \"$GITHUB_WORKSPACE\" && node --test \"$GITHUB_WORKSPACE/firestore.test.js\""
