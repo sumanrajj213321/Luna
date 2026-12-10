@@ -468,8 +468,10 @@ fun RelationshipScreen(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !purchasingRing
-                ) { Text("Invite") }
+                    enabled = !purchasingRing && activeRelationship?.tagType != "COUPLE"
+                ) {
+                    Text(if (activeRelationship?.tagType == "COUPLE") "Couple Active" else "Invite")
+                }
             }
         }
         if (statusMessage.isNotBlank()) {
