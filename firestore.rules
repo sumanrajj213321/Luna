@@ -953,8 +953,8 @@ service cloud.firestore {
         ]) &&
         exists(senderPath) && exists(recipientPath) && exists(pairPath) &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid)/following/$(incoming().invitedTo)) &&
-        sender.accountStatus == 'ACTIVE' &&
-        recipient.accountStatus == 'ACTIVE' &&
+        (!('accountStatus' in sender) || sender.accountStatus == 'ACTIVE') &&
+        (!('accountStatus' in recipient) || recipient.accountStatus == 'ACTIVE') &&
         pair.familiarityPoints is int &&
         ((incoming().tagType == 'COUPLE' && pair.familiarityPoints >= 10000) ||
          (incoming().tagType != 'COUPLE' && pair.familiarityPoints >= 5000)) &&
