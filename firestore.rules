@@ -2100,8 +2100,12 @@ service cloud.firestore {
            get(/databases/$(database)/documents/relationship_pairs/$(pairId)).data.tagCooldownUntil <= request.time);
       }
 
+      // The sender transaction reads this deterministic document before creating it.
+      // Permit checking a missing invite; existing invites stay private to participants.
       allow get: if isSignedIn() &&
-        (existing().inviterId == request.auth.uid || existing().invitedTo == request.auth.uid);
+        (resource == null ||
+          existing().inviterId == request.auth.uid ||
+          existing().invitedTo == request.auth.uid);
       allow list: if false;
       allow create: if validRelationshipInvite(pairId);
       allow update: if (
