@@ -768,7 +768,9 @@ service cloud.firestore {
              giftId == 'gift_ocean_palace' ? 3800 :
              giftId == 'gift_vibe_universe' ? 5500 :
              giftId == 'gift_sakura_moon' ? 52000 :
-             giftId == 'gift_royal_romance' ? 55000 : -1;
+             giftId == 'gift_royal_romance' ? 55000 :
+             giftId == 'gift_neon_car' ? 29999 :
+             giftId == 'gift_ocean_mermaid' ? 70000 : -1;
     }
 
     function isTrustedGiftPrice(data) {
@@ -791,6 +793,10 @@ service cloud.firestore {
             ? data.coinCost == 50000 * data.quantity
             : data.giftId == 'gift_royal_romance'
               ? data.coinCost == 55000 * data.quantity
+            : data.giftId == 'gift_neon_car'
+              ? data.coinCost == 29999 * data.quantity
+            : data.giftId == 'gift_ocean_mermaid'
+              ? data.coinCost == 70000 * data.quantity
             : (exists(catalogPath)
           ? (get(catalogPath).data.active == true &&
              get(catalogPath).data.coinCost is int &&
