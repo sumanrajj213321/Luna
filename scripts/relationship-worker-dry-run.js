@@ -256,6 +256,17 @@ async function processRespondedInvite(db, inviteDoc, dryRun, stats) {
 
     if (invite.status === "REJECTED") {
       tx.update(inviteRef, { processedAt: admin.firestore.FieldValue.serverTimestamp() });
+      if (pairSnap.exists && pairSnap.get("pendingInviteId") === inviteDoc.id) {
+        tx.update(pairRef, {
+          tagStatus: "NONE",
+          pendingInviteId: admin.firestore.FieldValue.delete(),
+          pendingTagType: admin.firestore.FieldValue.delete(),
+          invitedBy: admin.firestore.FieldValue.delete(),
+          invitedTo: admin.firestore.FieldValue.delete(),
+          pendingAt: admin.firestore.FieldValue.delete(),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      }
       if (!responseNotification.exists) {
         tx.create(responseNotificationRef, {
           recipientId: invite.inviterId,
