@@ -635,6 +635,7 @@ data class AppNotification(
     val recipientId: String = "",
     val senderId: String = "",
     val senderName: String = "",
+    val senderAvatarUrl: String = "",
     val type: String = "SYSTEM",
     val title: String = "",
     val body: String = "",
