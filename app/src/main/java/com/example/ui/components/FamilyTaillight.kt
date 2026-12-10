@@ -32,7 +32,8 @@ fun FamilyTaillight(
     name: String,
     modifier: Modifier = Modifier,
     textSize: androidx.compose.ui.unit.TextUnit,
-    familyLevel: Int = 1
+    familyLevel: Int = 1,
+    labelHeightFraction: Float = 0.38f
 ) {
     val displayName = name.trim().ifBlank { return }
     val fittedTextSize = (textSize.value * when {
@@ -66,7 +67,7 @@ fun FamilyTaillight(
             modifier = Modifier
                 .align(Alignment.Center)
                 .fillMaxWidth(0.48f)
-                .fillMaxHeight(0.38f)
+                .fillMaxHeight(labelHeightFraction.coerceIn(0.20f, 0.38f))
                 .clip(RoundedCornerShape(4.dp))
                 .background(
                     Brush.horizontalGradient(

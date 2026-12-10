@@ -3199,7 +3199,6 @@ private fun HostSeatTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (seat.occupantId.isNotBlank()) RoomSenderFamilyTaillight(senderId = seat.occupantId)
         }
     }
 }
@@ -3278,7 +3277,6 @@ private fun SpeakerSeatTile(
                     textAlign = TextAlign.Center
                 )
             }
-            if (seat.occupantId.isNotBlank()) RoomSenderFamilyTaillight(senderId = seat.occupantId)
             if (seat.seatLocked) {
                 Surface(
                     shape = RoundedCornerShape(50),
@@ -3932,7 +3930,8 @@ private fun RoomSenderFamilyTaillight(senderId: String) {
             name = taillightName,
             modifier = Modifier.width(112.dp).height(36.dp),
             textSize = 11.sp,
-            familyLevel = familyLevel
+            familyLevel = familyLevel,
+            labelHeightFraction = 0.25f
         )
     }
 }
