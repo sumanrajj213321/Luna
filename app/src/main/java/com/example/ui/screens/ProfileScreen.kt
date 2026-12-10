@@ -1031,11 +1031,11 @@ fun ProfileScreen(
     } == true
     if (sakuraActive) {
         val petals = remember(profile.userId) {
-            List(28) { index ->
+            List(36) { index ->
                 Triple(
                     ((index * 37) % 100) / 100f,
                     ((index * 61) % 100) / 100f,
-                    2.2f + (index % 4) * 0.8f
+                    4.0f + (index % 4) * 1.2f
                 )
             }
         }
@@ -1046,10 +1046,10 @@ fun ProfileScreen(
                     size.width * 0.025f * kotlin.math.sin((sakuraDrift * 6.283f) + index)
                 ).mod(size.width)
                 val y = ((petal.second + sakuraDrift) % 1f) * size.height
-                drawCircle(
-                    color = Color(0xFFE98BB7).copy(alpha = 0.48f),
-                    radius = petal.third,
-                    center = androidx.compose.ui.geometry.Offset(x, y)
+                drawOval(
+                    color = Color(0xFFE98BB7).copy(alpha = 0.68f),
+                    topLeft = androidx.compose.ui.geometry.Offset(x - petal.third, y - petal.third * 1.6f),
+                    size = androidx.compose.ui.geometry.Size(petal.third * 2f, petal.third * 3.2f)
                 )
             }
         }
