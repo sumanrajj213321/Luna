@@ -237,6 +237,11 @@ private fun respondRelationshipInviteFree(
             "tagStartedAt" to now,
             "activatedAtFamiliarity" to familiarity,
             "activeInviteId" to inviteId,
+            "pendingInviteId" to FieldValue.delete(),
+            "pendingTagType" to FieldValue.delete(),
+            "invitedBy" to FieldValue.delete(),
+            "invitedTo" to FieldValue.delete(),
+            "pendingAt" to FieldValue.delete(),
             "updatedAt" to now
         )
         if (tagType == "COUPLE") {
