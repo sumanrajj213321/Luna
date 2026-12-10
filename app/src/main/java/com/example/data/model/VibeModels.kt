@@ -126,6 +126,9 @@ data class UserProfile(
     val activeFrameId: String = "",
     val officialFrameEquipped: Boolean = false,
     val frameExpiresAt: Map<String, Timestamp> = emptyMap(),
+    val newcomerFrameGrantedAt: Timestamp? = null,
+    val newcomerFrameExpiresAt: Timestamp? = null,
+    val newcomerFrameWelcomeSeen: Boolean = false,
     val ownedBadgeIds: List<String> = emptyList(),
     val activeBadgeIds: List<String> = emptyList(),
     val coinBalance: Long = 500L,
@@ -166,6 +169,8 @@ data class UserProfile(
     fun isFrameActive(itemId: String): Boolean =
         if (itemId == "vip_elite_frame_14") {
             isVipActive && vipLevel == 14L
+        } else if (itemId == "newcomer_frame") {
+            newcomerFrameExpiresAt?.toDate()?.after(java.util.Date()) == true
         } else {
             itemId.isNotBlank() && itemId in ownedFrameIds &&
                 frameExpiresAt[itemId]?.toDate()?.after(java.util.Date()) == true
@@ -785,6 +790,7 @@ object VibeShopCatalog {
         ShopCosmeticItem("voice_legend", "Voice Legend", 1_000L, 0xFF9CEBDB, "3 days · Profile title")
     )
     val frames = listOf(
+        ShopCosmeticItem("newcomer_frame", "Newcomer", 0L, 0xFF37B8A4, "FREE · 7 days for every account"),
         ShopCosmeticItem("purple_music", "Purple Music", 1_000L, 0xFF8B2BFF, "Purple Music frame · 3 days"),
         ShopCosmeticItem("vip_dragon_1", "VIP 1 · Luxury Gold", 90_000L, 0xFFB87333, "Thick royal gold frame with jeweled crown"),
         ShopCosmeticItem("vip_dragon_2", "VIP 2 · Royal Gold", 110_000L, 0xFF8C5A2B, "Thick royal gold frame with jeweled crown"),
