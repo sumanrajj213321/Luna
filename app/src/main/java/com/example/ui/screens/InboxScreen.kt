@@ -147,6 +147,169 @@ import java.util.Locale
 
 private const val OFFICIAL_BOT_UID = "VIBEPLAY_OFFICIAL_BOT"
 
+private fun respondRelationshipInviteFree(
+    firestore: FirebaseFirestore,
+    inviteId: String,
+    currentUserId: String,
+    accept: Boolean,
+    onSuccess: () -> Unit,
+    onFailure: (String) -> Unit
+) {
+    if (inviteId.isBlank() || currentUserId.isBlank()) {
+        onFailure("This invitation is unavailable.")
+        return
+    }
+    val inviteRef = firestore.collection("relationship_invites").document(inviteId)
+    firestore.runTransaction { transaction ->
+        val invite = transaction.get(inviteRef)
+        require(invite.exists()) { "Invitation not found." }
+        require(invite.getString("invitedTo") == currentUserId) {
+            "Only the invited user can respond."
+        }
+        require(invite.getString("status") == "PENDING") {
+            "This invitation has already been answered."
+        }
+        val expiresAt = invite.getTimestamp("expiresAt")
+        require(expiresAt != null && expiresAt.toDate().time > System.currentTimeMillis()) {
+            "This invitation has expired."
+        }
+        val pairId = invite.getString("pairId").orEmpty()
+        val inviterId = invite.getString("inviterId").orEmpty()
+        val tagType = invite.getString("tagType").orEmpty()
+        require(pairId.isNotBlank() && inviterId.isNotBlank() &&
+            tagType in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")) {
+            "This invitation is invalid."
+        }
+        val pairRef = firestore.collection("relationship_pairs").document(pairId)
+        val pair = transaction.get(pairRef)
+        require(pair.exists()) { "Relationship data was not found." }
+        val userIds = (pair.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
+        require(userIds.size == 2 && inviterId in userIds && currentUserId in userIds) {
+            "This invitation does not match the relationship."
+        }
+
+        if (!accept) {
+            transaction.update(inviteRef, mapOf(
+                "status" to "REJECTED",
+                "respondedAt" to FieldValue.serverTimestamp()
+            ))
+            return@runTransaction true
+        }
+
+        val requiredFamiliarity = if (tagType == "COUPLE") 10_000L else 5_000L
+        val familiarity = (pair.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
+        require(familiarity >= requiredFamiliarity) {
+            "You need ${String.format(Locale.US, "%,d", requiredFamiliarity)} familiarity to activate this tag."
+        }
+        require(pair.getString("tagStatus") !in setOf("ACTIVE", "WAITING_FAMILIARITY")) {
+            "This relationship already has an active tag."
+        }
+        val pairCooldown = pair.getTimestamp("tagCooldownUntil")
+        require(pairCooldown == null || pairCooldown.toDate().time <= System.currentTimeMillis()) {
+            "You can create another relationship with this friend after the seven-day cooldown."
+        }
+
+        val inviterRef = firestore.collection("users").document(inviterId)
+        val recipientRef = firestore.collection("users").document(currentUserId)
+        val inviterProfile = transaction.get(inviterRef)
+        val recipientProfile = transaction.get(recipientRef)
+        require(inviterProfile.exists() && recipientProfile.exists()) {
+            "A relationship profile could not be loaded."
+        }
+        val inviterName = inviterProfile.getString("username")
+            ?: inviterProfile.getString("displayName") ?: "VibePlay user"
+        val recipientName = recipientProfile.getString("username")
+            ?: recipientProfile.getString("displayName") ?: "VibePlay user"
+        val inviterAvatar = inviterProfile.getString("avatarUrl").orEmpty()
+        val recipientAvatar = recipientProfile.getString("avatarUrl").orEmpty()
+        val ringId = if (tagType == "COUPLE") invite.getString("ringId").orEmpty() else ""
+        val ringName = if (tagType == "COUPLE") invite.getString("ringName").orEmpty() else ""
+        if (tagType == "COUPLE") {
+            require(ringId == "butterfly_love" && ringName == "Butterfly Love") {
+                "The Couple ring attached to this invitation is invalid."
+            }
+        }
+
+        val now = FieldValue.serverTimestamp()
+        transaction.update(inviteRef, mapOf(
+            "status" to "ACCEPTED",
+            "respondedAt" to now
+        ))
+        val pairUpdate = hashMapOf<String, Any>(
+            "tagStatus" to "ACTIVE",
+            "tagType" to tagType,
+            "tagStartedAt" to now,
+            "activatedAtFamiliarity" to familiarity,
+            "activeInviteId" to inviteId,
+            "pendingInviteId" to FieldValue.delete(),
+            "pendingTagType" to FieldValue.delete(),
+            "invitedBy" to FieldValue.delete(),
+            "invitedTo" to FieldValue.delete(),
+            "pendingAt" to FieldValue.delete(),
+            "updatedAt" to now
+        )
+        if (tagType == "COUPLE") {
+            pairUpdate["ringId"] = ringId
+            pairUpdate["ringName"] = ringName
+            val lockCollection = firestore.collection("relationship_couple_locks")
+            val inviterLock = lockCollection.document(inviterId)
+            val recipientLock = lockCollection.document(currentUserId)
+            transaction.set(inviterLock, mapOf(
+                "userId" to inviterId, "partnerId" to currentUserId,
+                "pairId" to pairId, "createdAt" to now
+            ))
+            transaction.set(recipientLock, mapOf(
+                "userId" to currentUserId, "partnerId" to inviterId,
+                "pairId" to pairId, "createdAt" to now
+            ))
+        }
+        transaction.update(pairRef, pairUpdate)
+
+        val links = firestore.collection("relationship_links")
+        val inviterLink = hashMapOf<String, Any>(
+            "userId" to inviterId, "pairId" to pairId, "partnerId" to currentUserId,
+            "partnerName" to recipientName, "partnerAvatarUrl" to recipientAvatar,
+            "tagType" to tagType, "updatedAt" to now
+        )
+        val recipientLink = hashMapOf<String, Any>(
+            "userId" to currentUserId, "pairId" to pairId, "partnerId" to inviterId,
+            "partnerName" to inviterName, "partnerAvatarUrl" to inviterAvatar,
+            "tagType" to tagType, "updatedAt" to now
+        )
+        if (tagType == "COUPLE") {
+            inviterLink["ringId"] = ringId
+            inviterLink["ringName"] = ringName
+            recipientLink["ringId"] = ringId
+            recipientLink["ringName"] = ringName
+        }
+        transaction.set(links.document(inviterId), inviterLink)
+        transaction.set(links.document(currentUserId), recipientLink)
+
+        val sortedIds = userIds.sorted()
+        val userA = if (sortedIds[0] == inviterId) inviterProfile else recipientProfile
+        val userB = if (sortedIds[1] == inviterId) inviterProfile else recipientProfile
+        val publicTag = hashMapOf<String, Any>(
+            "userIds" to sortedIds,
+            "userAName" to (userA.getString("username") ?: userA.getString("displayName") ?: "VibePlay user"),
+            "userAAvatarUrl" to userA.getString("avatarUrl").orEmpty(),
+            "userBName" to (userB.getString("username") ?: userB.getString("displayName") ?: "VibePlay user"),
+            "userBAvatarUrl" to userB.getString("avatarUrl").orEmpty(),
+            "tagType" to tagType,
+            "updatedAt" to now
+        )
+        if (tagType == "COUPLE") {
+            publicTag["ringId"] = ringId
+            publicTag["ringName"] = ringName
+        }
+        transaction.set(firestore.collection("relationship_public_tags").document(pairId), publicTag)
+        true
+    }.addOnSuccessListener {
+        onSuccess()
+    }.addOnFailureListener { error ->
+        onFailure(error.localizedMessage ?: "Could not respond to this invitation.")
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun InboxScreen(
@@ -865,6 +1028,7 @@ fun InboxScreen(
 
     if (showNotificationsSheet) {
         NotificationsCenterSheet(
+            currentUserId = currentUser.userId,
             notifications = notifications,
             onMarkRead = onMarkNotificationRead,
             onMarkAllRead = onMarkAllNotificationsRead,
@@ -2280,6 +2444,7 @@ private fun GroupInfoSheet(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsCenterSheet(
+    currentUserId: String,
     notifications: List<AppNotification>,
     onMarkRead: (String) -> Unit,
     onMarkAllRead: () -> Unit = {},
@@ -2379,21 +2544,21 @@ fun NotificationsCenterSheet(
                                         onClick = {
                                             respondingInviteId = item.targetId
                                             inviteResponseMessage = ""
-                                            FirebaseFirestore.getInstance()
-                                                .collection("relationship_invites").document(item.targetId)
-                                                .update(
-                                                    "status", "ACCEPTED",
-                                                    "respondedAt", FieldValue.serverTimestamp()
-                                                )
-                                                .addOnSuccessListener {
+                                            respondRelationshipInviteFree(
+                                                firestore = relationshipFirestore,
+                                                inviteId = item.targetId,
+                                                currentUserId = currentUserId,
+                                                accept = true,
+                                                onSuccess = {
                                                     respondingInviteId = null
                                                     onMarkRead(item.id)
-                                                    inviteResponseMessage = "Invitation accepted. Your response has been saved."
-                                                }
-                                                .addOnFailureListener { error ->
+                                                    inviteResponseMessage = "Accepted! Your Couple tag is now active and visible in Relationship."
+                                                },
+                                                onFailure = { message ->
                                                     respondingInviteId = null
-                                                    inviteResponseMessage = error.localizedMessage ?: "Could not accept invitation."
+                                                    inviteResponseMessage = message
                                                 }
+                                            )
                                         },
                                         enabled = respondingInviteId == null && item.targetId.isNotBlank()
                                     ) {
@@ -2403,21 +2568,21 @@ fun NotificationsCenterSheet(
                                         onClick = {
                                             respondingInviteId = item.targetId
                                             inviteResponseMessage = ""
-                                            FirebaseFirestore.getInstance()
-                                                .collection("relationship_invites").document(item.targetId)
-                                                .update(
-                                                    "status", "REJECTED",
-                                                    "respondedAt", FieldValue.serverTimestamp()
-                                                )
-                                                .addOnSuccessListener {
+                                            respondRelationshipInviteFree(
+                                                firestore = relationshipFirestore,
+                                                inviteId = item.targetId,
+                                                currentUserId = currentUserId,
+                                                accept = false,
+                                                onSuccess = {
                                                     respondingInviteId = null
                                                     onMarkRead(item.id)
                                                     inviteResponseMessage = "Relationship invitation declined."
-                                                }
-                                                .addOnFailureListener { error ->
+                                                },
+                                                onFailure = { message ->
                                                     respondingInviteId = null
-                                                    inviteResponseMessage = error.localizedMessage ?: "Could not decline invitation."
+                                                    inviteResponseMessage = message
                                                 }
+                                            )
                                         },
                                         enabled = respondingInviteId == null && item.targetId.isNotBlank()
                                     ) {

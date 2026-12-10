@@ -72,6 +72,15 @@ private data class RelationshipStyle(
     val backendType: String
 )
 
+private data class ActiveRelationshipInfo(
+    val partnerId: String,
+    val partnerName: String,
+    val partnerAvatarUrl: String,
+    val tagType: String,
+    val ringName: String,
+    val familiarityPoints: Long
+)
+
 private fun purchaseCoupleRing(
     firestore: FirebaseFirestore,
     userId: String,
@@ -260,6 +269,7 @@ fun RelationshipScreen(
     var sendingTo by remember { mutableStateOf<String?>(null) }
     var loadedFriends by remember { mutableStateOf<Set<String>>(emptySet()) }
     var eligibleFriends by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var activeRelationship by remember(currentUserId) { mutableStateOf<ActiveRelationshipInfo?>(null) }
     val firestore = remember { FirebaseFirestore.getInstance() }
     val candidateFriends = remember(followingList, currentUserId) {
         followingList.map { edge ->
@@ -274,6 +284,53 @@ fun RelationshipScreen(
                     ?.filterIsInstance<String>()?.contains("butterfly_love") == true
             }
         onDispose { registration.remove() }
+    }
+
+    DisposableEffect(currentUserId) {
+        var partnerRegistration: ListenerRegistration? = null
+        var observedPartnerId = ""
+        val pairRegistration = firestore.collection("relationship_pairs")
+            .whereArrayContains("userIds", currentUserId)
+            .addSnapshotListener { snapshot, _ ->
+                val activePair = snapshot?.documents.orEmpty()
+                    .filter { it.getString("tagStatus") == "ACTIVE" }
+                    .sortedBy { if (it.getString("tagType") == "COUPLE") 0 else 1 }
+                    .firstOrNull()
+                val ids = (activePair?.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
+                val partnerId = ids.firstOrNull { it != currentUserId }.orEmpty()
+                if (activePair == null || partnerId.isBlank()) {
+                    partnerRegistration?.remove()
+                    partnerRegistration = null
+                    observedPartnerId = ""
+                    activeRelationship = null
+                } else {
+                    val base = ActiveRelationshipInfo(
+                        partnerId = partnerId,
+                        partnerName = activeRelationship?.takeIf { it.partnerId == partnerId }?.partnerName.orEmpty(),
+                        partnerAvatarUrl = activeRelationship?.takeIf { it.partnerId == partnerId }?.partnerAvatarUrl.orEmpty(),
+                        tagType = activePair.getString("tagType").orEmpty(),
+                        ringName = activePair.getString("ringName").orEmpty(),
+                        familiarityPoints = (activePair.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
+                    )
+                    activeRelationship = base
+                    if (observedPartnerId != partnerId) {
+                        partnerRegistration?.remove()
+                        observedPartnerId = partnerId
+                        partnerRegistration = firestore.collection("users").document(partnerId)
+                            .addSnapshotListener { profile, _ ->
+                                activeRelationship = base.copy(
+                                    partnerName = profile?.getString("username")
+                                        ?: profile?.getString("displayName") ?: "VibePlay user",
+                                    partnerAvatarUrl = profile?.getString("avatarUrl").orEmpty()
+                                )
+                            }
+                    }
+                }
+            }
+        onDispose {
+            pairRegistration.remove()
+            partnerRegistration?.remove()
+        }
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -315,6 +372,55 @@ fun RelationshipScreen(
                                     style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                             }
                         }
+                    }
+                }
+            }
+        }
+        activeRelationship?.let { relationship ->
+            Spacer(Modifier.height(18.dp))
+            Text("Your Relationship", style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold, color = Color(0xFF2D2438))
+            Spacer(Modifier.height(10.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFFFFF5FA),
+                border = BorderStroke(1.dp, Color(0xFFE9B9D8))
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    VibeAvatar(
+                        avatarUrl = relationship.partnerAvatarUrl.ifBlank { "firestore-avatar://${relationship.partnerId}" },
+                        username = relationship.partnerName.ifBlank { "Partner" },
+                        size = 58.dp
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(relationship.partnerName.ifBlank { "Partner" },
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                            color = Color(0xFF2D2438))
+                        Text(
+                            if (relationship.tagType == "COUPLE")
+                                "Couple • ${relationship.ringName.ifBlank { "Butterfly Love" }}"
+                            else relationship.tagType.lowercase().replaceFirstChar { it.uppercase() },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color(0xFFC95B8A), fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "Familiarity: ${relationship.familiarityPoints}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFF6E657A)
+                        )
+                    }
+                    if (relationship.tagType == "COUPLE") {
+                        Image(
+                            painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
+                            contentDescription = "Equipped Couple ring",
+                            modifier = Modifier.size(54.dp),
+                            contentScale = ContentScale.Fit
+                        )
                     }
                 }
             }
@@ -362,8 +468,10 @@ fun RelationshipScreen(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !purchasingRing
-                ) { Text("Invite") }
+                    enabled = !purchasingRing && activeRelationship?.tagType != "COUPLE"
+                ) {
+                    Text(if (activeRelationship?.tagType == "COUPLE") "Couple Active" else "Invite")
+                }
             }
         }
         if (statusMessage.isNotBlank()) {
