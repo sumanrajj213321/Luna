@@ -514,6 +514,13 @@ class RoomRepository(
             .map { snapshot ->
                 val active = snapshot.toObjects(GiftCatalogItem::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                     .filter { gift -> VibeCatalogDefaults.defaultGifts.any { it.id == gift.id } }
+                    .map { gift ->
+                        if (gift.id == "gift_royal_romance") {
+                            gift.copy(coinCost = 200_000L)
+                        } else {
+                            gift
+                        }
+                    }
                 val requiredDefaults = VibeCatalogDefaults.defaultGifts.filter { it.id in setOf("gift_sakura_moon", "gift_royal_romance") }
                 (active + requiredDefaults.filterNot { required -> active.any { it.id == required.id } })
                     .sortedBy { it.coinCost }
