@@ -2485,3 +2485,30 @@ test("Ocean Mermaid gift transaction enforces the exact 70,000 coin unit price",
     transactionId: "ocean_mermaid_overpriced",
   }));
 });
+
+test("Blue Sakura Kiss gift transaction enforces the exact 70,000 coin unit price", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  await seedGiftPriceTestUsers();
+
+  await assertSucceeds(attemptPricedGiftTransaction({
+    db: aliceDb, senderId: ALICE_UID, recipientId: BOB_UID,
+    giftId: "gift_blue_sakura_kiss", giftName: "Blue Sakura Kiss",
+    unitPrice: 49000, attemptedUnitPrice: 49000,
+    transactionId: "blue_sakura_kiss_exact_price",
+  }));
+
+  // Both a discounted and an inflated client-supplied price must be rejected,
+  // even when the sender's coin deduction and transaction record agree.
+  await assertFails(attemptPricedGiftTransaction({
+    db: aliceDb, senderId: ALICE_UID, recipientId: BOB_UID,
+    giftId: "gift_blue_sakura_kiss", giftName: "Blue Sakura Kiss",
+    unitPrice: 49000, attemptedUnitPrice: 48999,
+    transactionId: "blue_sakura_kiss_underpriced",
+  }));
+  await assertFails(attemptPricedGiftTransaction({
+    db: aliceDb, senderId: ALICE_UID, recipientId: BOB_UID,
+    giftId: "gift_blue_sakura_kiss", giftName: "Blue Sakura Kiss",
+    unitPrice: 49000, attemptedUnitPrice: 49001,
+    transactionId: "blue_sakura_kiss_overpriced",
+  }));
+});
