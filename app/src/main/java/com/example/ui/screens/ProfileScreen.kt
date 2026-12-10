@@ -1253,6 +1253,7 @@ fun ProfileScreen(
 
 }
 
+}
 
 private fun openMomentUriStream(
     context: android.content.Context,
