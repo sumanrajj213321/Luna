@@ -15,6 +15,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -101,6 +102,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -2358,6 +2360,7 @@ fun NotificationsCenterSheet(
                             }
                             Text(item.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (item.type == "RELATIONSHIP_INVITE") {
+                                RelationshipProposalPreview(inviteId = item.targetId)
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -2430,6 +2433,66 @@ fun NotificationsCenterSheet(
         }
     }
 }
+
+
+@Composable
+private fun RelationshipProposalPreview(inviteId: String) {
+    var ringId by remember(inviteId) { mutableStateOf("") }
+    var ringName by remember(inviteId) { mutableStateOf("Couple Ring") }
+    var proposalMessage by remember(inviteId) { mutableStateOf("A little ring, a special promise. Will you be my partner? 💍") }
+    DisposableEffect(inviteId) {
+        val registration = FirebaseFirestore.getInstance()
+            .collection("relationship_invites").document(inviteId)
+            .addSnapshotListener { snapshot, _ ->
+                ringId = snapshot?.getString("ringId").orEmpty()
+                ringName = snapshot?.getString("ringName").orEmpty().ifBlank { "Couple Ring" }
+                proposalMessage = snapshot?.getString("proposalMessage").orEmpty()
+                    .ifBlank { "A little ring, a special promise. Will you be my partner? 💍" }
+            }
+        onDispose { registration.remove() }
+    }
+    val transition = rememberInfiniteTransition(label = "proposal-ring")
+    val scale by transition.animateFloat(
+        initialValue = 0.96f,
+        targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1200),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "proposal-ring-scale"
+    )
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xFFFFF5FA),
+        border = BorderStroke(1.dp, Color(0xFFEAB6D0))
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text("A SPECIAL COUPLE PROPOSAL", color = Color(0xFFB34D83), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+            Image(
+                painter = painterResource(id = com.example.app.R.drawable.butterfly_love_ring),
+                contentDescription = ringName,
+                modifier = Modifier.size(148.dp).graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                },
+                contentScale = ContentScale.Fit
+            )
+            Text(ringName, color = Color(0xFF713A79), fontWeight = FontWeight.Bold)
+            Text(
+                proposalMessage,
+                color = Color(0xFF49364E),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
 
 
 
