@@ -533,9 +533,8 @@ fun ProfileScreen(
                         )
                         BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
-                        if (linkedTagType.isNotBlank()) {
+                        if (linkedTagType.isNotBlank() && !linkedTagType.equals("COUPLE", ignoreCase = true)) {
                             val relationshipLabel = when (linkedTagType.uppercase()) {
-                                "COUPLE" -> "Couple"
                                 "BRO" -> "Bro"
                                 "BESTIE" -> "Bestie"
                                 "CONFIDANT" -> "Confidant"
