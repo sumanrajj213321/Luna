@@ -1030,6 +1030,9 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasAny(['lastDailyClaimDay', 'lastDailyClaimAt'])
           ? isValidDailyRewardClaim(userId)
           : (
+            incoming().diff(existing()).affectedKeys().hasAny(['ownedRelationshipRingIds'])
+              ? isValidRelationshipRingPurchase(userId)
+              : (
 
         incoming().diff(existing()).affectedKeys().hasAny([
           'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt',
@@ -1066,7 +1069,6 @@ service cloud.firestore {
              isValidBadgeEquip(incoming(), existing()))
           )
         : (
-                (isSignedIn() && isValidId(userId) && isValidRelationshipRingPurchase(userId)) ||
                 (isSignedIn() && isValidId(userId) &&
                                        request.auth.uid == userId &&
                                        (!('hasCreatedRoom' in existing()) || existing().hasCreatedRoom == false) &&
@@ -1241,6 +1243,7 @@ service cloud.firestore {
                         (incoming().followingCount == (('followingCount' in existing()) ? existing().followingCount : 0) + 1 ||
                          incoming().followingCount == (('followingCount' in existing()) ? existing().followingCount : 0) - 1))
           )
+        )
       ));
       allow get: if isSignedIn() && isValidId(userId) && (
         request.auth.uid == userId || existing().accountStatus == 'ACTIVE'
