@@ -253,27 +253,27 @@ fun RelationshipScreen(
     onBack: () -> Unit
 ) {
     var statusMessage by remember { mutableStateOf("") }
-    var sendingTo by remember { mutableStateOf<String?>(null) }
-    var selectedRelationship by remember { mutableStateOf("COUPLE") }
-    var ownedRingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var showRingDialogFor by remember { mutableStateOf<FollowEdge?>(null) }
-    var selectedRingId by remember { mutableStateOf("") }
-    var proposalMessage by remember { mutableStateOf("") }
-    var sendingProposal by remember { mutableStateOf(false) }
+    var ownedRing by remember { mutableStateOf(false) }
+    var showRingPurchase by remember { mutableStateOf(false) }
+    var showInviteFriends by remember { mutableStateOf(false) }
     var purchasingRing by remember { mutableStateOf(false) }
+    var sendingTo by remember { mutableStateOf<String?>(null) }
+    var loadedFriends by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var eligibleFriends by remember { mutableStateOf<Set<String>>(emptySet()) }
     val firestore = remember { FirebaseFirestore.getInstance() }
+
     DisposableEffect(currentUserId) {
         val registration = firestore.collection("users").document(currentUserId)
             .addSnapshotListener { snapshot, _ ->
-                ownedRingIds = (snapshot?.get("ownedRelationshipRingIds") as? List<*>)
-                    ?.filterIsInstance<String>()?.toSet().orEmpty()
+                ownedRing = (snapshot?.get("ownedRelationshipRingIds") as? List<*>)
+                    ?.filterIsInstance<String>()?.contains("butterfly_love") == true
             }
         onDispose { registration.remove() }
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(
-            Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 18.dp),
+            Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 24.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
@@ -281,429 +281,251 @@ fun RelationshipScreen(
             }
             Text("Relationship", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
-        Text(
-            "You can invite only people you already follow. Search by Vibe ID is not available here.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(14.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            relationshipStyles.forEach { style ->
-                val selected = selectedRelationship == style.backendType
-                Surface(
-                    modifier = Modifier.weight(1f).clickable { selectedRelationship = style.backendType },
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (selected) style.accent.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, if (selected) style.accent else Color.Transparent)
-                ) {
-                    Text(
-                        style.title,
-                        modifier = Modifier.padding(horizontal = 3.dp, vertical = 11.dp),
-                        color = if (selected) style.accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        Text("People you follow", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        if (followingList.isEmpty()) {
-            Spacer(Modifier.height(12.dp))
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
-                Text(
-                    "You are not following anyone yet. Follow a user first to send a relationship invitation.",
-                    modifier = Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        } else {
-            followingList.forEach { storedPerson ->
-                // Older follow documents may rely on the document ID and omit peerId.
-                // The follow document ID is the followed user's UID.
-                val person = storedPerson.copy(
-                    peerId = storedPerson.id.ifBlank { storedPerson.peerId }
-                )
-                RelationshipFollowingCard(
-                    person = person,
-                    currentUserId = currentUserId,
-                    sending = sendingTo == person.peerId,
-                    selectedTag = selectedRelationship,
-                    onInvite = { tagType ->
-                        if (tagType == "COUPLE") {
-                            selectedRingId = ownedRingIds.firstOrNull().orEmpty()
-                            proposalMessage = "A little ring, a special promise. Will you be my partner? 💍"
-                            showRingDialogFor = person
-                        } else if (person.peerId.isBlank() || person.peerId == currentUserId) {
-                            statusMessage = "This user cannot receive an invitation."
-                        } else {
-                            sendingTo = person.peerId
-                            statusMessage = ""
-                            sendRelationshipInviteFree(
-                                firestore = firestore,
-                                senderId = currentUserId,
-                                recipientId = person.peerId,
-                                tagType = tagType,
-                                onSuccess = {
-                                    sendingTo = null
-                                    statusMessage = "Invitation sent to ${person.peerName.ifBlank { "this user" }}."
-                                },
-                                onFailure = { message ->
-                                    sendingTo = null
-                                    statusMessage = message
-                                }
-                            )
-                        }
-                    }
-                )
-            }
-        }
-        if (statusMessage.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text(statusMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-        }
-        Spacer(Modifier.height(16.dp))
-        Spacer(Modifier.height(14.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = Color(0xFFFFE4F0),
-                modifier = Modifier.size(38.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Favorite,
-                    contentDescription = "Relationship categories",
-                    tint = Color(0xFFE34D91),
-                    modifier = Modifier.padding(9.dp)
-                )
-            }
-            Column {
-                Text(
-                    "Relationship Categories",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF39264F)
-                )
-                Text(
-                    "Choose the bond you want to build",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Diamond,
-                contentDescription = null,
-                tint = Color(0xFFB77A32),
-                modifier = Modifier.size(28.dp)
-            )
-            Text(
-                "Rings",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF39264F)
-            )
-        }
-        Spacer(Modifier.height(10.dp))
+
+        Text("Rings", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+        Spacer(Modifier.height(12.dp))
         Surface(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
+            modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             color = Color(0xFFFFF7FC),
             border = BorderStroke(1.dp, Color(0xFFE9B9D8))
         ) {
-            Row(
-                modifier = Modifier.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Image(
-                    painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
-                    contentDescription = "Butterfly Love couple ring",
-                    modifier = Modifier.size(width = 148.dp, height = 132.dp),
-                    contentScale = ContentScale.Fit
-                )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text(
-                        "Butterfly Love",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF6E2C83)
+                    Image(
+                        painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
+                        contentDescription = "Relationship ring",
+                        modifier = Modifier.size(width = 142.dp, height = 128.dp),
+                        contentScale = ContentScale.Fit
                     )
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = Color(0xFFFFE9D2)
-                    ) {
-                        Text(
-                            "10,000 Coins",
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF8B5B19)
-                        )
-                    }
-                    Button(
-                        onClick = {
-                            if (!purchasingRing && !ownedRingIds.contains("butterfly_love")) {
-                                purchasingRing = true
-                                statusMessage = ""
-                                purchaseCoupleRing(
-                                    firestore = firestore,
-                                    userId = currentUserId,
-                                    onSuccess = {
-                                        purchasingRing = false
-                                        ownedRingIds = ownedRingIds + "butterfly_love"
-                                        selectedRingId = "butterfly_love"
-                                        statusMessage = "Butterfly Love ring added to your collection."
-                                    },
-                                    onFailure = { message ->
-                                        purchasingRing = false
-                                        statusMessage = message
-                                    }
-                                )
-                            }
-                        },
-                        enabled = !purchasingRing && !ownedRingIds.contains("butterfly_love")
-                    ) {
-                        Text(when {
-                            purchasingRing -> "Purchasing…"
-                            ownedRingIds.contains("butterfly_love") -> "Owned"
-                            else -> "Buy Ring"
-                        })
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Ring", style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold, color = Color(0xFF6E2C83))
+                        Text("10,000 Coins", style = MaterialTheme.typography.labelLarge,
+                            color = Color(0xFF8B5B19))
+                        Text(if (ownedRing) "Owned" else "Not owned",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+                Button(
+                    onClick = {
+                        statusMessage = ""
+                        if (ownedRing) {
+                            loadedFriends = emptySet()
+                            eligibleFriends = emptySet()
+                            showInviteFriends = true
+                        } else {
+                            showRingPurchase = true
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !purchasingRing
+                ) { Text("Invite") }
             }
         }
+        if (statusMessage.isNotBlank()) {
+            Spacer(Modifier.height(12.dp))
+            Text(statusMessage, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary)
+        }
     }
-    val proposalRecipient = showRingDialogFor
-    if (proposalRecipient != null) {
+
+    if (showRingPurchase) {
         AlertDialog(
-            onDismissRequest = { if (!sendingProposal) showRingDialogFor = null },
-            title = { Text("Choose a Couple Ring", fontWeight = FontWeight.Bold) },
+            onDismissRequest = { if (!purchasingRing) showRingPurchase = false },
+            title = { Text("Ring Required", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (ownedRingIds.isEmpty()) {
-                        Text("You don't own a Couple ring yet. You must purchase one before you can send an invitation.")
-                        Image(
-                            painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
-                            contentDescription = "Butterfly Love ring",
-                            modifier = Modifier.size(112.dp).align(Alignment.CenterHorizontally),
-                            contentScale = ContentScale.Fit
-                        )
-                        Text("Butterfly Love • 10,000 Coins", fontWeight = FontWeight.Bold, color = Color(0xFF8B5B19))
-                        Button(
-                            onClick = {
-                                if (!purchasingRing) {
-                                    purchasingRing = true
-                                    purchaseCoupleRing(
-                                        firestore = firestore,
-                                        userId = currentUserId,
-                                        onSuccess = {
-                                            purchasingRing = false
-                                            ownedRingIds = ownedRingIds + "butterfly_love"
-                                            selectedRingId = "butterfly_love"
-                                            statusMessage = "Ring purchased. Butterfly Love is selected for your proposal."
-                                        },
-                                        onFailure = { message ->
-                                            purchasingRing = false
-                                            statusMessage = message
-                                        }
-                                    )
-                                }
-                            },
-                            enabled = !purchasingRing,
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (purchasingRing) "Purchasing…" else "Buy Ring – 10,000 Coins") }
-                    } else {
-                        Text("Select one ring to propose to " + proposalRecipient.peerName.ifBlank { "this user" } + ".")
-                        ownedRingIds.forEach { ringId ->
-                            Surface(
-                                modifier = Modifier.fillMaxWidth().clickable { selectedRingId = ringId },
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (selectedRingId == ringId) Color(0xFFFFE8F2) else MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(1.dp, if (selectedRingId == ringId) Color(0xFFE66BA5) else Color.Transparent)
-                            ) {
-                                Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Image(
-                                        painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
-                                        contentDescription = "Butterfly Love ring",
-                                        modifier = Modifier.size(76.dp),
-                                        contentScale = ContentScale.Fit
-                                    )
-                                    Column(Modifier.weight(1f)) {
-                                        Text("Butterfly Love", fontWeight = FontWeight.Bold)
-                                        Text("Owned • Ready to propose", style = MaterialTheme.typography.labelSmall)
-                                    }
-                                    Text(if (selectedRingId == ringId) "✓" else "○", color = Color(0xFFE66BA5))
-                                }
-                            }
-                        }
-                        OutlinedTextField(
-                            value = proposalMessage,
-                            onValueChange = { proposalMessage = it.take(300) },
-                            label = { Text("Your proposal message") },
-                            placeholder = { Text("Write something special…") },
-                            modifier = Modifier.fillMaxWidth(),
-                            minLines = 2,
-                            maxLines = 4
-                        )
-                    }
+                    Text("You need to purchase a ring before sending an invitation.")
+                    Image(
+                        painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
+                        contentDescription = "Relationship ring",
+                        modifier = Modifier.size(120.dp).align(Alignment.CenterHorizontally),
+                        contentScale = ContentScale.Fit
+                    )
+                    Text("10,000 Coins", fontWeight = FontWeight.Bold, color = Color(0xFF8B5B19))
                 }
             },
             confirmButton = {
                 Button(
-                    enabled = !sendingProposal && selectedRingId.isNotBlank() && ownedRingIds.contains(selectedRingId),
+                    enabled = !purchasingRing,
                     onClick = {
-                        sendingProposal = true
-                        sendRelationshipInviteFree(
+                        purchasingRing = true
+                        purchaseCoupleRing(
                             firestore = firestore,
-                            senderId = currentUserId,
-                            recipientId = proposalRecipient.peerId,
-                            tagType = "COUPLE",
-                            ringId = selectedRingId,
-                            proposalMessage = proposalMessage,
+                            userId = currentUserId,
                             onSuccess = {
-                                sendingProposal = false
-                                statusMessage = "Couple proposal sent with your selected ring."
-                                showRingDialogFor = null
+                                purchasingRing = false
+                                ownedRing = true
+                                showRingPurchase = false
+                                statusMessage = "Ring purchased. Tap Invite to choose a friend."
                             },
                             onFailure = { message ->
-                                sendingProposal = false
+                                purchasingRing = false
                                 statusMessage = message
                             }
                         )
                     }
-                ) { Text(if (sendingProposal) "Sending…" else "Send Proposal") }
+                ) { Text(if (purchasingRing) "Purchasing…" else "Buy Ring") }
             },
             dismissButton = {
-                TextButton(onClick = { showRingDialogFor = null }, enabled = !sendingProposal) { Text("Cancel") }
+                TextButton(onClick = { showRingPurchase = false }, enabled = !purchasingRing) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showInviteFriends) {
+        AlertDialog(
+            onDismissRequest = { if (sendingTo == null) showInviteFriends = false },
+            title = { Text("Choose a Friend", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (followingList.isEmpty()) {
+                        Text("You are not following anyone yet.")
+                    } else {
+                        followingList.forEach { storedPerson ->
+                            val person = storedPerson.copy(
+                                peerId = storedPerson.id.ifBlank { storedPerson.peerId }
+                            )
+                            if (person.peerId.isNotBlank() && person.peerId != currentUserId) {
+                                RelationshipEligibleFriendRow(
+                                    person = person,
+                                    currentUserId = currentUserId,
+                                    onEligibilityChanged = { isLoaded, isEligible ->
+                                        loadedFriends = if (isLoaded) loadedFriends + person.peerId else loadedFriends
+                                        eligibleFriends = if (isEligible) eligibleFriends + person.peerId
+                                            else eligibleFriends - person.peerId
+                                    },
+                                    sending = sendingTo == person.peerId,
+                                    onSend = {
+                                        sendingTo = person.peerId
+                                        sendRelationshipInviteFree(
+                                            firestore = firestore,
+                                            senderId = currentUserId,
+                                            recipientId = person.peerId,
+                                            tagType = "COUPLE",
+                                            ringId = "butterfly_love",
+                                            onSuccess = {
+                                                sendingTo = null
+                                                statusMessage = "Invitation sent."
+                                                showInviteFriends = false
+                                            },
+                                            onFailure = { message ->
+                                                sendingTo = null
+                                                statusMessage = message
+                                            }
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                        if (loadedFriends.size < followingList.size.coerceAtLeast(1)) {
+                            Text("Checking familiarity…", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else if (eligibleFriends.isEmpty()) {
+                            Text("You haven’t reached 10,000 familiarity with anyone yet.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showInviteFriends = false }, enabled = sendingTo == null) {
+                    Text("Close")
+                }
             }
         )
     }
 }
 
 @Composable
-private fun RelationshipFollowingCard(
+private fun RelationshipEligibleFriendRow(
     person: FollowEdge,
     currentUserId: String,
+    onEligibilityChanged: (Boolean, Boolean) -> Unit,
     sending: Boolean,
-    selectedTag: String,
-    onInvite: (String) -> Unit
+    onSend: () -> Unit
 ) {
-    var serverFamiliarity by remember(person.peerId, currentUserId) { mutableStateOf(0) }
-    var giftHistoryFamiliarity by remember(person.peerId, currentUserId) { mutableStateOf(0) }
-    var pairStatus by remember(person.peerId, currentUserId) { mutableStateOf("NONE") }
-    var resolvedPeerName by remember(person.peerId) { mutableStateOf(person.peerName) }
-    val familiarity = maxOf(serverFamiliarity, giftHistoryFamiliarity)
-    val requiredFamiliarity = if (selectedTag == "COUPLE") 10_000 else 5_000
-    DisposableEffect(person.peerId) {
-        val profileRegistration = FirebaseFirestore.getInstance()
-            .collection("users").document(person.peerId)
-            .addSnapshotListener { snapshot, _ ->
-                val latestName = snapshot?.getString("username").orEmpty()
-                if (latestName.isNotBlank()) resolvedPeerName = latestName
-            }
-        onDispose { profileRegistration.remove() }
-    }
+    var peerName by remember(person.peerId) { mutableStateOf(person.peerName) }
+    var peerAvatar by remember(person.peerId) { mutableStateOf(person.peerAvatarUrl) }
+    var vibeId by remember(person.peerId) { mutableStateOf("") }
+    var familiarity by remember(person.peerId, currentUserId) { mutableStateOf(0L) }
+    var profileLoaded by remember(person.peerId) { mutableStateOf(false) }
+    var pairLoaded by remember(person.peerId, currentUserId) { mutableStateOf(false) }
+    var giftLoaded by remember(person.peerId, currentUserId) { mutableStateOf(false) }
+    var giftFamiliarity by remember(person.peerId, currentUserId) { mutableStateOf(0L) }
+    val db = remember { FirebaseFirestore.getInstance() }
+
     DisposableEffect(person.peerId, currentUserId) {
+        val profileReg = db.collection("users").document(person.peerId)
+            .addSnapshotListener { snap, _ ->
+                peerName = snap?.getString("username").orEmpty().ifBlank { person.peerName }
+                peerAvatar = snap?.getString("avatarUrl").orEmpty().ifBlank { person.peerAvatarUrl }
+                vibeId = snap?.getString("vibeId").orEmpty()
+                profileLoaded = true
+            }
         val pairId = MessageDigest.getInstance("SHA-256")
             .digest(listOf(currentUserId, person.peerId).sorted().joinToString(":").toByteArray())
             .joinToString("") { "%02x".format(it) }
-        val db = FirebaseFirestore.getInstance()
-        val pairRegistration: ListenerRegistration = db
-            .collection("relationship_pairs").document(pairId)
-            .addSnapshotListener { snapshot, _ ->
-                serverFamiliarity = (snapshot?.getLong("familiarityPoints") ?: 0L)
-                    .coerceAtLeast(0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-                pairStatus = snapshot?.getString("tagStatus") ?: "NONE"
+        val pairReg = db.collection("relationship_pairs").document(pairId)
+            .addSnapshotListener { snap, _ ->
+                familiarity = (snap?.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
+                pairLoaded = true
             }
-        // Read successful gift transactions for an immediate progress projection.
-        // The trusted worker later persists the same total and activates eligible tags.
-        val giftsRegistration: ListenerRegistration = db
-            .collection("gift_transactions")
+        val giftReg = db.collection("gift_transactions")
             .whereArrayContains("participantIds", currentUserId)
-            .addSnapshotListener { snapshot, _ ->
-                val totalCoins = snapshot?.documents
-                    ?.asSequence()
-                    ?.filter { doc ->
-                        val senderId = doc.getString("senderId")
-                        val recipientId = doc.getString("recipientId")
-                        (senderId == currentUserId && recipientId == person.peerId) ||
-                            (senderId == person.peerId && recipientId == currentUserId)
-                    }
-                    ?.sumOf { doc -> (doc.getLong("coinCost") ?: 0L).coerceAtLeast(0L) }
-                    ?: 0L
-                giftHistoryFamiliarity = (totalCoins / 10L)
-                    .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            .addSnapshotListener { snap, _ ->
+                val coins = snap?.documents.orEmpty().filter { doc ->
+                    (doc.getString("senderId") == currentUserId && doc.getString("recipientId") == person.peerId) ||
+                        (doc.getString("senderId") == person.peerId && doc.getString("recipientId") == currentUserId)
+                }.sumOf { (it.getLong("coinCost") ?: 0L).coerceAtLeast(0L) }
+                giftFamiliarity = coins / 10L
+                giftLoaded = true
             }
         onDispose {
-            pairRegistration.remove()
-            giftsRegistration.remove()
+            profileReg.remove()
+            pairReg.remove()
+            giftReg.remove()
         }
     }
-    val nextLevel = listOf(10000, 30000, 60000, 100000, 150000, 220000, 300000, 400000, 550000, 750000)
-        .firstOrNull { familiarity < it } ?: 750000
-    val currentLevel = listOf(10000, 30000, 60000, 100000, 150000, 220000, 300000, 400000, 550000, 750000)
-        .count { familiarity >= it }
-    val selected = relationshipStyles.first { it.backendType == selectedTag }
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, selected.accent.copy(alpha = 0.45f))
-    ) {
-        Column(Modifier.padding(12.dp)) {
-            Text(resolvedPeerName.ifBlank { person.peerName }.ifBlank { "VibePlay user" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Text("Following", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                when (pairStatus) {
-                    "ACTIVE" -> "Relationship active • $familiarity familiarity • Level ${currentLevel.coerceAtLeast(1)}"
-                    "WAITING_FAMILIARITY" -> "Accepted • ${familiarity.coerceAtMost(requiredFamiliarity)}/$requiredFamiliarity familiarity to unlock"
-                    "PENDING" -> "Invitation pending • $familiarity familiarity"
-                    "BROKEN" -> "Tag ended • $familiarity total familiarity"
-                    else -> "Familiarity: $familiarity • ${requiredFamiliarity} needed for ${selected.title}"
-                },
-                modifier = Modifier.padding(top = 4.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+
+    val totalFamiliarity = maxOf(familiarity, giftFamiliarity)
+    val isEligible = totalFamiliarity >= 10_000L
+    val isLoaded = profileLoaded && pairLoaded && giftLoaded
+    androidx.compose.runtime.LaunchedEffect(isLoaded, isEligible) {
+        onEligibilityChanged(isLoaded, isEligible)
+    }
+
+    if (isEligible) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant
+        ) {
+            Row(Modifier.padding(9.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                VibeAvatar(
+                    avatarUrl = peerAvatar.ifBlank { "firestore-avatar://${person.peerId}" },
+                    username = peerName.ifBlank { "Friend" },
+                    size = 48.dp
+                )
                 Column(Modifier.weight(1f)) {
-                    Text(selected.title, color = selected.accent, fontWeight = FontWeight.Bold)
-                    Text(
-                        if (selectedTag == "COUPLE") "Ring required" else "Token required",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelSmall
-                    )
+                    Text(peerName.ifBlank { "Friend" }, fontWeight = FontWeight.Bold,
+                        maxLines = 1)
+                    Text(if (vibeId.isNotBlank()) "ID: $vibeId" else "ID unavailable",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Button(onClick = { onInvite(selectedTag) }, enabled = !sending && familiarity >= requiredFamiliarity) {
-                    Text(if (sending) "Sending…" else "Invite")
+                Button(onClick = onSend, enabled = !sending) {
+                    Text(if (sending) "Sending…" else "Send Invitation")
                 }
             }
         }
