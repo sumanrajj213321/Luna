@@ -137,12 +137,12 @@ private fun sendRelationshipInviteFree(
     val notificationRef = firestore.collection("notifications").document()
 
     firestore.runTransaction { transaction ->
-        val sender = transaction.get(senderRef).result
-        val recipient = transaction.get(recipientRef).result
-        val pair = transaction.get(pairRef).result
-        val limit = transaction.get(limitRef).result
-        val following = transaction.get(senderRef.collection("following").document(recipientId)).result
-        val existingInvite = transaction.get(inviteRef).result
+        val sender = transaction.get(senderRef)
+        val recipient = transaction.get(recipientRef)
+        val pair = transaction.get(pairRef)
+        val limit = transaction.get(limitRef)
+        val following = transaction.get(senderRef.collection("following").document(recipientId))
+        val existingInvite = transaction.get(inviteRef)
 
         require(sender.exists() && recipient.exists()) { "The selected user is unavailable." }
         require(following.exists()) { "You can invite only users you follow." }
