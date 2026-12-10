@@ -875,6 +875,24 @@ service cloud.firestore {
       // The counter is non-financial profile metadata; wallet and VIP fields remain immutable.
       
 
+      // Sakura Kiss profile effect: readable by signed-in visitors; only the sender
+      // may create/update it alongside the matching Sakura Kiss gift transaction.
+      match /profile_effects/{effectId} {
+        allow read: if isSignedIn();
+        allow create, update: if isSignedIn() &&
+          effectId == 'sakura_kiss' &&
+          incoming().effectId == 'sakura_kiss' &&
+          incoming().giftId == 'gift_blue_sakura_kiss' &&
+          incoming().senderId == request.auth.uid &&
+          incoming().giftTransactionId is string &&
+          existsAfter(/databases/$(database)/documents/gift_transactions/$(incoming().giftTransactionId)) &&
+          getAfter(/databases/$(database)/documents/gift_transactions/$(incoming().giftTransactionId)).data.senderId == request.auth.uid &&
+          getAfter(/databases/$(database)/documents/gift_transactions/$(incoming().giftTransactionId)).data.recipientId == userId &&
+          getAfter(/databases/$(database)/documents/gift_transactions/$(incoming().giftTransactionId)).data.giftId == 'gift_blue_sakura_kiss' &&
+          incoming().activatedAt == request.time;
+        allow delete: if false;
+      }
+
       // Public Moments attached to a user's profile. Only the owner can publish/delete.
       match /moments/{momentId} {
         // Moments are public profile content: any signed-in user can view them.
