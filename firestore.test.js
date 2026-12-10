@@ -497,6 +497,13 @@ test("Relationship invitations are follow-only and only the invited user can res
       peerGender: "UNSPECIFIED",
       createdAt: pastDate(),
     });
+    await admin.collection("users").doc(BOB_UID).collection("following").doc(ALICE_UID).set({
+      peerId: ALICE_UID,
+      peerName: "Alice",
+      peerAvatarUrl: "",
+      peerGender: "UNSPECIFIED",
+      createdAt: pastDate(),
+    });
   });
 
   const invite = {
