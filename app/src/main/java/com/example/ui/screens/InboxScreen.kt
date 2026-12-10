@@ -201,8 +201,12 @@ private fun respondRelationshipInviteFree(
         require(familiarity >= requiredFamiliarity) {
             "You need ${String.format(Locale.US, "%,d", requiredFamiliarity)} familiarity to activate this tag."
         }
-        require(pair.getString("tagStatus") !in setOf("ACTIVE", "WAITING_FAMILIARITY", "BROKEN")) {
+        require(pair.getString("tagStatus") !in setOf("ACTIVE", "WAITING_FAMILIARITY")) {
             "This relationship already has an active tag."
+        }
+        val pairCooldown = pair.getTimestamp("tagCooldownUntil")
+        require(pairCooldown == null || pairCooldown.toDate().time <= System.currentTimeMillis()) {
+            "You can create another relationship with this friend after the seven-day cooldown."
         }
 
         val inviterRef = firestore.collection("users").document(inviterId)
