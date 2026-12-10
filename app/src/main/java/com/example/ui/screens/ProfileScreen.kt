@@ -1078,14 +1078,7 @@ fun ProfileScreen(
                     .filter {
                         it.recipientId == profile.userId &&
                             it.giftName.isNotBlank() &&
-                            it.giftId in setOf(
-                                "gift_sunset_love",
-                                "gift_royal_vows",
-                                "gift_sunlit_dream",
-                                "gift_prism_muse",
-                                "gift_royal_garden",
-                                "gift_kiss_you"
-                            )
+                            it.giftId.isNotBlank()
                     }
                     .groupBy { it.giftId.ifBlank { it.giftName.trim().lowercase() } }
                     .map { (_, transactions) ->
