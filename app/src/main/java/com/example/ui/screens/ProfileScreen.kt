@@ -792,7 +792,7 @@ fun ProfileScreen(
                             modifier = Modifier.size(25.dp)
                         )
                     }
-                    Box(modifier = Modifier.width(245.dp)) {
+                    Box(modifier = Modifier.width(150.dp)) {
                         RelationshipProfileTagCard(
                             tagTitle = "COUPLE",
                             tagLevel = "LV-1",
