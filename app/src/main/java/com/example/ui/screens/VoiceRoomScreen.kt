@@ -3893,7 +3893,7 @@ private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
 @Composable
 private fun RoomSenderFamilyTaillight(senderId: String) {
     var taillightName by remember(senderId) { mutableStateOf("") }
-    var familyLevel by remember(senderId) { mutableIntStateOf(1) }
+    var familyLevel by remember(senderId) { mutableStateOf(1) }
 
     DisposableEffect(senderId) {
         var familyListener: ListenerRegistration? = null
