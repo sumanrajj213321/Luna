@@ -764,247 +764,12 @@ fun ProfileScreen(
             }
         }
 
-        if (linkedPartnerId.isNotBlank()) {
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    color = VibeGold.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.48f))
-                ) {
-                    Column(Modifier.padding(13.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("Connected Relationship", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                            Text(
-                                if (showLinkedRelationship) "Hide" else "Show",
-                                modifier = Modifier.clickable { showLinkedRelationship = !showLinkedRelationship }.padding(5.dp),
-                                color = VibeCyan,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        if (showLinkedRelationship) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                VibeAvatar(avatarUrl = profile.avatarUrl, username = profile.username, size = 54.dp)
-                                Text("✦", modifier = Modifier.padding(horizontal = 12.dp), color = VibeGold, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                                VibeAvatar(avatarUrl = linkedPartnerAvatar, username = linkedPartnerName, size = 54.dp)
-                            }
-                            Text(
-                                "${linkedPartnerName.ifBlank { "VibePlay user" }} · ${linkedTagType.lowercase().replaceFirstChar { it.uppercase() }}",
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                color = VibeGold,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        
 
-        if (allRelationshipTags.isNotEmpty()) {
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    color = VibeGold.copy(alpha = 0.06f),
-                    border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.38f))
-                ) {
-                    Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("All Relationship Tags", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                            Text(
-                                if (showAllRelationshipTags) "Hide" else "Show",
-                                modifier = Modifier.clickable { showAllRelationshipTags = !showAllRelationshipTags }.padding(5.dp),
-                                color = VibeCyan,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        if (showAllRelationshipTags) {
-                            allRelationshipTags.forEach { tag ->
-                                val partnerId = tag["partnerId"].orEmpty()
-                                val partnerName = tag["partnerName"].orEmpty().ifBlank { "VibePlay user" }
-                                val isFeatured = partnerId.isNotBlank() && partnerId == selectedFeaturedPartnerId
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    VibeAvatar(
-                                        avatarUrl = tag["partnerAvatarUrl"].orEmpty(),
-                                        username = partnerName,
-                                        size = 42.dp
-                                    )
-                                    Column(Modifier.weight(1f)) {
-                                        Text(
-                                            partnerName,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            tag["tagType"].orEmpty().lowercase().replaceFirstChar { it.uppercase() },
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = VibeGold
-                                        )
-                                    }
-                                    if (isOwnProfile) {
-                                    OutlinedButton(
-                                        enabled = partnerId.isNotBlank() && !isFeatured,
-                                        onClick = {
-                                            relationshipFeatureStatus = "Updating featured partner…"
-                                            val pairId = tag["pairId"].orEmpty()
-                                            if (pairId.isBlank()) {
-                                                relationshipFeatureStatus = "Relationship pair is unavailable."
-                                            } else {
-                                                FirebaseFirestore.getInstance()
-                                                    .collection("relationship_profile_selection")
-                                                    .document(profile.userId)
-                                                    .set(
-                                                        mapOf(
-                                                            "userId" to profile.userId,
-                                                            "partnerId" to partnerId,
-                                                            "pairId" to pairId,
-                                                            "updatedAt" to FieldValue.serverTimestamp()
-                                                        )
-                                                    )
-                                                    .addOnSuccessListener {
-                                                        selectedFeaturedPartnerId = partnerId
-                                                        relationshipFeatureStatus = "$partnerName is now featured on your profile."
-                                                    }
-                                                    .addOnFailureListener { error ->
-                                                        relationshipFeatureStatus = error.localizedMessage
-                                                            ?: "Could not update featured partner."
-                                                    }
-                                            }
-                                        }
-                                    ) {
-                                        Text(if (isFeatured) "Featured" else "Feature")
-                                    }
-                                    }
-                                }
-                            }
-                        }
-                        if (relationshipFeatureStatus.isNotBlank()) {
-                            Text(
-                                relationshipFeatureStatus,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        
 
 
-        item(key = "profile_relationship_section") {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 1.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenRelationships),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Relationship", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (allRelationshipTags.size > 3) {
-                            Text("View All", color = Color(0xFF8061B5), fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { showAllRelationshipTags = true }.padding(horizontal = 4.dp, vertical = 2.dp))
-                        }
-                        Icon(Icons.Filled.ChevronRight, contentDescription = "Open Relationship", tint = Color(0xFFAAAAAA), modifier = Modifier.size(25.dp))
-                    }
-                }
-                val sortedRelationshipTags = allRelationshipTags.sortedWith(
-                    compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
-                        .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
-                )
-                val featuredRelationshipTags = sortedRelationshipTags.take(3)
-                if (featuredRelationshipTags.isNotEmpty()) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        featuredRelationshipTags.forEach { tag ->
-                            val type = tag["tagType"].orEmpty().uppercase()
-                            val symbol = when (type) {
-                                "COUPLE" -> Icons.Filled.Favorite
-                                "BRO" -> Icons.Filled.Group
-                                "BESTIE" -> Icons.Filled.AutoAwesome
-                                else -> Icons.Filled.Verified
-                            }
-                            RelationshipProfileTagCard(
-                                modifier = Modifier.weight(1f),
-                                tagTitle = when (type) {
-                                    "COUPLE" -> "COUPLE"
-                                    "BRO" -> "BRO"
-                                    "BESTIE" -> "BESTIE"
-                                    else -> "CONFIDANT"
-                                },
-                                tagLevel = "LV-1",
-                                ownerName = profile.username,
-                                ownerAvatarUrl = profile.avatarUrl,
-                                partnerName = tag["partnerName"].orEmpty(),
-                                partnerAvatarUrl = tag["partnerAvatarUrl"].orEmpty(),
-                                icon = symbol,
-                                onClick = onOpenRelationships
-                            )
-                        }
-                        repeat(3 - featuredRelationshipTags.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                } else {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        repeat(3) {
-                            RelationshipProfileTagCard(
-                                modifier = Modifier.weight(1f),
-                                icon = null,
-                                onClick = onOpenRelationships
-                            )
-                        }
-                    }
-                }
-                if (showAllRelationshipTags) {
-                    AlertDialog(
-                        onDismissRequest = { showAllRelationshipTags = false },
-                        title = { Text("All Relationships") },
-                        text = {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                sortedRelationshipTags.forEach { tag ->
-                                    val type = tag["tagType"].orEmpty()
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        Text(
-                                            when (type) {
-                                                "COUPLE" -> "♥"
-                                                "BRO" -> "✦"
-                                                "BESTIE" -> "✧"
-                                                else -> "❖"
-                                            },
-                                            color = Color(0xFFB77A31)
-                                        )
-                                        Column {
-                                            Text(tag["partnerName"].orEmpty(), fontWeight = FontWeight.Bold)
-                                            Text(type.lowercase().replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        confirmButton = { TextButton(onClick = { showAllRelationshipTags = false }) { Text("Close") } }
-                    )
-                }
-            }
-        }
+        
 
         // Signature uses the user-editable Bio field.
         item {
@@ -1583,7 +1348,7 @@ private fun RelationshipProfileTagCard(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .offset(y = 1.dp)
-                    .size(43.dp)
+                    .size(66.dp)
                     .clip(CircleShape)
                     .background(Color(0xFFFFD7E8))
                     .border(2.dp, Color(0xFFFFD58A), CircleShape),
@@ -1607,17 +1372,15 @@ private fun RelationshipProfileTagCard(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 28.dp)
-                    .fillMaxWidth(0.72f)
-                    .height(23.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFFE82D70)),
+                    .padding(bottom = 25.dp)
+                    .fillMaxWidth(0.82f)
+                    .height(22.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = partnerName.ifBlank { "Partner" },
-                    color = Color(0xFFFFF0C4),
-                    fontSize = 12.sp,
+                    color = Color(0xFF9B5B79),
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
