@@ -3,6 +3,7 @@ package com.example.ui.screens
 import com.example.R
 import com.example.ui.components.FamilyTaillight
 import com.example.ui.components.VibeAvatar
+import com.example.ui.components.VibeCoinIcon
 import com.example.data.model.VibeShopCatalog
 
 import androidx.compose.foundation.Image
@@ -898,14 +899,38 @@ private fun FamilyDailyContent(
 
     rewardPopup?.let { amount ->
         Dialog(onDismissRequest = { rewardPopup = null }) {
-            Image(
-                painter = painterResource(
-                    if (amount == 2000) R.drawable.coins_2000claim else R.drawable.coins_500claim
-                ),
-                contentDescription = "Reward received: $amount coins. Tap Okay to close.",
-                modifier = Modifier.fillMaxWidth().clickable { rewardPopup = null },
-                contentScale = ContentScale.Fit
-            )
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1.5f)
+                    .clickable { rewardPopup = null },
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(
+                        if (amount == 2000) R.drawable.coins_2000claim else R.drawable.coins_500claim
+                    ),
+                    contentDescription = "Reward received: $amount coins. Tap Okay to close.",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.FillBounds
+                )
+                // Replace the generic coin-stack artwork in both reward assets with Yuna's
+                // shared C-emblem coin artwork used in the Home balance pill.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .offset(y = (-maxHeight * 0.075f))
+                        .size(width = maxWidth * 0.36f, height = maxHeight * 0.34f)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xFF003B34)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    VibeCoinIcon(
+                        modifier = Modifier.fillMaxSize().padding(10.dp),
+                        pile = true
+                    )
+                }
+            }
         }
     }
 }
