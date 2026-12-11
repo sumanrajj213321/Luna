@@ -49,9 +49,12 @@ fun FamilyTaillight(
         Color(0xFF45E68A), Color(0xFF24B6E8), Color(0xFF657CFF), Color(0xFF9A72FF),
         Color(0xFF00C9A7), Color(0xFF4CC9F0), Color(0xFF5E9BFF), Color(0xFF8B7CFF),
         Color(0xFF2ED3B7), Color(0xFF55D68B), Color(0xFF38A9FF), Color(0xFFB0C7FF),
-        Color(0xFF70E1D1), Color(0xFF7DB8FF), Color(0xFFB49AFF), Color(0xFF8CE6C4)
+        Color(0xFF70E1D1), Color(0xFF7DB8FF), Color(0xFFB49AFF), Color(0xFF8CE6C4),
+        Color(0xFF36E8FF), Color(0xFF398BFF), Color(0xFF765BFF), Color(0xFF35D6C8),
+        Color(0xFF45E68A), Color(0xFF24B6E8), Color(0xFF657CFF), Color(0xFF9A72FF),
+        Color(0xFF00C9A7), Color(0xFF4CC9F0)
     )
-    val levelGlow = levelGlowColors[familyLevel.coerceIn(1, 20) - 1]
+    val levelGlow = levelGlowColors[familyLevel.coerceIn(1, 30) - 1]
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Image(
