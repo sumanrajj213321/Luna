@@ -2390,6 +2390,7 @@ service cloud.firestore {
             'familyLevelRequiredExp', 'lastFamilyGiftTransactionId', 'updatedAt'
           ]) &&
           request.resource.data.lastFamilyGiftTransactionId is string &&
+          !exists(/databases/$(database)/documents/gift_transactions/$(request.resource.data.lastFamilyGiftTransactionId)) &&
           existsAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.lastFamilyGiftTransactionId)) &&
           getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.lastFamilyGiftTransactionId)).data.familyId == familyId &&
           getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.lastFamilyGiftTransactionId)).data.senderId == request.auth.uid &&
