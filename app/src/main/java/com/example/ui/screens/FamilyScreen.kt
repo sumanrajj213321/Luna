@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Groups
@@ -635,7 +636,11 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             val f = family.orEmpty()
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
-                    val familyHeaderShape = RoundedCornerShape(28.dp)
+                    val familyHeaderShape = RoundedCornerShape(24.dp)
+                    val ownerId = f["ownerId"] as? String ?: ""
+                    val ownerAvatar = (f["ownerAvatarUrl"] as? String).orEmpty()
+                        .ifBlank { members.firstOrNull { it["userId"] == ownerId }?.get("avatarUrl"] as? String ?: "" }
+                        .ifBlank { currentUser.avatarUrl }
                     Surface(
                         color = Color.Transparent,
                         shape = familyHeaderShape,
@@ -643,7 +648,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             .border(2.dp, Brush.linearGradient(listOf(Color(0xFFFFE58A), Color(0xFFD99A32), Color(0xFFFFE58A))), familyHeaderShape)
                     ) {
                         Box(
-                            Modifier.fillMaxWidth()
+                            Modifier.fillMaxWidth().height(198.dp)
                                 .background(Brush.linearGradient(listOf(Color(0xFF003A36), Color(0xFF00534A), Color(0xFF002B2A))))
                         ) {
                             val cover = (f["coverUrl"] as? String).orEmpty()
@@ -651,97 +656,104 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 AsyncImage(
                                     model = cover,
                                     contentDescription = null,
-                                    modifier = Modifier.fillMaxWidth().height(300.dp).graphicsLayer(alpha = 0.20f),
+                                    modifier = Modifier.fillMaxSize().graphicsLayer(alpha = 0.22f),
                                     contentScale = ContentScale.Crop
                                 )
                             }
-                            Box(Modifier.fillMaxWidth().height(300.dp).background(
+                            Box(Modifier.fillMaxSize().background(
                                 Brush.verticalGradient(listOf(Color(0x66001C1B), Color(0xAA002D2A), Color(0xFF003A36)))
                             ))
-                            Text("♛", color = Color(0xFFFFD978), fontSize = 34.sp,
-                                modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
-                            Text("✦", color = Color(0xFFFFD978), fontSize = 20.sp,
-                                modifier = Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = 18.dp))
-                            Text("🐾", fontSize = 22.sp,
-                                modifier = Modifier.align(Alignment.TopEnd).padding(end = 18.dp, top = 18.dp))
-                            if (f["ownerId"] == currentUser.userId) {
+                            Text("♛", color = Color(0xFFFFD978), fontSize = 30.sp,
+                                modifier = Modifier.align(Alignment.TopCenter).padding(top = 2.dp))
+                            Text("✦", color = Color(0xFFFFD978), fontSize = 18.sp,
+                                modifier = Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 12.dp))
+                            Text("🐾", fontSize = 18.sp,
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 8.dp))
+                            if (ownerId == currentUser.userId) {
                                 IconButton(
                                     onClick = { if (!uploadingCover) coverPicker.launch("image/*") },
                                     enabled = !uploadingCover,
-                                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 52.dp, end = 12.dp)
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 30.dp, end = 8.dp)
+                                        .size(38.dp)
                                         .background(Color(0x88001F1D), RoundedCornerShape(50))
                                         .border(1.dp, Color(0xFFFFD978), RoundedCornerShape(50))
                                 ) {
                                     if (uploadingCover) CircularProgressIndicator(
-                                        modifier = Modifier.size(20.dp), color = Color(0xFFFFD978), strokeWidth = 2.dp
-                                    ) else Icon(Icons.Default.Edit, contentDescription = "Edit Family", tint = Color(0xFFFFE58A))
+                                        modifier = Modifier.size(18.dp), color = Color(0xFFFFD978), strokeWidth = 2.dp
+                                    ) else Icon(Icons.Default.Edit, contentDescription = "Edit Family cover", tint = Color(0xFFFFE58A), modifier = Modifier.size(19.dp))
                                 }
                             }
                             Column(
-                                Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 54.dp, bottom = 18.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 28.dp, bottom = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Box(
-                                        Modifier.size(112.dp).background(
+                                        Modifier.size(82.dp).background(
                                             Brush.linearGradient(listOf(Color(0xFFFFE58A), Color(0xFFD28A20), Color(0xFFFFD978))),
-                                            RoundedCornerShape(30.dp)
+                                            CutCornerShape(22.dp)
                                         ).padding(4.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        AsyncImage(
-                                            model = (f["ownerAvatarUrl"] as? String).orEmpty().ifBlank { currentUser.avatarUrl },
-                                            contentDescription = "Family owner",
-                                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp)),
-                                            contentScale = ContentScale.Crop
-                                        )
+                                        if (ownerAvatar.isNotBlank()) {
+                                            AsyncImage(
+                                                model = ownerAvatar,
+                                                contentDescription = "Family owner",
+                                                modifier = Modifier.fillMaxSize().clip(CutCornerShape(19.dp)),
+                                                contentScale = ContentScale.Crop
+                                            )
+                                        } else {
+                                            Box(
+                                                Modifier.fillMaxSize().clip(CutCornerShape(19.dp))
+                                                    .background(Color(0xFF174A43)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    (f["ownerName"] as? String ?: f["name"] as? String ?: "F").take(1).uppercase(),
+                                                    color = Color(0xFFFFE58A), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold
+                                                )
+                                            }
+                                        }
                                     }
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(
                                                 text = f["name"] as? String ?: "Family",
                                                 color = Color(0xFFFFE9A8),
-                                                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 25.sp, lineHeight = 29.sp),
+                                                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, lineHeight = 25.sp),
                                                 fontWeight = FontWeight.ExtraBold,
-                                                maxLines = 2,
+                                                maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f)
                                             )
-                                            Text("♛", color = Color(0xFFFFD34D), fontSize = 28.sp)
+                                            Text("♛", color = Color(0xFFFFD34D), fontSize = 24.sp)
                                         }
                                         Text(
                                             "Family ID: ${f["familyId"] ?: familyId}  •  Members: ${f["memberCount"] ?: members.size}/800",
                                             color = Color.White.copy(alpha = 0.94f),
-                                            style = MaterialTheme.typography.bodyMedium
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1
                                         )
                                     }
                                 }
                                 val familyLevel = ((f["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 30)
-                                val familyLevelColors = listOf(
-                                    Color(0xFFFFD978), Color(0xFFFFA64D), Color(0xFFFFC857), Color(0xFF9BCB65),
-                                    Color(0xFF43C59E), Color(0xFF35C6D8), Color(0xFF4B9DEB), Color(0xFF6574D8),
-                                    Color(0xFF8B63D9), Color(0xFFB36BD2), Color(0xFFE47A9B), Color(0xFFB58A63),
-                                    Color(0xFF7D9BA8), Color(0xFF42A99A), Color(0xFF8B75C7), Color(0xFFE47CA8),
-                                    Color(0xFFE88955), Color(0xFF76B978), Color(0xFF5D9DD0), Color(0xFFD5A84D),
-                                    Color(0xFF36E8FF), Color(0xFF398BFF), Color(0xFF765BFF), Color(0xFF35D6C8),
-                                    Color(0xFF45E68A), Color(0xFF24B6E8), Color(0xFF657CFF), Color(0xFF9A72FF),
-                                    Color(0xFF00C9A7), Color(0xFF4CC9F0)
-                                )
-                                Text("Today's EXP", color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                                val expNow = (f["familyLevelExp"] as? Number)?.toLong() ?: 0L
+                                val expMax = ((f["familyLevelRequiredExp"] as? Number)?.toLong() ?: 40000L).coerceAtLeast(1L)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(54.dp)) {
-                                        Image(
-                                            painter = painterResource(R.drawable.family_level_badge),
-                                            contentDescription = "Family level $familyLevel",
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentScale = ContentScale.Fit
-                                        )
-                                        Text(familyLevel.toString(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                                    Column(Modifier.width(82.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Text("Today's EXP", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Image(
+                                                painter = painterResource(R.drawable.family_level_badge),
+                                                contentDescription = "Family level $familyLevel",
+                                                modifier = Modifier.size(34.dp),
+                                                contentScale = ContentScale.Fit
+                                            )
+                                            Text(familyLevel.toString(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 10.sp)
+                                        }
                                     }
-                                    val expNow = (f["familyLevelExp"] as? Number)?.toLong() ?: 0L
-                                    val expMax = ((f["familyLevelRequiredExp"] as? Number)?.toLong() ?: 40000L).coerceAtLeast(1L)
                                     Box(
-                                        Modifier.weight(1f).padding(horizontal = 10.dp).height(20.dp)
+                                        Modifier.weight(1f).padding(horizontal = 7.dp).height(16.dp)
                                             .clip(RoundedCornerShape(20.dp))
                                             .background(Color(0xFF173D39))
                                             .border(1.5.dp, Color(0xFFFFD45C), RoundedCornerShape(20.dp))
@@ -749,25 +761,26 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                         Box(
                                             Modifier.fillMaxWidth((expNow.toFloat() / expMax.toFloat()).coerceIn(0f, 1f))
                                                 .fillMaxHeight()
-                                                .background(Brush.horizontalGradient(listOf(Color(0xFFB34BFF), Color(0xFF17E3C3))))
                                                 .clip(RoundedCornerShape(20.dp))
+                                                .background(Brush.horizontalGradient(listOf(Color(0xFFB34BFF), Color(0xFF17E3C3))))
                                         )
                                     }
-                                    Text("$expNow/$expMax", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                                    Text("$expNow/$expMax", color = Color.White, style = MaterialTheme.typography.labelMedium)
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         f["bulletin"] as? String ?: "Welcome to our family ✨",
-                                        color = Color.White, maxLines = 2, modifier = Modifier.weight(1f)
+                                        color = Color.White, maxLines = 1, modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodySmall
                                     )
-                                    Text("🐾✨", fontSize = 18.sp)
+                                    Text("🐾✨", fontSize = 16.sp)
                                 }
                             }
                         }
                     }
                 }
                 item {
-                    Row(Modifier.fillMaxWidth().background(Color(0xFF062523)).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                    Row(Modifier.fillMaxWidth().background(Color(0xFF062523)).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                         listOf("Daily", "Members", "Chat", "Rankings", "Activity").forEach { tab ->
                             Column(Modifier.clickable { selectedTab = tab }, horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(tab, color = if (selectedTab == tab) FamilyAccent else Color(0xFF8B8D98), fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium)
