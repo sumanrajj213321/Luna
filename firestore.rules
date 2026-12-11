@@ -1873,7 +1873,29 @@ service cloud.firestore {
                giftId == 'gift_neon_car' ? 29999 :
                giftId == 'gift_ocean_mermaid' ? 70000 :
                giftId == 'gift_eternal_trinity' ? 180000 :
-               giftId == 'gift_royal_cruise' ? 69999 : -1;
+               giftId == 'gift_royal_cruise' ? 69999 :
+               giftId == 'gift_fish' ? 9999 :
+               giftId == 'gift_royal_cat' ? 9500 :
+               giftId == 'gift_coca_cola' ? 1999 :
+               giftId == 'gift_sakura' ? 7999 :
+               giftId == 'gift_rose' ? 2999 :
+               giftId == 'gift_teddy' ? 4999 :
+               giftId == 'gift_love_wheel' ? 8999 :
+               giftId == 'gift_bunny' ? 5999 :
+               giftId == 'gift_rose_bouquet' ? 6999 :
+               giftId == 'gift_kiss' ? 3999 :
+               giftId == 'gift_love_hug' ? 4999 :
+               giftId == 'gift_golden_mic' ? 9999 :
+               giftId == 'gift_chocolate' ? 2999 :
+               giftId == 'gift_icecream' ? 1999 :
+               giftId == 'gift_diamond_heels' ? 19999 :
+               giftId == 'gift_diamond_ring' ? 14999 :
+               giftId == 'gift_lipstick' ? 3999 :
+               giftId == 'gift_perfume' ? 12999 :
+               giftId == 'gift_love_letter' ? 5999 :
+               giftId == 'gift_new_year' ? 15999 :
+               giftId == 'gift_hearts' ? 3999 :
+               giftId == 'gift_enchanted_heart' ? 24999 : -1;
       }
 
       function giftRecipientCountersMatch(data, txId) {
