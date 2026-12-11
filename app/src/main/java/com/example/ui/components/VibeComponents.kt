@@ -2649,7 +2649,17 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
         }
     }
 
-    if (event != null) {
+    // Only gifts with a dedicated uploaded/custom animation may open this fullscreen overlay.
+    // Ordinary catalog gifts complete the DP flight in VoiceRoomScreen and must not get
+    // the generic particles, rays, backdrop, or oversized catalog artwork.
+    val hasDedicatedAnimation = event?.giftId in setOf(
+        "gift_kiss_you", "gift_royal_garden", "gift_couple_kiss", "gift_royal_ride",
+        "gift_sakura_moon", "gift_blue_sakura_kiss", "gift_royal_romance",
+        "gift_neon_car", "gift_ocean_mermaid", "gift_royal_cruise", "gift_eternal_trinity",
+        "gift_sunset_love", "gift_royal_vows", "gift_enchanted_heart",
+        "gift_sunlit_dream", "gift_prism_muse"
+    )
+    if (event != null && hasDedicatedAnimation) {
         val accent = when {
             royalRide -> Color(0xFFFFD98A)
             couple -> Color(0xFFFF8DBB)
