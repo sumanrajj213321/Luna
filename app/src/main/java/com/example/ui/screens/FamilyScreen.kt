@@ -1097,7 +1097,6 @@ private fun FamilyMemberAvatar(member: Map<String, Any>, size: androidx.compose.
         size = size,
         vipLevel = if (user?.isVipActive == true) user.vipLevel else 0L,
         frameColorArgb = frameColor,
-        superAdminFrame = user?.vibeId?.trim()?.uppercase()?.removePrefix("VP-") == "102033",
         userId = userId
     )
 }
