@@ -2695,23 +2695,20 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
                         factory = { ctx ->
-                            // AndroidView's holder applies a background to its root View.
-                            // TextureView rejects background drawables on Android, so keep
-                            // it as a child of a normal FrameLayout instead.
-                            FrameLayout(ctx).apply {
-                                setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                                val textureView = TextureView(ctx).apply {
-                                    if (eternalTrinity) isOpaque = false
-                                }
-                                addView(
-                                    textureView,
-                                    FrameLayout.LayoutParams(
-                                        ViewGroup.LayoutParams.MATCH_PARENT,
-                                        ViewGroup.LayoutParams.MATCH_PARENT
-                                    )
+                            // AndroidView must own a regular ViewGroup, never the TextureView.
+                            // Keep the TextureView as a child and do not assign it a background.
+                            val container = FrameLayout(ctx)
+                            val textureView = TextureView(ctx)
+                            if (eternalTrinity) textureView.isOpaque = false
+                            container.addView(
+                                textureView,
+                                FrameLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.MATCH_PARENT
                                 )
-                                exoPlayer.setVideoTextureView(textureView)
-                            }
+                            )
+                            exoPlayer.setVideoTextureView(textureView)
+                            container
                         },
                         update = { /* TextureView is attached once in factory; avoid rebinding on recomposition. */ },
                         onRelease = { container ->
