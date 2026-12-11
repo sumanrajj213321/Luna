@@ -1526,7 +1526,7 @@ private fun RelationshipProfileTagCard(
                     .offset(y = 1.dp)
                     // Cover the sample portrait embedded in the card artwork;
                     // only the live partner avatar should remain visible.
-                    .size(88.dp)
+                    .size(60.dp)
                     .clip(CircleShape)
                     .background(Color(0xFFFFD7E8))
                     .border(2.dp, Color(0xFFFFD58A), CircleShape),
