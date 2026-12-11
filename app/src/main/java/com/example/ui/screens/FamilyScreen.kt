@@ -60,7 +60,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
 private fun familyGiftExpFieldsScreen(family: com.google.firebase.firestore.DocumentSnapshot, coinCost: Long, giftId: String): Map<String, Any> {
-    val requirements = listOf(8000L,16000L,30000L,60000L,100000L,140000L,180000L,240000L,310000L,400000L,510000L,650000L,820000L,1040000L,1310000L,1650000L,2070000L,2600000L,3260000L,4080000L,5110000L,6400000L,8010000L,10020000L,12540000L,15680000L,19610000L,24520000L,30660000L)
+    val requirements = listOf(80000L,1600000L,300000L,600000L,1000000L,14000000L,1800000L,24000000L,3100000L,4000000L,5100000L,6500000L,8200000L,10400000L,13100000L,16500000L,20700000L,26000000L,326000000L,40800000L,51100000L,64000000L,80100000L,100200000L,125400000L,156800000L,196100000L,245200000L,306600000L)
     val oldTotal = family.getLong("familyExpTotal") ?: 0L
     val oldRemainder = family.getLong("familyExpRemainderCoins") ?: 0L
     val accumulated = oldRemainder + coinCost
@@ -77,12 +77,12 @@ private fun familyGiftExpFieldsScreen(family: com.google.firebase.firestore.Docu
 
 private val FamilyAccent = Color(0xFF65F0C5)
 private val FAMILY_LEVEL_EXP_REQUIREMENTS = listOf(
-    8_000L, 16_000L, 30_000L, 60_000L, 100_000L,
-    140_000L, 180_000L, 240_000L, 310_000L, 400_000L,
-    510_000L, 650_000L, 820_000L, 1_040_000L, 1_310_000L,
-    1_650_000L, 2_070_000L, 2_600_000L, 3_260_000L, 4_080_000L,
-    5_110_000L, 6_400_000L, 8_010_000L, 10_020_000L, 12_540_000L,
-    15_680_000L, 19_610_000L, 24_520_000L, 30_660_000L
+    80_000L, 160_000L, 300_000L, 600_000L, 1_000_000L,
+    1_400_000L, 1_800_000L, 2_400_000L, 3_100_000L, 4_000_000L,
+    5_100_000L, 6_500_000L, 8_200_000L, 10_400_000L, 13_100_000L,
+    16_500_000L, 20_700_000L, 26_000_000L, 32_600_000L, 40_800_000L,
+    51_100_000L, 64_000_000L, 80_100_000L, 100_200_000L, 125_400_000L,
+    156_800_000L, 196_100_000L, 245_200_000L, 306_600_000L
 )
 
 @Composable
@@ -348,7 +348,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     "ownerName" to currentUser.username, "ownerAvatarUrl" to currentUser.avatarUrl,
                     "coverUrl" to "", "location" to location.trim(), "familyTaillight" to "", "bulletin" to bulletin.trim(),
                     "tags" to tags.split(",").map { it.trim() }.filter { it.isNotBlank() }.take(8),
-                    "memberCount" to 1, "maxMembers" to 800, "familyLevel" to 1L, "familyExpTotal" to 0L, "familyExpRemainderCoins" to 0L, "familyLevelExp" to 0L, "familyLevelRequiredExp" to 8000L, "memberIds" to listOf(currentUser.userId),
+                    "memberCount" to 1, "maxMembers" to 800, "familyLevel" to 1L, "familyExpTotal" to 0L, "familyExpRemainderCoins" to 0L, "familyLevelExp" to 0L, "familyLevelRequiredExp" to 80000L, "memberIds" to listOf(currentUser.userId),
                     "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()
                 ))
                 tx.set(memberRef, mapOf(
@@ -719,7 +719,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                         color = familyLevelColors[familyLevel - 1],
                                         trackColor = Color.White.copy(alpha = 0.25f)
                                     )
-                                    Text("${(f["familyLevelExp"] as? Number)?.toLong() ?: 0L}/${(f["familyLevelRequiredExp"] as? Number)?.toLong() ?: 8000L}", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                                    Text("${(f["familyLevelExp"] as? Number)?.toLong() ?: 0L}/${(f["familyLevelRequiredExp"] as? Number)?.toLong() ?: 80000L}", color = Color.White, style = MaterialTheme.typography.labelMedium)
                                 }
                                 Spacer(Modifier.height(10.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
