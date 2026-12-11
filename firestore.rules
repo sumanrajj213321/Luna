@@ -258,7 +258,7 @@ service cloud.firestore {
         incoming().role == existing().role &&
         incoming().accountStatus == existing().accountStatus &&
         isValidTs(incoming().updatedAt) &&
-        incoming().xp is int && incoming().xp == oldXp + (gift.coinCost / 5) &&
+        incoming().xp is int && incoming().xp == oldXp + ((gift.coinCost - (gift.coinCost % 5)) / 5) &&
         incoming().level is int && incoming().level >= 1 && incoming().level <= 999 &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'coinBalance', 'totalGiftsSent', 'totalGiftCoinsSent',
