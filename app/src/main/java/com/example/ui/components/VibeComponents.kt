@@ -66,6 +66,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import android.graphics.drawable.AnimatedImageDrawable
 import android.view.TextureView
+import android.widget.FrameLayout
+import android.view.ViewGroup
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.common.Player
 import androidx.media3.common.MediaItem
@@ -2693,16 +2695,27 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
                         factory = { ctx ->
-                            TextureView(ctx).also { textureView ->
-                                if (eternalTrinity) {
-                                    textureView.isOpaque = false
+                            // AndroidView's holder applies a background to its root View.
+                            // TextureView rejects background drawables on Android, so keep
+                            // it as a child of a normal FrameLayout instead.
+                            FrameLayout(ctx).apply {
+                                setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                                val textureView = TextureView(ctx).apply {
+                                    if (eternalTrinity) isOpaque = false
                                 }
+                                addView(
+                                    textureView,
+                                    FrameLayout.LayoutParams(
+                                        ViewGroup.LayoutParams.MATCH_PARENT,
+                                        ViewGroup.LayoutParams.MATCH_PARENT
+                                    )
+                                )
                                 exoPlayer.setVideoTextureView(textureView)
                             }
                         },
                         update = { /* TextureView is attached once in factory; avoid rebinding on recomposition. */ },
-                        onRelease = { textureView ->
-                            exoPlayer.clearVideoTextureView(textureView)
+                        onRelease = { container ->
+                            (container.getChildAt(0) as? TextureView)?.let(exoPlayer::clearVideoTextureView)
                         }
                     )
                 }
