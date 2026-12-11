@@ -537,7 +537,6 @@ fun ProfileScreen(
                     vipLevel = if (profile.isVipActive) profile.vipLevel else 0L,
                     online = profile.online && profile.showOnlineStatus,
                     frameColorArgb = null,
-                    superAdminFrame = false,
                     newcomerFrame = profile.activeFrameId == "newcomer_frame" && profile.isFrameActive("newcomer_frame"),
                     modifier = Modifier.align(Alignment.TopStart).padding(start = 15.dp, top = 96.dp)
                 )
