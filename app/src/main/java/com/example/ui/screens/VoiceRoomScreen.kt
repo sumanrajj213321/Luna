@@ -122,6 +122,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -462,6 +464,7 @@ internal fun VoiceRoomStageContent(
     var comboCount by remember(currentRoom.id) { mutableStateOf(0) }
     var comboTimerToken by remember(currentRoom.id) { mutableStateOf(0) }
     val comboCountdown = remember(comboTimerToken) { Animatable(0f) }
+    val density = LocalDensity.current
     LaunchedEffect(comboTimerToken) {
         if (comboTimerToken > 0) {
             comboCountdown.snapTo(0f)
@@ -475,6 +478,11 @@ internal fun VoiceRoomStageContent(
     var localSeatEmojiId by remember { mutableStateOf("") }
     var localSeatEmojiEventId by remember { mutableStateOf("") }
     var giftIntroFinishedFor by remember { mutableStateOf("") }
+    val seatAvatarCenters = remember { mutableStateMapOf<String, Offset>() }
+    var giftFlightStart by remember { mutableStateOf(Offset.Zero) }
+    var giftFlightEnd by remember { mutableStateOf(Offset.Zero) }
+    var giftFlightRunning by remember { mutableStateOf(false) }
+    var giftFlightProgress by remember { mutableFloatStateOf(0f) }
     val animatedRoomGiftIds = remember {
         setOf(
             "gift_kiss_you", "gift_royal_garden", "gift_couple_kiss", "gift_royal_ride",
@@ -486,18 +494,49 @@ internal fun VoiceRoomStageContent(
     }
     LaunchedEffect(giftBurst?.id) {
         val activeGift = giftBurst
-        if (activeGift != null) {
-            giftIntroFinishedFor = ""
-            delay(1600L)
-            if (giftBurst?.id == activeGift.id) {
-                if (activeGift.giftId in animatedRoomGiftIds) {
-                    giftIntroFinishedFor = activeGift.id
-                } else {
+        giftIntroFinishedFor = ""
+        if (activeGift == null) {
+            giftFlightRunning = false
+            giftFlightProgress = 0f
+        } else {
+            val target = seatAvatarCenters[activeGift.recipientId]
+            if (target == null) {
+                // Wait briefly for the recipient seat to report its on-screen position.
+                var attempts = 0
+                var resolved: Offset? = null
+                while (attempts < 10 && resolved == null && giftBurst?.id == activeGift.id) {
+                    delay(100L)
+                    resolved = seatAvatarCenters[activeGift.recipientId]
+                    attempts++
+                }
+                if (resolved == null) {
                     onClearGiftBurst()
+                } else {
+                    giftFlightEnd = resolved
+                    giftFlightStart = seatAvatarCenters[currentUser.userId]
+                        ?: Offset(resolved.x, resolved.y + with(density) { 250.dp.toPx() })
+                    giftFlightProgress = 0f
+                    giftFlightRunning = true
+                    animate(giftFlightProgress, 1f) { value, _ -> giftFlightProgress = value }
+                    giftFlightRunning = false
+                    if (giftBurst?.id == activeGift.id) {
+                        if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
+                        else onClearGiftBurst()
+                    }
+                }
+            } else {
+                giftFlightEnd = target
+                giftFlightStart = seatAvatarCenters[currentUser.userId]
+                    ?: Offset(target.x, target.y + with(density) { 250.dp.toPx() })
+                giftFlightProgress = 0f
+                giftFlightRunning = true
+                animate(giftFlightProgress, 1f) { value, _ -> giftFlightProgress = value }
+                giftFlightRunning = false
+                if (giftBurst?.id == activeGift.id) {
+                    if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
+                    else onClearGiftBurst()
                 }
             }
-        } else {
-            giftIntroFinishedFor = ""
         }
     }
     LaunchedEffect(localSeatEmojiEventId) {
@@ -1160,7 +1199,9 @@ internal fun VoiceRoomStageContent(
                                 verticalAlignment = Alignment.Top
                             ) {
                                 HostSeatTile(
-                                modifier = Modifier.width(78.dp),
+                                modifier = Modifier.width(78.dp).onGloballyPositioned { coordinates ->
+                                    if (currentStage.hostSeat.occupantId.isNotBlank()) seatAvatarCenters[currentStage.hostSeat.occupantId] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() })
+                                },
                                 seat = currentStage.hostSeat,
                                 ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
                                 isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
@@ -1193,7 +1234,9 @@ internal fun VoiceRoomStageContent(
                                     isOwner = isOwner,
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
                                     isManager = isManager,
-                                    modifier = Modifier.width(96.dp),
+                                    modifier = Modifier.width(96.dp).onGloballyPositioned { coordinates ->
+                                        partnerSeat?.occupantId?.takeIf { it.isNotBlank() }?.let { seatAvatarCenters[it] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() }) }
+                                    },
                                     onModerate = onModeratePartnerSeat,
                                     onInviteClick = { inviteTargetSeatIndex = 9 },
                                     onClick = {
@@ -1442,7 +1485,9 @@ internal fun VoiceRoomStageContent(
                                                 emojiEventId = recentSeatEmojis[seat.occupantId]?.id
                                                     ?.takeIf { it.isNotBlank() }
                                                     ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == seat.occupantId }.orEmpty(),
-                                                modifier = Modifier.weight(1f),
+                                                modifier = Modifier.weight(1f).onGloballyPositioned { coordinates ->
+                                                    if (seat.isOccupied) seatAvatarCenters[seat.occupantId] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 30.dp.toPx() })
+                                                },
                                                 onClick = {
                                                     when {
                                                         seat.isOccupied -> activeSeatDialog = seat
@@ -1636,55 +1681,17 @@ internal fun VoiceRoomStageContent(
             giftBurst?.takeIf { giftIntroFinishedFor == it.id && it.giftId in animatedRoomGiftIds }?.let { animatedGift ->
                 GiftBurstOverlay(event = animatedGift, onFinished = onClearGiftBurst, quantityOverride = if (comboGift != null) comboCount.toLong() else null, modifier = Modifier.fillMaxSize())
             }
-            giftBurst?.takeIf { giftIntroFinishedFor != it.id }?.let { introGift ->
-                Row(
+            if (giftFlightRunning && giftBurst != null) {
+                val flightX = giftFlightStart.x + (giftFlightEnd.x - giftFlightStart.x) * giftFlightProgress
+                val flightY = giftFlightStart.y + (giftFlightEnd.y - giftFlightStart.y) * giftFlightProgress
+                val giftEmoji = activeGifts.firstOrNull { it.id == giftBurst.giftId }?.emoji?.ifBlank { "🎁" } ?: "🎁"
+                Text(
+                    text = giftEmoji,
+                    fontSize = 34.sp,
                     modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(horizontal = 8.dp, vertical = 72.dp)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 4.dp, topEnd = 28.dp, bottomEnd = 28.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF8B20E8), Color(0xFF315CEB), Color(0xFF08B6D0))))
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                        .zIndex(120f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    AsyncImage(
-                        model = introGift.senderAvatarUrl,
-                        contentDescription = null,
-                        modifier = Modifier.size(42.dp).clip(CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = introGift.senderName,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "Send to ${introGift.recipientName}",
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            text = activeGifts.firstOrNull { it.id == introGift.giftId }?.emoji?.ifBlank { "🎁" } ?: "🎁",
-                            fontSize = 30.sp
-                        )
-                        Text(
-                            text = if (introGift.quantity > 1L) "×${introGift.quantity}" else introGift.giftName,
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
+                        .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 17.dp.toPx() }).roundToInt(), (flightY - with(density) { 17.dp.toPx() }).roundToInt()) }
+                        .zIndex(125f)
+                )
             }
             comboGift?.let { combo ->
                 val comboMotion = rememberInfiniteTransition(label = "combo_button_motion")
