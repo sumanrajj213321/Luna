@@ -665,7 +665,10 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                         Color(0xFF43C59E), Color(0xFF35C6D8), Color(0xFF4B9DEB), Color(0xFF6574D8),
                                         Color(0xFF8B63D9), Color(0xFFB36BD2), Color(0xFFE47A9B), Color(0xFFB58A63),
                                         Color(0xFF7D9BA8), Color(0xFF42A99A), Color(0xFF8B75C7), Color(0xFFE47CA8),
-                                        Color(0xFFE88955), Color(0xFF76B978), Color(0xFF5D9DD0), Color(0xFFD5A84D)
+                                        Color(0xFFE88955), Color(0xFF76B978), Color(0xFF5D9DD0), Color(0xFFD5A84D),
+                                        Color(0xFF36E8FF), Color(0xFF398BFF), Color(0xFF765BFF), Color(0xFF35D6C8),
+                                        Color(0xFF45E68A), Color(0xFF24B6E8), Color(0xFF657CFF), Color(0xFF9A72FF),
+                                        Color(0xFF00C9A7), Color(0xFF4CC9F0)
                                     )
                                     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(width = 42.dp, height = 44.dp)) {
                                         Image(
