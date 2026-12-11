@@ -1067,6 +1067,37 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit
             )
+            // A tiny heart forms and softly pulses near the character; the gift
+            // artwork itself stays still so there is no full animation replay.
+            val heartPulse by sakuraTransition.animateFloat(
+                initialValue = 0.82f,
+                targetValue = 1.08f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(900, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "profile_sakura_heart_pulse"
+            )
+            Canvas(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 118.dp, end = 42.dp)
+                    .size(27.dp)
+            ) {
+                val w = size.width * heartPulse
+                val h = size.height * heartPulse
+                val left = (size.width - w) / 2f
+                val top = (size.height - h) / 2f
+                val heart = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(left + w * 0.5f, top + h * 0.9f)
+                    cubicTo(left + w * 0.35f, top + h * 0.76f, left, top + h * 0.52f, left, top + h * 0.3f)
+                    cubicTo(left, top + h * 0.02f, left + w * 0.36f, top - h * 0.02f, left + w * 0.5f, top + h * 0.22f)
+                    cubicTo(left + w * 0.64f, top - h * 0.02f, left + w, top + h * 0.02f, left + w, top + h * 0.3f)
+                    cubicTo(left + w, top + h * 0.52f, left + w * 0.65f, top + h * 0.76f, left + w * 0.5f, top + h * 0.9f)
+                    close()
+                }
+                drawPath(heart, color = Color(0xFF75D9FF).copy(alpha = 0.72f))
+            }
         }
         // A light, spaced-out shower of the same icy-blue sakura petals used by
         // the Blue Sakura Kiss gift artwork. Keep the petals individually large
