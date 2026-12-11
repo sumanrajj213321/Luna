@@ -153,6 +153,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var showLocationPicker by remember { mutableStateOf(false) }
     var showTaillightDialog by remember { mutableStateOf(false) }
     var showDetailsDialog by remember { mutableStateOf(false) }
+    var showAnnouncementDialog by remember { mutableStateOf(false) }
+    var announcementDraft by remember { mutableStateOf("") }
     var showFamilyNameDialog by remember { mutableStateOf(false) }
     var familyNameDraft by remember { mutableStateOf("") }
     var taillightDraft by remember { mutableStateOf("") }
@@ -355,6 +357,37 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             }
         })
     }
+    if (showAnnouncementDialog) {
+        AlertDialog(
+            onDismissRequest = { showAnnouncementDialog = false },
+            title = { Text("Family Announcement") },
+            text = {
+                OutlinedTextField(
+                    value = announcementDraft,
+                    onValueChange = { announcementDraft = it.take(500) },
+                    label = { Text("Announcement") },
+                    supportingText = { Text("${announcementDraft.length}/500 characters") },
+                    modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 5
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val id = familyId
+                    if (id != null && announcementDraft.trim().isNotBlank()) {
+                        db.collection("families").document(id).update(mapOf(
+                            "bulletin" to announcementDraft.trim(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )).addOnSuccessListener { showAnnouncementDialog = false }
+                            .addOnFailureListener { error = it.localizedMessage ?: "Could not update announcement." }
+                    } else if (announcementDraft.isBlank()) {
+                        error = "Announcement cannot be empty."
+                    }
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { showAnnouncementDialog = false }) { Text("Cancel") } }
+        )
+    }
+
     if (showDetailsDialog) {
         AlertDialog(
             onDismissRequest = { showDetailsDialog = false },
@@ -593,18 +626,22 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     val familyLevel = ((f["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 20)
                                     val familyLevelColors = listOf(
-                                        Color(0xFFFF5C8A), Color(0xFFFF8A3D), Color(0xFFFFC107), Color(0xFF8BC34A),
-                                        Color(0xFF00BFA5), Color(0xFF00BCD4), Color(0xFF2196F3), Color(0xFF3F51B5),
-                                        Color(0xFF673AB7), Color(0xFF9C27B0), Color(0xFFE91E63), Color(0xFF795548),
-                                        Color(0xFF607D8B), Color(0xFF26A69A), Color(0xFF7E57C2), Color(0xFFEC407A),
-                                        Color(0xFFFF7043), Color(0xFF66BB6A), Color(0xFF42A5F5), Color(0xFFFFB300)
+                                        Color(0xFFFFD978), Color(0xFFFFA64D), Color(0xFFFFC857), Color(0xFF9BCB65),
+                                        Color(0xFF43C59E), Color(0xFF35C6D8), Color(0xFF4B9DEB), Color(0xFF6574D8),
+                                        Color(0xFF8B63D9), Color(0xFFB36BD2), Color(0xFFE47A9B), Color(0xFFB58A63),
+                                        Color(0xFF7D9BA8), Color(0xFF42A99A), Color(0xFF8B75C7), Color(0xFFE47CA8),
+                                        Color(0xFFE88955), Color(0xFF76B978), Color(0xFF5D9DD0), Color(0xFFD5A84D)
                                     )
                                     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(width = 42.dp, height = 44.dp)) {
                                         Image(
                                             painter = painterResource(R.drawable.family_level_badge),
                                             contentDescription = "Family level $familyLevel badge",
                                             modifier = Modifier.fillMaxSize(),
-                                            contentScale = ContentScale.Fit
+                                            contentScale = ContentScale.Fit,
+                                            colorFilter = if (familyLevel == 1) null else androidx.compose.ui.graphics.ColorFilter.tint(
+                                                familyLevelColors[familyLevel - 1],
+                                                blendMode = androidx.compose.ui.graphics.BlendMode.Modulate
+                                            )
                                         )
                                         Text(
                                             text = familyLevel.toString(),
@@ -625,8 +662,20 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                     Text("$weeklyExp/40000", color = Color.White, style = MaterialTheme.typography.labelMedium)
                                 }
                                 Spacer(Modifier.height(10.dp))
-                                Text(f["bulletin"] as? String ?: "Welcome to our family ❤️",
-                                    color = Color.White, maxLines = 2)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(f["bulletin"] as? String ?: "Welcome to our family ❤️",
+                                        color = Color.White, maxLines = 2, modifier = Modifier.weight(1f))
+                                    val canEditAnnouncement = f["ownerId"] == currentUser.userId ||
+                                        members.any { it["userId"] == currentUser.userId && it["role"] in listOf("Admin", "Owner") }
+                                    if (canEditAnnouncement) {
+                                        IconButton(onClick = {
+                                            announcementDraft = f["bulletin"] as? String ?: ""
+                                            showAnnouncementDialog = true
+                                        }) {
+                                            Icon(Icons.Default.Edit, contentDescription = "Edit Family announcement", tint = Color(0xFFFFD978))
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -762,11 +811,11 @@ private fun FamilyDailyContent(
 ) {
     val weeklyExp = (f["weeklyExp"] as? Number)?.toInt() ?: 0
     val tasks = listOf(
-        Triple("Family Check-in", "+50 Coins  •  +1 EXP", "CHECK IN"),
-        Triple("Send a message in the Family group chat", "+50 Coins  •  +1 EXP", "OPEN CHAT"),
-        Triple("Send gifts to a family member", "+200 Coins  •  +2 EXP", "COMING SOON"),
-        Triple("Invite 1 new member to join Family successfully", "+300 Coins  •  +2 EXP", "VIEW MEMBERS"),
-        Triple("Participate in a Family event", "+100 Coins  •  +1 EXP", "COMING SOON")
+        Triple("Family Check-in", "+500 Coins", "CHECK IN"),
+        Triple("Send a message in Family group chat", "+500 Coins", "OPEN CHAT"),
+        Triple("Send gifts to a family member", "+500 Coins", "SEND GIFT"),
+        Triple("Seat in a chat room for 5 mins", "+2,000 Coins", "GO TO ROOM"),
+        Triple("Interact with family members (Like/Reply)", "+500 Coins", "INTERACT")
     )
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFB88A3B), RoundedCornerShape(22.dp))) {
@@ -806,7 +855,7 @@ private fun FamilyDailyContent(
         }
         Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFB88A3B), RoundedCornerShape(22.dp))) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("Daily Tasks", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Daily Tasks  (0/5)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 tasks.forEachIndexed { index, task ->
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -816,19 +865,23 @@ private fun FamilyDailyContent(
                             }
                             val action: (() -> Unit)? = when (index) {
                                 1 -> onOpenChat
-                                3 -> onOpenMembers
+                                4 -> onOpenMembers
                                 else -> null
                             }
-                            if (action != null) {
-                                TextButton(onClick = action) { Text(task.third, color = FamilyAccent) }
-                            } else {
-                                Text(task.third, color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                            Surface(
+                                color = Color.Transparent,
+                                shape = RoundedCornerShape(22.dp),
+                                modifier = Modifier.border(1.dp, Color(0xFFFFC94F), RoundedCornerShape(22.dp))
+                                    .clickable(enabled = action != null) { action?.invoke() }
+                            ) {
+                                Text(task.third, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    color = Color(0xFFFFD978), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                             }
                         }
                         if (index != tasks.lastIndex) HorizontalDivider(color = Color(0xFF24514B))
                     }
                 }
-                Text("Rewards are displayed as a preview; task completion and coin/EXP credit need trusted server-side validation.",
+                Text("Task rewards are shown here. Coin rewards are credited only after verified task completion.",
                     color = Color.Gray, style = MaterialTheme.typography.bodySmall)
             }
         }
