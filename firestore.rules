@@ -1963,15 +1963,15 @@ service cloud.firestore {
                        isValidGiftTransaction(incoming()) &&
                        isTrustedGiftPrice(incoming()) &&
                        giftMatchesCoinUpdates(incoming(), txId) &&
-                       (incoming().source == 'FAMILY_CHAT'
-                         ? incoming().familyId is string &&
+                       (!('source' in incoming()) ||
+                         (incoming().source == 'FAMILY_CHAT' &&
+                           incoming().familyId is string &&
                            request.auth.uid in get(/databases/$(database)/documents/families/$(incoming().familyId)).data.memberIds &&
                            incoming().recipientId in get(/databases/$(database)/documents/families/$(incoming().familyId)).data.memberIds &&
                            getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current).data.familyId == incoming().familyId &&
                            getAfter(/databases/$(database)/documents/users/$(incoming().recipientId)/family/current).data.familyId == incoming().familyId &&
                            exists(/databases/$(database)/documents/families/$(incoming().familyId)/members/$(request.auth.uid)) &&
-                           exists(/databases/$(database)/documents/families/$(incoming().familyId)/members/$(incoming().recipientId))
-                         : !('source' in incoming())) &&
+                           exists(/databases/$(database)/documents/families/$(incoming().familyId)/members/$(incoming().recipientId)))) &&
                        isValidTs(incoming().createdAt);
       allow update, delete: if false;
     }
