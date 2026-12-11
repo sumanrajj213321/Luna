@@ -1911,6 +1911,7 @@ private const val OCEAN_MERMAID_AUDIO_URL = "https://raw.githubusercontent.com/s
 private const val ETERNAL_TRINITY_ANIMATION_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/eternal_trinity_transparentt%20%282%29.webm"
 private const val ETERNAL_TRINITY_POSTER_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/eterna_trinity_poster.png"
 private const val ETERNAL_TRINITY_AUDIO_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/eternal_trinity_sound.mp3"
+private const val ROYAL_CRUISE_POSTER_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/royal_cruise_poster.png"
 
 private fun giftWebpAnimationUrl(giftId: String): String? = when (giftId) {
     "gift_neon_car" -> NEON_CAR_ANIMATION_URL
@@ -2032,12 +2033,14 @@ private suspend fun cacheGiftVideo(context: Context, giftId: String, sourceUrl: 
 fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     if (gift.id == "gift_sakura_moon" || gift.id == "gift_blue_sakura_kiss" || gift.id == "gift_royal_romance" ||
-        gift.id == "gift_neon_car" || gift.id == "gift_ocean_mermaid" || gift.id == "gift_eternal_trinity") {
+        gift.id == "gift_neon_car" || gift.id == "gift_ocean_mermaid" || gift.id == "gift_eternal_trinity" ||
+        gift.id == "gift_royal_cruise") {
         val posterUrl = when (gift.id) {
             "gift_sakura_moon" -> SAKURA_MOON_POSTER_URL
             "gift_blue_sakura_kiss" -> BLUE_SAKURA_KISS_POSTER_URL
             "gift_royal_romance" -> ROYAL_ROMANCE_POSTER_URL
             "gift_eternal_trinity" -> ETERNAL_TRINITY_POSTER_URL
+            "gift_royal_cruise" -> ROYAL_CRUISE_POSTER_URL
             else -> giftWebpPosterUrl(gift.id)
         }
         AsyncImage(
