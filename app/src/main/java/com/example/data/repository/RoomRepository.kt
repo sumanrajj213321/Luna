@@ -1229,6 +1229,8 @@ class RoomRepository(
                         "createdAt" to FieldValue.serverTimestamp()
                     )
                 ).await()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (messageError: Exception) {
                 // Gift debit/credit and its transaction record already committed.
                 // Keep chat-event failure from reporting the gift itself as failed.
