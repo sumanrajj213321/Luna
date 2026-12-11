@@ -1694,6 +1694,52 @@ internal fun VoiceRoomStageContent(
                         .zIndex(125f)
                 )
             }
+            giftBurst?.let { bannerGift ->
+                val bannerEmoji = activeGifts.firstOrNull { it.id == bannerGift.giftId }?.emoji?.ifBlank { "🎁" } ?: "🎁"
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 12.dp, bottom = 106.dp)
+                        .zIndex(130f)
+                        .background(
+                            brush = Brush.horizontalGradient(
+                                listOf(Color(0xFF9146F5), Color(0xFFE83E9D))
+                            ),
+                            shape = RoundedCornerShape(50)
+                        )
+                        .padding(start = 5.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    VibeAvatar(
+                        avatarUrl = bannerGift.senderAvatarUrl,
+                        username = bannerGift.senderName,
+                        size = 36.dp
+                    )
+                    Column(verticalArrangement = Arrangement.Center) {
+                        Text(
+                            text = bannerGift.senderName,
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "Send to ${bannerGift.recipientName}",
+                            color = Color.White.copy(alpha = 0.92f),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
+                    Text(text = bannerEmoji, fontSize = 26.sp)
+                    if (bannerGift.quantity > 1L) {
+                        Text(
+                            text = "x${bannerGift.quantity}",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                }
+            }
             comboGift?.let { combo ->
                 val comboMotion = rememberInfiniteTransition(label = "combo_button_motion")
                 val comboPulse by comboMotion.animateFloat(
