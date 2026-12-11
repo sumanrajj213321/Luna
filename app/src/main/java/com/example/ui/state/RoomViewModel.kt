@@ -599,7 +599,8 @@ class RoomViewModel(
             coinCost = gift.coinCost * safeQuantity,
             giftId = gift.id,
             quantity = safeQuantity,
-            senderAvatarUrl = sender.avatarUrl
+            senderAvatarUrl = sender.avatarUrl,
+            recipientId = recipientId
         )
         enqueueGiftBurst(localGiftEvent)
         viewModelScope.launch {
