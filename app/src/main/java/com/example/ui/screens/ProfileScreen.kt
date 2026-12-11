@@ -1024,7 +1024,7 @@ fun ProfileScreen(
     val sakuraDrift by sakuraTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(animation = tween(7600, easing = LinearEasing)),
+        animationSpec = infiniteRepeatable(animation = tween(18000, easing = LinearEasing)),
         label = "sakura_petals_drift"
     )
     val sakuraActive = sakuraActivatedAtMillis?.let { activatedAt ->
@@ -1087,7 +1087,7 @@ fun ProfileScreen(
                 Color(0xFFE7FAFF)
             )
             petals.forEachIndexed { index, petal ->
-                val phase = (petal.second + sakuraDrift * 0.82f) % 1f
+                val phase = (petal.second + sakuraDrift) % 1f
                 val x = petal.first * size.width +
                     kotlin.math.sin((sakuraDrift * 6.283f) + index * 1.7f) * 18.dp.toPx()
                 val y = phase * (size.height + 48.dp.toPx()) - 24.dp.toPx()
