@@ -39,7 +39,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -1043,11 +1042,11 @@ fun ProfileScreen(
             ),
             label = "profile_sakura_gift_float"
         )
-        // Decode the animated WebP as a still first frame; only the gentle
-        // Compose float below moves it, so the gift never runs/restarts its full loop.
+        // Use Coil's animated-image decoder so the character in the WebP can
+        // perform its native eye-blink animation; do not draw a heart overlay.
         val giftImageLoader = remember(profileContext) {
             coil.ImageLoader.Builder(profileContext).components {
-                add(coil.decode.BitmapFactoryDecoder.Factory())
+                add(coil.decode.ImageDecoderDecoder.Factory())
             }.build()
         }
         Box(
@@ -1068,38 +1067,6 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit
             )
-            // A tiny heart forms and softly pulses near the character; the gift
-            // artwork itself stays still so there is no full animation replay.
-            val heartPulse by sakuraTransition.animateFloat(
-                initialValue = 0.82f,
-                targetValue = 1.08f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(900, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "profile_sakura_heart_pulse"
-            )
-            Canvas(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 118.dp, end = 42.dp)
-                    .size(27.dp)
-            ) {
-                val w = size.width * heartPulse
-                val h = size.height * heartPulse
-                val left = (size.width - w) / 2f
-                val top = (size.height - h) / 2f
-                val heart = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(left + w * 0.5f, top + h * 0.9f)
-                    cubicTo(left + w * 0.35f, top + h * 0.76f, left, top + h * 0.52f, left, top + h * 0.3f)
-                    cubicTo(left, top + h * 0.02f, left + w * 0.36f, top - h * 0.02f, left + w * 0.5f, top + h * 0.22f)
-                    cubicTo(left + w * 0.64f, top - h * 0.02f, left + w, top + h * 0.02f, left + w, top + h * 0.3f)
-                    cubicTo(left + w, top + h * 0.52f, left + w * 0.65f, top + h * 0.76f, left + w * 0.5f, top + h * 0.9f)
-                    close()
-                }
-                drawPath(heart, color = Color(0xFF75D9FF).copy(alpha = 0.72f))
-            }
-        }
         // A light, spaced-out shower of the same icy-blue sakura petals used by
         // the Blue Sakura Kiss gift artwork. Keep the petals individually large
         // and readable; avoid the dense field of tiny pink dots.
