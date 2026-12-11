@@ -1981,8 +1981,9 @@ service cloud.firestore {
                            // Recipient membership is validated by the public family memberIds
                            // projection and the family members subcollection below. Do not require
                            // reading the recipient's private users/{uid}/family/current pointer.
-                           exists(/databases/$(database)/documents/families/$(incoming().familyId)/members/$(request.auth.uid)) &&
-                           exists(/databases/$(database)/documents/families/$(incoming().familyId)/members/$(incoming().recipientId)))) &&
+                           // The family document's memberIds is the canonical membership projection.
+                           // Do not additionally require legacy /members subdocuments for gifting.
+                           true)) &&
                        isValidTs(incoming().createdAt);
       allow update, delete: if false;
     }
