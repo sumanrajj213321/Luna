@@ -2543,10 +2543,23 @@ class RoomRepository(
                 val senderFamilyRef = db.collection("users").document(uid).collection("family").document("current")
                 val recipientFamilyRef = db.collection("users").document(recipientId).collection("family").document("current")
                 val senderFamily = tx.get(senderFamilyRef)
-                val recipientFamily = if (recipientId == uid) senderFamily else tx.get(recipientFamilyRef)
                 val familyId = senderFamily.getString("familyId").orEmpty()
-                val familyRef = if (familyId.isNotBlank() && familyId == recipientFamily.getString("familyId")) db.collection("families").document(familyId) else null
-                val familySnap = familyRef?.let { tx.get(it) }
+
+                // A user's /family/current pointer is private to that user. Do not
+                // read the recipient's pointer from the sender's client transaction:
+                // Firestore correctly denies that cross-user read and aborts every gift.
+                // The family document is readable to signed-in users, so use its
+                // memberIds projection to determine whether the recipient shares it.
+                val candidateFamilyRef = familyId.takeIf { it.isNotBlank() }
+                    ?.let { db.collection("families").document(it) }
+                val candidateFamilySnap = candidateFamilyRef?.let { tx.get(it) }
+                val familyMemberIds = candidateFamilySnap?.get("memberIds") as? List<*> ?: emptyList<Any>()
+                val familyRef = if (candidateFamilySnap?.exists() == true && recipientId in familyMemberIds) {
+                    candidateFamilyRef
+                } else {
+                    null
+                }
+                val familySnap = if (familyRef != null) candidateFamilySnap else null
 
                 val liveCoins = senderSnap.getLong("coinBalance") ?: sender.coinBalance
                 val liveSent = senderSnap.getLong("totalGiftsSent") ?: sender.totalGiftsSent
