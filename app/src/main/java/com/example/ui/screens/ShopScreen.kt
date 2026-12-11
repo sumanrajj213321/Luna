@@ -454,7 +454,6 @@ private fun FrameGridCard(
                 username = "Preview",
                 size = 48.dp,
                 frameColorArgb = frameColorArgb,
-                superAdminFrame = officialFramePreview,
                 newcomerFrame = newcomerFramePreview
             )
             Text(
