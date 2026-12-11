@@ -1053,7 +1053,7 @@ fun ProfileScreen(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(bottom = 145.dp, end = 6.dp)
-                .size(width = 160.dp, height = 300.dp)
+                .size(width = 230.dp, height = 430.dp)
                 .graphicsLayer { translationY = giftFloat.dp.toPx() },
             contentAlignment = Alignment.Center
         ) {
