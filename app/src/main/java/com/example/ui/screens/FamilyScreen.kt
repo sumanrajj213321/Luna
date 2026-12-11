@@ -5,6 +5,8 @@ import com.example.ui.components.FamilyTaillight
 import com.example.ui.components.VibeAvatar
 import com.example.ui.components.VibeCoinIcon
 import com.example.data.model.VibeShopCatalog
+import com.example.data.model.VibeCatalogDefaults
+import com.example.data.model.GiftCatalogItem
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -1292,5 +1295,279 @@ private fun FamilyRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, color = Color(0xFFB7D1C9), fontWeight = FontWeight.SemiBold)
         Text(value, color = Color(0xFFB7D1C9))
+    }
+}
+
+
+@Composable
+private fun FamilyInboxChatScreen(
+    familyId: String,
+    familyName: String,
+    familyCoverUrl: String,
+    currentUser: UserProfile,
+    onBack: () -> Unit
+) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    var messages by remember(familyId) { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var members by remember(familyId) { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var draft by remember { mutableStateOf("") }
+    var errorText by remember { mutableStateOf<String?>(null) }
+    var sending by remember { mutableStateOf(false) }
+    var showRecipientPicker by remember { mutableStateOf(false) }
+    var showGiftPicker by remember { mutableStateOf(false) }
+    var giftRecipient by remember { mutableStateOf<Map<String, Any>?>(null) }
+    var sendingGift by remember { mutableStateOf(false) }
+    val gifts = remember { VibeCatalogDefaults.defaultGifts.filter { it.active && it.coinCost > 0L } }
+
+    DisposableEffect(familyId) {
+        val messageReg = db.collection("families").document(familyId).collection("messages")
+            .orderBy("createdAt").limit(150)
+            .addSnapshotListener { snap, error ->
+                if (error != null) errorText = error.localizedMessage
+                messages = snap?.documents?.mapNotNull { doc -> doc.data?.plus("messageId" to doc.id) } ?: emptyList()
+            }
+        val memberReg = db.collection("families").document(familyId).collection("members")
+            .addSnapshotListener { snap, error ->
+                if (error != null) errorText = error.localizedMessage
+                members = snap?.documents?.mapNotNull { doc -> doc.data?.plus("userId" to doc.id) } ?: emptyList()
+            }
+        onDispose { messageReg.remove(); memberReg.remove() }
+    }
+
+    fun sendText() {
+        val text = draft.trim()
+        if (text.isBlank() || sending) return
+        if (text.length > 1000) { errorText = "Message is too long."; return }
+        sending = true
+        val familyRef = db.collection("families").document(familyId)
+        val memberRef = familyRef.collection("members").document(currentUser.userId)
+        val membershipRef = db.collection("users").document(currentUser.userId).collection("family").document("current")
+        val messageRef = familyRef.collection("messages").document()
+        db.runTransaction { tx ->
+            val familySnap = tx.get(familyRef)
+            val memberSnap = tx.get(memberRef)
+            val membershipSnap = tx.get(membershipRef)
+            check(familySnap.exists() && memberSnap.exists() && membershipSnap.getString("familyId") == familyId) {
+                "You are no longer a member of this Family."
+            }
+            tx.set(messageRef, mapOf(
+                "senderId" to currentUser.userId,
+                "senderName" to currentUser.username,
+                "senderAvatarUrl" to currentUser.avatarUrl,
+                "text" to text,
+                "type" to "TEXT",
+                "createdAt" to FieldValue.serverTimestamp()
+            ))
+        }.addOnSuccessListener { draft = ""; sending = false }
+            .addOnFailureListener { sending = false; errorText = it.localizedMessage ?: "Message could not be sent." }
+    }
+
+    fun sendFamilyGift(gift: GiftCatalogItem, recipient: Map<String, Any>) {
+        if (sendingGift) return
+        val recipientId = recipient["userId"] as? String ?: return
+        val recipientName = recipient["username"] as? String ?: "Family member"
+        val senderId = currentUser.userId
+        val quantity = 1L
+        val totalCost = gift.coinCost
+        if (totalCost <= 0L) { errorText = "Invalid gift price."; return }
+        sendingGift = true
+        val familyRef = db.collection("families").document(familyId)
+        val senderUserRef = db.collection("users").document(senderId)
+        val recipientUserRef = db.collection("users").document(recipientId)
+        val senderMemberRef = familyRef.collection("members").document(senderId)
+        val recipientMemberRef = familyRef.collection("members").document(recipientId)
+        val senderMembershipRef = senderUserRef.collection("family").document("current")
+        val recipientMembershipRef = recipientUserRef.collection("family").document("current")
+        val giftRef = db.collection("gift_transactions").document()
+        val messageRef = familyRef.collection("messages").document()
+        db.runTransaction { tx ->
+            val familySnap = tx.get(familyRef)
+            val senderUser = tx.get(senderUserRef)
+            val recipientUser = if (recipientId == senderId) senderUser else tx.get(recipientUserRef)
+            val senderMember = tx.get(senderMemberRef)
+            val recipientMember = if (recipientId == senderId) senderMember else tx.get(recipientMemberRef)
+            val senderMembership = tx.get(senderMembershipRef)
+            val recipientMembership = if (recipientId == senderId) senderMembership else tx.get(recipientMembershipRef)
+            check(familySnap.exists() && senderUser.exists() && recipientUser.exists()) { "Family member profile is unavailable." }
+            check(senderMember.exists() && recipientMember.exists()) { "Both accounts must be Family members." }
+            check(senderMembership.getString("familyId") == familyId && recipientMembership.getString("familyId") == familyId) {
+                "Gifts can only be sent between members of this Family."
+            }
+            val balance = senderUser.getLong("coinBalance") ?: 0L
+            require(balance >= totalCost) { "Not enough coins. Need $totalCost coins." }
+            val senderXp = senderUser.getLong("xp") ?: 0L
+            val senderUpdates = mutableMapOf<String, Any>(
+                "coinBalance" to (balance - totalCost),
+                "totalGiftsSent" to ((senderUser.getLong("totalGiftsSent") ?: 0L) + quantity),
+                "totalGiftCoinsSent" to ((senderUser.getLong("totalGiftCoinsSent") ?: 0L) + totalCost),
+                "xp" to (senderXp + totalCost / 5L),
+                "level" to com.example.data.model.LevelProgression.levelForXp(senderXp + totalCost / 5L),
+                "lastGiftTransactionId" to giftRef.id,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (recipientId == senderId) {
+                senderUpdates["totalGiftsReceived"] = (senderUser.getLong("totalGiftsReceived") ?: 0L) + quantity
+                senderUpdates["totalGiftCoinsReceived"] = (senderUser.getLong("totalGiftCoinsReceived") ?: 0L) + totalCost
+                tx.update(senderUserRef, senderUpdates)
+            } else {
+                tx.update(senderUserRef, senderUpdates)
+                val recipientXp = recipientUser.getLong("xp") ?: 0L
+                tx.update(recipientUserRef, mapOf(
+                    "totalGiftsReceived" to ((recipientUser.getLong("totalGiftsReceived") ?: 0L) + quantity),
+                    "totalGiftCoinsReceived" to ((recipientUser.getLong("totalGiftCoinsReceived") ?: 0L) + totalCost),
+                    "xp" to (recipientXp + totalCost / 5L),
+                    "level" to com.example.data.model.LevelProgression.levelForXp(recipientXp + totalCost / 5L),
+                    "lastGiftTransactionId" to giftRef.id,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+            }
+            tx.set(giftRef, mapOf(
+                "senderId" to senderId, "senderName" to currentUser.username,
+                "recipientId" to recipientId, "recipientName" to recipientName,
+                "roomId" to "", "giftId" to gift.id, "giftName" to gift.name,
+                "coinCost" to totalCost, "quantity" to quantity,
+                "participantIds" to listOf(senderId, recipientId),
+                "familyId" to familyId, "source" to "FAMILY_CHAT",
+                "createdAt" to FieldValue.serverTimestamp()
+            ))
+            tx.set(messageRef, mapOf(
+                "senderId" to senderId, "senderName" to currentUser.username,
+                "senderAvatarUrl" to currentUser.avatarUrl,
+                "recipientId" to recipientId, "recipientName" to recipientName,
+                "text" to "Sent ${gift.name} to ${recipientName}!",
+                "type" to "GIFT", "giftId" to gift.id, "giftName" to gift.name,
+                "giftCoins" to totalCost, "giftQuantity" to quantity,
+                "giftTransactionId" to giftRef.id,
+                "createdAt" to FieldValue.serverTimestamp()
+            ))
+        }.addOnSuccessListener {
+            sendingGift = false
+            showGiftPicker = false
+            giftRecipient = null
+            errorText = null
+        }.addOnFailureListener {
+            sendingGift = false
+            errorText = it.localizedMessage ?: "Gift could not be sent."
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            Row(
+                Modifier.fillMaxWidth().height(58.dp).background(Color(0xFF031D20)).padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = Color.White) }
+                Column(Modifier.weight(1f)) {
+                    Text(familyName, color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Family group chat", color = Color(0xFFB7D1C9), style = MaterialTheme.typography.labelSmall)
+                }
+                IconButton(onClick = { showRecipientPicker = true }) {
+                    Icon(Icons.Default.CardGiftcard, "Send Family gift", tint = Color(0xFFFFD978))
+                }
+            }
+        },
+        containerColor = Color(0xFF031D20)
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(messages, key = { it["messageId"] as? String ?: it.hashCode().toString() }) { item ->
+                    val mine = item["senderId"] == currentUser.userId
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+                        Text(if (mine) "You" else (item["senderName"] as? String ?: "Member"),
+                            color = Color(0xFFB7D1C9), style = MaterialTheme.typography.labelSmall)
+                        val isGift = item["type"] == "GIFT"
+                        Surface(
+                            color = if (isGift) Color(0xFF3C2B12) else if (mine) Color(0xFF145047) else Color(0xFF153E3A),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.widthIn(max = 300.dp)
+                        ) {
+                            Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (isGift) {
+                                    Text("🎁 ${item["giftName"] as? String ?: "Gift"}", color = Color(0xFFFFD978), fontWeight = FontWeight.Bold)
+                                    Text("${(item["giftCoins"] as? Number)?.toLong() ?: 0L} Coins", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                                    Text(item["text"] as? String ?: "Family gift sent", color = Color.White)
+                                } else {
+                                    Text(item["text"] as? String ?: "", color = Color.White)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            errorText?.let { msg ->
+                Text(msg, color = Color(0xFFFF8A8A), modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp))
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = draft, onValueChange = { draft = it.take(1000) },
+                    modifier = Modifier.weight(1f), placeholder = { Text("Write a message…") }, maxLines = 4
+                )
+                IconButton(onClick = { showRecipientPicker = true }) {
+                    Icon(Icons.Default.CardGiftcard, "Send gift", tint = Color(0xFFFFD978))
+                }
+                IconButton(onClick = ::sendText, enabled = draft.isNotBlank() && !sending) {
+                    Icon(Icons.Default.Send, "Send message", tint = FamilyAccent)
+                }
+            }
+        }
+    }
+
+    if (showRecipientPicker) {
+        AlertDialog(
+            onDismissRequest = { showRecipientPicker = false },
+            title = { Text("Choose a Family member") },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(members, key = { it["userId"] as? String ?: it.hashCode().toString() }) { member ->
+                        val userId = member["userId"] as? String ?: ""
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                giftRecipient = member
+                                showRecipientPicker = false
+                                showGiftPicker = true
+                            }.padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(member["username"] as? String ?: "Member", modifier = Modifier.weight(1f))
+                            if (userId == currentUser.userId) Text("You", color = FamilyAccent)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showRecipientPicker = false }) { Text("Cancel") } }
+        )
+    }
+
+    if (showGiftPicker && giftRecipient != null) {
+        val targetName = giftRecipient?.get("username") as? String ?: "Family member"
+        AlertDialog(
+            onDismissRequest = { if (!sendingGift) showGiftPicker = false },
+            title = { Text("Send a gift to $targetName") },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(gifts, key = { it.id }) { gift ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable(enabled = !sendingGift) {
+                                giftRecipient?.let { sendFamilyGift(gift, it) }
+                            }.padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(gift.emoji.ifBlank { "🎁" }, modifier = Modifier.padding(end = 12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(gift.name, fontWeight = FontWeight.SemiBold)
+                                Text("${gift.coinCost} coins", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                            }
+                            if (sendingGift) CircularProgressIndicator(Modifier.size(18.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showGiftPicker = false }) { Text("Close") } }
+        )
     }
 }
