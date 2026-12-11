@@ -1208,33 +1208,6 @@ class RoomRepository(
                 }
             }.await()
 
-            // Room chat is a secondary display event, not part of the wallet transaction.
-            // A stale/missing room session must never roll back a successfully validated gift.
-            try {
-                val qtyLabel = if (safeQty > 1L) "${safeQty}x " else ""
-                db.collection("rooms").document(roomId).collection("messages").document().set(
-                    mapOf(
-                        "senderId" to uid,
-                        "senderName" to sender.username,
-                        "senderAvatarUrl" to sender.avatarUrl,
-                        "senderVipLevel" to sender.vipLevel,
-                        "senderGender" to sender.gender,
-                        "text" to "sent $qtyLabel${gift.name} to $recipientName!",
-                        "type" to "GIFT",
-                        "giftId" to gift.id,
-                        "giftName" to gift.name,
-                        "giftCoins" to totalCost,
-                        "giftQuantity" to safeQty,
-                        "recipientName" to recipientName,
-                        "createdAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (messageError: Exception) {
-                // Gift debit/credit and its transaction record already committed.
-                // Keep chat-event failure from reporting the gift itself as failed.
-            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -2560,6 +2533,7 @@ class RoomRepository(
             require(recipientId.isNotBlank()) { "Please select a recipient on stage." }
             val safeQty = quantity.coerceIn(1L, 999L)
             val totalCost = gift.coinCost * safeQty
+            val qtyLabel = if (safeQty > 1L) "${safeQty}x " else ""
 
             val senderRef = db.collection("users").document(uid)
             val recipientRef = db.collection("users").document(recipientId)
@@ -2753,6 +2727,33 @@ class RoomRepository(
                     )
                 }
             }.await()
+
+            // Room chat is a secondary display event, not part of the wallet transaction.
+            // A stale/missing room session must never roll back a successfully validated gift.
+            try {
+                db.collection("rooms").document(roomId).collection("messages").document().set(
+                    mapOf(
+                        "senderId" to uid,
+                        "senderName" to sender.username,
+                        "senderAvatarUrl" to sender.avatarUrl,
+                        "senderVipLevel" to sender.vipLevel,
+                        "senderGender" to sender.gender,
+                        "text" to "sent $qtyLabel${gift.name} to $recipientName!",
+                        "type" to "GIFT",
+                        "giftId" to gift.id,
+                        "giftName" to gift.name,
+                        "giftCoins" to totalCost,
+                        "giftQuantity" to safeQty,
+                        "recipientName" to recipientName,
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (messageError: Exception) {
+                // Gift debit/credit and its transaction record already committed.
+                // Keep chat-event failure from reporting the gift itself as failed.
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
