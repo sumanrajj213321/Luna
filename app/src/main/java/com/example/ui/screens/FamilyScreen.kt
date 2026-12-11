@@ -552,7 +552,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     }
 
     if (familyChatFullScreen && familyId != null) {
-        FamilyInboxChatScreen(
+        FamilyInboxChatScreenInternal(
             familyId = familyId!!,
             familyName = family?.get("name") as? String ?: "Family",
             familyCoverUrl = family?.get("coverUrl") as? String ?: "",
@@ -1318,7 +1318,7 @@ private fun FamilyRow(label: String, value: String) {
 
 
 @Composable
-private fun FamilyInboxChatScreen(
+private fun FamilyInboxChatScreenInternal(
     familyId: String,
     familyName: String,
     familyCoverUrl: String,
