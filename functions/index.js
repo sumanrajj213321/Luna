@@ -472,6 +472,77 @@ exports.recordRelationshipFamiliarity = onDocumentCreated(
 );
 
 
+
+const FAMILY_LEVEL_EXP_REQUIREMENTS = [8000,16000,30000,60000,100000,140000,180000,240000,310000,400000,510000,650000,820000,1040000,1310000,1650000,2070000,2600000,3260000,4080000,5110000,6400000,8010000,10020000,12540000,15680000,19610000,24520000,30660000];
+function familyLevelForTotalExp(totalExp) {
+  let remaining = Math.max(0, Number(totalExp) || 0);
+  let level = 1;
+  for (const required of FAMILY_LEVEL_EXP_REQUIREMENTS) {
+    if (remaining < required) break;
+    remaining -= required;
+    level += 1;
+  }
+  return { level: Math.min(30, level), levelExp: remaining,
+    levelRequiredExp: level >= 30 ? 0 : FAMILY_LEVEL_EXP_REQUIREMENTS[level - 1] };
+}
+
+// Gift transactions are shared by Family Chat, Inbox and Voice Rooms.
+exports.recordFamilyGiftExp = onDocumentCreated(
+  { document: "gift_transactions/{giftId}", region: "asia-south1", retry: true },
+  async (event) => {
+    const gift = event.data && event.data.data();
+    if (!gift) return;
+    const senderId = gift.senderId;
+    const recipientId = gift.recipientId;
+    const coinCost = Number(gift.coinCost);
+    if (typeof senderId !== "string" || !senderId ||
+        typeof recipientId !== "string" || !recipientId ||
+        !Number.isSafeInteger(coinCost) || coinCost <= 0) return;
+
+    const senderRef = db.collection("users").doc(senderId).collection("family").doc("current");
+    const recipientRef = db.collection("users").doc(recipientId).collection("family").doc("current");
+    const processedRef = db.collection("family_gift_exp_events").doc(event.params.giftId);
+    await db.runTransaction(async (tx) => {
+      const [processed, sender, recipient] = await Promise.all([
+        tx.get(processedRef), tx.get(senderRef), tx.get(recipientRef)
+      ]);
+      if (processed.exists || !sender.exists || !recipient.exists) return;
+      const familyId = String(sender.get("familyId") || "");
+      if (!familyId || familyId !== String(recipient.get("familyId") || "")) return;
+      const familyRef = db.collection("families").doc(familyId);
+      const senderMemberRef = familyRef.collection("members").doc(senderId);
+      const recipientMemberRef = familyRef.collection("members").doc(recipientId);
+      const [familySnap, senderMember, recipientMember] = await Promise.all([
+        tx.get(familyRef), tx.get(senderMemberRef), tx.get(recipientMemberRef)
+      ]);
+      if (!familySnap.exists || !senderMember.exists || !recipientMember.exists) return;
+      const family = familySnap.data() || {};
+      const remainder = Number(family.familyExpRemainderCoins || 0);
+      const oldTotal = Number(family.familyExpTotal || 0);
+      if (!Number.isSafeInteger(remainder) || remainder < 0 || remainder > 9 ||
+          !Number.isSafeInteger(oldTotal) || oldTotal < 0) throw new Error("Invalid Family EXP state.");
+      const coinPool = remainder + coinCost;
+      const earnedExp = Math.floor(coinPool / 10);
+      const nextTotal = oldTotal + earnedExp;
+      const progression = familyLevelForTotalExp(nextTotal);
+      tx.update(familyRef, {
+        familyExpTotal: nextTotal,
+        familyExpRemainderCoins: coinPool % 10,
+        familyLevel: progression.level,
+        familyLevelExp: progression.levelExp,
+        familyLevelRequiredExp: progression.levelRequiredExp,
+        lastFamilyGiftAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      tx.create(processedRef, {
+        giftId: event.params.giftId, familyId, senderId, recipientId,
+        coinCost, earnedExp, processedAt: FieldValue.serverTimestamp()
+      });
+    });
+    logger.info("Family gift EXP processed", { giftId: event.params.giftId, senderId, recipientId, coinCost });
+  }
+);
+
 // Backfill public cards for active tags created before public-profile publishing existed.
 exports.syncActiveRelationshipPublicTags = onSchedule(
   {
