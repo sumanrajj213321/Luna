@@ -2548,27 +2548,6 @@ class RoomRepository(
             db.runTransaction { tx ->
                 val senderSnap = tx.get(senderRef)
                 val recipientSnap = if (recipientId != uid) tx.get(recipientRef) else senderSnap
-                val senderFamilyRef = db.collection("users").document(uid).collection("family").document("current")
-                val recipientFamilyRef = db.collection("users").document(recipientId).collection("family").document("current")
-                val senderFamily = tx.get(senderFamilyRef)
-                val familyId = senderFamily.getString("familyId").orEmpty()
-
-                // A user's /family/current pointer is private to that user. Do not
-                // read the recipient's pointer from the sender's client transaction:
-                // Firestore correctly denies that cross-user read and aborts every gift.
-                // The family document is readable to signed-in users, so use its
-                // memberIds projection to determine whether the recipient shares it.
-                val candidateFamilyRef = familyId.takeIf { it.isNotBlank() }
-                    ?.let { db.collection("families").document(it) }
-                val candidateFamilySnap = candidateFamilyRef?.let { tx.get(it) }
-                val familyMemberIds = candidateFamilySnap?.get("memberIds") as? List<*> ?: emptyList<Any>()
-                val familyRef = if (candidateFamilySnap?.exists() == true && recipientId in familyMemberIds) {
-                    candidateFamilyRef
-                } else {
-                    null
-                }
-                val familySnap = if (familyRef != null) candidateFamilySnap else null
-
                 val liveCoins = senderSnap.getLong("coinBalance") ?: sender.coinBalance
                 val liveSent = senderSnap.getLong("totalGiftsSent") ?: sender.totalGiftsSent
                 val liveSenderXp = senderSnap.getLong("xp") ?: sender.xp
@@ -2654,9 +2633,6 @@ class RoomRepository(
                     )
                 }
 
-                if (familyRef != null && familySnap != null && familySnap.exists()) {
-                    tx.update(familyRef, familyGiftExpFieldsRoom(familySnap, totalCost, giftTransactionRef.id))
-                }
                 tx.set(
                     giftTransactionRef,
                     mapOf(
@@ -2673,7 +2649,7 @@ class RoomRepository(
                             if (it.size == 1) listOf(uid, uid) else it
                         },
                         "createdAt" to FieldValue.serverTimestamp()
-                    ).toMutableMap().apply { if (familyRef != null) { put("familyId", familyId); put("source", "VOICE_ROOM") } }
+                    )
                 )
 
                 // Minimal public projection: lets every signed-in user see the recipient's Gift Wall
