@@ -54,6 +54,14 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
 private val FamilyAccent = Color(0xFF65F0C5)
+private val FAMILY_LEVEL_EXP_REQUIREMENTS = listOf(
+    8_000L, 16_000L, 30_000L, 60_000L, 100_000L,
+    140_000L, 180_000L, 240_000L, 310_000L, 400_000L,
+    510_000L, 650_000L, 820_000L, 1_040_000L, 1_310_000L,
+    1_650_000L, 2_070_000L, 2_600_000L, 3_260_000L, 4_080_000L,
+    5_110_000L, 6_400_000L, 8_010_000L, 10_020_000L, 12_540_000L,
+    15_680_000L, 19_610_000L, 24_520_000L, 30_660_000L
+)
 
 @Composable
 fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
@@ -157,6 +165,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var showLocationPicker by remember { mutableStateOf(false) }
     var showTaillightDialog by remember { mutableStateOf(false) }
     var showDetailsDialog by remember { mutableStateOf(false) }
+    var showFamilyInfoDialog by remember { mutableStateOf(false) }
     var showAnnouncementDialog by remember { mutableStateOf(false) }
     var announcementDraft by remember { mutableStateOf("") }
     var showFamilyNameDialog by remember { mutableStateOf(false) }
@@ -317,7 +326,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     "ownerName" to currentUser.username, "ownerAvatarUrl" to currentUser.avatarUrl,
                     "coverUrl" to "", "location" to location.trim(), "familyTaillight" to "", "bulletin" to bulletin.trim(),
                     "tags" to tags.split(",").map { it.trim() }.filter { it.isNotBlank() }.take(8),
-                    "memberCount" to 1, "maxMembers" to 800, "familyLevel" to 1L, "memberIds" to listOf(currentUser.userId),
+                    "memberCount" to 1, "maxMembers" to 800, "familyLevel" to 1L, "familyExpTotal" to 0L, "familyExpRemainderCoins" to 0L, "familyLevelExp" to 0L, "familyLevelRequiredExp" to 8000L, "memberIds" to listOf(currentUser.userId),
                     "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()
                 ))
                 tx.set(memberRef, mapOf(
@@ -389,6 +398,28 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 }) { Text("Save") }
             },
             dismissButton = { TextButton(onClick = { showAnnouncementDialog = false }) { Text("Cancel") } }
+        )
+    }
+
+    if (showFamilyInfoDialog) {
+        val currentLevel = ((family?.get("familyLevel") as? Number)?.toInt() ?: 1).coerceIn(1, 30)
+        AlertDialog(
+            onDismissRequest = { showFamilyInfoDialog = false },
+            title = { Text("Family EXP Rules") },
+            text = {
+                Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Gifts between members of this Family in Family Chat, Inbox and Voice Rooms earn shared Family EXP.")
+                    Text("10 Coins = 1 Family EXP", color = FamilyAccent, fontWeight = FontWeight.Bold)
+                    Text("Self-gifts also count when both gift accounts belong to the same Family.")
+                    Text("Current Level: $currentLevel / 30", fontWeight = FontWeight.Bold)
+                    Divider()
+                    FAMILY_LEVEL_EXP_REQUIREMENTS.forEachIndexed { index, exp ->
+                        Text("Level ${index + 1} to ${index + 2}: $exp EXP  •  ${exp * 10} Coins")
+                    }
+                    Text("EXP is credited from verified gift transactions and shared by all Family members.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = { TextButton(onClick = { showFamilyInfoDialog = false }) { Text("Okay") } }
         )
     }
 
@@ -470,7 +501,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             name = taillightDraft.trim(),
                             modifier = Modifier.fillMaxWidth().height(76.dp),
                             textSize = 17.sp,
-                            familyLevel = ((family?.get("familyLevel") as? Number)?.toInt() ?: 1).coerceIn(1, 20)
+                            familyLevel = ((family?.get("familyLevel") as? Number)?.toInt() ?: 1).coerceIn(1, 30)
                         )
                     }
                 }
@@ -514,7 +545,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth().height(56.dp).background(Color(0xFF031D20)), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = Color.White) }
                 Text("Family", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.weight(1f))
-                TextButton(onClick = { selectedTab = "Info" }) { Text("Info", color = Color(0xFFFFD978)) }
+                TextButton(onClick = { showFamilyInfoDialog = true }) { Text("Info", color = Color(0xFFFFD978)) }
                 if (familyId != null) TextButton(onClick = {
                     val inviteId = family?.get("familyId") as? String ?: familyId.orEmpty()
                     val inviteName = family?.get("name") as? String ?: "our Family"
@@ -625,8 +656,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                     }
                                 }
                                 Spacer(Modifier.height(12.dp))
-                                val weeklyExp = (f["weeklyExp"] as? Number)?.toInt() ?: 0
-                                Text("Today's EXP", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                val familyExpTotal = (f["familyExpTotal"] as? Number)?.toLong() ?: 0L
+                                Text("Family EXP", color = Color.White, fontWeight = FontWeight.SemiBold)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     val familyLevel = ((f["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 20)
                                     val familyLevelColors = listOf(
@@ -658,12 +689,12 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                         )
                                     }
                                     LinearProgressIndicator(
-                                        progress = { (weeklyExp.coerceIn(0, 40000) / 40000f) },
+                                        progress = { (((f["familyLevelExp"] as? Number)?.toFloat() ?: 0f) / (((f["familyLevelRequiredExp"] as? Number)?.toFloat() ?: 8000f).coerceAtLeast(1f))).coerceIn(0f, 1f) },
                                         modifier = Modifier.weight(1f).padding(horizontal = 8.dp).height(7.dp),
                                         color = familyLevelColors[familyLevel - 1],
                                         trackColor = Color.White.copy(alpha = 0.25f)
                                     )
-                                    Text("$weeklyExp/40000", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                                    Text("${(f["familyLevelExp"] as? Number)?.toLong() ?: 0L}/${(f["familyLevelRequiredExp"] as? Number)?.toLong() ?: 8000L}", color = Color.White, style = MaterialTheme.typography.labelMedium)
                                 }
                                 Spacer(Modifier.height(10.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
