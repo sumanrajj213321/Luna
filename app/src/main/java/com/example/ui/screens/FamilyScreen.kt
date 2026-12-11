@@ -26,6 +26,11 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.EventSeat
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Redeem
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -884,12 +889,13 @@ private fun FamilyDailyContent(
     val goldDeep = Color(0xFFC58A27)
     val teal = Color(0xFF073A36)
     val mint = Color(0xFF29D7BD)
+    data class FamilyTask(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val reward: String, val action: String)
     val tasks = listOf(
-        Triple("📅", "Family Check-in", "+500 Coins" to "CHECK IN"),
-        Triple("💬", "Send a message in Family group chat", "+500 Coins" to "OPEN CHAT"),
-        Triple("🎁", "Send gifts to a family member", "+500 Coins" to "SEND GIFT"),
-        Triple("🪑", "Seat in a chat room for 5 mins", "+2,000 Coins" to "GO TO ROOM"),
-        Triple("👥", "Interact with family members (Like/Reply)", "+500 Coins" to "INTERACT")
+        FamilyTask(Icons.Default.CalendarMonth, "Family Check-in", "+500 Coins", "CHECK IN"),
+        FamilyTask(Icons.Default.ChatBubbleOutline, "Send a message in Family group chat", "+500 Coins", "OPEN CHAT"),
+        FamilyTask(Icons.Default.CardGiftcard, "Send gifts to a family member", "+500 Coins", "SEND GIFT"),
+        FamilyTask(Icons.Default.EventSeat, "Seat in a chat room for 5 mins", "+2,000 Coins", "GO TO ROOM"),
+        FamilyTask(Icons.Default.Groups, "Interact with family members (Like/Reply)", "+500 Coins", "INTERACT")
     )
 
     fun playClaimSound() {
@@ -917,7 +923,7 @@ private fun FamilyDailyContent(
                     }
                     listOf(18000, 30000, 48000, 75000).forEach { target ->
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("🎁", style = MaterialTheme.typography.headlineMedium)
+                            Icon(Icons.Default.CardGiftcard, contentDescription = "Weekly gift reward", tint = gold, modifier = Modifier.size(30.dp))
                             Text(target.toString(), color = Color(0xFFD5E4DF), style = MaterialTheme.typography.labelMedium)
                         }
                     }
@@ -929,7 +935,7 @@ private fun FamilyDailyContent(
                     modifier = Modifier.fillMaxWidth().border(1.5.dp, mint.copy(alpha = 0.8f), RoundedCornerShape(22.dp))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("🫙", style = MaterialTheme.typography.displaySmall)
+                        Icon(Icons.Default.Redeem, contentDescription = "Gifts sent", tint = mint, modifier = Modifier.size(38.dp))
                         Text("Gifts sent", fontWeight = FontWeight.SemiBold)
                         Text("0/2000", color = mint, style = MaterialTheme.typography.titleMedium)
                     }
@@ -941,7 +947,7 @@ private fun FamilyDailyContent(
                     modifier = Modifier.fillMaxWidth().border(1.5.dp, gold, RoundedCornerShape(20.dp))
                 ) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("🌌", style = MaterialTheme.typography.headlineMedium)
+                        Icon(Icons.Default.AutoAwesome, contentDescription = "Free draw rewards", tint = gold, modifier = Modifier.size(30.dp))
                         Spacer(Modifier.width(12.dp))
                         Text("Free draw chance rewards", color = gold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         Text("›", color = gold, style = MaterialTheme.typography.headlineSmall)
@@ -972,11 +978,11 @@ private fun FamilyDailyContent(
                             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(task.first, style = MaterialTheme.typography.headlineMedium)
+                            Icon(task.icon, contentDescription = null, tint = gold, modifier = Modifier.size(30.dp))
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(task.second, color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                                Text(task.third.first, color = gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                Text(task.title, color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                                Text(task.reward, color = gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             }
                             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(if (index == 3) "0/5 min" else "0/1", color = Color(0xFFD7E7E1), style = MaterialTheme.typography.labelSmall)
@@ -995,7 +1001,7 @@ private fun FamilyDailyContent(
                                             }
                                         }
                                 ) {
-                                    Text(task.third.second, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    Text(task.action, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                         color = gold, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
                                 }
                             }
