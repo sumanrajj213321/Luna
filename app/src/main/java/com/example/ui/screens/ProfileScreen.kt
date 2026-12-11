@@ -114,6 +114,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -1023,34 +1024,72 @@ fun ProfileScreen(
     val sakuraDrift by sakuraTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(animation = tween(5200, easing = LinearEasing)),
+        animationSpec = infiniteRepeatable(animation = tween(7600, easing = LinearEasing)),
         label = "sakura_petals_drift"
     )
     val sakuraActive = sakuraActivatedAtMillis?.let { activatedAt ->
         System.currentTimeMillis() < activatedAt + 24L * 60L * 60L * 1000L
     } == true
     if (sakuraActive) {
+        // A light, spaced-out shower of the same icy-blue sakura petals used by
+        // the Blue Sakura Kiss gift artwork. Keep the petals individually large
+        // and readable; avoid the dense field of tiny pink dots.
         val petals = remember(profile.userId) {
-            List(36) { index ->
+            List(10) { index ->
                 Triple(
                     ((index * 37) % 100) / 100f,
-                    ((index * 61) % 100) / 100f,
-                    4.0f + (index % 4) * 1.2f
+                    ((index * 43) % 100) / 100f,
+                    11f + (index % 3) * 2.2f
                 )
             }
         }
         Canvas(Modifier.fillMaxSize()) {
+            val petalColors = listOf(
+                Color(0xFF8EDBFF),
+                Color(0xFFC8F0FF),
+                Color(0xFFE7FAFF)
+            )
             petals.forEachIndexed { index, petal ->
-                val x = (petal.first * size.width +
-                    ((index % 3) - 1) * 18f +
-                    size.width * 0.025f * kotlin.math.sin((sakuraDrift * 6.283f) + index)
-                ).mod(size.width)
-                val y = ((petal.second + sakuraDrift) % 1f) * size.height
-                drawOval(
-                    color = Color(0xFFE98BB7).copy(alpha = 0.68f),
-                    topLeft = androidx.compose.ui.geometry.Offset(x - petal.third, y - petal.third * 1.6f),
-                    size = androidx.compose.ui.geometry.Size(petal.third * 2f, petal.third * 3.2f)
-                )
+                val phase = (petal.second + sakuraDrift * 0.82f) % 1f
+                val x = petal.first * size.width +
+                    kotlin.math.sin((sakuraDrift * 6.283f) + index * 1.7f) * 18.dp.toPx()
+                val y = phase * (size.height + 48.dp.toPx()) - 24.dp.toPx()
+                val width = petal.third * 1.15f.dp.toPx()
+                val height = petal.third * 1.9f.dp.toPx()
+                val center = androidx.compose.ui.geometry.Offset(x, y)
+                val petalPath = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(x, y - height * 0.58f)
+                    cubicTo(
+                        x + width * 0.78f, y - height * 0.28f,
+                        x + width * 0.62f, y + height * 0.34f,
+                        x, y + height * 0.52f
+                    )
+                    cubicTo(
+                        x - width * 0.62f, y + height * 0.34f,
+                        x - width * 0.78f, y - height * 0.28f,
+                        x, y - height * 0.58f
+                    )
+                    close()
+                }
+                rotate(
+                    degrees = (sakuraDrift * 360f + index * 41f) % 360f,
+                    pivot = center
+                ) {
+                    drawPath(
+                        path = petalPath,
+                        brush = Brush.linearGradient(
+                            colors = petalColors,
+                            start = androidx.compose.ui.geometry.Offset(x - width, y - height),
+                            end = androidx.compose.ui.geometry.Offset(x + width, y + height)
+                        ),
+                        alpha = 0.88f
+                    )
+                    drawPath(
+                        path = petalPath,
+                        color = Color(0xFF67C8F4).copy(alpha = 0.58f),
+                        style = Stroke(width = 0.8.dp.toPx())
+                    )
+                }
             }
         }
     }
