@@ -637,24 +637,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     Surface(color = Color(0xFF062C2B), shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp),
                         modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFFFD978), RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp))) {
                         Box(Modifier.fillMaxWidth()) {
-                            val cover = f["coverUrl"] as? String ?: ""
-                            if (cover.isNotBlank()) {
-                                AsyncImage(
-                                    model = cover,
-                                    contentDescription = "Faded Family cover background",
-                                    modifier = Modifier.fillMaxWidth().height(236.dp).graphicsLayer(alpha = 0.34f),
-                                    contentScale = ContentScale.Crop
-                                )
-                            }
-                            Box(Modifier.fillMaxWidth().height(236.dp).background(Color(0xA003171B)))
-                            Text(
-                                "⌁  ♛  ⌁",
-                                color = Color(0xFFFFD978),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Black,
-                                modifier = Modifier.align(Alignment.TopCenter).padding(top = 5.dp)
-                            )
-                            Text("✦", color = Color(0xFFFFD978), modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 12.dp))
+                            Box(Modifier.fillMaxWidth().height(236.dp).background(Color(0xFF003A36)))
                             if (f["ownerId"] == currentUser.userId) {
                                 IconButton(
                                     onClick = { if (!uploadingCover) coverPicker.launch("image/*") },
@@ -681,17 +664,15 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             }
                             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    Box(
-                                        modifier = Modifier.size(112.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Image(
-                                            painter = painterResource(R.drawable.family_badge),
-                                            contentDescription = "Family emblem",
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentScale = ContentScale.Fit
-                                        )
-                                    }
+                                    AsyncImage(
+                                        model = (f["ownerAvatarUrl"] as? String).orEmpty().ifBlank {
+                                            currentUser.avatarUrl
+                                        },
+                                        contentDescription = "Family owner profile picture",
+                                        modifier = Modifier.size(112.dp).clip(RoundedCornerShape(28.dp))
+                                            .border(3.dp, Color(0xFFFFD978), RoundedCornerShape(28.dp)),
+                                        contentScale = ContentScale.Crop
+                                    )
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(
@@ -703,14 +684,6 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f)
                                             )
-                                            if (f["ownerId"] == currentUser.userId) {
-                                                IconButton(onClick = {
-                                                    familyNameDraft = f["name"] as? String ?: ""
-                                                    showFamilyNameDialog = true
-                                                }) {
-                                                    Icon(Icons.Default.Edit, contentDescription = "Edit Family name", tint = Color.White)
-                                                }
-                                            }
                                         }
                                         Text(
                                             "Family ID: ${f["familyId"] ?: familyId}  •  Members: ${f["memberCount"] ?: members.size}/800",
@@ -767,16 +740,6 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(f["bulletin"] as? String ?: "Welcome to our family ❤️",
                                         color = Color.White, maxLines = 2, modifier = Modifier.weight(1f))
-                                    val canEditAnnouncement = f["ownerId"] == currentUser.userId ||
-                                        members.any { it["userId"] == currentUser.userId && it["role"] in listOf("Admin", "Owner") }
-                                    if (canEditAnnouncement) {
-                                        IconButton(onClick = {
-                                            announcementDraft = f["bulletin"] as? String ?: ""
-                                            showAnnouncementDialog = true
-                                        }) {
-                                            Icon(Icons.Default.Edit, contentDescription = "Edit Family announcement", tint = Color(0xFFFFD978))
-                                        }
-                                    }
                                 }
                             }
                         }
