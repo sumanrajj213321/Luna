@@ -1206,7 +1206,7 @@ private fun FamilyInfoCard(
                             name = taillight,
                             modifier = Modifier.width(230.dp).height(76.dp),
                             textSize = 17.sp,
-                            familyLevel = ((f["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 20)
+                            familyLevel = ((f["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 30)
                         )
                     } else {
                         Text("Set your decorative Taillight", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
