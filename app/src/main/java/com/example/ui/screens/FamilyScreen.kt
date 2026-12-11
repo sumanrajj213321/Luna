@@ -657,9 +657,9 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 }
                                 Spacer(Modifier.height(12.dp))
                                 val familyExpTotal = (f["familyExpTotal"] as? Number)?.toLong() ?: 0L
-                                Text("Family EXP", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text("Family EXP  •  Total: $familyExpTotal", color = Color.White, fontWeight = FontWeight.SemiBold)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    val familyLevel = ((f["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 20)
+                                    val familyLevel = ((f["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 30)
                                     val familyLevelColors = listOf(
                                         Color(0xFFFFD978), Color(0xFFFFA64D), Color(0xFFFFC857), Color(0xFF9BCB65),
                                         Color(0xFF43C59E), Color(0xFF35C6D8), Color(0xFF4B9DEB), Color(0xFF6574D8),
