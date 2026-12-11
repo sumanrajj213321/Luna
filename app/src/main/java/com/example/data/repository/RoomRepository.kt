@@ -541,11 +541,23 @@ class RoomRepository(
                             else -> gift
                         }
                     }
-                val requiredDefaults = VibeCatalogDefaults.defaultGifts.filter {
-                    it.id in setOf("gift_sakura_moon", "gift_blue_sakura_kiss", "gift_royal_romance", "gift_neon_car", "gift_ocean_mermaid", "gift_royal_cruise")
+                val canonicalById = VibeCatalogDefaults.defaultGifts.associateBy { it.id }
+                val normalizedActive = active.mapNotNull { remote ->
+                    canonicalById[remote.id]?.let { canonical ->
+                        remote.copy(
+                            name = canonical.name,
+                            category = canonical.category,
+                            coinCost = canonical.coinCost,
+                            emoji = canonical.emoji,
+                            accentColorHex = canonical.accentColorHex,
+                            active = true
+                        )
+                    }
                 }
-                (active + requiredDefaults.filterNot { required -> active.any { it.id == required.id } })
-                    .sortedBy { it.coinCost }
+                val allDefaults = VibeCatalogDefaults.defaultGifts.filterNot { item ->
+                    normalizedActive.any { it.id == item.id }
+                }
+                (normalizedActive + allDefaults).sortedBy { it.coinCost }
             }
             // A denied or unavailable catalogue read must not blank the gift picker.
             // Use the curated local catalogue so gifts remain visible offline as well.
