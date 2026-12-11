@@ -265,7 +265,6 @@ fun VibeAvatar(
     speaking: Boolean = false,
     modifier: Modifier = Modifier,
     frameColorArgb: Long? = null,
-    superAdminFrame: Boolean = false,
     newcomerFrame: Boolean = false,
     userId: String? = null
 ) {
@@ -337,7 +336,7 @@ fun VibeAvatar(
     val isRoyalGoldFrame = frameColorArgb == 0xFFFBBF24L
     val isGalaxyFrame = frameColorArgb == 0xFFA78BFAL
     val isNewYear2027Frame = frameColorArgb == 0xFF87CEFA
-    val isPurpleMusicFrame = frameColorArgb == 0xFF8B2BFFL && !superAdminFrame
+    val isPurpleMusicFrame = frameColorArgb == 0xFF8B2BFFL
     val isVipEliteAnimatedFrame = frameColorArgb == 0xFFEF4A25L
     val luxuryVipLevel = when (frameColorArgb) {
         0xFFFF5A36L -> 1
@@ -574,23 +573,6 @@ fun VibeAvatar(
                 imageLoader = vipEliteFrameLoader,
                 contentDescription = "VIP Elite animated avatar frame",
                 modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.25f),
-                contentScale = ContentScale.Fit
-            )
-        }
-        if (superAdminFrame) {
-            val officialFrameLoader = remember(avatarContext) {
-                ImageLoader.Builder(avatarContext)
-                    .components { add(GifDecoder.Factory()) }
-                    .build()
-            }
-            AsyncImage(
-                model = ImageRequest.Builder(avatarContext)
-                    .data(R.drawable.super_admin_frame)
-                    .crossfade(false)
-                    .build(),
-                imageLoader = officialFrameLoader,
-                contentDescription = "Official animated profile frame",
-                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.72f),
                 contentScale = ContentScale.Fit
             )
         }
