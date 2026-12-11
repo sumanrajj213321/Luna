@@ -642,6 +642,15 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 )
                             }
                             Box(Modifier.fillMaxWidth().height(236.dp).background(Color(0xA003171B)))
+                            Text(
+                                "⌁  ♛  ⌁",
+                                color = Color(0xFFFFD978),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Black,
+                                modifier = Modifier.align(Alignment.TopCenter).padding(top = 5.dp)
+                            )
+                            Text("✦", color = Color(0xFFFFD978), modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 12.dp))
+                            Text("✦", color = Color(0xFFFFD978), modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 12.dp))
                             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                     AsyncImage(
