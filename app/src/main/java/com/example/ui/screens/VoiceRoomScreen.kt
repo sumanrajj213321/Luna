@@ -1512,7 +1512,6 @@ internal fun VoiceRoomStageContent(
                                         size = 32.dp,
                                         vipLevel = msg.senderVipLevel,
                                     frameColorArgb = msg.senderFrameColorArgb,
-                                    superAdminFrame = msg.senderSuperAdminFrame
                                     )
                                     Column(
                                         modifier = Modifier.weight(1f),
