@@ -1975,7 +1975,9 @@ service cloud.firestore {
                            request.auth.uid in get(/databases/$(database)/documents/families/$(incoming().familyId)).data.memberIds &&
                            incoming().recipientId in get(/databases/$(database)/documents/families/$(incoming().familyId)).data.memberIds &&
                            getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current).data.familyId == incoming().familyId &&
-                           getAfter(/databases/$(database)/documents/users/$(incoming().recipientId)/family/current).data.familyId == incoming().familyId &&
+                           // Recipient membership is validated by the public family memberIds
+                           // projection and the family members subcollection below. Do not require
+                           // reading the recipient's private users/{uid}/family/current pointer.
                            exists(/databases/$(database)/documents/families/$(incoming().familyId)/members/$(request.auth.uid)) &&
                            exists(/databases/$(database)/documents/families/$(incoming().familyId)/members/$(incoming().recipientId)))) &&
                        isValidTs(incoming().createdAt);
