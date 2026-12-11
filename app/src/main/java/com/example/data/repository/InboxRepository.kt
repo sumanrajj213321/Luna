@@ -395,12 +395,22 @@ class InboxRepository(
                 val recipientSnap = tx.get(recipientRef)
                 val conversationSnap = tx.get(conversationRef)
                 val senderFamilyRef = db.collection("users").document(uid).collection("family").document("current")
-                val recipientFamilyRef = db.collection("users").document(recipientId).collection("family").document("current")
                 val senderFamily = tx.get(senderFamilyRef)
-                val recipientFamily = if (recipientId == uid) senderFamily else tx.get(recipientFamilyRef)
                 val familyId = senderFamily.getString("familyId").orEmpty()
-                val familyRef = if (familyId.isNotBlank() && familyId == recipientFamily.getString("familyId")) db.collection("families").document(familyId) else null
-                val familySnap = familyRef?.let { tx.get(it) }
+
+                // Recipient family/current is private to the recipient. Use the
+                // signed-in-readable family memberIds projection instead of
+                // attempting a cross-user read that aborts the gift transaction.
+                val candidateFamilyRef = familyId.takeIf { it.isNotBlank() }
+                    ?.let { db.collection("families").document(it) }
+                val candidateFamilySnap = candidateFamilyRef?.let { tx.get(it) }
+                val familyMemberIds = candidateFamilySnap?.get("memberIds") as? List<*> ?: emptyList<Any>()
+                val familyRef = if (candidateFamilySnap?.exists() == true && recipientId in familyMemberIds) {
+                    candidateFamilyRef
+                } else {
+                    null
+                }
+                val familySnap = if (familyRef != null) candidateFamilySnap else null
                 check(senderSnap.exists() && recipientSnap.exists() && conversationSnap.exists()) {
                     "Chat or recipient profile is unavailable."
                 }
