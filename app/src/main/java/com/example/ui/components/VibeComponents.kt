@@ -1911,11 +1911,14 @@ private const val OCEAN_MERMAID_AUDIO_URL = "https://raw.githubusercontent.com/s
 private const val ETERNAL_TRINITY_ANIMATION_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/eternal_trinity_transparentt%20%282%29.webm"
 private const val ETERNAL_TRINITY_POSTER_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/eterna_trinity_poster.png"
 private const val ETERNAL_TRINITY_AUDIO_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/eternal_trinity_sound.mp3"
+private const val ROYAL_CRUISE_ANIMATION_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/royal_cruise_alpha_hq-1.webp"
 private const val ROYAL_CRUISE_POSTER_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/royal_cruise_poster.png"
+private const val ROYAL_CRUISE_AUDIO_URL = "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/royal_cruise_sound.mp3"
 
 private fun giftWebpAnimationUrl(giftId: String): String? = when (giftId) {
     "gift_neon_car" -> NEON_CAR_ANIMATION_URL
     "gift_ocean_mermaid" -> OCEAN_MERMAID_ANIMATION_URL
+    "gift_royal_cruise" -> ROYAL_CRUISE_ANIMATION_URL
     else -> null
 }
 
@@ -1928,6 +1931,7 @@ private fun giftWebpPosterUrl(giftId: String): String? = when (giftId) {
 private fun giftWebpAudioUrl(giftId: String): String? = when (giftId) {
     "gift_neon_car" -> NEON_CAR_AUDIO_URL
     "gift_ocean_mermaid" -> OCEAN_MERMAID_AUDIO_URL
+    "gift_royal_cruise" -> ROYAL_CRUISE_AUDIO_URL
     else -> null
 }
 
@@ -1959,6 +1963,11 @@ fun PreloadGiftVideo(gift: GiftCatalogItem?) {
         if (activeGift.id == "gift_royal_romance") {
             cacheGiftAsset(context, activeGift.id, "webp", ROYAL_ROMANCE_ANIMATION_URL)
             cacheGiftAsset(context, activeGift.id, "mp3", ROYAL_ROMANCE_AUDIO_URL)
+            return@LaunchedEffect
+        }
+        if (activeGift.id == "gift_royal_cruise") {
+            cacheGiftAsset(context, activeGift.id, "webp", ROYAL_CRUISE_ANIMATION_URL)
+            cacheGiftAsset(context, activeGift.id, "mp3", ROYAL_CRUISE_AUDIO_URL)
             return@LaunchedEffect
         }
         if (activeGift.id == "gift_eternal_trinity") {
@@ -2306,8 +2315,9 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
     val royalRomance = event?.giftId == "gift_royal_romance"
     val neonCar = event?.giftId == "gift_neon_car"
     val oceanMermaid = event?.giftId == "gift_ocean_mermaid"
+    val royalCruise = event?.giftId == "gift_royal_cruise"
     val eternalTrinity = event?.giftId == "gift_eternal_trinity"
-    val newTransparentWebpGift = neonCar || oceanMermaid
+    val newTransparentWebpGift = neonCar || oceanMermaid || royalCruise
     // Video gifts play their exact uploaded source videos, including Eternal Trinity.
     val videoGift = event?.giftId in setOf("gift_eternal_trinity", "gift_sunset_love", "gift_royal_vows", "gift_enchanted_heart", "gift_sunlit_dream", "gift_prism_muse")
     var videoUrl by remember(event?.id) { mutableStateOf<String?>(null) }
@@ -2593,7 +2603,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
             } else {
                 // Gift visuals must never request or emit STREAM_MUSIC audio:
                 // keep the shared room song uninterrupted while the animation runs.
-                delay(if (active.giftId == "gift_sakura_moon" || active.giftId == "gift_royal_romance") 16000L else if (active.giftId == "gift_blue_sakura_kiss" || active.giftId == "gift_neon_car" || active.giftId == "gift_ocean_mermaid") 8000L else if (active.giftId == "gift_royal_ride") 8500L else if (active.giftId == "gift_kiss_you") 6700L else if (active.giftId == "gift_royal_garden") 6270L else 5000L)
+                delay(if (active.giftId == "gift_sakura_moon" || active.giftId == "gift_royal_romance") 16000L else if (active.giftId == "gift_blue_sakura_kiss" || active.giftId == "gift_neon_car" || active.giftId == "gift_ocean_mermaid" || active.giftId == "gift_royal_cruise") 8000L else if (active.giftId == "gift_royal_ride") 8500L else if (active.giftId == "gift_kiss_you") 6700L else if (active.giftId == "gift_royal_garden") 6270L else 5000L)
                 onFinished()
             }
         }
