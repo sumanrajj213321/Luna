@@ -2090,6 +2090,46 @@ fun GiftCatalogArtwork(gift: GiftCatalogItem, modifier: Modifier = Modifier) {
         )
         return
     }
+    val staticGiftAssetUrl = when (gift.id) {
+        "gift_fish" -> "fish.png"
+        "gift_royal_cat" -> "royal_cat.png"
+        "gift_coca_cola" -> "coca_cola.png"
+        "gift_sakura" -> "sakura.png"
+        "gift_rose" -> "rose.png"
+        "gift_teddy" -> "teddy.png"
+        "gift_love_wheel" -> "love_wheel.png"
+        "gift_bunny" -> "bunny.png"
+        "gift_rose_bouquet" -> "rose_bouquet.png"
+        "gift_kiss" -> "kiss.png"
+        "gift_love_hug" -> "love_hug.png"
+        "gift_golden_mic" -> "golden_mic.png"
+        "gift_chocolate" -> "chocolate.png"
+        "gift_icecream" -> "icecream.png"
+        "gift_diamond_heels" -> "diamond_heels.png"
+        "gift_diamond_ring" -> "diamond_ring.png"
+        "gift_lipstick" -> "lipstick.png"
+        "gift_perfume" -> "perfume.png"
+        "gift_love_letter" -> "love_letter.png"
+        "gift_new_year" -> "new_year.png"
+        "gift_hearts" -> "hearts.png"
+        "gift_sakura_moon" -> "sakura_moon_sorceress_poster.png"
+        "gift_blue_sakura_kiss" -> "blue_sakura_kiss_poster.png"
+        "gift_royal_romance" -> "royal_romance_poster.png"
+        "gift_neon_car" -> "neon_car_poster.png"
+        "gift_ocean_mermaid" -> "mermaid_transparent_poster_medium.png"
+        "gift_eternal_trinity" -> "eterna_trinity_poster.png"
+        "gift_royal_cruise" -> "royal_cruise_poster.png"
+        else -> null
+    }?.let { "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/$it" }
+    if (staticGiftAssetUrl != null) {
+        AsyncImage(
+            model = staticGiftAssetUrl,
+            contentDescription = gift.name,
+            modifier = modifier,
+            contentScale = ContentScale.Fit
+        )
+        return
+    }
     if (gift.id == "gift_royal_garden") {
         Image(
             painter = painterResource(R.drawable.royal_garden_thumbnail),
