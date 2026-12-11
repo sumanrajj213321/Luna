@@ -658,12 +658,17 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             Text("✦", color = Color(0xFFFFD978), modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 12.dp))
                             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    AsyncImage(
-                                        model = (f["coverUrl"] as? String).orEmpty().ifBlank { f["ownerAvatarUrl"] as? String ?: currentUser.avatarUrl },
-                                        contentDescription = "Family cover picture",
-                                        modifier = Modifier.size(82.dp).border(2.dp, Color(0xFFFFD66B), RoundedCornerShape(13.dp)),
-                                        contentScale = ContentScale.Crop
-                                    )
+                                    Box(
+                                        modifier = Modifier.size(112.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Image(
+                                            painter = painterResource(R.drawable.family_badge),
+                                            contentDescription = "Family emblem",
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Fit
+                                        )
+                                    }
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(
@@ -693,7 +698,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 }
                                 Spacer(Modifier.height(12.dp))
                                 val familyExpTotal = (f["familyExpTotal"] as? Number)?.toLong() ?: 0L
-                                Text("Family EXP  •  Total: $familyExpTotal", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text("Today's EXP", color = Color.White, fontWeight = FontWeight.SemiBold)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     val familyLevel = ((f["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 30)
                                     val familyLevelColors = listOf(
