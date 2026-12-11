@@ -537,6 +537,7 @@ class RoomRepository(
                             "gift_royal_romance" -> gift.copy(coinCost = 55_000L)
                             "gift_neon_car" -> gift.copy(coinCost = 29_999L)
                             "gift_ocean_mermaid" -> gift.copy(coinCost = 70_000L)
+                            "gift_royal_cruise" -> gift.copy(coinCost = 69_999L)
                             else -> gift
                         }
                     }
@@ -545,6 +546,11 @@ class RoomRepository(
                 }
                 (active + requiredDefaults.filterNot { required -> active.any { it.id == required.id } })
                     .sortedBy { it.coinCost }
+            }
+            // A denied or unavailable catalogue read must not blank the gift picker.
+            // Use the curated local catalogue so gifts remain visible offline as well.
+            .catch {
+                emit(VibeCatalogDefaults.defaultGifts.sortedBy { it.coinCost })
             }
 
     fun observeRoomGiftTransactions(roomId: String): Flow<List<GiftTransaction>> =
