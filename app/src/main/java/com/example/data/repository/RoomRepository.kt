@@ -541,7 +541,7 @@ class RoomRepository(
                         }
                     }
                 val requiredDefaults = VibeCatalogDefaults.defaultGifts.filter {
-                    it.id in setOf("gift_sakura_moon", "gift_blue_sakura_kiss", "gift_royal_romance", "gift_neon_car", "gift_ocean_mermaid")
+                    it.id in setOf("gift_sakura_moon", "gift_blue_sakura_kiss", "gift_royal_romance", "gift_neon_car", "gift_ocean_mermaid", "gift_royal_cruise")
                 }
                 (active + requiredDefaults.filterNot { required -> active.any { it.id == required.id } })
                     .sortedBy { it.coinCost }
