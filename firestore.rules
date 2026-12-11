@@ -270,11 +270,17 @@ service cloud.firestore {
         gift.coinCost is int && gift.coinCost > 0 &&
         gift.quantity is int && gift.quantity > 0 &&
         (
-          (userId == gift.senderId &&
+          (userId == gift.senderId && userId == gift.recipientId &&
+           incoming().coinBalance == existing().coinBalance - gift.coinCost &&
+           incoming().totalGiftsSent == oldSent + gift.quantity &&
+           incoming().totalGiftCoinsSent == oldSentCoins + gift.coinCost &&
+           incoming().totalGiftsReceived == oldReceived + gift.quantity &&
+           incoming().totalGiftCoinsReceived == oldReceivedCoins + gift.coinCost) ||
+          (userId == gift.senderId && userId != gift.recipientId &&
            incoming().coinBalance == existing().coinBalance - gift.coinCost &&
            incoming().totalGiftsSent == oldSent + gift.quantity &&
            incoming().totalGiftCoinsSent == oldSentCoins + gift.coinCost) ||
-          (userId == gift.recipientId &&
+          (userId == gift.recipientId && userId != gift.senderId &&
            incoming().coinBalance == existing().coinBalance &&
            incoming().totalGiftsReceived == oldReceived + gift.quantity &&
            incoming().totalGiftCoinsReceived == oldReceivedCoins + gift.coinCost)
