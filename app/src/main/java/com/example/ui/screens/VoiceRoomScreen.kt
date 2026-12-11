@@ -474,6 +474,32 @@ internal fun VoiceRoomStageContent(
     var localSeatEmojiTargetId by remember { mutableStateOf("") }
     var localSeatEmojiId by remember { mutableStateOf("") }
     var localSeatEmojiEventId by remember { mutableStateOf("") }
+    var giftIntroFinishedFor by remember { mutableStateOf("") }
+    val animatedRoomGiftIds = remember {
+        setOf(
+            "gift_kiss_you", "gift_royal_garden", "gift_couple_kiss", "gift_royal_ride",
+            "gift_sakura_moon", "gift_blue_sakura_kiss", "gift_royal_romance",
+            "gift_neon_car", "gift_ocean_mermaid", "gift_royal_cruise", "gift_eternal_trinity",
+            "gift_sunset_love", "gift_royal_vows", "gift_enchanted_heart",
+            "gift_sunlit_dream", "gift_prism_muse"
+        )
+    }
+    LaunchedEffect(giftBurst?.id) {
+        val activeGift = giftBurst
+        if (activeGift != null) {
+            giftIntroFinishedFor = ""
+            delay(1600L)
+            if (giftBurst?.id == activeGift.id) {
+                if (activeGift.giftId in animatedRoomGiftIds) {
+                    giftIntroFinishedFor = activeGift.id
+                } else {
+                    onClearGiftBurst()
+                }
+            }
+        } else {
+            giftIntroFinishedFor = ""
+        }
+    }
     LaunchedEffect(localSeatEmojiEventId) {
         val eventId = localSeatEmojiEventId
         if (eventId.isNotBlank()) {
@@ -1607,7 +1633,59 @@ internal fun VoiceRoomStageContent(
                 )
             }
             // Gift animations are independent of the optional VIP effects toggle.
-            GiftBurstOverlay(event = giftBurst, onFinished = onClearGiftBurst, quantityOverride = if (comboGift != null) comboCount.toLong() else null, modifier = Modifier.fillMaxSize())
+            giftBurst?.takeIf { giftIntroFinishedFor == it.id && it.giftId in animatedRoomGiftIds }?.let { animatedGift ->
+                GiftBurstOverlay(event = animatedGift, onFinished = onClearGiftBurst, quantityOverride = if (comboGift != null) comboCount.toLong() else null, modifier = Modifier.fillMaxSize())
+            }
+            giftBurst?.takeIf { giftIntroFinishedFor != it.id }?.let { introGift ->
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(horizontal = 8.dp, vertical = 72.dp)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 4.dp, topEnd = 28.dp, bottomEnd = 28.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF8B20E8), Color(0xFF315CEB), Color(0xFF08B6D0))))
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .zIndex(120f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    AsyncImage(
+                        model = introGift.senderAvatarUrl,
+                        contentDescription = null,
+                        modifier = Modifier.size(42.dp).clip(CircleShape),
+                        contentScale = ContentScale.Crop
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = introGift.senderName,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Send to ${introGift.recipientName}",
+                            color = Color.White,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = activeGifts.firstOrNull { it.id == introGift.giftId }?.emoji?.ifBlank { "🎁" } ?: "🎁",
+                            fontSize = 30.sp
+                        )
+                        Text(
+                            text = if (introGift.quantity > 1L) "×${introGift.quantity}" else introGift.giftName,
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
             comboGift?.let { combo ->
                 val comboMotion = rememberInfiniteTransition(label = "combo_button_motion")
                 val comboPulse by comboMotion.animateFloat(
