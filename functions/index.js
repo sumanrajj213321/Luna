@@ -536,10 +536,14 @@ exports.recordFamilyGiftExp = onDocumentCreated(
       });
       tx.create(processedRef, {
         giftId: event.params.giftId, familyId, senderId, recipientId,
-        coinCost, earnedExp, processedAt: FieldValue.serverTimestamp()
+        coinCost, earnedExp, source: String(gift.source || (gift.roomId ? "VOICE_ROOM" : "INBOX")),
+        processedAt: FieldValue.serverTimestamp()
       });
     });
-    logger.info("Family gift EXP processed", { giftId: event.params.giftId, senderId, recipientId, coinCost });
+    logger.info("Family gift EXP processed", {
+      giftId: event.params.giftId, senderId, recipientId, coinCost,
+      source: String(gift.source || (gift.roomId ? "VOICE_ROOM" : "INBOX"))
+    });
   }
 );
 
