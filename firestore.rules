@@ -2409,7 +2409,9 @@ service cloud.firestore {
           request.resource.data.keys().hasOnly([
             'senderId', 'senderName', 'senderAvatarUrl', 'text', 'type', 'imageData',
             'voiceData', 'voiceDurationMs', 'replyToId', 'replyToSenderId',
-            'replyToSenderName', 'replyToText', 'createdAt'
+            'replyToSenderName', 'replyToText', 'createdAt',
+            'recipientId', 'recipientName', 'giftId', 'giftName', 'giftCoins',
+            'giftQuantity', 'giftTransactionId'
           ]) &&
           request.resource.data.senderId == request.auth.uid &&
           request.resource.data.senderName is string &&
@@ -2418,7 +2420,7 @@ service cloud.firestore {
           (!('senderAvatarUrl' in request.resource.data) || (request.resource.data.senderAvatarUrl is string && request.resource.data.senderAvatarUrl.size() <= 500)) &&
           request.resource.data.text is string &&
           request.resource.data.text.size() <= 1000 &&
-          (!('type' in request.resource.data) || request.resource.data.type in ['TEXT', 'IMAGE', 'VOICE']) &&
+          (!('type' in request.resource.data) || request.resource.data.type in ['TEXT', 'IMAGE', 'VOICE', 'GIFT']) &&
           (!('imageData' in request.resource.data) || (request.resource.data.imageData is string && request.resource.data.imageData.size() <= 819200)) &&
           (!('voiceData' in request.resource.data) || (request.resource.data.voiceData is string && request.resource.data.voiceData.size() <= 700000)) &&
           (!('voiceDurationMs' in request.resource.data) || (request.resource.data.voiceDurationMs is int && request.resource.data.voiceDurationMs >= 0 && request.resource.data.voiceDurationMs <= 120000)) &&
@@ -2426,7 +2428,22 @@ service cloud.firestore {
           (!('replyToSenderId' in request.resource.data) || (request.resource.data.replyToSenderId is string && request.resource.data.replyToSenderId.size() <= 128)) &&
           (!('replyToSenderName' in request.resource.data) || (request.resource.data.replyToSenderName is string && request.resource.data.replyToSenderName.size() <= 60)) &&
           (!('replyToText' in request.resource.data) || (request.resource.data.replyToText is string && request.resource.data.replyToText.size() <= 300)) &&
-          (request.resource.data.text.size() > 0 || ('imageData' in request.resource.data) || ('voiceData' in request.resource.data)) &&
+          (request.resource.data.type == 'GIFT'
+            ? request.resource.data.recipientId is string &&
+              request.resource.data.recipientName is string &&
+              request.resource.data.giftId is string &&
+              request.resource.data.giftName is string &&
+              request.resource.data.giftCoins is int && request.resource.data.giftCoins > 0 &&
+              request.resource.data.giftQuantity is int && request.resource.data.giftQuantity == 1 &&
+              request.resource.data.giftTransactionId is string &&
+              existsAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.giftTransactionId)) &&
+              getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.giftTransactionId)).data.senderId == request.auth.uid &&
+              getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.giftTransactionId)).data.recipientId == request.resource.data.recipientId &&
+              getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.giftTransactionId)).data.giftId == request.resource.data.giftId &&
+              getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.giftTransactionId)).data.coinCost == request.resource.data.giftCoins &&
+              getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.giftTransactionId)).data.familyId == familyId &&
+              request.resource.data.recipientId in get(/databases/$(database)/documents/families/$(familyId)).data.memberIds
+            : (request.resource.data.text.size() > 0 || ('imageData' in request.resource.data) || ('voiceData' in request.resource.data))) &&
           request.resource.data.createdAt == request.time;
         allow update: if isFamilyMember() && (
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedFor']) &&
