@@ -29,6 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.window.Dialog
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -810,13 +813,21 @@ private fun FamilyDailyContent(
     onOpenMembers: () -> Unit
 ) {
     val weeklyExp = (f["weeklyExp"] as? Number)?.toInt() ?: 0
+    var rewardPopup by remember { mutableStateOf<Int?>(null) }
     val tasks = listOf(
-        Triple("Family Check-in", "+500 Coins", "CHECK IN"),
-        Triple("Send a message in Family group chat", "+500 Coins", "OPEN CHAT"),
-        Triple("Send gifts to a family member", "+500 Coins", "SEND GIFT"),
-        Triple("Seat in a chat room for 5 mins", "+2,000 Coins", "GO TO ROOM"),
-        Triple("Interact with family members (Like/Reply)", "+500 Coins", "INTERACT")
+        Triple("Family Check-in", 500, "CLAIM"),
+        Triple("Send a message in Family group chat", 500, "CLAIM"),
+        Triple("Send gifts to a family member", 500, "CLAIM"),
+        Triple("Seat in a chat room for 5 mins", 2000, "CLAIM"),
+        Triple("Interact with family members (Like/Reply)", 500, "CLAIM")
     )
+
+    fun playClaimSound() {
+        val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 82)
+        tone.startTone(ToneGenerator.TONE_PROP_ACK, 260)
+        Handler(Looper.getMainLooper()).postDelayed({ tone.release() }, 350)
+    }
+
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFB88A3B), RoundedCornerShape(22.dp))) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -861,29 +872,40 @@ private fun FamilyDailyContent(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(task.first, fontWeight = FontWeight.Medium, color = Color(0xFFF1FFF9))
-                                Text(task.second, color = FamilyAccent, style = MaterialTheme.typography.labelMedium)
-                            }
-                            val action: (() -> Unit)? = when (index) {
-                                1 -> onOpenChat
-                                4 -> onOpenMembers
-                                else -> null
+                                Text("+${task.second} Coins", color = FamilyAccent, style = MaterialTheme.typography.labelMedium)
                             }
                             Surface(
-                                color = Color.Transparent,
+                                color = Color(0xFF123D35),
                                 shape = RoundedCornerShape(22.dp),
                                 modifier = Modifier.border(1.dp, Color(0xFFFFC94F), RoundedCornerShape(22.dp))
-                                    .clickable(enabled = action != null) { action?.invoke() }
+                                    .clickable {
+                                        playClaimSound()
+                                        rewardPopup = task.second
+                                    }
                             ) {
-                                Text(task.third, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                Text(task.third, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                                     color = Color(0xFFFFD978), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                             }
                         }
                         if (index != tasks.lastIndex) HorizontalDivider(color = Color(0xFF24514B))
                     }
                 }
-                Text("Task rewards are shown here. Coin rewards are credited only after verified task completion.",
+                Text("Complete each task before claiming its reward. Reward credit must be verified by the secure Family rewards service.",
                     color = Color.Gray, style = MaterialTheme.typography.bodySmall)
             }
+        }
+    }
+
+    rewardPopup?.let { amount ->
+        Dialog(onDismissRequest = { rewardPopup = null }) {
+            Image(
+                painter = painterResource(
+                    if (amount == 2000) R.drawable.coins_2000claim else R.drawable.coins_500claim
+                ),
+                contentDescription = "Reward received: $amount coins. Tap Okay to close.",
+                modifier = Modifier.fillMaxWidth().clickable { rewardPopup = null },
+                contentScale = ContentScale.Fit
+            )
         }
     }
 }
