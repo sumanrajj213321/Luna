@@ -2350,10 +2350,16 @@ service cloud.firestore {
         request.resource.data.memberIds == [request.auth.uid] &&
         request.resource.data.memberCount == 1 &&
         request.resource.data.maxMembers == 800 &&
+        request.resource.data.familyLevel == 1 &&
+        request.resource.data.familyExpTotal == 0 &&
+        request.resource.data.familyExpRemainderCoins == 0 &&
+        request.resource.data.familyLevelExp == 0 &&
+        request.resource.data.familyLevelRequiredExp == 8000 &&
         request.resource.data.keys().hasOnly([
           'familyId', 'name', 'ownerId', 'ownerName', 'ownerAvatarUrl',
           'coverUrl', 'location', 'familyTaillight', 'bulletin', 'tags', 'memberCount',
-          'maxMembers', 'familyLevel', 'memberIds', 'createdAt', 'updatedAt'
+          'maxMembers', 'familyLevel', 'familyExpTotal', 'familyExpRemainderCoins',
+          'familyLevelExp', 'familyLevelRequiredExp', 'memberIds', 'createdAt', 'updatedAt'
         ]);
       allow update: if isSignedIn() && (
         (
