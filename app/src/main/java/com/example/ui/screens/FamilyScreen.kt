@@ -639,7 +639,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     val familyHeaderShape = RoundedCornerShape(24.dp)
                     val ownerId = f["ownerId"] as? String ?: ""
                     val ownerAvatar = (f["ownerAvatarUrl"] as? String).orEmpty()
-                        .ifBlank { members.firstOrNull { it["userId"] == ownerId }?.get("avatarUrl"] as? String ?: "" }
+                        .ifBlank { members.firstOrNull { it["userId"] == ownerId }?.get("avatarUrl") as? String ?: "" }
                         .ifBlank { currentUser.avatarUrl }
                     Surface(
                         color = Color.Transparent,
