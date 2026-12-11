@@ -89,9 +89,9 @@ fun FamilyTaillight(
                     brush = Brush.linearGradient(
                         colors = listOf(
                             Color(0xFFFFFFFF),
-                            Color(0xFFD9E1EF),
+                            levelGlow,
                             Color(0xFFF8FBFF),
-                            Color(0xFFBFC9D9)
+                            levelGlow.copy(alpha = 0.82f)
                         )
                     ),
                     fontSize = fittedTextSize,
