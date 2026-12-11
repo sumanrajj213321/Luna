@@ -102,6 +102,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -482,7 +483,7 @@ internal fun VoiceRoomStageContent(
     var giftFlightStart by remember { mutableStateOf(Offset.Zero) }
     var giftFlightEnd by remember { mutableStateOf(Offset.Zero) }
     var giftFlightRunning by remember { mutableStateOf(false) }
-    var giftFlightProgress by remember { mutableFloatStateOf(0f) }
+    val giftFlightProgress = remember { Animatable(0f) }
     val animatedRoomGiftIds = remember {
         setOf(
             "gift_kiss_you", "gift_royal_garden", "gift_couple_kiss", "gift_royal_ride",
@@ -497,7 +498,7 @@ internal fun VoiceRoomStageContent(
         giftIntroFinishedFor = ""
         if (activeGift == null) {
             giftFlightRunning = false
-            giftFlightProgress = 0f
+            giftFlightProgress.snapTo(0f)
         } else {
             val target = seatAvatarCenters[activeGift.recipientId]
             if (target == null) {
@@ -517,7 +518,7 @@ internal fun VoiceRoomStageContent(
                         ?: Offset(resolved.x, resolved.y + with(density) { 250.dp.toPx() })
                     giftFlightProgress = 0f
                     giftFlightRunning = true
-                    animate(giftFlightProgress, 1f) { value, _ -> giftFlightProgress = value }
+                    giftFlightProgress.animateTo(1f, animationSpec = tween(650, easing = FastOutSlowInEasing))
                     giftFlightRunning = false
                     if (giftBurst?.id == activeGift.id) {
                         if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
@@ -1682,7 +1683,7 @@ internal fun VoiceRoomStageContent(
                 GiftBurstOverlay(event = animatedGift, onFinished = onClearGiftBurst, quantityOverride = if (comboGift != null) comboCount.toLong() else null, modifier = Modifier.fillMaxSize())
             }
             if (giftFlightRunning && giftBurst != null) {
-                val flightX = giftFlightStart.x + (giftFlightEnd.x - giftFlightStart.x) * giftFlightProgress
+                val flightX = giftFlightStart.x + (giftFlightEnd.x - giftFlightStart.x) * giftFlightProgress.value
                 val flightY = giftFlightStart.y + (giftFlightEnd.y - giftFlightStart.y) * giftFlightProgress
                 val giftEmoji = activeGifts.firstOrNull { it.id == giftBurst.giftId }?.emoji?.ifBlank { "🎁" } ?: "🎁"
                 Text(
