@@ -655,7 +655,30 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 5.dp)
                             )
                             Text("✦", color = Color(0xFFFFD978), modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 12.dp))
-                            Text("✦", color = Color(0xFFFFD978), modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 12.dp))
+                            if (f["ownerId"] == currentUser.userId) {
+                                IconButton(
+                                    onClick = { if (!uploadingCover) coverPicker.launch("image/*") },
+                                    enabled = !uploadingCover,
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp, top = 4.dp)
+                                        .background(Color(0x66051F1D), RoundedCornerShape(50))
+                                ) {
+                                    if (uploadingCover) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(20.dp),
+                                            color = Color(0xFFFFD978),
+                                            strokeWidth = 2.dp
+                                        )
+                                    } else {
+                                        Icon(
+                                            Icons.Default.Edit,
+                                            contentDescription = "Change Family cover",
+                                            tint = Color(0xFFFFD978)
+                                        )
+                                    }
+                                }
+                            } else {
+                                Text("✦", color = Color(0xFFFFD978), modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 12.dp))
+                            }
                             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                     Box(
