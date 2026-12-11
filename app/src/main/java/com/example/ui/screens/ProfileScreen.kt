@@ -1031,6 +1031,43 @@ fun ProfileScreen(
         System.currentTimeMillis() < activatedAt + 24L * 60L * 60L * 1000L
     } == true
     if (sakuraActive) {
+        // Keep the actual Blue Sakura Kiss animated gift artwork visible on one
+        // fixed side of the profile, at the restrained scale shown in the reference.
+        val giftFloat by sakuraTransition.animateFloat(
+            initialValue = -3f,
+            targetValue = 3f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(2200, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "profile_sakura_gift_float"
+        )
+        val giftImageLoader = remember(profileContext) {
+            coil.ImageLoader.Builder(profileContext).components {
+                if (android.os.Build.VERSION.SDK_INT >= 28) {
+                    add(coil.decode.ImageDecoderDecoder.Factory())
+                }
+            }.build()
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 142.dp, end = 8.dp)
+                .size(116.dp)
+                .graphicsLayer { translationY = giftFloat.dp.toPx() },
+            contentAlignment = Alignment.Center
+        ) {
+            AsyncImage(
+                model = coil.request.ImageRequest.Builder(profileContext)
+                    .data("https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/blue_sakura_kiss_v2_alpha.webp")
+                    .crossfade(false)
+                    .build(),
+                imageLoader = giftImageLoader,
+                contentDescription = "Blue Sakura Kiss animated gift effect",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit
+            )
+        }
         // A light, spaced-out shower of the same icy-blue sakura petals used by
         // the Blue Sakura Kiss gift artwork. Keep the petals individually large
         // and readable; avoid the dense field of tiny pink dots.
