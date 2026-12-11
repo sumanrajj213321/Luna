@@ -1690,7 +1690,7 @@ internal fun VoiceRoomStageContent(
                     text = giftEmoji,
                     fontSize = 34.sp,
                     modifier = Modifier
-                        .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 17.dp.toPx() }).roundToInt(), (flightY - with(density) { 17.dp.toPx() }).roundToInt()) }
+                        .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 17.dp.toPx() }).let { kotlin.math.roundToInt(it) }, (flightY - with(density) { 17.dp.toPx() }).roundToInt()) }
                         .zIndex(125f)
                 )
             }
