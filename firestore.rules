@@ -2363,7 +2363,7 @@ service cloud.firestore {
         request.resource.data.familyExpTotal == 0 &&
         request.resource.data.familyExpRemainderCoins == 0 &&
         request.resource.data.familyLevelExp == 0 &&
-        request.resource.data.familyLevelRequiredExp == 8000 &&
+        request.resource.data.familyLevelRequiredExp == 80000 &&
         request.resource.data.keys().hasOnly([
           'familyId', 'name', 'ownerId', 'ownerName', 'ownerAvatarUrl',
           'coverUrl', 'location', 'familyTaillight', 'bulletin', 'tags', 'memberCount',
