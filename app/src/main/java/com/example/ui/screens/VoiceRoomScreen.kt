@@ -529,7 +529,7 @@ internal fun VoiceRoomStageContent(
                 giftFlightEnd = target
                 giftFlightStart = seatAvatarCenters[currentUser.userId]
                     ?: Offset(target.x, target.y + with(density) { 250.dp.toPx() })
-                giftFlightProgress = 0f
+                giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
                 giftFlightProgress.animateTo(1f, animationSpec = tween(650, easing = FastOutSlowInEasing))
                 giftFlightRunning = false
