@@ -2382,6 +2382,13 @@ service cloud.firestore {
           request.resource.data.tags is list &&
           request.resource.data.tags.size() <= 8 &&
           request.resource.data.updatedAt == request.time
+        ) || (
+          isSignedIn() &&
+          get(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role == 'Admin' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bulletin', 'updatedAt']) &&
+          request.resource.data.bulletin is string &&
+          request.resource.data.bulletin.size() <= 500 &&
+          request.resource.data.updatedAt == request.time
         )
       );
       allow delete: if false;
