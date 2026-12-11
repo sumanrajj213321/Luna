@@ -1,5 +1,21 @@
 package com.example.data.repository
 
+private fun familyGiftExpFieldsRoom(family: com.google.firebase.firestore.DocumentSnapshot, coinCost: Long, giftId: String): Map<String, Any> {
+    val requirements = listOf(8000L,16000L,30000L,60000L,100000L,140000L,180000L,240000L,310000L,400000L,510000L,650000L,820000L,1040000L,1310000L,1650000L,2070000L,2600000L,3260000L,4080000L,5110000L,6400000L,8010000L,10020000L,12540000L,15680000L,19610000L,24520000L,30660000L)
+    val oldTotal = family.getLong("familyExpTotal") ?: 0L
+    val oldRemainder = family.getLong("familyExpRemainderCoins") ?: 0L
+    val accumulated = oldRemainder + coinCost
+    val total = oldTotal + accumulated / 10L
+    var remaining = total
+    var level = 1
+    requirements.forEach { required -> if (remaining >= required && level < 30) { remaining -= required; level++ } }
+    val required = if (level >= 30) 0L else requirements[level - 1]
+    return mapOf("familyExpTotal" to total, "familyExpRemainderCoins" to accumulated % 10L,
+        "familyLevel" to level, "familyLevelExp" to remaining, "familyLevelRequiredExp" to required,
+        "lastFamilyGiftTransactionId" to giftId, "updatedAt" to FieldValue.serverTimestamp())
+}
+
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -2522,6 +2538,13 @@ class RoomRepository(
             db.runTransaction { tx ->
                 val senderSnap = tx.get(senderRef)
                 val recipientSnap = if (recipientId != uid) tx.get(recipientRef) else senderSnap
+                val senderFamilyRef = db.collection("users").document(uid).collection("family").document("current")
+                val recipientFamilyRef = db.collection("users").document(recipientId).collection("family").document("current")
+                val senderFamily = tx.get(senderFamilyRef)
+                val recipientFamily = if (recipientId == uid) senderFamily else tx.get(recipientFamilyRef)
+                val familyId = senderFamily.getString("familyId").orEmpty()
+                val familyRef = if (familyId.isNotBlank() && familyId == recipientFamily.getString("familyId")) db.collection("families").document(familyId) else null
+                val familySnap = familyRef?.let { tx.get(it) }
 
                 val liveCoins = senderSnap.getLong("coinBalance") ?: sender.coinBalance
                 val liveSent = senderSnap.getLong("totalGiftsSent") ?: sender.totalGiftsSent
@@ -2609,6 +2632,7 @@ class RoomRepository(
                 }
 
                 tx.set(
+                if (familyRef != null && familySnap != null && familySnap.exists()) tx.update(familyRef, familyGiftExpFieldsRoom(familySnap, totalCost, giftTransactionRef.id))
                     giftTransactionRef,
                     mapOf(
                         "senderId" to uid,
@@ -2620,6 +2644,8 @@ class RoomRepository(
                         "giftName" to gift.name,
                         "coinCost" to totalCost,
                         "quantity" to safeQty,
+                        "familyId" to familyId.takeIf { familyRef != null }.orEmpty(),
+                        "source" to "VOICE_ROOM",
                         "participantIds" to listOf(uid, recipientId).distinct().let {
                             if (it.size == 1) listOf(uid, uid) else it
                         },
