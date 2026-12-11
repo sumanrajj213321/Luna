@@ -1964,7 +1964,7 @@ service cloud.firestore {
                        isTrustedGiftPrice(incoming()) &&
                        giftMatchesCoinUpdates(incoming(), txId) &&
                        (!('source' in incoming()) ||
-                         (incoming().source == 'FAMILY_CHAT' &&
+                         (incoming().source in ['FAMILY_CHAT', 'INBOX', 'VOICE_ROOM'] &&
                            incoming().familyId is string &&
                            request.auth.uid in get(/databases/$(database)/documents/families/$(incoming().familyId)).data.memberIds &&
                            incoming().recipientId in get(/databases/$(database)/documents/families/$(incoming().familyId)).data.memberIds &&
@@ -2383,6 +2383,21 @@ service cloud.firestore {
           getAfter(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role == 'Member' &&
           existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current) &&
           getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current).data.familyId == familyId
+        ) || (
+          request.auth.uid in resource.data.memberIds &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'familyExpTotal', 'familyExpRemainderCoins', 'familyLevel', 'familyLevelExp',
+            'familyLevelRequiredExp', 'lastFamilyGiftTransactionId', 'updatedAt'
+          ]) &&
+          request.resource.data.lastFamilyGiftTransactionId is string &&
+          existsAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.lastFamilyGiftTransactionId)) &&
+          getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.lastFamilyGiftTransactionId)).data.familyId == familyId &&
+          getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.lastFamilyGiftTransactionId)).data.senderId == request.auth.uid &&
+          getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.lastFamilyGiftTransactionId)).data.recipientId in resource.data.memberIds &&
+          request.resource.data.familyExpTotal >= resource.data.familyExpTotal &&
+          request.resource.data.familyExpRemainderCoins >= 0 &&
+          request.resource.data.familyExpRemainderCoins <= 9 &&
+          request.resource.data.updatedAt == request.time
         ) || (
           resource.data.ownerId == request.auth.uid &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'location', 'familyTaillight', 'bulletin', 'tags', 'coverUrl', 'requiresApproval', 'updatedAt']) &&
