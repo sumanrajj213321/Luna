@@ -1977,10 +1977,7 @@ service cloud.firestore {
                            incoming().familyId is string &&
                            request.auth.uid in get(/databases/$(database)/documents/families/$(incoming().familyId)).data.memberIds &&
                            incoming().recipientId in get(/databases/$(database)/documents/families/$(incoming().familyId)).data.memberIds &&
-                           getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current).data.familyId == incoming().familyId &&
-                           // The family document's memberIds is the canonical membership projection.
-                           // Do not require legacy /members subdocuments or the recipient's private pointer.
-                           )) &&
+                           getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current).data.familyId == incoming().familyId)) &&
                        isValidTs(incoming().createdAt);
       allow update, delete: if false;
     }
