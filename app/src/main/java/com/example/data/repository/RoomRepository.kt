@@ -2633,8 +2633,10 @@ class RoomRepository(
                     )
                 }
 
+                if (familyRef != null && familySnap != null && familySnap.exists()) {
+                    tx.update(familyRef, familyGiftExpFieldsRoom(familySnap, totalCost, giftTransactionRef.id))
+                }
                 tx.set(
-                if (familyRef != null && familySnap != null && familySnap.exists()) tx.update(familyRef, familyGiftExpFieldsRoom(familySnap, totalCost, giftTransactionRef.id))
                     giftTransactionRef,
                     mapOf(
                         "senderId" to uid,
