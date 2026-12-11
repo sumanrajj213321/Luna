@@ -2395,9 +2395,18 @@ service cloud.firestore {
           getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.lastFamilyGiftTransactionId)).data.familyId == familyId &&
           getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.lastFamilyGiftTransactionId)).data.senderId == request.auth.uid &&
           getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.lastFamilyGiftTransactionId)).data.recipientId in resource.data.memberIds &&
+          getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.lastFamilyGiftTransactionId)).data.coinCost is int &&
+          getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.lastFamilyGiftTransactionId)).data.coinCost > 0 &&
+          resource.data.familyExpTotal is int &&
+          resource.data.familyExpRemainderCoins is int &&
+          request.resource.data.familyExpTotal is int &&
+          request.resource.data.familyExpRemainderCoins is int &&
           request.resource.data.familyExpTotal >= resource.data.familyExpTotal &&
           request.resource.data.familyExpRemainderCoins >= 0 &&
           request.resource.data.familyExpRemainderCoins <= 9 &&
+          (request.resource.data.familyExpTotal * 10 + request.resource.data.familyExpRemainderCoins) ==
+            (resource.data.familyExpTotal * 10 + resource.data.familyExpRemainderCoins +
+             getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.lastFamilyGiftTransactionId)).data.coinCost) &&
           request.resource.data.updatedAt == request.time
         ) || (
           resource.data.ownerId == request.auth.uid &&
