@@ -656,7 +656,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 AsyncImage(
                                     model = cover,
                                     contentDescription = null,
-                                    modifier = Modifier.fillMaxSize().graphicsLayer(alpha = 0.22f),
+                                    modifier = Modifier.fillMaxSize().graphicsLayer(alpha = 0.09f),
                                     contentScale = ContentScale.Crop
                                 )
                             }
@@ -941,8 +941,8 @@ private fun FamilyDailyContent(
                 Modifier.fillMaxWidth().background(
                     Brush.linearGradient(listOf(Color(0xFF06433E), Color(0xFF052D2C), Color(0xFF073A36))),
                     RoundedCornerShape(26.dp)
-                ).padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                ).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Weekly EXP", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
@@ -955,7 +955,7 @@ private fun FamilyDailyContent(
                     }
                     listOf(18000, 30000, 48000, 75000).forEach { target ->
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("🎁", fontSize = 34.sp)
+                            Icon(Icons.Default.CardGiftcard, contentDescription = "Weekly gift reward", tint = gold, modifier = Modifier.size(30.dp))
                             Text(target.toString(), color = Color(0xFFFFE7A6), style = MaterialTheme.typography.labelMedium)
                         }
                     }
@@ -966,8 +966,8 @@ private fun FamilyDailyContent(
                     shape = RoundedCornerShape(22.dp),
                     modifier = Modifier.fillMaxWidth().border(1.5.dp, mint.copy(alpha = 0.8f), RoundedCornerShape(22.dp))
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Default.Redeem, contentDescription = "Gifts sent", tint = mint, modifier = Modifier.size(38.dp))
+                    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("🫙", fontSize = 30.sp)
                         Text("Gifts sent", fontWeight = FontWeight.SemiBold)
                         Text("0/2000", color = mint, style = MaterialTheme.typography.titleMedium)
                     }
@@ -978,7 +978,7 @@ private fun FamilyDailyContent(
                     shape = RoundedCornerShape(20.dp),
                     modifier = Modifier.fillMaxWidth().border(1.5.dp, gold, RoundedCornerShape(20.dp))
                 ) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.AutoAwesome, contentDescription = "Free draw rewards", tint = gold, modifier = Modifier.size(30.dp))
                         Spacer(Modifier.width(12.dp))
                         Text("Free draw chance rewards", color = gold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -999,8 +999,8 @@ private fun FamilyDailyContent(
                 Modifier.fillMaxWidth().background(
                     Brush.linearGradient(listOf(Color(0xFF06433E), Color(0xFF052D2C), Color(0xFF073A36))),
                     RoundedCornerShape(26.dp)
-                ).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                ).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Daily Tasks", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
@@ -1014,11 +1014,11 @@ private fun FamilyDailyContent(
                         modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF287C70), RoundedCornerShape(18.dp))
                     ) {
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(task.icon, contentDescription = null, tint = gold, modifier = Modifier.size(30.dp))
-                            Spacer(Modifier.width(12.dp))
+                            Icon(task.icon, contentDescription = null, tint = gold, modifier = Modifier.size(26.dp))
+                            Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(task.title, color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                                 Text(task.reward, color = gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
