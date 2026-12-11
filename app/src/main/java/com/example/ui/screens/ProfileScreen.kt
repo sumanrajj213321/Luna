@@ -1042,18 +1042,18 @@ fun ProfileScreen(
             ),
             label = "profile_sakura_gift_float"
         )
+        // Decode the animated WebP as a still first frame; only the gentle
+        // Compose float below moves it, so the gift never runs/restarts its full loop.
         val giftImageLoader = remember(profileContext) {
             coil.ImageLoader.Builder(profileContext).components {
-                if (android.os.Build.VERSION.SDK_INT >= 28) {
-                    add(coil.decode.ImageDecoderDecoder.Factory())
-                }
+                add(coil.decode.BitmapFactoryDecoder.Factory())
             }.build()
         }
         Box(
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 142.dp, end = 8.dp)
-                .size(116.dp)
+                .align(Alignment.BottomEnd)
+                .padding(bottom = 145.dp, end = 6.dp)
+                .size(width = 160.dp, height = 300.dp)
                 .graphicsLayer { translationY = giftFloat.dp.toPx() },
             contentAlignment = Alignment.Center
         ) {
@@ -1063,7 +1063,7 @@ fun ProfileScreen(
                     .crossfade(false)
                     .build(),
                 imageLoader = giftImageLoader,
-                contentDescription = "Blue Sakura Kiss animated gift effect",
+                contentDescription = "Blue Sakura Kiss profile gift effect",
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit
             )
