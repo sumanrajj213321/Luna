@@ -516,7 +516,7 @@ internal fun VoiceRoomStageContent(
                     giftFlightEnd = resolved
                     giftFlightStart = seatAvatarCenters[currentUser.userId]
                         ?: Offset(resolved.x, resolved.y + with(density) { 250.dp.toPx() })
-                    giftFlightProgress = 0f
+                    giftFlightProgress.snapTo(0f)
                     giftFlightRunning = true
                     giftFlightProgress.animateTo(1f, animationSpec = tween(650, easing = FastOutSlowInEasing))
                     giftFlightRunning = false
@@ -531,7 +531,7 @@ internal fun VoiceRoomStageContent(
                     ?: Offset(target.x, target.y + with(density) { 250.dp.toPx() })
                 giftFlightProgress = 0f
                 giftFlightRunning = true
-                animate(giftFlightProgress, 1f) { value, _ -> giftFlightProgress = value }
+                giftFlightProgress.animateTo(1f, animationSpec = tween(650, easing = FastOutSlowInEasing))
                 giftFlightRunning = false
                 if (giftBurst?.id == activeGift.id) {
                     if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
@@ -1684,7 +1684,7 @@ internal fun VoiceRoomStageContent(
             }
             if (giftFlightRunning && giftBurst != null) {
                 val flightX = giftFlightStart.x + (giftFlightEnd.x - giftFlightStart.x) * giftFlightProgress.value
-                val flightY = giftFlightStart.y + (giftFlightEnd.y - giftFlightStart.y) * giftFlightProgress
+                val flightY = giftFlightStart.y + (giftFlightEnd.y - giftFlightStart.y) * giftFlightProgress.value
                 val giftEmoji = activeGifts.firstOrNull { it.id == giftBurst.giftId }?.emoji?.ifBlank { "🎁" } ?: "🎁"
                 Text(
                     text = giftEmoji,
