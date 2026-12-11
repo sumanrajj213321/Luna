@@ -1480,7 +1480,6 @@ private fun FamilyInboxChatScreenInternal(
         val senderMemberRef = familyRef.collection("members").document(senderId)
         val recipientMemberRef = familyRef.collection("members").document(recipientId)
         val senderMembershipRef = senderUserRef.collection("family").document("current")
-        val recipientMembershipRef = recipientUserRef.collection("family").document("current")
         val giftRef = db.collection("gift_transactions").document()
         val messageRef = familyRef.collection("messages").document()
         db.runTransaction { tx ->
@@ -1490,10 +1489,10 @@ private fun FamilyInboxChatScreenInternal(
             val senderMember = tx.get(senderMemberRef)
             val recipientMember = if (recipientId == senderId) senderMember else tx.get(recipientMemberRef)
             val senderMembership = tx.get(senderMembershipRef)
-            val recipientMembership = if (recipientId == senderId) senderMembership else tx.get(recipientMembershipRef)
             check(familySnap.exists() && senderUser.exists() && recipientUser.exists()) { "Family member profile is unavailable." }
             check(senderMember.exists() && recipientMember.exists()) { "Both accounts must be Family members." }
-            check(senderMembership.getString("familyId") == familyId && recipientMembership.getString("familyId") == familyId) {
+            val familyMemberIds = familySnap.get("memberIds") as? List<*> ?: emptyList<Any>()
+            check(senderMembership.getString("familyId") == familyId && recipientId in familyMemberIds) {
                 "Gifts can only be sent between members of this Family."
             }
             val balance = senderUser.getLong("coinBalance") ?: 0L
