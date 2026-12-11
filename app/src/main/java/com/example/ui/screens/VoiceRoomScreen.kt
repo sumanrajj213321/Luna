@@ -1730,7 +1730,7 @@ internal fun VoiceRoomStageContent(
                             maxLines = 1
                         )
                     }
-                    Text(text = bannerEmoji, fontSize = 26.sp)
+                    Text(text = bannerEmoji, fontSize = 22.sp)
                     if (bannerGift.quantity > 1L) {
                         Text(
                             text = "x${bannerGift.quantity}",
