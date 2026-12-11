@@ -1978,12 +1978,9 @@ service cloud.firestore {
                            request.auth.uid in get(/databases/$(database)/documents/families/$(incoming().familyId)).data.memberIds &&
                            incoming().recipientId in get(/databases/$(database)/documents/families/$(incoming().familyId)).data.memberIds &&
                            getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current).data.familyId == incoming().familyId &&
-                           // Recipient membership is validated by the public family memberIds
-                           // projection and the family members subcollection below. Do not require
-                           // reading the recipient's private users/{uid}/family/current pointer.
                            // The family document's memberIds is the canonical membership projection.
-                           // Do not additionally require legacy /members subdocuments for gifting.
-                           true)) &&
+                           // Do not require legacy /members subdocuments or the recipient's private pointer.
+                           )) &&
                        isValidTs(incoming().createdAt);
       allow update, delete: if false;
     }
