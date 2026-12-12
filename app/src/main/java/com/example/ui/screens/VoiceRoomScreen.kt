@@ -489,6 +489,7 @@ internal fun VoiceRoomStageContent(
     var giftFlightStart by remember { mutableStateOf(Offset.Zero) }
     var giftFlightEnd by remember { mutableStateOf(Offset.Zero) }
     var giftFlightTargets by remember { mutableStateOf<Map<String, Offset>>(emptyMap()) }
+    var giftFlightTargetStartProgress by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
     var giftFlightCenter by remember { mutableStateOf(Offset.Zero) }
     var giftFlightRunning by remember { mutableStateOf(false) }
         var comboButtonCenter by remember { mutableStateOf(Offset.Zero) }
@@ -552,6 +553,7 @@ internal fun VoiceRoomStageContent(
                     onClearGiftBurst()
                 } else {
                     giftFlightTargets = measuredTargets
+                    giftFlightTargetStartProgress = measuredTargets.keys.associateWith { 0f }
                     giftFlightEnd = giftFlightTargets[activeGift.recipientId] ?: giftFlightTargets.values.first()
                     giftFlightCenter = Offset(roomRootBounds.x / 2f, roomRootBounds.y / 2f)
                     giftFlightProgress.snapTo(0f)
@@ -601,7 +603,11 @@ internal fun VoiceRoomStageContent(
             seatAvatarCenters[recipientId]?.let { recipientId to it }
         }.toMap()
         if (newlyMeasured.isNotEmpty()) {
+            val currentProgress = giftFlightProgress.value
+            val fanOutProgress = if (currentProgress > 1f) (currentProgress - 1f).coerceIn(0f, 0.98f) else 0f
             giftFlightTargets = giftFlightTargets + newlyMeasured
+            giftFlightTargetStartProgress = giftFlightTargetStartProgress +
+                newlyMeasured.keys.associateWith { fanOutProgress }
         }
     }
     LaunchedEffect(localSeatEmojiEventId) {
@@ -1767,10 +1773,15 @@ internal fun VoiceRoomStageContent(
                     if (!firstLeg || targetIndex == 0) {
                     val endPoint = giftFlightTargets.getValue(target.recipientId)
                     val legEnd = if (firstLeg) giftFlightCenter else endPoint
+                    // A recipient added after fan-out begins starts at the centre,
+                    // then completes its own remaining segment instead of appearing mid-flight.
+                    val targetStartProgress = giftFlightTargetStartProgress[target.recipientId] ?: 0f
+                    val targetLegT = if (firstLeg) legT else
+                        ((legT - targetStartProgress) / (1f - targetStartProgress).coerceAtLeast(0.02f)).coerceIn(0f, 1f)
                     // Straight centre-to-centre travel keeps the gift aligned with each DP.
-                    val flightX = legStart.x + (legEnd.x - legStart.x) * legT
-                    val flightY = legStart.y + (legEnd.y - legStart.y) * legT
-                    val flightScale = if (firstLeg) 0.82f + legT * 1.78f else 2.60f * (1f - legT) + 0.015f
+                    val flightX = legStart.x + (legEnd.x - legStart.x) * targetLegT
+                    val flightY = legStart.y + (legEnd.y - legStart.y) * targetLegT
+                    val flightScale = if (firstLeg) 0.82f + targetLegT * 1.78f else 2.60f * (1f - targetLegT) + 0.015f
                     val flightGift = activeGifts.firstOrNull { it.id == target.giftId }
                     if (flightGift != null) {
                         GiftCatalogArtwork(
@@ -1779,7 +1790,7 @@ internal fun VoiceRoomStageContent(
                                 .graphicsLayer {
                                     scaleX = flightScale
                                     scaleY = flightScale
-                                    alpha = if (flightProgress > 1.96f) ((2f - flightProgress) / 0.04f).coerceIn(0f, 1f) else 1f
+                                    alpha = if (!firstLeg && targetLegT > 0.96f) ((1f - targetLegT) / 0.04f).coerceIn(0f, 1f) else 1f
                                 }
                                 .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 21.dp.toPx() }).roundToInt(), (flightY - with(density) { 21.dp.toPx() }).roundToInt()) }
                                 .zIndex(125f)
