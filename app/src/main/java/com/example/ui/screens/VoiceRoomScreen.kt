@@ -519,49 +519,54 @@ internal fun VoiceRoomStageContent(
                 currentStage.speakerSeats.any { it.occupantId == activeGift.senderId } ||
                 partnerSeat?.occupantId == activeGift.senderId
             var senderPoint = seatAvatarCenters[activeGift.senderId]
-            var recipientPoint = seatAvatarCenters[activeGift.recipientId]
             fun missingTargetSeat(): Boolean = targets.any { target ->
                 seatAvatarCenters[target.recipientId] == null
             }
             var attempts = 0
             while (attempts < 30 && giftBurst?.id == activeGift.id &&
-                ((senderCurrentlySeated && senderPoint == null) || missingTargetSeat())) {
+                ((senderCurrentlySeated && senderPoint == null) || missingTargetSeat() ||
+                    (!senderCurrentlySeated && comboButtonCenter == Offset.Zero))) {
                 delay(100L)
                 senderPoint = seatAvatarCenters[activeGift.senderId]
-                recipientPoint = seatAvatarCenters[activeGift.recipientId]
                 attempts++
             }
             if (giftBurst?.id != activeGift.id) {
                 giftFlightRunning = false
-            } else if (missingTargetSeat()) {
-                // Never draw a non-self gift back to its sender just because the
-                // receiver's seat position has not been laid out.
+            } else if (missingTargetSeat() ||
+                (!senderCurrentlySeated && comboButtonCenter == Offset.Zero)) {
+                // A recipient must have a measured occupied-seat avatar, and an off-seat
+                // sender must have the real combo-button position. Never guess screen coordinates.
                 giftFlightRunning = false
                 onClearGiftBurst()
             } else {
                 // Seated senders launch from their DP; off-seat senders use the existing combo control.
                 val actualSenderPoint = senderPoint.takeIf { senderCurrentlySeated }
-                giftFlightStart = actualSenderPoint ?: comboButtonCenter.takeIf { it != Offset.Zero }
-                    ?: Offset(with(density) { 42.dp.toPx() }, roomRootBounds.y - with(density) { 160.dp.toPx() })
+                giftFlightStart = actualSenderPoint ?: comboButtonCenter
                 // Freeze every occupied recipient avatar centre for this flight.
                 // Layout changes during animation must not move the destination.
-                giftFlightTargets = targets.associate { target ->
-                    target.recipientId to requireNotNull(seatAvatarCenters[target.recipientId])
-                }
-                giftFlightEnd = giftFlightTargets[activeGift.recipientId] ?: giftFlightStart
-                giftFlightCenter = Offset(roomRootBounds.x / 2f, roomRootBounds.y / 2f)
-                giftFlightProgress.snapTo(0f)
-                giftFlightRunning = true
-                // Keep the centre showcase readable before the fan-out begins.
-                giftFlightProgress.animateTo(1f, animationSpec = tween(900, easing = FastOutSlowInEasing))
-                if (giftBurst?.id == activeGift.id) delay(350L)
-                if (giftBurst?.id == activeGift.id) {
-                    giftFlightProgress.animateTo(2f, animationSpec = tween(1_100, easing = FastOutSlowInEasing))
-                }
-                giftFlightRunning = false
-                if (giftBurst?.id == activeGift.id) {
-                    if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
-                    else onClearGiftBurst()
+                val measuredTargets = targets.mapNotNull { target ->
+                    seatAvatarCenters[target.recipientId]?.let { target.recipientId to it }
+                }.toMap()
+                if (measuredTargets.size != targets.size) {
+                    giftFlightRunning = false
+                    onClearGiftBurst()
+                } else {
+                    giftFlightTargets = measuredTargets
+                    giftFlightEnd = giftFlightTargets[activeGift.recipientId] ?: giftFlightTargets.values.first()
+                    giftFlightCenter = Offset(roomRootBounds.x / 2f, roomRootBounds.y / 2f)
+                    giftFlightProgress.snapTo(0f)
+                    giftFlightRunning = true
+                    // Keep the centre showcase readable before the fan-out begins.
+                    giftFlightProgress.animateTo(1f, animationSpec = tween(900, easing = FastOutSlowInEasing))
+                    if (giftBurst?.id == activeGift.id) delay(350L)
+                    if (giftBurst?.id == activeGift.id) {
+                        giftFlightProgress.animateTo(2f, animationSpec = tween(1_100, easing = FastOutSlowInEasing))
+                    }
+                    giftFlightRunning = false
+                    if (giftBurst?.id == activeGift.id) {
+                        if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
+                        else onClearGiftBurst()
+                    }
                 }
             }
         }
