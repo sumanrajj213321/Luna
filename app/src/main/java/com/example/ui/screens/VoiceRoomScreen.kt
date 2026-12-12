@@ -154,6 +154,7 @@ import com.example.data.model.CharmProgression
 import com.example.data.model.PkScoring
 import com.example.data.model.PartnerSeatState
 import com.example.data.model.GiftBurstEvent
+import com.example.data.model.GiftBurstTarget
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.GiftTransaction
 import com.example.data.model.RoomLevelProgression
