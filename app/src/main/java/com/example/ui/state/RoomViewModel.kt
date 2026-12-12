@@ -375,17 +375,13 @@ class RoomViewModel(
             _giftBurst.value = normalized
             return
         }
-        // A single visual batch must represent one sender and one gift type.
-        // Otherwise the per-recipient flight can show mixed artwork while the
-        // completion overlay only has one event-level giftId.
-        if (active.senderId == event.senderId && active.giftId == event.giftId) {
-            val targets = (active.batchTargets + target)
-            _giftBurst.value = active.copy(
-                batchTargets = targets,
-                quantity = targets.sumOf { it.quantity }
-            )
-            return
-        }
+        // Once a batch is active its recipient list is frozen: the flight has
+        // already captured seat centres and its fan-out clock may be running.
+        // Adding recipients here can make late arrivals appear at the end of
+        // the animation with no visible journey. Queue them for a fresh full
+        // centre-to-seat flight instead of mutating the in-flight batch.
+        // Pending events still coalesce by sender and gift type, so recipients
+        // sent together travel as one simultaneous group in the next batch.
         val last = pendingGiftBursts.lastOrNull()
         if (last != null && last.senderId == event.senderId && last.giftId == event.giftId) {
             val targets = last.batchTargets + target
