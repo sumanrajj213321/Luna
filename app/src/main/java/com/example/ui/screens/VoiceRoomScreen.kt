@@ -509,11 +509,21 @@ internal fun VoiceRoomStageContent(
             giftFlightRunning = false
             giftFlightProgress.snapTo(0f)
         } else {
+            // Resolve seat membership separately from measured positions: the owner
+            // keeps the permanent Host seat while offline, so their DP remains a valid target.
+            val selfGift = activeGift.senderId == activeGift.recipientId
+            val senderCurrentlySeated = currentRoom.effectiveOwnerId == activeGift.senderId ||
+                currentStage.hostSeat.occupantId == activeGift.senderId ||
+                currentStage.speakerSeats.any { it.occupantId == activeGift.senderId } ||
+                partnerSeat?.occupantId == activeGift.senderId
             var senderPoint = seatAvatarCenters[activeGift.senderId]
+            var recipientPoint = seatAvatarCenters[activeGift.recipientId]
             var attempts = 0
-            while (attempts < 15 && senderPoint == null && giftBurst?.id == activeGift.id) {
+            while (attempts < 30 && giftBurst?.id == activeGift.id &&
+                ((senderCurrentlySeated && senderPoint == null) || (!selfGift && recipientPoint == null))) {
                 delay(100L)
                 senderPoint = seatAvatarCenters[activeGift.senderId]
+                recipientPoint = seatAvatarCenters[activeGift.recipientId]
                 attempts++
             }
             if (giftBurst?.id != activeGift.id) {
@@ -521,11 +531,6 @@ internal fun VoiceRoomStageContent(
             } else {
                 // Seated senders launch from their own DP. Listeners launch from the
                 // existing combo control; self-gifts from listeners finish at Online Users.
-                val selfGift = activeGift.senderId == activeGift.recipientId
-                val senderCurrentlySeated = currentRoom.effectiveOwnerId == activeGift.senderId ||
-                    currentStage.hostSeat.occupantId == activeGift.senderId ||
-                    currentStage.speakerSeats.any { it.occupantId == activeGift.senderId } ||
-                    partnerSeat?.occupantId == activeGift.senderId
                 giftSenderWasSeated = senderCurrentlySeated
                 val actualSenderPoint = senderPoint.takeIf { senderCurrentlySeated }
                 giftFlightStart = actualSenderPoint ?: comboButtonCenter.takeIf { it != Offset.Zero }
@@ -533,7 +538,7 @@ internal fun VoiceRoomStageContent(
                 giftFlightEnd = if (selfGift && actualSenderPoint == null) {
                     onlineUsersIconCenter.takeIf { it != Offset.Zero } ?: giftFlightStart
                 } else {
-                    seatAvatarCenters[activeGift.recipientId] ?: giftFlightStart
+                    recipientPoint ?: giftFlightStart
                 }
                 giftFlightCenter = Offset(roomRootBounds.x / 2f, roomRootBounds.y * 0.46f)
                 giftFlightProgress.snapTo(0f)
