@@ -1299,7 +1299,7 @@ internal fun VoiceRoomStageContent(
                                 HostSeatTile(
                                 modifier = Modifier.width(78.dp).onGloballyPositioned { coordinates ->
                                     if (currentStage.hostSeat.occupantId.isNotBlank()) {
-                                        seatAvatarCenters[currentStage.hostSeat.occupantId] = coordinates.positionInRoot() +
+                                        seatAvatarCenters[currentStage.hostSeat.occupantId] = coordinates.positionInRoot() - roomRootOrigin +
                                             Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() })
                                     }
                                 },
@@ -1820,7 +1820,7 @@ internal fun VoiceRoomStageContent(
                         .padding(end = 10.dp, bottom = 190.dp)
                         .size(94.dp)
                         .onGloballyPositioned { coordinates ->
-                            comboButtonCenter = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
+                            comboButtonCenter = coordinates.positionInRoot() - roomRootOrigin + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
                         }
                         .zIndex(100f)
                         .testTag("room_gift_combo_button")
