@@ -488,6 +488,7 @@ internal fun VoiceRoomStageContent(
     var roomRootOrigin by remember { mutableStateOf(Offset.Zero) }
     var giftFlightStart by remember { mutableStateOf(Offset.Zero) }
     var giftFlightEnd by remember { mutableStateOf(Offset.Zero) }
+    var giftFlightTargets by remember { mutableStateOf<Map<String, Offset>>(emptyMap()) }
     var giftFlightCenter by remember { mutableStateOf(Offset.Zero) }
     var giftFlightRunning by remember { mutableStateOf(false) }
         var comboButtonCenter by remember { mutableStateOf(Offset.Zero) }
@@ -542,7 +543,12 @@ internal fun VoiceRoomStageContent(
                 val actualSenderPoint = senderPoint.takeIf { senderCurrentlySeated }
                 giftFlightStart = actualSenderPoint ?: comboButtonCenter.takeIf { it != Offset.Zero }
                     ?: Offset(with(density) { 42.dp.toPx() }, roomRootBounds.y - with(density) { 160.dp.toPx() })
-                giftFlightEnd = recipientPoint ?: giftFlightStart
+                // Freeze every occupied recipient avatar centre for this flight.
+                // Layout changes during animation must not move the destination.
+                giftFlightTargets = targets.associate { target ->
+                    target.recipientId to requireNotNull(seatAvatarCenters[target.recipientId])
+                }
+                giftFlightEnd = giftFlightTargets[activeGift.recipientId] ?: giftFlightStart
                 giftFlightCenter = Offset(roomRootBounds.x / 2f, roomRootBounds.y / 2f)
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
@@ -1717,7 +1723,7 @@ internal fun VoiceRoomStageContent(
                     // Before the centre showcase, render one shared gift only.
                     // After the showcase, send one straight flight to each recipient simultaneously.
                     if (!firstLeg || targetIndex == 0) {
-                    val endPoint = seatAvatarCenters[target.recipientId] ?: giftFlightEnd
+                    val endPoint = giftFlightTargets[target.recipientId] ?: giftFlightEnd
                     val legEnd = if (firstLeg) giftFlightCenter else endPoint
                     // Straight centre-to-centre travel keeps the gift aligned with each DP.
                     val flightX = legStart.x + (legEnd.x - legStart.x) * legT
