@@ -1869,7 +1869,7 @@ service cloud.firestore {
                giftId == 'gift_vibe_universe' ? 5500 :
                giftId == 'gift_sakura_moon' ? 52000 :
                giftId == 'gift_blue_sakura_kiss' ? 49000 :
-               giftId == 'gift_royal_romance' ? 55000 :
+               giftId == 'gift_royal_romance' ? 200000 :
                giftId == 'gift_neon_car' ? 29999 :
                giftId == 'gift_ocean_mermaid' ? 70000 :
                giftId == 'gift_eternal_trinity' ? 180000 :
