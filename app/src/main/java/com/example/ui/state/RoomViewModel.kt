@@ -8,6 +8,7 @@ import com.example.data.firebase.unwrapFirestoreError
 import com.example.data.agora.AgoraVoiceEngine
 import com.example.data.agora.VoiceConnectionState
 import com.example.data.model.GiftBurstEvent
+import com.example.data.model.GiftBurstTarget
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.GiftTransaction
 import com.example.data.model.RoomMusicState
