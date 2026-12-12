@@ -571,6 +571,39 @@ internal fun VoiceRoomStageContent(
             }
         }
     }
+    // Same-sender gifts can be appended to the active batch while its
+    // centre showcase is already running. Resolve those newly added seat
+    // centres independently without restarting the showcase animation.
+    LaunchedEffect(giftBurst?.id, giftBurst?.batchTargets) {
+        val activeId = giftBurst?.id ?: return@LaunchedEffect
+        val targetsAtUpdate = giftBurst?.batchTargets.orEmpty()
+        if (targetsAtUpdate.isEmpty()) return@LaunchedEffect
+        var attempts = 0
+        while (attempts < 30 && giftBurst?.id == activeId && !giftFlightRunning) {
+            delay(50L)
+            attempts++
+        }
+        if (giftBurst?.id != activeId || !giftFlightRunning) return@LaunchedEffect
+
+        val missingIds = targetsAtUpdate.map { it.recipientId }.distinct()
+            .filterNot { it in giftFlightTargets }
+        if (missingIds.isEmpty()) return@LaunchedEffect
+
+        attempts = 0
+        while (attempts < 30 && giftBurst?.id == activeId &&
+            missingIds.any { seatAvatarCenters[it] == null }) {
+            delay(50L)
+            attempts++
+        }
+        if (giftBurst?.id != activeId) return@LaunchedEffect
+
+        val newlyMeasured = missingIds.mapNotNull { recipientId ->
+            seatAvatarCenters[recipientId]?.let { recipientId to it }
+        }.toMap()
+        if (newlyMeasured.isNotEmpty()) {
+            giftFlightTargets = giftFlightTargets + newlyMeasured
+        }
+    }
     LaunchedEffect(localSeatEmojiEventId) {
         val eventId = localSeatEmojiEventId
         if (eventId.isNotBlank()) {
