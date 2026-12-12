@@ -4128,10 +4128,11 @@ private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
             .build()
     }
     val safeLevel = level.coerceIn(1L, RoomLevelProgression.MAX_LEVEL)
-    // There are exactly 20 room levels; each level receives its own distinct crystal hue.
-    val hue = ((safeLevel - 1L) * 18f).coerceIn(0f, 342f)
-    val crystalColor = Color.hsv(hue, 0.82f, 0.96f)
-    val crystalShade = Color.hsv((hue + 12f) % 360f, 0.88f, 0.52f)
+    // Use the room-level palette so every one of the 20 levels has its
+    // own intentionally designed crystal color (matching the room frame).
+    val levelColors = roomLevelPalette(safeLevel)
+    val crystalColor = levelColors.first()
+    val crystalShade = levelColors.last()
 
     Box(
         modifier = modifier.size(58.dp).testTag("room_level_crest"),
