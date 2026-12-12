@@ -1801,7 +1801,24 @@ internal fun VoiceRoomStageContent(
                     }
                 }
             }
-            giftBurst?.let { bannerGift ->
+            // Keep the sender's combo banner independent from the animated gift-burst
+            // queue. Each tap updates this stable banner immediately, even while a
+            // previous gift animation is finishing or another burst is queued.
+            val bannerEvent = comboGift?.let { combo ->
+                GiftBurstEvent(
+                    id = "combo-banner",
+                    senderName = currentUser.username,
+                    recipientName = combo.second,
+                    giftName = combo.third.name,
+                    coinCost = combo.third.coinCost * comboCount.coerceAtLeast(1).toLong(),
+                    giftId = combo.third.id,
+                    quantity = comboCount.coerceAtLeast(1).toLong(),
+                    senderAvatarUrl = currentUser.avatarUrl,
+                    recipientId = combo.first,
+                    senderId = currentUser.userId
+                )
+            } ?: giftBurst
+            bannerEvent?.let { bannerGift ->
                 val bannerArtwork = activeGifts.firstOrNull { it.id == bannerGift.giftId }
                 Row(
                     modifier = Modifier
