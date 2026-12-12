@@ -488,6 +488,8 @@ internal fun VoiceRoomStageContent(
     var giftFlightEnd by remember { mutableStateOf(Offset.Zero) }
     var giftFlightCenter by remember { mutableStateOf(Offset.Zero) }
     var giftFlightRunning by remember { mutableStateOf(false) }
+    var comboButtonCenter by remember { mutableStateOf(Offset.Zero) }
+    var onlineUsersIconCenter by remember { mutableStateOf(Offset.Zero) }
     val giftFlightProgress = remember { Animatable(0f) }
     val animatedRoomGiftIds = remember {
         setOf(
@@ -505,53 +507,33 @@ internal fun VoiceRoomStageContent(
             giftFlightRunning = false
             giftFlightProgress.snapTo(0f)
         } else {
-            // Resolve both endpoints from the actual transaction IDs. This is important
-            // when the sender and receiver are different users (or the same user).
             var senderPoint = seatAvatarCenters[activeGift.senderId]
-            var recipientPoint = seatAvatarCenters[activeGift.recipientId]
             var attempts = 0
-            while (attempts < 15 &&
-                (senderPoint == null || recipientPoint == null) &&
-                giftBurst?.id == activeGift.id
-            ) {
+            while (attempts < 15 && senderPoint == null && giftBurst?.id == activeGift.id) {
                 delay(100L)
                 senderPoint = seatAvatarCenters[activeGift.senderId]
-                recipientPoint = seatAvatarCenters[activeGift.recipientId]
                 attempts++
             }
             if (giftBurst?.id != activeGift.id) {
                 giftFlightRunning = false
-            } else if (recipientPoint == null) {
-                // Receiver seat is required; sender may be an off-seat listener.
-                onClearGiftBurst()
             } else {
-                val senderWasSeated = senderPoint != null
-                val resolvedSenderPoint = senderPoint ?: Offset(
-                    with(density) { 42.dp.toPx() },
-                    (roomRootBounds.y - with(density) { 160.dp.toPx() }).coerceAtLeast(with(density) { 60.dp.toPx() })
-                )
-                giftFlightStart = resolvedSenderPoint
-                giftFlightEnd = recipientPoint
-                // Every gift must visibly pass through the room centre before it
-                // travels to the receiver. This is a real waypoint, not a Bezier
-                // control point, so the gift cannot skip the showcase.
-                giftFlightCenter = Offset(
-                    roomRootBounds.x / 2f,
-                    roomRootBounds.y * 0.46f
-                )
+                // Seated senders launch from their own DP. Listeners launch from the
+                // existing combo control; self-gifts from listeners finish at Online Users.
+                val selfGift = activeGift.senderId == activeGift.recipientId
+                giftFlightStart = senderPoint ?: comboButtonCenter.takeIf { it != Offset.Zero }
+                    ?: Offset(with(density) { 42.dp.toPx() }, roomRootBounds.y - with(density) { 160.dp.toPx() })
+                giftFlightEnd = if (selfGift && senderPoint == null) {
+                    onlineUsersIconCenter.takeIf { it != Offset.Zero } ?: giftFlightStart
+                } else {
+                    seatAvatarCenters[activeGift.recipientId] ?: giftFlightStart
+                }
+                giftFlightCenter = Offset(roomRootBounds.x / 2f, roomRootBounds.y * 0.46f)
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
-                // Slow source -> centre, hold for a clear showcase, then centre -> target.
-                giftFlightProgress.animateTo(
-                    1f,
-                    animationSpec = tween(1_650, easing = FastOutSlowInEasing)
-                )
-                if (giftBurst?.id == activeGift.id) delay(850L)
+                giftFlightProgress.animateTo(1f, animationSpec = tween(2_200, easing = FastOutSlowInEasing))
+                if (giftBurst?.id == activeGift.id) delay(1_000L)
                 if (giftBurst?.id == activeGift.id) {
-                    giftFlightProgress.animateTo(
-                        2f,
-                        animationSpec = tween(1_850, easing = FastOutSlowInEasing)
-                    )
+                    giftFlightProgress.animateTo(2f, animationSpec = tween(2_400, easing = FastOutSlowInEasing))
                 }
                 giftFlightRunning = false
                 if (giftBurst?.id == activeGift.id) {
@@ -1143,7 +1125,9 @@ internal fun VoiceRoomStageContent(
                                 .testTag("room_listeners_pill")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp).onGloballyPositioned { coordinates ->
+                                    onlineUsersIconCenter = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
+                                },
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -1711,38 +1695,41 @@ internal fun VoiceRoomStageContent(
                 val firstLeg = flightProgress <= 1f
                 val legT = if (firstLeg) flightProgress else flightProgress - 1f
                 val legStart = if (firstLeg) giftFlightStart else giftFlightCenter
-                val legEnd = if (firstLeg) giftFlightCenter else giftFlightEnd
                 val inverse = 1f - legT
-                // Two separate smooth arcs meet at the exact centre waypoint.
-                // The second leg ends at the receiver avatar centre and shrinks
-                // almost to zero so the artwork visibly enters and hides in the DP.
-                val arcLift = with(density) { 112.dp.toPx() }
-                val controlX = (legStart.x + legEnd.x) / 2f
-                val controlY = (legStart.y + legEnd.y) / 2f - arcLift
-                val flightX = inverse * inverse * legStart.x +
-                    2f * inverse * legT * controlX +
-                    legT * legT * legEnd.x
-                val flightY = inverse * inverse * legStart.y +
-                    2f * inverse * legT * controlY +
-                    legT * legT * legEnd.y
-                val flightScale = when {
-                    firstLeg -> 0.82f + legT * 1.78f
-                    else -> 2.60f * (1f - legT) + 0.015f
+                val targets = giftBurst.batchTargets.ifEmpty {
+                    listOf(GiftBurstTarget(giftBurst.recipientId, giftBurst.recipientName, giftBurst.giftId, giftBurst.quantity))
                 }
-                val flightGift = activeGifts.firstOrNull { it.id == giftBurst.giftId }
-                if (flightGift != null) {
-                    GiftCatalogArtwork(
-                        gift = flightGift,
-                        modifier = Modifier
-                            .size(42.dp)
-                            .graphicsLayer {
-                                scaleX = flightScale
-                                scaleY = flightScale
-                                alpha = if (flightProgress > 1.88f) ((2f - flightProgress) / 0.12f).coerceIn(0f, 1f) else 1f
-                            }
-                            .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 21.dp.toPx() }).roundToInt(), (flightY - with(density) { 21.dp.toPx() }).roundToInt()) }
-                            .zIndex(125f)
-                    )
+                targets.forEach { target ->
+                    val endPoint = if (giftBurst.senderId == target.recipientId && seatAvatarCenters[giftBurst.senderId] == null) {
+                        onlineUsersIconCenter.takeIf { it != Offset.Zero } ?: giftFlightEnd
+                    } else {
+                        seatAvatarCenters[target.recipientId] ?: giftFlightEnd
+                    }
+                    val legEnd = if (firstLeg) giftFlightCenter else endPoint
+                    val dx = legEnd.x - legStart.x
+                    val dy = legEnd.y - legStart.y
+                    val distance = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(1f)
+                    val bend = with(density) { (distance * 0.18f).coerceIn(34.dp.toPx(), 108.dp.toPx()) }
+                    val direction = if (dx >= 0f) -1f else 1f
+                    val controlX = (legStart.x + legEnd.x) / 2f + (-dy / distance) * bend * direction
+                    val controlY = (legStart.y + legEnd.y) / 2f + (dx / distance) * bend * direction
+                    val flightX = inverse * inverse * legStart.x + 2f * inverse * legT * controlX + legT * legT * legEnd.x
+                    val flightY = inverse * inverse * legStart.y + 2f * inverse * legT * controlY + legT * legT * legEnd.y
+                    val flightScale = if (firstLeg) 0.82f + legT * 1.78f else 2.60f * (1f - legT) + 0.015f
+                    val flightGift = activeGifts.firstOrNull { it.id == target.giftId }
+                    if (flightGift != null) {
+                        GiftCatalogArtwork(
+                            gift = flightGift,
+                            modifier = Modifier.size(42.dp)
+                                .graphicsLayer {
+                                    scaleX = flightScale
+                                    scaleY = flightScale
+                                    alpha = if (flightProgress > 1.88f) ((2f - flightProgress) / 0.12f).coerceIn(0f, 1f) else 1f
+                                }
+                                .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 21.dp.toPx() }).roundToInt(), (flightY - with(density) { 21.dp.toPx() }).roundToInt()) }
+                                .zIndex(125f)
+                        )
+                    }
                 }
             }
             giftBurst?.let { bannerGift ->
@@ -1817,6 +1804,9 @@ internal fun VoiceRoomStageContent(
                         .align(Alignment.BottomEnd)
                         .padding(end = 10.dp, bottom = 190.dp)
                         .size(94.dp)
+                        .onGloballyPositioned { coordinates ->
+                            comboButtonCenter = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
+                        }
                         .zIndex(100f)
                         .testTag("room_gift_combo_button")
                         .clickable {
