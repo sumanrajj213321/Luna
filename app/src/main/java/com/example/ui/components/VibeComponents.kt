@@ -2408,7 +2408,24 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                 false
             )
             player.volume = 0.95f
-            player.setMediaItem(MediaItem.fromUri(audioUrl))
+            val cachedAudio = withContext(Dispatchers.IO) {
+                File(context.cacheDir, "gift-\u0024{event?.giftId}.mp3")
+                    .takeIf { it.exists() && it.length() > 0L }
+            }
+            val audioUri = cachedAudio?.toURI()?.toString() ?: audioUrl
+            player.addListener(object : Player.Listener {
+                private var retriedRemote = false
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    // A stale or partial cached MP3 must not silence a gift.
+                    if (cachedAudio != null && !retriedRemote) {
+                        retriedRemote = true
+                        player.setMediaItem(MediaItem.fromUri(audioUrl))
+                        player.prepare()
+                        player.playWhenReady = true
+                    }
+                }
+            })
+            player.setMediaItem(MediaItem.fromUri(audioUri))
             player.prepare()
             player.playWhenReady = true
         }
