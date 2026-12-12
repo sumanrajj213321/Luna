@@ -481,6 +481,7 @@ internal fun VoiceRoomStageContent(
     var localSeatEmojiId by remember { mutableStateOf("") }
     var localSeatEmojiEventId by remember { mutableStateOf("") }
     var giftIntroFinishedFor by remember { mutableStateOf("") }
+    var giftShowcaseFor by remember { mutableStateOf("") }
     val seatAvatarCenters = remember { mutableStateMapOf<String, Offset>() }
     var giftFlightStart by remember { mutableStateOf(Offset.Zero) }
     var giftFlightEnd by remember { mutableStateOf(Offset.Zero) }
@@ -524,8 +525,13 @@ internal fun VoiceRoomStageContent(
                     giftFlightProgress.animateTo(1f, animationSpec = tween(650, easing = FastOutSlowInEasing))
                     giftFlightRunning = false
                     if (giftBurst?.id == activeGift.id) {
-                        if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
-                        else onClearGiftBurst()
+                        giftShowcaseFor = activeGift.id
+                        delay(2_200L)
+                        if (giftBurst?.id == activeGift.id) {
+                            giftShowcaseFor = ""
+                            if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
+                            else onClearGiftBurst()
+                        }
                     }
                 }
             } else {
@@ -538,9 +544,14 @@ internal fun VoiceRoomStageContent(
                 giftFlightProgress.animateTo(1f, animationSpec = tween(650, easing = FastOutSlowInEasing))
                 giftFlightRunning = false
                 if (giftBurst?.id == activeGift.id) {
-                    if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
-                    else onClearGiftBurst()
-                }
+                        giftShowcaseFor = activeGift.id
+                        delay(2_200L)
+                        if (giftBurst?.id == activeGift.id) {
+                            giftShowcaseFor = ""
+                            if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
+                            else onClearGiftBurst()
+                        }
+                    }
             }
         }
     }
@@ -1681,6 +1692,38 @@ internal fun VoiceRoomStageContent(
                     onFinished = onClearVipEntrance,
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 46.dp)
                 )
+            }
+            // Reference-style central gift showcase runs after the gift reaches the recipient.
+            giftBurst?.takeIf { giftShowcaseFor == it.id }?.let { showcaseGift ->
+                val showcaseItem = activeGifts.firstOrNull { it.id == showcaseGift.giftId }
+                val showcaseMotion = rememberInfiniteTransition(label = "gift_showcase_motion")
+                val showcaseFloat by showcaseMotion.animateFloat(
+                    initialValue = -12f,
+                    targetValue = 12f,
+                    animationSpec = infiniteRepeatable(animation = tween(650, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
+                    label = "gift_showcase_float"
+                )
+                val showcaseScale by showcaseMotion.animateFloat(
+                    initialValue = 0.94f,
+                    targetValue = 1.06f,
+                    animationSpec = infiniteRepeatable(animation = tween(650, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
+                    label = "gift_showcase_scale"
+                )
+                Box(modifier = Modifier.fillMaxSize().zIndex(122f), contentAlignment = Alignment.Center) {
+                    Text("✦", color = Color(0xFFFFE58A), fontSize = 34.sp,
+                        modifier = Modifier.offset(x = (-58).dp, y = (showcaseFloat - 34).dp))
+                    Text("✦", color = Color(0xFF8DEBFF), fontSize = 28.sp,
+                        modifier = Modifier.offset(x = 62.dp, y = (showcaseFloat + 28).dp))
+                    if (showcaseItem != null) {
+                        GiftCatalogArtwork(
+                            gift = showcaseItem,
+                            modifier = Modifier.size(132.dp).offset(y = showcaseFloat.dp).graphicsLayer {
+                                scaleX = showcaseScale
+                                scaleY = showcaseScale
+                            }
+                        )
+                    }
+                }
             }
             // Gift animations are independent of the optional VIP effects toggle.
             giftBurst?.takeIf { giftIntroFinishedFor == it.id && it.giftId in animatedRoomGiftIds }?.let { animatedGift ->
