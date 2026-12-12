@@ -483,6 +483,7 @@ internal fun VoiceRoomStageContent(
     var giftIntroFinishedFor by remember { mutableStateOf("") }
     var giftShowcaseFor by remember { mutableStateOf("") }
     val seatAvatarCenters = remember { mutableStateMapOf<String, Offset>() }
+    var roomRootBounds by remember { mutableStateOf(Offset.Zero) }
     var giftFlightStart by remember { mutableStateOf(Offset.Zero) }
     var giftFlightEnd by remember { mutableStateOf(Offset.Zero) }
     var giftFlightCenter by remember { mutableStateOf(Offset.Zero) }
@@ -520,22 +521,29 @@ internal fun VoiceRoomStageContent(
             }
             if (giftBurst?.id != activeGift.id) {
                 giftFlightRunning = false
-            } else if (senderPoint == null || recipientPoint == null) {
+            } else if (recipientPoint == null) {
+                // Receiver seat is required; sender may be an off-seat listener.
                 onClearGiftBurst()
             } else {
-                giftFlightStart = senderPoint
+                val senderWasSeated = senderPoint != null
+                val resolvedSenderPoint = senderPoint ?: Offset(
+                    with(density) { 42.dp.toPx() },
+                    (roomRootBounds.y - with(density) { 160.dp.toPx() }).coerceAtLeast(with(density) { 60.dp.toPx() })
+                )
+                giftFlightStart = resolvedSenderPoint
                 giftFlightEnd = recipientPoint
                 val sameUser = activeGift.senderId.isNotBlank() &&
                     activeGift.senderId == activeGift.recipientId
                 giftFlightCenter = if (sameUser) {
+                    // Self-gift loops around the same avatar instead of travelling to another seat.
                     Offset(
-                        senderPoint.x,
-                        senderPoint.y + with(density) { 300.dp.toPx() }
+                        resolvedSenderPoint.x + with(density) { 42.dp.toPx() },
+                        resolvedSenderPoint.y + with(density) { 110.dp.toPx() }
                     )
                 } else {
                     Offset(
-                        (senderPoint.x + recipientPoint.x) / 2f,
-                        (senderPoint.y + recipientPoint.y) / 2f + with(density) { 260.dp.toPx() }
+                        (resolvedSenderPoint.x + recipientPoint.x) / 2f,
+                        (resolvedSenderPoint.y + recipientPoint.y) / 2f + with(density) { if (senderWasSeated) 260.dp.toPx() else 190.dp.toPx() }
                     )
                 }
                 giftFlightProgress.snapTo(0f)
@@ -709,6 +717,9 @@ internal fun VoiceRoomStageContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .onGloballyPositioned { coordinates ->
+                    roomRootBounds = Offset(coordinates.size.width.toFloat(), coordinates.size.height.toFloat())
+                }
         ) {
             // Keep the room owner's selected background visible in normal rooms and PK mode.
             // PK UI is layered above this shared background instead of replacing it.
