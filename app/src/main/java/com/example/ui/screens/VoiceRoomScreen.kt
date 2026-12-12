@@ -1708,7 +1708,7 @@ internal fun VoiceRoomStageContent(
                 flightY = inverse * inverse * giftFlightStart.y +
                     2f * inverse * flightProgress * giftFlightCenter.y +
                     flightProgress * flightProgress * giftFlightEnd.y
-                val flightScale = if (flightProgress <= 0.5f) {
+                flightScale = if (flightProgress <= 0.5f) {
                     0.82f + (flightProgress / 0.5f) * 2.18f
                 } else {
                     3.0f * (1f - (flightProgress - 0.5f) / 0.5f) + 0.04f
