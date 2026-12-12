@@ -375,7 +375,10 @@ class RoomViewModel(
             _giftBurst.value = normalized
             return
         }
-        if (active.senderId == event.senderId) {
+        // A single visual batch must represent one sender and one gift type.
+        // Otherwise the per-recipient flight can show mixed artwork while the
+        // completion overlay only has one event-level giftId.
+        if (active.senderId == event.senderId && active.giftId == event.giftId) {
             val targets = (active.batchTargets + target)
             _giftBurst.value = active.copy(
                 batchTargets = targets,
@@ -384,7 +387,7 @@ class RoomViewModel(
             return
         }
         val last = pendingGiftBursts.lastOrNull()
-        if (last != null && last.senderId == event.senderId) {
+        if (last != null && last.senderId == event.senderId && last.giftId == event.giftId) {
             val targets = last.batchTargets + target
             pendingGiftBursts[pendingGiftBursts.lastIndex] = last.copy(
                 batchTargets = targets,
