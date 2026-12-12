@@ -485,6 +485,7 @@ internal fun VoiceRoomStageContent(
     val seatAvatarCenters = remember { mutableStateMapOf<String, Offset>() }
     var giftFlightStart by remember { mutableStateOf(Offset.Zero) }
     var giftFlightEnd by remember { mutableStateOf(Offset.Zero) }
+    var giftFlightCenter by remember { mutableStateOf(Offset.Zero) }
     var giftFlightRunning by remember { mutableStateOf(false) }
     val giftFlightProgress = remember { Animatable(0f) }
     val animatedRoomGiftIds = remember {
@@ -517,12 +518,17 @@ internal fun VoiceRoomStageContent(
                     onClearGiftBurst()
                 } else {
                     giftFlightEnd = resolved
+                    giftFlightCenter = Offset(resolved.x, resolved.y + with(density) { 300.dp.toPx() })
                     giftFlightStart = seatAvatarCenters[currentUser.userId]
                         ?.takeUnless { activeGift.recipientId == currentUser.userId }
                         ?: Offset(resolved.x, resolved.y + with(density) { 280.dp.toPx() })
                     giftFlightProgress.snapTo(0f)
                     giftFlightRunning = true
-                    giftFlightProgress.animateTo(1f, animationSpec = tween(650, easing = FastOutSlowInEasing))
+                    giftFlightProgress.animateTo(0.5f, animationSpec = tween(850, easing = FastOutSlowInEasing))
+                    if (giftBurst?.id == activeGift.id) delay(1_500L)
+                    if (giftBurst?.id == activeGift.id) {
+                        giftFlightProgress.animateTo(1f, animationSpec = tween(850, easing = FastOutSlowInEasing))
+                    }
                     giftFlightRunning = false
                     if (giftBurst?.id == activeGift.id) {
                         giftShowcaseFor = activeGift.id
@@ -536,12 +542,17 @@ internal fun VoiceRoomStageContent(
                 }
             } else {
                 giftFlightEnd = target
+                giftFlightCenter = Offset(target.x, target.y + with(density) { 300.dp.toPx() })
                 giftFlightStart = seatAvatarCenters[currentUser.userId]
                     ?.takeUnless { activeGift.recipientId == currentUser.userId }
                     ?: Offset(target.x, target.y + with(density) { 280.dp.toPx() })
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
-                giftFlightProgress.animateTo(1f, animationSpec = tween(650, easing = FastOutSlowInEasing))
+                giftFlightProgress.animateTo(0.5f, animationSpec = tween(850, easing = FastOutSlowInEasing))
+                    if (giftBurst?.id == activeGift.id) delay(1_500L)
+                    if (giftBurst?.id == activeGift.id) {
+                        giftFlightProgress.animateTo(1f, animationSpec = tween(850, easing = FastOutSlowInEasing))
+                    }
                 giftFlightRunning = false
                 if (giftBurst?.id == activeGift.id) {
                         giftShowcaseFor = activeGift.id
@@ -1693,51 +1704,33 @@ internal fun VoiceRoomStageContent(
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 46.dp)
                 )
             }
-            // Reference-style central gift showcase runs after the gift reaches the recipient.
-            giftBurst?.takeIf { giftShowcaseFor == it.id }?.let { showcaseGift ->
-                val showcaseItem = activeGifts.firstOrNull { it.id == showcaseGift.giftId }
-                val showcaseMotion = rememberInfiniteTransition(label = "gift_showcase_motion")
-                val showcaseFloat by showcaseMotion.animateFloat(
-                    initialValue = -12f,
-                    targetValue = 12f,
-                    animationSpec = infiniteRepeatable(animation = tween(650, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
-                    label = "gift_showcase_float"
-                )
-                val showcaseScale by showcaseMotion.animateFloat(
-                    initialValue = 0.94f,
-                    targetValue = 1.06f,
-                    animationSpec = infiniteRepeatable(animation = tween(650, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
-                    label = "gift_showcase_scale"
-                )
-                Box(modifier = Modifier.fillMaxSize().zIndex(122f), contentAlignment = Alignment.Center) {
-                    Text("✦", color = Color(0xFFFFE58A), fontSize = 34.sp,
-                        modifier = Modifier.offset(x = (-58).dp, y = (showcaseFloat - 34).dp))
-                    Text("✦", color = Color(0xFF8DEBFF), fontSize = 28.sp,
-                        modifier = Modifier.offset(x = 62.dp, y = (showcaseFloat + 28).dp))
-                    if (showcaseItem != null) {
-                        GiftCatalogArtwork(
-                            gift = showcaseItem,
-                            modifier = Modifier.size(132.dp).offset(y = showcaseFloat.dp).graphicsLayer {
-                                scaleX = showcaseScale
-                                scaleY = showcaseScale
-                            }
-                        )
-                    }
-                }
-            }
             // Gift animations are independent of the optional VIP effects toggle.
             giftBurst?.takeIf { giftIntroFinishedFor == it.id && it.giftId in animatedRoomGiftIds }?.let { animatedGift ->
                 GiftBurstOverlay(event = animatedGift, onFinished = onClearGiftBurst, quantityOverride = if (comboGift != null) comboCount.toLong() else null, modifier = Modifier.fillMaxSize())
             }
             if (giftFlightRunning && giftBurst != null) {
-                val flightX = giftFlightStart.x + (giftFlightEnd.x - giftFlightStart.x) * giftFlightProgress.value
-                val flightY = giftFlightStart.y + (giftFlightEnd.y - giftFlightStart.y) * giftFlightProgress.value
+                val flightProgress = giftFlightProgress.value
+                val flightX: Float
+                val flightY: Float
+                val flightScale: Float
+                if (flightProgress <= 0.5f) {
+                    val phase = (flightProgress / 0.5f).coerceIn(0f, 1f)
+                    flightX = giftFlightStart.x + (giftFlightCenter.x - giftFlightStart.x) * phase
+                    flightY = giftFlightStart.y + (giftFlightCenter.y - giftFlightStart.y) * phase
+                    flightScale = 1f + phase * 2.15f
+                } else {
+                    val phase = ((flightProgress - 0.5f) / 0.5f).coerceIn(0f, 1f)
+                    flightX = giftFlightCenter.x + (giftFlightEnd.x - giftFlightCenter.x) * phase
+                    flightY = giftFlightCenter.y + (giftFlightEnd.y - giftFlightCenter.y) * phase
+                    flightScale = 3.15f - phase * 2.15f
+                }
                 val flightGift = activeGifts.firstOrNull { it.id == giftBurst.giftId }
                 if (flightGift != null) {
                     GiftCatalogArtwork(
                         gift = flightGift,
                         modifier = Modifier
                             .size(42.dp)
+                            .graphicsLayer { scaleX = flightScale; scaleY = flightScale }
                             .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 21.dp.toPx() }).roundToInt(), (flightY - with(density) { 21.dp.toPx() }).roundToInt()) }
                             .zIndex(125f)
                     )
