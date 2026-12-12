@@ -2559,10 +2559,16 @@ class RoomRepository(
 
             db.runTransaction { tx ->
                 val senderSnap = tx.get(senderRef)
+                require(senderSnap.exists()) { "Your account profile could not be found. Please sign in again." }
                 val recipientSnap = if (recipientId != uid) tx.get(recipientRef) else senderSnap
-                val liveCoins = senderSnap.getLong("coinBalance") ?: sender.coinBalance
-                val liveSent = senderSnap.getLong("totalGiftsSent") ?: sender.totalGiftsSent
-                val liveSenderXp = senderSnap.getLong("xp") ?: sender.xp
+                require(recipientSnap.exists()) { "The selected recipient profile could not be found. Please rejoin the room and try again." }
+
+                // Firestore rules calculate gift counter/XP deltas from the stored document.
+                // Use the same stored values here (rather than stale UI profile fallbacks),
+                // otherwise a missing legacy field can make the transaction fail validation.
+                val liveCoins = senderSnap.getLong("coinBalance") ?: 0L
+                val liveSent = senderSnap.getLong("totalGiftsSent") ?: 0L
+                val liveSenderXp = senderSnap.getLong("xp") ?: 0L
                 require(liveCoins >= totalCost) { "Not enough coins for ${safeQty}x ${gift.name} ($totalCost needed)." }
 
                 val newSenderXp = liveSenderXp + (totalCost / 5L)
