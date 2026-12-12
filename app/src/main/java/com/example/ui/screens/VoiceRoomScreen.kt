@@ -489,6 +489,7 @@ internal fun VoiceRoomStageContent(
     var giftFlightEnd by remember { mutableStateOf(Offset.Zero) }
     var giftFlightCenter by remember { mutableStateOf(Offset.Zero) }
     var giftFlightRunning by remember { mutableStateOf(false) }
+    var giftSenderWasSeated by remember { mutableStateOf(false) }
     var comboButtonCenter by remember { mutableStateOf(Offset.Zero) }
     var onlineUsersIconCenter by remember { mutableStateOf(Offset.Zero) }
     val giftFlightProgress = remember { Animatable(0f) }
@@ -524,6 +525,7 @@ internal fun VoiceRoomStageContent(
                 val senderCurrentlySeated = currentStage.hostSeat.occupantId == activeGift.senderId ||
                     currentStage.speakerSeats.any { it.occupantId == activeGift.senderId } ||
                     partnerSeat?.occupantId == activeGift.senderId
+                giftSenderWasSeated = senderCurrentlySeated
                 val actualSenderPoint = senderPoint.takeIf { senderCurrentlySeated }
                 giftFlightStart = actualSenderPoint ?: comboButtonCenter.takeIf { it != Offset.Zero }
                     ?: Offset(with(density) { 42.dp.toPx() }, roomRootBounds.y - with(density) { 160.dp.toPx() })
@@ -1706,7 +1708,7 @@ internal fun VoiceRoomStageContent(
                     listOf(GiftBurstTarget(giftBurst.recipientId, giftBurst.recipientName, giftBurst.giftId, giftBurst.quantity))
                 }
                 targets.forEach { target ->
-                    val endPoint = if (giftBurst.senderId == target.recipientId && seatAvatarCenters[giftBurst.senderId] == null) {
+                    val endPoint = if (giftBurst.senderId == target.recipientId && !giftSenderWasSeated) {
                         onlineUsersIconCenter.takeIf { it != Offset.Zero } ?: giftFlightEnd
                     } else {
                         seatAvatarCenters[target.recipientId] ?: giftFlightEnd
