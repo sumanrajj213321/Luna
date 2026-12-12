@@ -1930,7 +1930,7 @@ service cloud.firestore {
               : data.giftId == 'gift_blue_sakura_kiss'
             ? data.coinCost == 49000 * data.quantity
           : data.giftId == 'gift_royal_romance'
-                ? data.coinCost == 55000 * data.quantity
+                ? data.coinCost == 200000 * data.quantity
               : data.giftId == 'gift_neon_car'
                 ? data.coinCost == 29999 * data.quantity
               : data.giftId == 'gift_ocean_mermaid'
