@@ -2832,12 +2832,18 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                             if (Build.VERSION.SDK_INT >= 28) add(ImageDecoderDecoder.Factory())
                         }.build()
                     }
-                    val animationUrl = event.giftId.let(::giftWebpAnimationUrl)
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
+                    val animationUrl = remember(event.id) { event.giftId.let(::giftWebpAnimationUrl) }
+                    // Gift progress updates recompose this overlay continuously. Keep the
+                    // same ImageRequest for this event; rebuilding it on every frame
+                    // restarts animated WebP decoding and can leave audio playing alone.
+                    val webpAnimationRequest = remember(event.id, animationUrl) {
+                        ImageRequest.Builder(context)
                             .data(animationUrl)
                             .crossfade(false)
-                            .build(),
+                            .build()
+                    }
+                    AsyncImage(
+                        model = webpAnimationRequest,
                         imageLoader = newGiftImageLoader,
                         contentDescription = "${event.giftName} transparent animated gift",
                         modifier = Modifier
