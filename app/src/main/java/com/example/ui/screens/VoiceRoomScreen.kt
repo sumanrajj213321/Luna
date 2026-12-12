@@ -517,9 +517,13 @@ internal fun VoiceRoomStageContent(
                 if (resolved == null) {
                     onClearGiftBurst()
                 } else {
-                    giftFlightEnd = resolved
-                    giftFlightCenter = Offset(resolved.x, resolved.y + with(density) { 300.dp.toPx() })
                     giftFlightStart = seatAvatarCenters[currentUser.userId] ?: resolved
+                    // The gift returns into the same sender avatar it emerged from.
+                    giftFlightEnd = giftFlightStart
+                    giftFlightCenter = Offset(
+                        (giftFlightStart.x + resolved.x) / 2f,
+                        (giftFlightStart.y + resolved.y) / 2f + with(density) { 220.dp.toPx() }
+                    )
                     giftFlightProgress.snapTo(0f)
                     giftFlightRunning = true
                     giftFlightProgress.animateTo(0.5f, animationSpec = tween(850, easing = FastOutSlowInEasing))
@@ -534,9 +538,13 @@ internal fun VoiceRoomStageContent(
                     }
                 }
             } else {
-                giftFlightEnd = target
-                giftFlightCenter = Offset(target.x, target.y + with(density) { 300.dp.toPx() })
                 giftFlightStart = seatAvatarCenters[currentUser.userId] ?: target
+                // Match the reference: emerge from the sender DP, then return inside that DP.
+                giftFlightEnd = giftFlightStart
+                giftFlightCenter = Offset(
+                    (giftFlightStart.x + target.x) / 2f,
+                    (giftFlightStart.y + target.y) / 2f + with(density) { 220.dp.toPx() }
+                )
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
                 giftFlightProgress.animateTo(0.5f, animationSpec = tween(850, easing = FastOutSlowInEasing))
@@ -1703,12 +1711,12 @@ internal fun VoiceRoomStageContent(
                     val phase = (flightProgress / 0.5f).coerceIn(0f, 1f)
                     flightX = giftFlightStart.x + (giftFlightCenter.x - giftFlightStart.x) * phase
                     flightY = giftFlightStart.y + (giftFlightCenter.y - giftFlightStart.y) * phase
-                    flightScale = 1f + phase * 2.15f
+                    flightScale = 0.82f + phase * 2.33f
                 } else {
                     val phase = ((flightProgress - 0.5f) / 0.5f).coerceIn(0f, 1f)
                     flightX = giftFlightCenter.x + (giftFlightEnd.x - giftFlightCenter.x) * phase
                     flightY = giftFlightCenter.y + (giftFlightEnd.y - giftFlightCenter.y) * phase
-                    flightScale = 3.15f - phase * 2.15f
+                    flightScale = 3.15f * (1f - phase) + 0.04f
                 }
                 val flightGift = activeGifts.firstOrNull { it.id == giftBurst.giftId }
                 if (flightGift != null) {
@@ -1716,7 +1724,11 @@ internal fun VoiceRoomStageContent(
                         gift = flightGift,
                         modifier = Modifier
                             .size(42.dp)
-                            .graphicsLayer { scaleX = flightScale; scaleY = flightScale }
+                            .graphicsLayer {
+                                scaleX = flightScale
+                                scaleY = flightScale
+                                alpha = if (flightProgress > 0.94f) ((1f - flightProgress) / 0.06f).coerceIn(0f, 1f) else 1f
+                            }
                             .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 21.dp.toPx() }).roundToInt(), (flightY - with(density) { 21.dp.toPx() }).roundToInt()) }
                             .zIndex(125f)
                     )
