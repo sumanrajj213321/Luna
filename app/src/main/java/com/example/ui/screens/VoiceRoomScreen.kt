@@ -2063,7 +2063,22 @@ internal fun VoiceRoomStageContent(
         RoomGiftStoreSheet(
             currentUser = currentUser,
             stage = currentStage,
-            onlineMembers = onlineUsers,
+            // Keep the permanent owner identity selectable even while the owner is offline.
+            // The owner still occupies the dedicated Host seat in the room stage.
+            onlineMembers = (
+                onlineUsers.filterNot { it.userId == currentRoom.effectiveOwnerId } +
+                    RoomOnlineMember(
+                        userId = currentRoom.effectiveOwnerId,
+                        username = currentStage.hostSeat.occupantName.ifBlank { currentRoom.effectiveOwnerName },
+                        avatarUrl = currentStage.hostSeat.occupantAvatarUrl.ifBlank { currentRoom.hostAvatarUrl },
+                        vipLevel = currentStage.hostSeat.occupantVipLevel,
+                        gender = currentStage.hostSeat.occupantGender,
+                        stageRole = "HOST",
+                        seatIndex = 0,
+                        isRoomAdmin = currentRoom.isRoomAdmin(currentRoom.effectiveOwnerId),
+                        frameColorArgb = currentStage.hostSeat.occupantFrameColorArgb
+                    )
+            ),
             gifts = activeGifts,
             initialRecipientId = preselectedGiftRecipientId,
             onDismiss = {
