@@ -2057,6 +2057,7 @@ internal fun VoiceRoomStageContent(
         RoomGiftStoreSheet(
             currentUser = currentUser,
             stage = currentStage,
+            partnerSeat = partnerSeat,
             // Keep the permanent owner identity selectable even while the owner is offline.
             // The owner still occupies the dedicated Host seat in the room stage.
             onlineMembers = (
