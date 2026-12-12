@@ -4148,25 +4148,26 @@ private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
                 lineTo(size.width * 0.345f, size.height * 0.355f)
                 close()
             }
+            // Recolor the full crystal face so the sample "20" baked into the
+            // reference GIF is fully hidden. The live level is drawn directly on
+            // this same crystal surface below—no inset plate or number backdrop.
             drawPath(
                 crystal,
                 Brush.linearGradient(
-                    listOf(crystalColor.copy(alpha = 0.54f), crystalShade.copy(alpha = 0.38f), crystalColor.copy(alpha = 0.48f))
+                    listOf(crystalColor, crystalShade, crystalColor.copy(red = (crystalColor.red * 0.82f).coerceIn(0f, 1f)))
                 )
             )
-            // A small inset facet masks the reference artwork's sample number (20),
-            // allowing the live room level to be rendered dynamically above it.
-            val numberFacet = Path().apply {
-                moveTo(cx, size.height * 0.315f)
-                lineTo(size.width * 0.605f, size.height * 0.405f)
-                lineTo(size.width * 0.59f, size.height * 0.515f)
-                lineTo(cx, size.height * 0.575f)
-                lineTo(size.width * 0.41f, size.height * 0.515f)
-                lineTo(size.width * 0.395f, size.height * 0.405f)
-                close()
+            val facetLines = Path().apply {
+                moveTo(cx, size.height * 0.155f)
+                lineTo(cx, size.height * 0.675f)
+                moveTo(size.width * 0.345f, size.height * 0.355f)
+                lineTo(cx, size.height * 0.435f)
+                lineTo(size.width * 0.655f, size.height * 0.355f)
+                moveTo(size.width * 0.365f, size.height * 0.585f)
+                lineTo(cx, size.height * 0.435f)
+                lineTo(size.width * 0.635f, size.height * 0.585f)
             }
-            drawPath(numberFacet, Brush.linearGradient(listOf(crystalShade.copy(alpha = 0.94f), crystalColor.copy(alpha = 0.92f))))
-            drawPath(numberFacet, Color.White.copy(alpha = 0.22f), style = Stroke(width = 0.65.dp.toPx()))
+            drawPath(facetLines, Color.White.copy(alpha = 0.30f), style = Stroke(width = 0.55.dp.toPx()))
         }
         Text(
             text = safeLevel.toString(),
