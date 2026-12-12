@@ -504,46 +504,40 @@ internal fun VoiceRoomStageContent(
             giftFlightRunning = false
             giftFlightProgress.snapTo(0f)
         } else {
-            val target = seatAvatarCenters[activeGift.recipientId]
-            if (target == null) {
-                // Wait briefly for the recipient seat to report its on-screen position.
-                var attempts = 0
-                var resolved: Offset? = null
-                while (attempts < 10 && resolved == null && giftBurst?.id == activeGift.id) {
-                    delay(100L)
-                    resolved = seatAvatarCenters[activeGift.recipientId]
-                    attempts++
-                }
-                if (resolved == null) {
-                    onClearGiftBurst()
-                } else {
-                    giftFlightStart = seatAvatarCenters[currentUser.userId] ?: resolved
-                    // Travel from the sender's DP to the recipient's DP.
-                    giftFlightEnd = resolved
-                    giftFlightCenter = Offset(
-                        (giftFlightStart.x + resolved.x) / 2f,
-                        (giftFlightStart.y + resolved.y) / 2f + with(density) { 260.dp.toPx() }
-                    )
-                    giftFlightProgress.snapTo(0f)
-                    giftFlightRunning = true
-                    giftFlightProgress.animateTo(
-                    1f,
-                    animationSpec = tween(2_000, easing = FastOutSlowInEasing)
-                )
-                    giftFlightRunning = false
-                    if (giftBurst?.id == activeGift.id) {
-                        if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
-                        else onClearGiftBurst()
-                    }
-                }
+            // Resolve both endpoints from the actual transaction IDs. This is important
+            // when the sender and receiver are different users (or the same user).
+            var senderPoint = seatAvatarCenters[activeGift.senderId]
+            var recipientPoint = seatAvatarCenters[activeGift.recipientId]
+            var attempts = 0
+            while (attempts < 15 &&
+                (senderPoint == null || recipientPoint == null) &&
+                giftBurst?.id == activeGift.id
+            ) {
+                delay(100L)
+                senderPoint = seatAvatarCenters[activeGift.senderId]
+                recipientPoint = seatAvatarCenters[activeGift.recipientId]
+                attempts++
+            }
+            if (giftBurst?.id != activeGift.id) {
+                giftFlightRunning = false
+            } else if (senderPoint == null || recipientPoint == null) {
+                onClearGiftBurst()
             } else {
-                giftFlightStart = seatAvatarCenters[currentUser.userId] ?: target
-                // The flight must finish at the recipient avatar, not loop back to sender.
-                giftFlightEnd = target
-                giftFlightCenter = Offset(
-                    (giftFlightStart.x + target.x) / 2f,
-                    (giftFlightStart.y + target.y) / 2f + with(density) { 260.dp.toPx() }
-                )
+                giftFlightStart = senderPoint
+                giftFlightEnd = recipientPoint
+                val sameUser = activeGift.senderId.isNotBlank() &&
+                    activeGift.senderId == activeGift.recipientId
+                giftFlightCenter = if (sameUser) {
+                    Offset(
+                        senderPoint.x,
+                        senderPoint.y + with(density) { 300.dp.toPx() }
+                    )
+                } else {
+                    Offset(
+                        (senderPoint.x + recipientPoint.x) / 2f,
+                        (senderPoint.y + recipientPoint.y) / 2f + with(density) { 260.dp.toPx() }
+                    )
+                }
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
                 giftFlightProgress.animateTo(
