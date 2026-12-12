@@ -482,12 +482,10 @@ internal fun VoiceRoomStageContent(
     var localSeatEmojiId by remember { mutableStateOf("") }
     var localSeatEmojiEventId by remember { mutableStateOf("") }
     var giftIntroFinishedFor by remember { mutableStateOf("") }
-    var giftShowcaseFor by remember { mutableStateOf("") }
     val seatAvatarCenters = remember { mutableStateMapOf<String, Offset>() }
     var roomRootBounds by remember { mutableStateOf(Offset.Zero) }
     var roomRootOrigin by remember { mutableStateOf(Offset.Zero) }
     var giftFlightStart by remember { mutableStateOf(Offset.Zero) }
-    var giftFlightEnd by remember { mutableStateOf(Offset.Zero) }
     var giftFlightTargets by remember { mutableStateOf<Map<String, Offset>>(emptyMap()) }
     var giftFlightTargetStartProgress by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
     var giftFlightCenter by remember { mutableStateOf(Offset.Zero) }
@@ -557,7 +555,6 @@ internal fun VoiceRoomStageContent(
                 } else {
                     giftFlightTargets = measuredTargets
                     giftFlightTargetStartProgress = measuredTargets.keys.associateWith { 0f }
-                    giftFlightEnd = giftFlightTargets[activeGift.recipientId] ?: giftFlightTargets.values.first()
                     giftFlightCenter = Offset(roomRootBounds.x / 2f, roomRootBounds.y / 2f)
                     giftFlightProgress.snapTo(0f)
                     giftFlightRunning = true
@@ -1196,8 +1193,7 @@ internal fun VoiceRoomStageContent(
                                 .testTag("room_listeners_pill")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp).onGloballyPositioned { coordinates ->
-                                },
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
