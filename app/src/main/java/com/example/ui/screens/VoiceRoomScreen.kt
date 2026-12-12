@@ -521,9 +521,13 @@ internal fun VoiceRoomStageContent(
                 // Seated senders launch from their own DP. Listeners launch from the
                 // existing combo control; self-gifts from listeners finish at Online Users.
                 val selfGift = activeGift.senderId == activeGift.recipientId
-                giftFlightStart = senderPoint ?: comboButtonCenter.takeIf { it != Offset.Zero }
+                val senderCurrentlySeated = currentStage.hostSeat.occupantId == activeGift.senderId ||
+                    currentStage.speakerSeats.any { it.occupantId == activeGift.senderId } ||
+                    partnerSeat?.occupantId == activeGift.senderId
+                val actualSenderPoint = senderPoint.takeIf { senderCurrentlySeated }
+                giftFlightStart = actualSenderPoint ?: comboButtonCenter.takeIf { it != Offset.Zero }
                     ?: Offset(with(density) { 42.dp.toPx() }, roomRootBounds.y - with(density) { 160.dp.toPx() })
-                giftFlightEnd = if (selfGift && senderPoint == null) {
+                giftFlightEnd = if (selfGift && actualSenderPoint == null) {
                     onlineUsersIconCenter.takeIf { it != Offset.Zero } ?: giftFlightStart
                 } else {
                     seatAvatarCenters[activeGift.recipientId] ?: giftFlightStart
@@ -531,10 +535,11 @@ internal fun VoiceRoomStageContent(
                 giftFlightCenter = Offset(roomRootBounds.x / 2f, roomRootBounds.y * 0.46f)
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
-                giftFlightProgress.animateTo(1f, animationSpec = tween(2_200, easing = FastOutSlowInEasing))
-                if (giftBurst?.id == activeGift.id) delay(1_000L)
+                // Keep the centre showcase readable before the fan-out begins.
+                giftFlightProgress.animateTo(1f, animationSpec = tween(3_200, easing = FastOutSlowInEasing))
+                if (giftBurst?.id == activeGift.id) delay(1_250L)
                 if (giftBurst?.id == activeGift.id) {
-                    giftFlightProgress.animateTo(2f, animationSpec = tween(2_400, easing = FastOutSlowInEasing))
+                    giftFlightProgress.animateTo(2f, animationSpec = tween(3_600, easing = FastOutSlowInEasing))
                 }
                 giftFlightRunning = false
                 if (giftBurst?.id == activeGift.id) {
