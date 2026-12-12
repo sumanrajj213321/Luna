@@ -532,26 +532,27 @@ internal fun VoiceRoomStageContent(
                 )
                 giftFlightStart = resolvedSenderPoint
                 giftFlightEnd = recipientPoint
-                val sameUser = activeGift.senderId.isNotBlank() &&
-                    activeGift.senderId == activeGift.recipientId
-                giftFlightCenter = if (sameUser) {
-                    // Self-gift loops around the same avatar instead of travelling to another seat.
-                    Offset(
-                        resolvedSenderPoint.x + with(density) { 42.dp.toPx() },
-                        resolvedSenderPoint.y + with(density) { 110.dp.toPx() }
-                    )
-                } else {
-                    Offset(
-                        (resolvedSenderPoint.x + recipientPoint.x) / 2f,
-                        (resolvedSenderPoint.y + recipientPoint.y) / 2f + with(density) { if (senderWasSeated) 260.dp.toPx() else 190.dp.toPx() }
-                    )
-                }
+                // Every gift must visibly pass through the room centre before it
+                // travels to the receiver. This is a real waypoint, not a Bezier
+                // control point, so the gift cannot skip the showcase.
+                giftFlightCenter = Offset(
+                    roomRootBounds.x / 2f,
+                    roomRootBounds.y * 0.46f
+                )
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
+                // Slow source -> centre, hold for a clear showcase, then centre -> target.
                 giftFlightProgress.animateTo(
                     1f,
-                    animationSpec = tween(2_000, easing = FastOutSlowInEasing)
+                    animationSpec = tween(1_650, easing = FastOutSlowInEasing)
                 )
+                if (giftBurst?.id == activeGift.id) delay(850L)
+                if (giftBurst?.id == activeGift.id) {
+                    giftFlightProgress.animateTo(
+                        2f,
+                        animationSpec = tween(1_850, easing = FastOutSlowInEasing)
+                    )
+                }
                 giftFlightRunning = false
                 if (giftBurst?.id == activeGift.id) {
                     if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
@@ -1706,23 +1707,27 @@ internal fun VoiceRoomStageContent(
                 GiftBurstOverlay(event = animatedGift, onFinished = onClearGiftBurst, quantityOverride = if (comboGift != null) comboCount.toLong() else null, modifier = Modifier.fillMaxSize())
             }
             if (giftFlightRunning && giftBurst != null) {
-                val flightProgress = giftFlightProgress.value
-                val flightX: Float
-                val flightY: Float
-                val flightScale: Float
-                // One continuous quadratic arc: emerge from sender DP, float outward,
-                // then curve back and shrink into the same DP without a sharp V-shaped corner.
-                val inverse = 1f - flightProgress
-                flightX = inverse * inverse * giftFlightStart.x +
-                    2f * inverse * flightProgress * giftFlightCenter.x +
-                    flightProgress * flightProgress * giftFlightEnd.x
-                flightY = inverse * inverse * giftFlightStart.y +
-                    2f * inverse * flightProgress * giftFlightCenter.y +
-                    flightProgress * flightProgress * giftFlightEnd.y
-                flightScale = if (flightProgress <= 0.5f) {
-                    0.82f + (flightProgress / 0.5f) * 2.18f
-                } else {
-                    3.0f * (1f - (flightProgress - 0.5f) / 0.5f) + 0.04f
+                val flightProgress = giftFlightProgress.value.coerceIn(0f, 2f)
+                val firstLeg = flightProgress <= 1f
+                val legT = if (firstLeg) flightProgress else flightProgress - 1f
+                val legStart = if (firstLeg) giftFlightStart else giftFlightCenter
+                val legEnd = if (firstLeg) giftFlightCenter else giftFlightEnd
+                val inverse = 1f - legT
+                // Two separate smooth arcs meet at the exact centre waypoint.
+                // The second leg ends at the receiver avatar centre and shrinks
+                // almost to zero so the artwork visibly enters and hides in the DP.
+                val arcLift = with(density) { 112.dp.toPx() }
+                val controlX = (legStart.x + legEnd.x) / 2f
+                val controlY = (legStart.y + legEnd.y) / 2f - arcLift
+                val flightX = inverse * inverse * legStart.x +
+                    2f * inverse * legT * controlX +
+                    legT * legT * legEnd.x
+                val flightY = inverse * inverse * legStart.y +
+                    2f * inverse * legT * controlY +
+                    legT * legT * legEnd.y
+                val flightScale = when {
+                    firstLeg -> 0.82f + legT * 1.78f
+                    else -> 2.60f * (1f - legT) + 0.015f
                 }
                 val flightGift = activeGifts.firstOrNull { it.id == giftBurst.giftId }
                 if (flightGift != null) {
@@ -1733,7 +1738,7 @@ internal fun VoiceRoomStageContent(
                             .graphicsLayer {
                                 scaleX = flightScale
                                 scaleY = flightScale
-                                alpha = if (flightProgress > 0.94f) ((1f - flightProgress) / 0.06f).coerceIn(0f, 1f) else 1f
+                                alpha = if (flightProgress > 1.88f) ((2f - flightProgress) / 0.12f).coerceIn(0f, 1f) else 1f
                             }
                             .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 21.dp.toPx() }).roundToInt(), (flightY - with(density) { 21.dp.toPx() }).roundToInt()) }
                             .zIndex(125f)
