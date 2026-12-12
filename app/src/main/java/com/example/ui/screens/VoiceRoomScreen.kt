@@ -1271,7 +1271,7 @@ internal fun VoiceRoomStageContent(
                         if (currentRoom.partnerSeatEnabled) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                                 verticalAlignment = Alignment.Top
                             ) {
                                 HostSeatTile(
