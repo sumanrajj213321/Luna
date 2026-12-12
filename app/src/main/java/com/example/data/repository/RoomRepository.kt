@@ -38,6 +38,7 @@ import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.combine
@@ -591,7 +592,14 @@ class RoomRepository(
             .map { snapshot ->
                 safeTotal(snapshot.documents.map { it.getLong("coinCost") ?: 0L })
             }
-            .catch { emit(0L) }
+            // Room-session creation can race the first listener registration.
+            // Do not emit zero and permanently complete on that transient denial:
+            // retry until the room session exists and the lifetime history is readable.
+            .retryWhen { cause, attempt ->
+                Log.w(TAG, "Room gift transaction total listener retry for room $roomId", cause)
+                kotlinx.coroutines.delay((1_000L * (attempt + 1L)).coerceAtMost(30_000L))
+                true
+            }
 
         val roomMessageTotal = db.collection("rooms").document(roomId)
             .collection("messages")
@@ -600,7 +608,11 @@ class RoomRepository(
             .map { snapshot ->
                 safeTotal(snapshot.documents.map { it.getLong("giftCoins") ?: 0L })
             }
-            .catch { emit(0L) }
+            .retryWhen { cause, attempt ->
+                Log.w(TAG, "Room gift message total listener retry for room $roomId", cause)
+                kotlinx.coroutines.delay((1_000L * (attempt + 1L)).coerceAtMost(30_000L))
+                true
+            }
 
         return combine(transactionTotal, roomMessageTotal) { transactions, messages ->
             maxOf(transactions, messages)
