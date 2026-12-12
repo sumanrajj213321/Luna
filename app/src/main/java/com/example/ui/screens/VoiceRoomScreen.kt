@@ -217,6 +217,7 @@ fun VoiceRoomScreen(
     val stage by roomViewModel.voiceStage.collectAsStateWithLifecycle()
     val messages by roomViewModel.messages.collectAsStateWithLifecycle()
     val roomGiftTransactions by roomViewModel.roomGiftTransactions.collectAsStateWithLifecycle()
+    val roomGiftCoinsTotal by roomViewModel.roomGiftCoins.collectAsStateWithLifecycle()
     val listeners by roomViewModel.listeners.collectAsStateWithLifecycle()
     val onlineUsers by roomViewModel.onlineUsers.collectAsStateWithLifecycle()
     val mySeatInvitation by roomViewModel.mySeatInvitation.collectAsStateWithLifecycle()
@@ -271,6 +272,7 @@ fun VoiceRoomScreen(
         currentUser = currentUser,
         messages = messages,
         giftTransactions = roomGiftTransactions,
+        roomGiftCoinsTotal = roomGiftCoinsTotal,
         listeners = listeners,
         onlineUsers = onlineUsers,
         voiceConnection = voiceConnection,
@@ -373,6 +375,7 @@ internal fun VoiceRoomStageContent(
     currentUser: UserProfile,
     messages: List<RoomMessage>,
     giftTransactions: List<GiftTransaction> = emptyList(),
+    roomGiftCoinsTotal: Long = 0L,
     listeners: List<RoomListener>,
     onlineUsers: List<RoomOnlineMember> = emptyList(),
     voiceConnection: VoiceConnectionState,
@@ -452,8 +455,14 @@ internal fun VoiceRoomStageContent(
     val chatListState = rememberLazyListState()
     val visibleMessages = messages.filter { it.type != "EMOJI" && it.senderId !in blockedUserIds }
     val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val roomGiftCoins = remember(currentRoom.id, giftTransactions) {
-        giftTransactions.filter { it.roomId == currentRoom.id }.sumOf { it.coinCost.coerceAtLeast(0L) }
+    val roomGiftCoins = remember(currentRoom.id, giftTransactions, roomGiftCoinsTotal) {
+        val transactionCoins = giftTransactions.asSequence()
+            .filter { it.roomId == currentRoom.id }
+            .fold(0L) { total, gift ->
+                val amount = gift.coinCost.coerceAtLeast(0L)
+                if (Long.MAX_VALUE - total < amount) Long.MAX_VALUE else total + amount
+            }
+        maxOf(transactionCoins, roomGiftCoinsTotal.coerceAtLeast(0L))
     }
     val roomExp = RoomLevelProgression.expFromGiftCoins(roomGiftCoins)
     val roomLevel = RoomLevelProgression.levelForExp(roomExp)
