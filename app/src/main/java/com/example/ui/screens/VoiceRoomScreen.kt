@@ -512,8 +512,7 @@ internal fun VoiceRoomStageContent(
         giftFlightTargets = emptyMap()
         giftFlightTargetStartProgress = emptyMap()
         giftFlightProgress.snapTo(0f)
-        if (activeGift == null) {
-        } else {
+        if (activeGift != null) {
             // Resolve seat membership separately from measured positions: the owner
             // keeps the permanent Host seat while offline, so their DP remains a valid target.
                         val targets = activeGift.batchTargets.ifEmpty {
