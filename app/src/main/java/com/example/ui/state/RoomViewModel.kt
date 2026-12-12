@@ -336,7 +336,7 @@ class RoomViewModel(
                                             giftId = giftMessage.giftId,
                                             quantity = giftMessage.giftQuantity.coerceIn(1L, 999L),
                                             senderAvatarUrl = giftMessage.senderAvatarUrl,
-                                            recipientId = giftMessage.recipientId,
+                                            recipientId = giftMessage.targetSeatUserId,
                                             senderId = giftMessage.senderId
                                         ))
                                     }
