@@ -492,7 +492,7 @@ internal fun VoiceRoomStageContent(
     var giftFlightTargetStartProgress by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
     var giftFlightCenter by remember { mutableStateOf(Offset.Zero) }
     var giftFlightRunning by remember { mutableStateOf(false) }
-        var comboButtonCenter by remember { mutableStateOf(Offset.Zero) }
+    var comboButtonCenter by remember { mutableStateOf(Offset.Zero) }
     val giftFlightProgress = remember { Animatable(0f) }
     val animatedRoomGiftIds = remember {
         setOf(
@@ -515,7 +515,7 @@ internal fun VoiceRoomStageContent(
         if (activeGift != null) {
             // Resolve seat membership separately from measured positions: the owner
             // keeps the permanent Host seat while offline, so their DP remains a valid target.
-                        val targets = activeGift.batchTargets.ifEmpty {
+            val targets = activeGift.batchTargets.ifEmpty {
                 listOf(GiftBurstTarget(activeGift.recipientId, activeGift.recipientName, activeGift.giftId, activeGift.quantity))
             }
             val senderCurrentlySeated = currentRoom.effectiveOwnerId == activeGift.senderId ||
@@ -1831,8 +1831,16 @@ internal fun VoiceRoomStageContent(
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1
                         )
+                        val bannerRecipients = bannerGift.batchTargets
+                            .map { it.recipientId to it.recipientName }
+                            .distinctBy { it.first }
+                        val recipientLabel = if (bannerRecipients.size > 1) {
+                            "Send to ${bannerRecipients.size} people"
+                        } else {
+                            "Send to ${bannerRecipients.firstOrNull()?.second ?: bannerGift.recipientName}"
+                        }
                         Text(
-                            text = "Send to ${bannerGift.recipientName}",
+                            text = recipientLabel,
                             color = Color.White.copy(alpha = 0.92f),
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1
