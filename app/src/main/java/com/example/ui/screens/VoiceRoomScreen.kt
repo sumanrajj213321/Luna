@@ -1779,7 +1779,7 @@ internal fun VoiceRoomStageContent(
                                 .graphicsLayer {
                                     scaleX = flightScale
                                     scaleY = flightScale
-                                    alpha = if (flightProgress > 1.88f) ((2f - flightProgress) / 0.12f).coerceIn(0f, 1f) else 1f
+                                    alpha = if (flightProgress > 1.96f) ((2f - flightProgress) / 0.04f).coerceIn(0f, 1f) else 1f
                                 }
                                 .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 21.dp.toPx() }).roundToInt(), (flightY - with(density) { 21.dp.toPx() }).roundToInt()) }
                                 .zIndex(125f)
