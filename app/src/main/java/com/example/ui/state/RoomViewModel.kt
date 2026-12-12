@@ -290,6 +290,8 @@ class RoomViewModel(
                                 voiceEngine.disconnect()
                                 roomMessagesJob?.cancel()
                                 roomGiftTransactionsJob?.cancel()
+                                roomGiftCoinsJob?.cancel()
+                                _roomGiftCoins.value = 0L
                                 _messages.value = emptyList()
                                 _giftBurst.value = null
                                 pendingGiftBursts.clear()
