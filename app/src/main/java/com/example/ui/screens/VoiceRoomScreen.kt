@@ -4144,10 +4144,10 @@ private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit
         )
-        // Re-tint only the crystal area; the gold crown, leaves and metal rim stay unchanged.
+        // Preserve the original crystal artwork and facets from the animated badge.
+        // A transparent hue wash gives each level its own color without hiding the crystal.
         Canvas(Modifier.fillMaxSize()) {
             val cx = size.width * 0.5f
-            val cy = size.height * 0.435f
             val crystal = Path().apply {
                 moveTo(cx, size.height * 0.155f)
                 lineTo(size.width * 0.655f, size.height * 0.355f)
@@ -4157,26 +4157,16 @@ private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
                 lineTo(size.width * 0.345f, size.height * 0.355f)
                 close()
             }
-            // Recolor the full crystal face so the sample "20" baked into the
-            // reference GIF is fully hidden. The live level is drawn directly on
-            // this same crystal surface below—no inset plate or number backdrop.
             drawPath(
                 crystal,
                 Brush.linearGradient(
-                    listOf(crystalColor, crystalShade, crystalColor.copy(red = (crystalColor.red * 0.82f).coerceIn(0f, 1f)))
+                    listOf(
+                        crystalColor.copy(alpha = 0.28f),
+                        crystalShade.copy(alpha = 0.24f),
+                        crystalColor.copy(alpha = 0.30f)
+                    )
                 )
             )
-            val facetLines = Path().apply {
-                moveTo(cx, size.height * 0.155f)
-                lineTo(cx, size.height * 0.675f)
-                moveTo(size.width * 0.345f, size.height * 0.355f)
-                lineTo(cx, size.height * 0.435f)
-                lineTo(size.width * 0.655f, size.height * 0.355f)
-                moveTo(size.width * 0.365f, size.height * 0.585f)
-                lineTo(cx, size.height * 0.435f)
-                lineTo(size.width * 0.635f, size.height * 0.585f)
-            }
-            drawPath(facetLines, Color.White.copy(alpha = 0.30f), style = Stroke(width = 0.55.dp.toPx()))
         }
         Text(
             text = safeLevel.toString(),
