@@ -490,8 +490,7 @@ internal fun VoiceRoomStageContent(
     var giftFlightEnd by remember { mutableStateOf(Offset.Zero) }
     var giftFlightCenter by remember { mutableStateOf(Offset.Zero) }
     var giftFlightRunning by remember { mutableStateOf(false) }
-    var giftSenderWasSeated by remember { mutableStateOf(false) }
-    var comboButtonCenter by remember { mutableStateOf(Offset.Zero) }
+        var comboButtonCenter by remember { mutableStateOf(Offset.Zero) }
     val giftFlightProgress = remember { Animatable(0f) }
     val animatedRoomGiftIds = remember {
         setOf(
@@ -511,8 +510,7 @@ internal fun VoiceRoomStageContent(
         } else {
             // Resolve seat membership separately from measured positions: the owner
             // keeps the permanent Host seat while offline, so their DP remains a valid target.
-            val selfGift = activeGift.senderId == activeGift.recipientId
-            val targets = activeGift.batchTargets.ifEmpty {
+                        val targets = activeGift.batchTargets.ifEmpty {
                 listOf(GiftBurstTarget(activeGift.recipientId, activeGift.recipientName, activeGift.giftId, activeGift.quantity))
             }
             val senderCurrentlySeated = currentRoom.effectiveOwnerId == activeGift.senderId ||
@@ -522,8 +520,7 @@ internal fun VoiceRoomStageContent(
             var senderPoint = seatAvatarCenters[activeGift.senderId]
             var recipientPoint = seatAvatarCenters[activeGift.recipientId]
             fun missingTargetSeat(): Boolean = targets.any { target ->
-                !(target.recipientId == activeGift.senderId && !senderCurrentlySeated) &&
-                    seatAvatarCenters[target.recipientId] == null
+                seatAvatarCenters[target.recipientId] == null
             }
             var attempts = 0
             while (attempts < 30 && giftBurst?.id == activeGift.id &&
@@ -541,9 +538,7 @@ internal fun VoiceRoomStageContent(
                 giftFlightRunning = false
                 onClearGiftBurst()
             } else {
-                // Seated senders launch from their own DP. Listeners launch from the
-                // existing combo control; self-gifts from listeners finish at Online Users.
-                giftSenderWasSeated = senderCurrentlySeated
+                // Seated senders launch from their DP; off-seat senders use the existing combo control.
                 val actualSenderPoint = senderPoint.takeIf { senderCurrentlySeated }
                 giftFlightStart = actualSenderPoint ?: comboButtonCenter.takeIf { it != Offset.Zero }
                     ?: Offset(with(density) { 42.dp.toPx() }, roomRootBounds.y - with(density) { 160.dp.toPx() })
@@ -1149,7 +1144,6 @@ internal fun VoiceRoomStageContent(
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp).onGloballyPositioned { coordinates ->
-                                    onlineUsersIconCenter = coordinates.positionInRoot() - roomRootOrigin + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
                                 },
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1267,7 +1261,7 @@ internal fun VoiceRoomStageContent(
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
                                     isManager = isManager,
                                     modifier = Modifier.width(96.dp).onGloballyPositioned { coordinates ->
-                                        partnerSeat?.occupantId?.takeIf { it.isNotBlank() }?.let { seatAvatarCenters[it] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() }) }
+                                        partnerSeat?.occupantId?.takeIf { it.isNotBlank() }?.let { seatAvatarCenters[it] = coordinates.positionInRoot() - roomRootOrigin + Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() }) }
                                     },
                                     onModerate = onModeratePartnerSeat,
                                     onInviteClick = { inviteTargetSeatIndex = 9 },
@@ -1723,13 +1717,12 @@ internal fun VoiceRoomStageContent(
                 val firstLeg = flightProgress <= 1f
                 val legT = if (firstLeg) flightProgress else flightProgress - 1f
                 val legStart = if (firstLeg) giftFlightStart else giftFlightCenter
-                val inverse = 1f - legT
                 val targets = giftBurst.batchTargets.ifEmpty {
                     listOf(GiftBurstTarget(giftBurst.recipientId, giftBurst.recipientName, giftBurst.giftId, giftBurst.quantity))
                 }
                 targets.forEachIndexed { targetIndex, target ->
                     // Before the centre showcase, render one shared gift only.
-                    // After the showcase, fan out one arc per recipient simultaneously.
+                    // After the showcase, send one straight flight to each recipient simultaneously.
                     if (!firstLeg || targetIndex == 0) {
                     val endPoint = seatAvatarCenters[target.recipientId] ?: giftFlightEnd
                     val legEnd = if (firstLeg) giftFlightCenter else endPoint
