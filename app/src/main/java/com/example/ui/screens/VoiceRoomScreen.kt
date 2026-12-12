@@ -556,10 +556,10 @@ internal fun VoiceRoomStageContent(
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
                 // Keep the centre showcase readable before the fan-out begins.
-                giftFlightProgress.animateTo(1f, animationSpec = tween(3_200, easing = FastOutSlowInEasing))
-                if (giftBurst?.id == activeGift.id) delay(1_250L)
+                giftFlightProgress.animateTo(1f, animationSpec = tween(7_600, easing = FastOutSlowInEasing))
+                if (giftBurst?.id == activeGift.id) delay(1_400L)
                 if (giftBurst?.id == activeGift.id) {
-                    giftFlightProgress.animateTo(2f, animationSpec = tween(3_600, easing = FastOutSlowInEasing))
+                    giftFlightProgress.animateTo(2f, animationSpec = tween(11_000, easing = FastOutSlowInEasing))
                 }
                 giftFlightRunning = false
                 if (giftBurst?.id == activeGift.id) {
