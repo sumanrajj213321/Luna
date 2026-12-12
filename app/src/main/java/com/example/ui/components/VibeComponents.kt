@@ -2439,9 +2439,9 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
                     if (royalGardenPlayer === failed) royalGardenPlayer = null
                     true
                 }
+                player.setOnPreparedListener { prepared -> prepared.start() }
                 royalGardenPlayer = player
                 player.prepareAsync()
-                player.setOnPreparedListener { prepared -> prepared.start() }
             }.onFailure {
                 runCatching { player.release() }
             }
