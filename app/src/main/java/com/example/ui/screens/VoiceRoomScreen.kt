@@ -1538,10 +1538,6 @@ internal fun VoiceRoomStageContent(
                             ) {
                                 currentStage.speakerSeats.chunked(4).forEach { rowSeats ->
                                     Box(modifier = Modifier.fillMaxWidth().heightIn(min = 82.dp)) {
-                                        SeatPairHeartbeatVeins(
-                                            Modifier.fillMaxWidth().height(82.dp),
-                                            pairsPerRow = 2
-                                        )
                                         Row(
                                             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
                                             horizontalArrangement = Arrangement.SpaceEvenly,
