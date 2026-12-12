@@ -519,9 +519,7 @@ internal fun VoiceRoomStageContent(
                 } else {
                     giftFlightEnd = resolved
                     giftFlightCenter = Offset(resolved.x, resolved.y + with(density) { 300.dp.toPx() })
-                    giftFlightStart = seatAvatarCenters[currentUser.userId]
-                        ?.takeUnless { activeGift.recipientId == currentUser.userId }
-                        ?: Offset(resolved.x, resolved.y + with(density) { 280.dp.toPx() })
+                    giftFlightStart = seatAvatarCenters[currentUser.userId] ?: resolved
                     giftFlightProgress.snapTo(0f)
                     giftFlightRunning = true
                     giftFlightProgress.animateTo(0.5f, animationSpec = tween(850, easing = FastOutSlowInEasing))
@@ -531,21 +529,14 @@ internal fun VoiceRoomStageContent(
                     }
                     giftFlightRunning = false
                     if (giftBurst?.id == activeGift.id) {
-                        giftShowcaseFor = activeGift.id
-                        delay(2_200L)
-                        if (giftBurst?.id == activeGift.id) {
-                            giftShowcaseFor = ""
-                            if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
-                            else onClearGiftBurst()
-                        }
+                        if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
+                        else onClearGiftBurst()
                     }
                 }
             } else {
                 giftFlightEnd = target
                 giftFlightCenter = Offset(target.x, target.y + with(density) { 300.dp.toPx() })
-                giftFlightStart = seatAvatarCenters[currentUser.userId]
-                    ?.takeUnless { activeGift.recipientId == currentUser.userId }
-                    ?: Offset(target.x, target.y + with(density) { 280.dp.toPx() })
+                giftFlightStart = seatAvatarCenters[currentUser.userId] ?: target
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
                 giftFlightProgress.animateTo(0.5f, animationSpec = tween(850, easing = FastOutSlowInEasing))
@@ -555,14 +546,9 @@ internal fun VoiceRoomStageContent(
                     }
                 giftFlightRunning = false
                 if (giftBurst?.id == activeGift.id) {
-                        giftShowcaseFor = activeGift.id
-                        delay(2_200L)
-                        if (giftBurst?.id == activeGift.id) {
-                            giftShowcaseFor = ""
-                            if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
-                            else onClearGiftBurst()
-                        }
-                    }
+                    if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
+                    else onClearGiftBurst()
+                }
             }
         }
     }
