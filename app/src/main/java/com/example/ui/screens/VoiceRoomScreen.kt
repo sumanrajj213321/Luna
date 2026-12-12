@@ -527,7 +527,7 @@ internal fun VoiceRoomStageContent(
             }
             var attempts = 0
             while (attempts < 30 && giftBurst?.id == activeGift.id &&
-                ((senderCurrentlySeated && senderPoint == null) || (!selfGift && missingTargetSeat()))) {
+                ((senderCurrentlySeated && senderPoint == null) || missingTargetSeat())) {
                 delay(100L)
                 senderPoint = seatAvatarCenters[activeGift.senderId]
                 recipientPoint = seatAvatarCenters[activeGift.recipientId]
@@ -535,7 +535,7 @@ internal fun VoiceRoomStageContent(
             }
             if (giftBurst?.id != activeGift.id) {
                 giftFlightRunning = false
-            } else if (!selfGift && (recipientPoint == null || missingTargetSeat())) {
+            } else if (missingTargetSeat()) {
                 // Never draw a non-self gift back to its sender just because the
                 // receiver's seat position has not been laid out.
                 giftFlightRunning = false
