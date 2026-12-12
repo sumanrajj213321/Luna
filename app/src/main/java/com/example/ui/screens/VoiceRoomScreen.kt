@@ -1225,9 +1225,7 @@ internal fun VoiceRoomStageContent(
                                 verticalAlignment = Alignment.Top
                             ) {
                                 HostSeatTile(
-                                modifier = Modifier.width(78.dp).onGloballyPositioned { coordinates ->
-                                    if (currentStage.hostSeat.occupantId.isNotBlank()) seatAvatarCenters[currentStage.hostSeat.occupantId] = coordinates.positionInRoot() - roomRootOrigin + Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() })
-                                },
+                                modifier = Modifier.width(78.dp),
                                 seat = currentStage.hostSeat,
                                 ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
                                 isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
@@ -1241,7 +1239,8 @@ internal fun VoiceRoomStageContent(
                                     ?.takeIf { it.isNotBlank() }
                                     ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
                                 hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
-                                onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
+                                onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) },
+                                onAvatarCenter = { point -> seatAvatarCenters[currentStage.hostSeat.occupantId] = point - roomRootOrigin }
                             )
                                 PartnerSeatTile(
                                     partnerSeat = displayedPartnerSeat,
@@ -1260,11 +1259,10 @@ internal fun VoiceRoomStageContent(
                                     isOwner = isOwner,
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
                                     isManager = isManager,
-                                    modifier = Modifier.width(96.dp).onGloballyPositioned { coordinates ->
-                                        partnerSeat?.occupantId?.takeIf { it.isNotBlank() }?.let { seatAvatarCenters[it] = coordinates.positionInRoot() - roomRootOrigin + Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() }) }
-                                    },
+                                    modifier = Modifier.width(96.dp),
                                     onModerate = onModeratePartnerSeat,
                                     onInviteClick = { inviteTargetSeatIndex = 9 },
+                                    onAvatarCenter = { point -> partnerSeat?.occupantId?.takeIf { it.isNotBlank() }?.let { seatAvatarCenters[it] = point - roomRootOrigin } },
                                     onClick = {
                                         when {
                                             pendingPartnerSeatJoin -> Unit
@@ -1297,12 +1295,7 @@ internal fun VoiceRoomStageContent(
                                 verticalAlignment = Alignment.Top
                             ) {
                                 HostSeatTile(
-                                modifier = Modifier.width(78.dp).onGloballyPositioned { coordinates ->
-                                    if (currentStage.hostSeat.occupantId.isNotBlank()) {
-                                        seatAvatarCenters[currentStage.hostSeat.occupantId] = coordinates.positionInRoot() - roomRootOrigin +
-                                            Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() })
-                                    }
-                                },
+                                modifier = Modifier.width(78.dp),
                                 seat = currentStage.hostSeat,
                                 ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
                                 isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
@@ -1316,7 +1309,8 @@ internal fun VoiceRoomStageContent(
                                     ?.takeIf { it.isNotBlank() }
                                     ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
                                 hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
-                                onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
+                                onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) },
+                                onAvatarCenter = { point -> seatAvatarCenters[currentStage.hostSeat.occupantId] = point - roomRootOrigin }
                             )
                             }
                         }
@@ -1516,9 +1510,8 @@ internal fun VoiceRoomStageContent(
                                                 emojiEventId = recentSeatEmojis[seat.occupantId]?.id
                                                     ?.takeIf { it.isNotBlank() }
                                                     ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == seat.occupantId }.orEmpty(),
-                                                modifier = Modifier.weight(1f).onGloballyPositioned { coordinates ->
-                                                    if (seat.isOccupied) seatAvatarCenters[seat.occupantId] = coordinates.positionInRoot() - roomRootOrigin + Offset(coordinates.size.width / 2f, with(density) { 30.dp.toPx() })
-                                                },
+                                                modifier = Modifier.weight(1f),
+                                                onAvatarCenter = { point -> if (seat.isOccupied) seatAvatarCenters[seat.occupantId] = point - roomRootOrigin },
                                                 onClick = {
                                                     when {
                                                         seat.isOccupied -> activeSeatDialog = seat
@@ -3062,7 +3055,8 @@ private fun PartnerSeatTile(
     isManager: Boolean = false,
     onModerate: (muted: Boolean?, remove: Boolean) -> Unit = { _, _ -> },
     onInviteClick: () -> Unit = {},
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    onAvatarCenter: (Offset) -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -3076,7 +3070,9 @@ private fun PartnerSeatTile(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Box(
-                modifier = Modifier.size(68.dp),
+                modifier = Modifier.size(68.dp).onGloballyPositioned { coordinates ->
+                    if (partnerSeat?.isOccupied == true) onAvatarCenter(coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f))
+                },
                 contentAlignment = Alignment.Center
             ) {
                 val isMusicPlayingHere = partnerSeat?.isOccupied == true &&
@@ -3338,7 +3334,8 @@ private fun HostSeatTile(
     activeEmojiId: String = "",
     emojiEventId: String = "",
     hideIdentity: Boolean = false,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onAvatarCenter: (Offset) -> Unit = {}
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -3346,7 +3343,9 @@ private fun HostSeatTile(
             .clickable(onClick = onClick)
             .testTag("host_seat_0")
     ) {
-        Box(modifier = Modifier.size(68.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(68.dp).onGloballyPositioned { coordinates ->
+            onAvatarCenter(coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f))
+        }, contentAlignment = Alignment.Center) {
             val isMusicPlayingHere = roomMusic?.status == "PLAYING" && roomMusic.updatedBy == seat.occupantId
             if ((ownerOnline && isSpeaking) || isMusicPlayingHere) {
                 VoiceActivityRings(modifier = Modifier.size(62.dp))
@@ -3420,7 +3419,8 @@ private fun SpeakerSeatTile(
     activeEmojiId: String = "",
     emojiEventId: String = "",
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onAvatarCenter: (Offset) -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -3430,7 +3430,9 @@ private fun SpeakerSeatTile(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (seat.isOccupied) {
-            Box(modifier = Modifier.size(60.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(60.dp).onGloballyPositioned { coordinates ->
+                onAvatarCenter(coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f))
+            }, contentAlignment = Alignment.Center) {
                 val isMusicPlayingHere = roomMusic?.status == "PLAYING" &&
                     roomMusic?.updatedBy == seat.occupantId
                 if (isSpeaking || isMusicPlayingHere) {
