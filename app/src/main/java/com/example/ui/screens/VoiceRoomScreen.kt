@@ -485,13 +485,13 @@ internal fun VoiceRoomStageContent(
     var giftShowcaseFor by remember { mutableStateOf("") }
     val seatAvatarCenters = remember { mutableStateMapOf<String, Offset>() }
     var roomRootBounds by remember { mutableStateOf(Offset.Zero) }
+    var roomRootOrigin by remember { mutableStateOf(Offset.Zero) }
     var giftFlightStart by remember { mutableStateOf(Offset.Zero) }
     var giftFlightEnd by remember { mutableStateOf(Offset.Zero) }
     var giftFlightCenter by remember { mutableStateOf(Offset.Zero) }
     var giftFlightRunning by remember { mutableStateOf(false) }
     var giftSenderWasSeated by remember { mutableStateOf(false) }
     var comboButtonCenter by remember { mutableStateOf(Offset.Zero) }
-    var onlineUsersIconCenter by remember { mutableStateOf(Offset.Zero) }
     val giftFlightProgress = remember { Animatable(0f) }
     val animatedRoomGiftIds = remember {
         setOf(
@@ -547,19 +547,15 @@ internal fun VoiceRoomStageContent(
                 val actualSenderPoint = senderPoint.takeIf { senderCurrentlySeated }
                 giftFlightStart = actualSenderPoint ?: comboButtonCenter.takeIf { it != Offset.Zero }
                     ?: Offset(with(density) { 42.dp.toPx() }, roomRootBounds.y - with(density) { 160.dp.toPx() })
-                giftFlightEnd = if (selfGift && actualSenderPoint == null) {
-                    onlineUsersIconCenter.takeIf { it != Offset.Zero } ?: giftFlightStart
-                } else {
-                    recipientPoint ?: giftFlightStart
-                }
+                giftFlightEnd = recipientPoint ?: giftFlightStart
                 giftFlightCenter = Offset(roomRootBounds.x / 2f, roomRootBounds.y * 0.46f)
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
                 // Keep the centre showcase readable before the fan-out begins.
-                giftFlightProgress.animateTo(1f, animationSpec = tween(7_600, easing = FastOutSlowInEasing))
-                if (giftBurst?.id == activeGift.id) delay(1_400L)
+                giftFlightProgress.animateTo(1f, animationSpec = tween(900, easing = FastOutSlowInEasing))
+                if (giftBurst?.id == activeGift.id) delay(350L)
                 if (giftBurst?.id == activeGift.id) {
-                    giftFlightProgress.animateTo(2f, animationSpec = tween(11_000, easing = FastOutSlowInEasing))
+                    giftFlightProgress.animateTo(2f, animationSpec = tween(1_100, easing = FastOutSlowInEasing))
                 }
                 giftFlightRunning = false
                 if (giftBurst?.id == activeGift.id) {
@@ -727,6 +723,7 @@ internal fun VoiceRoomStageContent(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .onGloballyPositioned { coordinates ->
+                    roomRootOrigin = coordinates.positionInRoot()
                     roomRootBounds = Offset(coordinates.size.width.toFloat(), coordinates.size.height.toFloat())
                 }
         ) {
@@ -1152,7 +1149,7 @@ internal fun VoiceRoomStageContent(
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp).onGloballyPositioned { coordinates ->
-                                    onlineUsersIconCenter = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
+                                    onlineUsersIconCenter = coordinates.positionInRoot() - roomRootOrigin + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
                                 },
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1235,7 +1232,7 @@ internal fun VoiceRoomStageContent(
                             ) {
                                 HostSeatTile(
                                 modifier = Modifier.width(78.dp).onGloballyPositioned { coordinates ->
-                                    if (currentStage.hostSeat.occupantId.isNotBlank()) seatAvatarCenters[currentStage.hostSeat.occupantId] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() })
+                                    if (currentStage.hostSeat.occupantId.isNotBlank()) seatAvatarCenters[currentStage.hostSeat.occupantId] = coordinates.positionInRoot() - roomRootOrigin + Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() })
                                 },
                                 seat = currentStage.hostSeat,
                                 ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
@@ -1526,7 +1523,7 @@ internal fun VoiceRoomStageContent(
                                                     ?.takeIf { it.isNotBlank() }
                                                     ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == seat.occupantId }.orEmpty(),
                                                 modifier = Modifier.weight(1f).onGloballyPositioned { coordinates ->
-                                                    if (seat.isOccupied) seatAvatarCenters[seat.occupantId] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 30.dp.toPx() })
+                                                    if (seat.isOccupied) seatAvatarCenters[seat.occupantId] = coordinates.positionInRoot() - roomRootOrigin + Offset(coordinates.size.width / 2f, with(density) { 30.dp.toPx() })
                                                 },
                                                 onClick = {
                                                     when {
@@ -1734,21 +1731,11 @@ internal fun VoiceRoomStageContent(
                     // Before the centre showcase, render one shared gift only.
                     // After the showcase, fan out one arc per recipient simultaneously.
                     if (!firstLeg || targetIndex == 0) {
-                    val endPoint = if (giftBurst.senderId == target.recipientId && !giftSenderWasSeated) {
-                        onlineUsersIconCenter.takeIf { it != Offset.Zero } ?: giftFlightEnd
-                    } else {
-                        seatAvatarCenters[target.recipientId] ?: giftFlightEnd
-                    }
+                    val endPoint = seatAvatarCenters[target.recipientId] ?: giftFlightEnd
                     val legEnd = if (firstLeg) giftFlightCenter else endPoint
-                    val dx = legEnd.x - legStart.x
-                    val dy = legEnd.y - legStart.y
-                    val distance = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(1f)
-                    val bend = with(density) { (distance * 0.18f).coerceIn(34.dp.toPx(), 108.dp.toPx()) }
-                    val direction = if (dx >= 0f) -1f else 1f
-                    val controlX = (legStart.x + legEnd.x) / 2f + (-dy / distance) * bend * direction
-                    val controlY = (legStart.y + legEnd.y) / 2f + (dx / distance) * bend * direction
-                    val flightX = inverse * inverse * legStart.x + 2f * inverse * legT * controlX + legT * legT * legEnd.x
-                    val flightY = inverse * inverse * legStart.y + 2f * inverse * legT * controlY + legT * legT * legEnd.y
+                    // Straight centre-to-centre travel keeps the gift aligned with each DP.
+                    val flightX = legStart.x + (legEnd.x - legStart.x) * legT
+                    val flightY = legStart.y + (legEnd.y - legStart.y) * legT
                     val flightScale = if (firstLeg) 0.82f + legT * 1.78f else 2.60f * (1f - legT) + 0.015f
                     val flightGift = activeGifts.firstOrNull { it.id == target.giftId }
                     if (flightGift != null) {
