@@ -543,7 +543,7 @@ internal fun VoiceRoomStageContent(
                 giftFlightStart = actualSenderPoint ?: comboButtonCenter.takeIf { it != Offset.Zero }
                     ?: Offset(with(density) { 42.dp.toPx() }, roomRootBounds.y - with(density) { 160.dp.toPx() })
                 giftFlightEnd = recipientPoint ?: giftFlightStart
-                giftFlightCenter = Offset(roomRootBounds.x / 2f, roomRootBounds.y * 0.46f)
+                giftFlightCenter = Offset(roomRootBounds.x / 2f, roomRootBounds.y / 2f)
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
                 // Keep the centre showcase readable before the fan-out begins.
