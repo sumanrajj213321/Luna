@@ -2682,6 +2682,8 @@ class RoomRepository(
                         "createdAt" to FieldValue.serverTimestamp()
                     )
                 ).await()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 // Gift delivery and wallet state have already committed.
             }
@@ -2701,6 +2703,8 @@ class RoomRepository(
                             "createdAt" to FieldValue.serverTimestamp()
                         )
                     ).await()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (_: Exception) {
                     // Global announcement is best-effort.
                 }
@@ -2721,6 +2725,8 @@ class RoomRepository(
                             "createdAt" to FieldValue.serverTimestamp()
                         )
                     ).await()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (_: Exception) {
                     // Notification failure must not undo an already-sent gift.
                 }
