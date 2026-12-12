@@ -1883,18 +1883,20 @@ service cloud.firestore {
                giftId == 'gift_love_wheel' ? 8999 :
                giftId == 'gift_bunny' ? 5999 :
                giftId == 'gift_rose_bouquet' ? 6999 :
-               giftId == 'gift_kiss' ? 3999 :
+               giftId == 'gift_ruby_bag' ? 6999 :
+               giftId == 'gift_amethyst' ? 7999 :
+               giftId ==  'gift_kiss' ? 4999 :
                giftId == 'gift_love_hug' ? 4999 :
                giftId == 'gift_golden_mic' ? 9999 :
-               giftId == 'gift_chocolate' ? 2999 :
-               giftId == 'gift_icecream' ? 1999 :
-               giftId == 'gift_diamond_heels' ? 19999 :
-               giftId == 'gift_diamond_ring' ? 14999 :
+               giftId == 'gift_chocolate' ? 1499 :
+               giftId == 'gift_icecream' ? 999 :
+               giftId == 'gift_diamond_heels' ? 8999 :
+               giftId == 'gift_diamond_ring' ? 9999 :
                giftId == 'gift_lipstick' ? 3999 :
                giftId == 'gift_perfume' ? 12999 :
-               giftId == 'gift_love_letter' ? 5999 :
-               giftId == 'gift_new_year' ? 15999 :
-               giftId == 'gift_hearts' ? 3999 :
+               giftId == 'gift_love_letter' ? 3999 :
+               giftId == 'gift_new_year' ? 9999 :
+               giftId == 'gift_hearts' ? 2999 :
                giftId == 'gift_enchanted_heart' ? 24999 : -1;
       }
 
