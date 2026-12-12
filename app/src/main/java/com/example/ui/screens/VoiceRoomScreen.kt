@@ -135,6 +135,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 
@@ -1690,7 +1691,7 @@ internal fun VoiceRoomStageContent(
                     text = giftEmoji,
                     fontSize = 34.sp,
                     modifier = Modifier
-                        .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 17.dp.toPx() }).let { kotlin.math.roundToInt(it) }, (flightY - with(density) { 17.dp.toPx() }).roundToInt()) }
+                        .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 17.dp.toPx() }).let { it.roundToInt() }, (flightY - with(density) { 17.dp.toPx() }).roundToInt()) }
                         .zIndex(125f)
                 )
             }
