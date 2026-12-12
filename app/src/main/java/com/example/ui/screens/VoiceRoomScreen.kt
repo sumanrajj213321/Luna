@@ -1708,14 +1708,14 @@ internal fun VoiceRoomStageContent(
                             ),
                             shape = RoundedCornerShape(50)
                         )
-                        .padding(start = 5.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
+                        .padding(start = 7.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     VibeAvatar(
                         avatarUrl = bannerGift.senderAvatarUrl,
                         username = bannerGift.senderName,
-                        size = 36.dp
+                        size = 42.dp
                     )
                     Column(verticalArrangement = Arrangement.Center) {
                         Text(
@@ -1731,12 +1731,13 @@ internal fun VoiceRoomStageContent(
                             maxLines = 1
                         )
                     }
-                    Text(text = bannerEmoji, fontSize = 22.sp)
-                    if (bannerGift.quantity > 1L) {
+                    Text(text = bannerEmoji, fontSize = 26.sp)
+                    if (true) {
                         Text(
                             text = "x${bannerGift.quantity}",
                             color = Color.White,
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold
                         )
                     }
                 }
