@@ -522,10 +522,7 @@ internal fun VoiceRoomStageContent(
                     giftFlightEnd = giftFlightStart
                     giftFlightCenter = Offset(
                         (giftFlightStart.x + resolved.x) / 2f,
-                        minOf(
-                            size.height - with(density) { 190.dp.toPx() },
-                            giftFlightStart.y + with(density) { 620.dp.toPx() }
-                        )
+                        giftFlightStart.y + with(density) { 620.dp.toPx() }
                     )
                     giftFlightProgress.snapTo(0f)
                     giftFlightRunning = true
@@ -545,10 +542,7 @@ internal fun VoiceRoomStageContent(
                 giftFlightEnd = giftFlightStart
                 giftFlightCenter = Offset(
                     (giftFlightStart.x + target.x) / 2f,
-                    minOf(
-                        size.height - with(density) { 190.dp.toPx() },
-                        giftFlightStart.y + with(density) { 620.dp.toPx() }
-                    )
+                    giftFlightStart.y + with(density) { 620.dp.toPx() }
                 )
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
