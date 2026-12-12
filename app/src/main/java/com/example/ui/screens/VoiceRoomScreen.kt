@@ -167,6 +167,7 @@ import com.example.data.model.VoiceRoom
 import com.example.data.model.VoiceSeat
 import com.example.data.model.VoiceStage
 import com.example.ui.components.GiftBurstOverlay
+import com.example.ui.components.GiftCatalogArtwork
 import com.example.ui.components.FamilyTaillight
 import com.example.ui.components.ReportUserOrRoomDialog
 import com.example.ui.components.VibeAvatar
@@ -1688,17 +1689,19 @@ internal fun VoiceRoomStageContent(
             if (giftFlightRunning && giftBurst != null) {
                 val flightX = giftFlightStart.x + (giftFlightEnd.x - giftFlightStart.x) * giftFlightProgress.value
                 val flightY = giftFlightStart.y + (giftFlightEnd.y - giftFlightStart.y) * giftFlightProgress.value
-                val giftEmoji = activeGifts.firstOrNull { it.id == giftBurst.giftId }?.emoji?.ifBlank { "🎁" } ?: "🎁"
-                Text(
-                    text = giftEmoji,
-                    fontSize = 34.sp,
-                    modifier = Modifier
-                        .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 17.dp.toPx() }).let { it.roundToInt() }, (flightY - with(density) { 17.dp.toPx() }).roundToInt()) }
-                        .zIndex(125f)
-                )
+                val flightGift = activeGifts.firstOrNull { it.id == giftBurst.giftId }
+                if (flightGift != null) {
+                    GiftCatalogArtwork(
+                        gift = flightGift,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 21.dp.toPx() }).roundToInt(), (flightY - with(density) { 21.dp.toPx() }).roundToInt()) }
+                            .zIndex(125f)
+                    )
+                }
             }
             giftBurst?.let { bannerGift ->
-                val bannerEmoji = activeGifts.firstOrNull { it.id == bannerGift.giftId }?.emoji?.ifBlank { "🎁" } ?: "🎁"
+                val bannerArtwork = activeGifts.firstOrNull { it.id == bannerGift.giftId }
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -1733,7 +1736,12 @@ internal fun VoiceRoomStageContent(
                             maxLines = 1
                         )
                     }
-                    Text(text = bannerEmoji, fontSize = 26.sp)
+                    if (bannerArtwork != null) {
+                        GiftCatalogArtwork(
+                            gift = bannerArtwork,
+                            modifier = Modifier.size(width = 52.dp, height = 48.dp)
+                        )
+                    }
                     Text(
                         text = "x${bannerGift.quantity}",
                         color = Color.White,
