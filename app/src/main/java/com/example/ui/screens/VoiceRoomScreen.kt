@@ -526,11 +526,10 @@ internal fun VoiceRoomStageContent(
                     )
                     giftFlightProgress.snapTo(0f)
                     giftFlightRunning = true
-                    giftFlightProgress.animateTo(0.5f, animationSpec = tween(850, easing = FastOutSlowInEasing))
-                    if (giftBurst?.id == activeGift.id) delay(1_500L)
-                    if (giftBurst?.id == activeGift.id) {
-                        giftFlightProgress.animateTo(1f, animationSpec = tween(850, easing = FastOutSlowInEasing))
-                    }
+                    giftFlightProgress.animateTo(
+                    1f,
+                    animationSpec = tween(2_000, easing = FastOutSlowInEasing)
+                )
                     giftFlightRunning = false
                     if (giftBurst?.id == activeGift.id) {
                         if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
@@ -547,11 +546,10 @@ internal fun VoiceRoomStageContent(
                 )
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
-                giftFlightProgress.animateTo(0.5f, animationSpec = tween(850, easing = FastOutSlowInEasing))
-                    if (giftBurst?.id == activeGift.id) delay(1_500L)
-                    if (giftBurst?.id == activeGift.id) {
-                        giftFlightProgress.animateTo(1f, animationSpec = tween(850, easing = FastOutSlowInEasing))
-                    }
+                giftFlightProgress.animateTo(
+                    1f,
+                    animationSpec = tween(2_000, easing = FastOutSlowInEasing)
+                )
                 giftFlightRunning = false
                 if (giftBurst?.id == activeGift.id) {
                     if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
@@ -1707,16 +1705,19 @@ internal fun VoiceRoomStageContent(
                 val flightX: Float
                 val flightY: Float
                 val flightScale: Float
-                if (flightProgress <= 0.5f) {
-                    val phase = (flightProgress / 0.5f).coerceIn(0f, 1f)
-                    flightX = giftFlightStart.x + (giftFlightCenter.x - giftFlightStart.x) * phase
-                    flightY = giftFlightStart.y + (giftFlightCenter.y - giftFlightStart.y) * phase
-                    flightScale = 0.82f + phase * 2.33f
+                // One continuous quadratic arc: emerge from sender DP, float outward,
+                // then curve back and shrink into the same DP without a sharp V-shaped corner.
+                val inverse = 1f - flightProgress
+                flightX = inverse * inverse * giftFlightStart.x +
+                    2f * inverse * flightProgress * giftFlightCenter.x +
+                    flightProgress * flightProgress * giftFlightEnd.x
+                flightY = inverse * inverse * giftFlightStart.y +
+                    2f * inverse * flightProgress * giftFlightCenter.y +
+                    flightProgress * flightProgress * giftFlightEnd.y
+                val flightScale = if (flightProgress <= 0.5f) {
+                    0.82f + (flightProgress / 0.5f) * 1.05f
                 } else {
-                    val phase = ((flightProgress - 0.5f) / 0.5f).coerceIn(0f, 1f)
-                    flightX = giftFlightCenter.x + (giftFlightEnd.x - giftFlightCenter.x) * phase
-                    flightY = giftFlightCenter.y + (giftFlightEnd.y - giftFlightCenter.y) * phase
-                    flightScale = 3.15f * (1f - phase) + 0.04f
+                    1.87f * (1f - (flightProgress - 0.5f) / 0.5f) + 0.04f
                 }
                 val flightGift = activeGifts.firstOrNull { it.id == giftBurst.giftId }
                 if (flightGift != null) {
