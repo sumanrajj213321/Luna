@@ -696,7 +696,8 @@ data class GiftBurstTarget(
     val recipientId: String,
     val recipientName: String,
     val giftId: String,
-    val quantity: Long = 1L
+    val quantity: Long = 1L,
+    val eventId: String = ""
 )
 
 data class GiftBurstEvent(
