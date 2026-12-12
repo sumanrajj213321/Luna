@@ -2733,6 +2733,8 @@ class RoomRepository(
                         "giftCoins" to totalCost,
                         "giftQuantity" to safeQty,
                         "recipientName" to recipientName,
+                        // Route incoming room gift animation to the actual receiver seat.
+                        "targetSeatUserId" to recipientId,
                         "createdAt" to FieldValue.serverTimestamp()
                     )
                 ).await()
