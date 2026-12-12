@@ -2664,56 +2664,6 @@ class RoomRepository(
                     )
                 )
 
-                // Minimal public projection: lets every signed-in user see the recipient's Gift Wall
-                // without exposing private room/session or full transaction metadata.
-                tx.set(
-                    db.collection("public_gift_wall").document(giftTransactionRef.id),
-                    mapOf(
-                        "giftTransactionId" to giftTransactionRef.id,
-                        "wallVersion" to 2L,
-                        "senderId" to uid,
-                        "recipientId" to recipientId,
-                        "giftId" to gift.id,
-                        "giftName" to gift.name,
-                        "coinCost" to totalCost,
-                        "quantity" to safeQty,
-                        "createdAt" to FieldValue.serverTimestamp()
-                    )
-                )
-
-                if (totalCost >= 10_000L) {
-                    tx.set(
-                        db.collection("global_gift_announcements").document(giftTransactionRef.id),
-                        mapOf(
-                            "giftTransactionId" to giftTransactionRef.id,
-                            "senderId" to uid,
-                            "senderName" to sender.username.take(60),
-                            "recipientId" to recipientId,
-                            "recipientName" to recipientName.take(60),
-                            "roomId" to roomId,
-                            "giftName" to gift.name.take(60),
-                            "totalCoins" to totalCost,
-                            "createdAt" to FieldValue.serverTimestamp()
-                        )
-                    )
-                }
-
-                if (recipientId != uid) {
-                    tx.set(
-                        db.collection("notifications").document(),
-                        mapOf(
-                            "recipientId" to recipientId,
-                            "senderId" to uid,
-                            "senderName" to sender.username,
-                            "type" to "GIFT",
-                            "title" to "Gift Received",
-                            "body" to "${sender.username} sent you $qtyLabel${gift.name} ($totalCost coins).",
-                            "targetId" to roomId,
-                            "read" to false,
-                            "createdAt" to FieldValue.serverTimestamp()
-                        )
-                    )
-                }
             }.await()
 
             // Room chat is a secondary display event, not part of the wallet transaction.
