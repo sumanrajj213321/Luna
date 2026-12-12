@@ -505,10 +505,14 @@ internal fun VoiceRoomStageContent(
     }
     LaunchedEffect(giftBurst?.id) {
         val activeGift = giftBurst
+        // Stop the previous batch immediately. While the next batch is waiting
+        // for measured seat positions, never render its artwork on stale coordinates.
+        giftFlightRunning = false
         giftIntroFinishedFor = ""
+        giftFlightTargets = emptyMap()
+        giftFlightTargetStartProgress = emptyMap()
+        giftFlightProgress.snapTo(0f)
         if (activeGift == null) {
-            giftFlightRunning = false
-            giftFlightProgress.snapTo(0f)
         } else {
             // Resolve seat membership separately from measured positions: the owner
             // keeps the permanent Host seat while offline, so their DP remains a valid target.
