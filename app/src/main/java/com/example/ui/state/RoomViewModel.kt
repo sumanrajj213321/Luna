@@ -742,6 +742,9 @@ class RoomViewModel(
         roomMessagesJob = null
         roomGiftTransactionsJob?.cancel()
         roomGiftTransactionsJob = null
+        roomGiftCoinsJob?.cancel()
+        roomGiftCoinsJob = null
+        _roomGiftCoins.value = 0L
         _roomGiftTransactions.value = emptyList()
         _messages.value = emptyList()
         _giftBurst.value = null
