@@ -3,6 +3,7 @@ package com.example.ui.screens
 import com.example.R
 
 import android.Manifest
+import android.media.MediaPlayer
 import android.net.Uri
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -187,6 +188,7 @@ import com.example.ui.theme.VibeGold
 import com.example.ui.theme.VibePink
 import com.example.ui.theme.VibeViolet
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import com.google.firebase.Timestamp
 import java.util.Calendar
@@ -222,6 +224,35 @@ fun VoiceRoomScreen(
     val voiceConnection by roomViewModel.voiceConnectionState.collectAsStateWithLifecycle()
     val activeSpeakerUids by roomViewModel.activeSpeakerUids.collectAsStateWithLifecycle()
     val giftBurst by roomViewModel.giftBurst.collectAsStateWithLifecycle()
+    // Play the bundled gift sound once when a matching room gift animation starts.
+    // The sound files live in the repository's public gift-assets folder.
+    LaunchedEffect(giftBurst?.id) {
+        val soundFile = when (giftBurst?.giftId) {
+            "gift_royal_garden" -> null // No Royal Garden sound asset is present in gift-assets yet.
+            "gift_sakura_moon" -> "sakura_moon_sorceress_sound.mp3"
+            "gift_blue_sakura_kiss" -> "blue_sakura_kiss_v2_sound.mp3"
+            "gift_neon_car" -> "neon_car_sound.mp3"
+            "gift_eternal_trinity" -> "eternal_trinity_sound.mp3"
+            "gift_ocean_mermaid" -> "mermaid_sound.mp3"
+            "gift_royal_cruise" -> "royal_cruise_sound.mp3"
+            else -> null
+        } ?: return@LaunchedEffect
+        val player = MediaPlayer()
+        try {
+            player.setDataSource("https://raw.githubusercontent.com/sumanrajj213321/Luna/fix/gift-behavior-and-pricing/gift-assets/$soundFile")
+            player.setOnPreparedListener { mediaPlayer -> mediaPlayer.start() }
+            player.setOnErrorListener { mediaPlayer, _, _ ->
+                mediaPlayer.release()
+                true
+            }
+            player.prepareAsync()
+            awaitCancellation()
+        } catch (_: Exception) {
+            // A missing network/audio resource must not interrupt the gift animation.
+        } finally {
+            runCatching { player.release() }
+        }
+    }
     val vipEntrance by roomViewModel.vipEntrance.collectAsStateWithLifecycle()
     val roomError by roomViewModel.roomError.collectAsStateWithLifecycle()
     val roomMusic by roomViewModel.roomMusic.collectAsStateWithLifecycle()
