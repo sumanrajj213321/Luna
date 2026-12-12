@@ -528,6 +528,11 @@ internal fun VoiceRoomStageContent(
             }
             if (giftBurst?.id != activeGift.id) {
                 giftFlightRunning = false
+            } else if (!selfGift && recipientPoint == null) {
+                // Never draw a non-self gift back to its sender just because the
+                // receiver's seat position has not been laid out.
+                giftFlightRunning = false
+                onClearGiftBurst()
             } else {
                 // Seated senders launch from their own DP. Listeners launch from the
                 // existing combo control; self-gifts from listeners finish at Online Users.
