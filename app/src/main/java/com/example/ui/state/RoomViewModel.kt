@@ -39,6 +39,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class RoomViewModel(
     private val roomId: String,
@@ -46,6 +48,10 @@ class RoomViewModel(
     private val roomRepository: RoomRepository,
     private val voiceEngine: AgoraVoiceEngine = AgoraVoiceEngine()
 ) : ViewModel() {
+
+    // Serialize rapid gift writes from this client so every transaction sees the
+    // previous committed wallet/counter state instead of competing at combo speed.
+    private val giftSendMutex = Mutex()
 
 
     private val _roomSessionRemoved = MutableStateFlow(false)
@@ -666,11 +672,13 @@ class RoomViewModel(
         )
         enqueueGiftBurst(localGiftEvent)
         viewModelScope.launch {
-            roomRepository.sendVirtualGift(roomId, sender, recipientId, recipientName, gift, safeQuantity)
-                .onFailure {
-                    removeGiftBurst(localGiftEvent.id)
-                    _roomError.value = it.localizedMessage ?: "Gift send failed"
-                }
+            giftSendMutex.withLock {
+                roomRepository.sendVirtualGift(roomId, sender, recipientId, recipientName, gift, safeQuantity)
+                    .onFailure {
+                        removeGiftBurst(localGiftEvent.id)
+                        _roomError.value = it.localizedMessage ?: "Gift send failed"
+                    }
+            }
         }
     }
 
