@@ -2379,188 +2379,80 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
     )
     val currentOnFinished by rememberUpdatedState(onFinished)
     var royalGardenPlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
-    var sakuraMoonPlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
-    var royalRomancePlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
-    var eternalTrinityPlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
-    var newWebpGiftPlayer by remember(event?.id) { mutableStateOf<MediaPlayer?>(null) }
-    LaunchedEffect(event?.id, sakuraMoon, blueSakuraKiss) {
-        if ((sakuraMoon || blueSakuraKiss) && event != null) {
-            val cachedAudio = withContext(Dispatchers.IO) {
-                File(context.cacheDir, "gift-${event.giftId}.mp3").takeIf { it.exists() && it.length() > 0L }
-            }
-            val player = MediaPlayer()
-            runCatching {
-                player.setAudioAttributes(android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build())
-                player.setDataSource(cachedAudio?.absolutePath ?: if (blueSakuraKiss) BLUE_SAKURA_KISS_AUDIO_URL else SAKURA_MOON_AUDIO_URL)
-                player.setVolume(0.9f, 0.9f)
-                player.setOnPreparedListener { prepared -> prepared.start() }
-                player.setOnCompletionListener { completed ->
-                    completed.release()
-                    if (sakuraMoonPlayer === completed) sakuraMoonPlayer = null
-                }
-                player.setOnErrorListener { failed, _, _ ->
-                    failed.release()
-                    if (sakuraMoonPlayer === failed) sakuraMoonPlayer = null
-                    true
-                }
-                player.prepareAsync()
-                sakuraMoonPlayer = player
-            }.onFailure {
-                runCatching { player.release() }
-            }
+
+    // Use Media3 for uploaded gift MP3s so remote playback, lifecycle and audio
+    // attributes are consistent across every animated gift. Do not request audio
+    // focus: the room's background music must continue playing underneath.
+    val giftSoundUrl = when (event?.giftId) {
+        "gift_sakura_moon" -> SAKURA_MOON_AUDIO_URL
+        "gift_blue_sakura_kiss" -> BLUE_SAKURA_KISS_AUDIO_URL
+        "gift_royal_romance" -> ROYAL_ROMANCE_AUDIO_URL
+        "gift_eternal_trinity" -> ETERNAL_TRINITY_AUDIO_URL
+        "gift_neon_car", "gift_ocean_mermaid", "gift_royal_cruise" -> event.giftId.let(::giftWebpAudioUrl)
+        else -> null
+    }
+    val giftSoundPlayer = remember(event?.id, giftSoundUrl) {
+        if (giftSoundUrl != null) ExoPlayer.Builder(context).build() else null
+    }
+    LaunchedEffect(giftSoundPlayer, giftSoundUrl) {
+        val player = giftSoundPlayer ?: return@LaunchedEffect
+        val audioUrl = giftSoundUrl ?: return@LaunchedEffect
+        runCatching {
+            player.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_SONIFICATION)
+                    .build(),
+                false
+            )
+            player.volume = 0.95f
+            player.setMediaItem(MediaItem.fromUri(audioUrl))
+            player.prepare()
+            player.playWhenReady = true
         }
     }
-    DisposableEffect(sakuraMoonPlayer) {
-        onDispose {
-            sakuraMoonPlayer?.let { player ->
-                runCatching { player.stop() }
-                runCatching { player.release() }
-            }
-        }
-    }
-    LaunchedEffect(event?.id, royalRomance) {
-        if (royalRomance && event != null) {
-            val cachedAudio = withContext(Dispatchers.IO) {
-                File(context.cacheDir, "gift-gift_royal_romance.mp3").takeIf { it.exists() && it.length() > 0L }
-            }
-            val player = MediaPlayer()
-            runCatching {
-                player.setAudioAttributes(android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build())
-                player.setDataSource(cachedAudio?.absolutePath ?: ROYAL_ROMANCE_AUDIO_URL)
-                player.setVolume(0.9f, 0.9f)
-                player.setOnPreparedListener { prepared -> prepared.start() }
-                player.setOnCompletionListener { completed ->
-                    completed.release()
-                    if (royalRomancePlayer === completed) royalRomancePlayer = null
-                }
-                player.setOnErrorListener { failed, _, _ ->
-                    failed.release()
-                    if (royalRomancePlayer === failed) royalRomancePlayer = null
-                    true
-                }
-                player.prepareAsync()
-                royalRomancePlayer = player
-            }.onFailure {
-                runCatching { player.release() }
-            }
-        }
-    }
-    DisposableEffect(royalRomancePlayer) {
-        onDispose {
-            royalRomancePlayer?.let { player ->
-                runCatching { player.stop() }
-                runCatching { player.release() }
-            }
-        }
+    DisposableEffect(giftSoundPlayer) {
+        onDispose { giftSoundPlayer?.release() }
     }
 
-    // Eternal Trinity uses its separately uploaded MP3.
-    LaunchedEffect(event?.id, eternalTrinity) {
-        if (eternalTrinity && event != null) {
-            val cachedAudio = withContext(Dispatchers.IO) {
-                File(context.cacheDir, "gift-${event.giftId}.mp3").takeIf { it.exists() && it.length() > 0L }
-            }
-            val player = MediaPlayer()
-            runCatching {
-                player.setAudioAttributes(android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build())
-                player.setDataSource(cachedAudio?.absolutePath ?: ETERNAL_TRINITY_AUDIO_URL)
-                player.setVolume(0.95f, 0.95f)
-                player.setOnPreparedListener { prepared -> prepared.start() }
-                player.setOnCompletionListener { completed ->
-                    if (eternalTrinityPlayer === completed) eternalTrinityPlayer = null
-                }
-                player.setOnErrorListener { failed, _, _ ->
-                    if (eternalTrinityPlayer === failed) eternalTrinityPlayer = null
-                    true
-                }
-                // Publish ownership before prepareAsync so callbacks cannot race
-                // ahead of the Compose disposal effect.
-                eternalTrinityPlayer = player
-                player.prepareAsync()
-            }.onFailure {
-                runCatching { player.release() }
-            }
-        }
-    }
-    DisposableEffect(eternalTrinityPlayer) {
-        onDispose {
-            eternalTrinityPlayer?.let { player ->
-                runCatching { if (player.isPlaying) player.stop() }
-                // Completion/error callbacks only clear state; disposal owns release.
-                runCatching { player.release() }
-            }
-        }
-    }
-    LaunchedEffect(event?.id, newTransparentWebpGift) {
-        val audioUrl = event?.giftId?.let(::giftWebpAudioUrl)
-        if (newTransparentWebpGift && event != null && audioUrl != null) {
-            val cachedAudio = withContext(Dispatchers.IO) {
-                File(context.cacheDir, "gift-${event.giftId}.mp3").takeIf { it.exists() && it.length() > 0L }
-            }
-            val player = MediaPlayer()
-            runCatching {
-                player.setAudioAttributes(android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build())
-                player.setDataSource(cachedAudio?.absolutePath ?: audioUrl)
-                player.setVolume(0.95f, 0.95f)
-                player.setOnPreparedListener { prepared -> prepared.start() }
-                player.setOnCompletionListener { completed ->
-                    completed.release()
-                    if (newWebpGiftPlayer === completed) newWebpGiftPlayer = null
-                }
-                player.setOnErrorListener { failed, _, _ ->
-                    failed.release()
-                    if (newWebpGiftPlayer === failed) newWebpGiftPlayer = null
-                    true
-                }
-                player.prepareAsync()
-                newWebpGiftPlayer = player
-            }.onFailure {
-                runCatching { player.release() }
-            }
-        }
-    }
-    DisposableEffect(newWebpGiftPlayer) {
-        onDispose {
-            newWebpGiftPlayer?.let { player ->
-                runCatching { player.stop() }
-                runCatching { player.release() }
-            }
-        }
-    }
+    // Royal Garden has no separately uploaded MP3; generate and play its
+    // original custom chime locally when the dedicated GIF animation starts.
     LaunchedEffect(event?.id, royalGarden) {
         if (royalGarden && event != null) {
             val soundFile = withContext(Dispatchers.IO) { createRoyalGardenChime(context) }
+            val player = MediaPlayer()
             runCatching {
-                MediaPlayer().apply {
-                    setAudioAttributes(android.media.AudioAttributes.Builder()
+                player.setAudioAttributes(
+                    android.media.AudioAttributes.Builder()
                         .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
                         .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build())
-                    setDataSource(soundFile.absolutePath)
-                    setVolume(0.82f, 0.82f)
-                    setOnCompletionListener { it.release(); royalGardenPlayer = null }
-                    prepare()
-                    start()
-                    royalGardenPlayer = this
+                        .build()
+                )
+                player.setDataSource(soundFile.absolutePath)
+                player.setVolume(0.82f, 0.82f)
+                player.setOnCompletionListener { completed ->
+                    runCatching { completed.release() }
+                    if (royalGardenPlayer === completed) royalGardenPlayer = null
                 }
+                player.setOnErrorListener { failed, _, _ ->
+                    runCatching { failed.release() }
+                    if (royalGardenPlayer === failed) royalGardenPlayer = null
+                    true
+                }
+                royalGardenPlayer = player
+                player.prepareAsync()
+                player.setOnPreparedListener { prepared -> prepared.start() }
+            }.onFailure {
+                runCatching { player.release() }
             }
         }
     }
     DisposableEffect(royalGardenPlayer) {
         onDispose {
-            royalGardenPlayer?.let { player -> runCatching { player.stop() }; player.release() }
+            royalGardenPlayer?.let { player ->
+                runCatching { if (player.isPlaying) player.stop() }
+                runCatching { player.release() }
+            }
         }
     }
     val exoPlayer = remember(event?.id) {
@@ -2699,39 +2591,8 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
             )
         ) {
             if (videoGift && videoUrl != null && !videoLoadFailed) {
-                // Draw an animated fallback immediately underneath the invisible
-                // VideoView. This prevents SurfaceView's black buffer from blanking the screen.
-                if (!videoReady && !eternalTrinity) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val w = size.width
-                        val h = size.height
-                        drawRect(
-                            Brush.radialGradient(
-                                listOf(accent.copy(alpha = 0.38f), Color(0xFF090817), Color.Black),
-                                Offset(w * 0.5f, h * 0.48f),
-                                w * 0.9f
-                            )
-                        )
-                        for (i in 0..85) {
-                            val x = ((i * 73) % 997) / 997f * w
-                            val y = ((i * 137) % 991) / 991f * h
-                            val twinkle = 0.35f + 0.65f * kotlin.math.abs(
-                                kotlin.math.sin(progress.value * 6.28f + i * 0.37f)
-                            )
-                            drawCircle(
-                                accent.copy(alpha = twinkle),
-                                (1.2f + (i % 3)) * density,
-                                Offset(x, y)
-                            )
-                        }
-                        val pulse = 0.82f + 0.18f * kotlin.math.sin(progress.value * 6.28f)
-                        drawCircle(
-                            accent.copy(alpha = 0.18f),
-                            size.minDimension * 0.22f * pulse,
-                            Offset(w * 0.5f, h * 0.48f)
-                        )
-                    }
-                }
+                // Keep the video gift's backdrop clean while the original clip buffers.
+                // Do not show the old radial rays/starburst before the actual animation.
                 if (exoPlayer != null) {
                     // TextureView renders inside the Compose view hierarchy. PlayerView's
                     // default SurfaceView can be composited above sibling Compose layers
