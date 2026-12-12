@@ -361,8 +361,36 @@ class RoomViewModel(
     }
 
     private fun enqueueGiftBurst(event: GiftBurstEvent) {
-        if (_giftBurst.value == null) _giftBurst.value = event
-        else pendingGiftBursts.add(event)
+        val target = GiftBurstTarget(
+            recipientId = event.recipientId,
+            recipientName = event.recipientName,
+            giftId = event.giftId,
+            quantity = event.quantity
+        )
+        val normalized = event.copy(batchTargets = listOf(target))
+        val active = _giftBurst.value
+        if (active == null) {
+            _giftBurst.value = normalized
+            return
+        }
+        if (active.senderId == event.senderId) {
+            val targets = (active.batchTargets + target)
+            _giftBurst.value = active.copy(
+                batchTargets = targets,
+                quantity = targets.sumOf { it.quantity }
+            )
+            return
+        }
+        val last = pendingGiftBursts.lastOrNull()
+        if (last != null && last.senderId == event.senderId) {
+            val targets = last.batchTargets + target
+            pendingGiftBursts[pendingGiftBursts.lastIndex] = last.copy(
+                batchTargets = targets,
+                quantity = targets.sumOf { it.quantity }
+            )
+        } else {
+            pendingGiftBursts.add(normalized)
+        }
     }
 
     private fun removeGiftBurst(eventId: String) {
