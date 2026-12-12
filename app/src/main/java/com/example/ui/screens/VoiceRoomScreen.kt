@@ -522,7 +522,8 @@ internal fun VoiceRoomStageContent(
                 // Seated senders launch from their own DP. Listeners launch from the
                 // existing combo control; self-gifts from listeners finish at Online Users.
                 val selfGift = activeGift.senderId == activeGift.recipientId
-                val senderCurrentlySeated = currentStage.hostSeat.occupantId == activeGift.senderId ||
+                val senderCurrentlySeated = currentRoom.effectiveOwnerId == activeGift.senderId ||
+                    currentStage.hostSeat.occupantId == activeGift.senderId ||
                     currentStage.speakerSeats.any { it.occupantId == activeGift.senderId } ||
                     partnerSeat?.occupantId == activeGift.senderId
                 giftSenderWasSeated = senderCurrentlySeated
@@ -1288,7 +1289,12 @@ internal fun VoiceRoomStageContent(
                                 verticalAlignment = Alignment.Top
                             ) {
                                 HostSeatTile(
-                                modifier = Modifier.width(78.dp),
+                                modifier = Modifier.width(78.dp).onGloballyPositioned { coordinates ->
+                                    if (currentStage.hostSeat.occupantId.isNotBlank()) {
+                                        seatAvatarCenters[currentStage.hostSeat.occupantId] = coordinates.positionInRoot() +
+                                            Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() })
+                                    }
+                                },
                                 seat = currentStage.hostSeat,
                                 ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
                                 isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
