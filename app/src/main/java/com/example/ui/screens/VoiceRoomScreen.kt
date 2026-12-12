@@ -2068,8 +2068,9 @@ internal fun VoiceRoomStageContent(
                 onSendGift(recId, recName, gift, qty)
             },
             onComboAvailable = { recId, recName, gift ->
+                val sameCombo = comboGift?.let { it.first == recId && it.third.id == gift.id } == true
                 comboGift = Triple(recId, recName, gift)
-                comboCount = 1
+                comboCount = if (sameCombo) comboCount + 1 else 1
                 comboTimerToken += 1
             }
         )
