@@ -4112,74 +4112,73 @@ private fun roomLevelPalette(level: Long): List<Color> = when (((level - 1L).coe
 
 @Composable
 private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
-    // Crest remains still; only small light particles drift outward and fade.
-    val particles = rememberInfiniteTransition(label = "room_level_sparkles")
-    val phase by particles.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1900, easing = LinearEasing), RepeatMode.Restart),
-        label = "room_level_sparkle_phase"
-    )
-    Box(modifier = modifier.size(42.dp).testTag("room_level_crest"), contentAlignment = Alignment.Center) {
+    val context = LocalContext.current
+    val gifLoader = remember {
+        coil.ImageLoader.Builder(context)
+            .components { add(coil.decode.GifDecoder.Factory()) }
+            .build()
+    }
+    val safeLevel = level.coerceIn(1L, RoomLevelProgression.MAX_LEVEL)
+    // There are exactly 20 room levels; each level receives its own distinct crystal hue.
+    val hue = ((safeLevel - 1L) * 18f).coerceIn(0f, 342f)
+    val crystalColor = Color.hsv(hue, 0.82f, 0.96f)
+    val crystalShade = Color.hsv((hue + 12f) % 360f, 0.88f, 0.52f)
+
+    Box(
+        modifier = modifier.size(58.dp).testTag("room_level_crest"),
+        contentAlignment = Alignment.Center
+    ) {
+        AsyncImage(
+            model = R.drawable.room_level_badge,
+            imageLoader = gifLoader,
+            contentDescription = "Room level badge",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit
+        )
+        // Re-tint only the crystal area; the gold crown, leaves and metal rim stay unchanged.
         Canvas(Modifier.fillMaxSize()) {
-            val cx = size.width / 2f
-            val cy = size.height / 2f
-            val gold = Brush.linearGradient(listOf(Color(0xFFFFF2C4), Color(0xFFD5A64D), Color(0xFF8B5A24)))
-            val paleGold = Color(0xFFFFE7A6)
-            val radiusX = size.width * 0.39f
-            val radiusY = size.height * 0.43f
-            for (side in listOf(-1f, 1f)) {
-                val branch = Path().apply {
-                    moveTo(cx + side * radiusX * 0.12f, cy + radiusY * 0.82f)
-                    cubicTo(cx + side * radiusX * 1.02f, cy + radiusY * 0.55f,
-                        cx + side * radiusX * 1.10f, cy - radiusY * 0.45f,
-                        cx + side * radiusX * 0.20f, cy - radiusY * 0.98f)
-                }
-                drawPath(branch, gold, style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round))
-                for (i in 0..5) {
-                    val f = i / 5f
-                    val x = cx + side * (radiusX * (0.22f + 0.66f * kotlin.math.sin(f * Math.PI).toFloat()))
-                    val y = cy + radiusY * (0.72f - f * 1.48f)
-                    drawOval(Brush.linearGradient(listOf(Color(0xFFFFF4D0), Color(0xFFB8873E))),
-                        Offset(x - 2.dp.toPx(), y - 3.8.dp.toPx()), Size(4.dp.toPx(), 7.6.dp.toPx()))
-                }
-            }
-            drawCircle(Color(0xFFB56BFF).copy(alpha = 0.18f), size.minDimension * 0.35f, Offset(cx, cy))
-            val gem = Path().apply {
-                moveTo(cx, cy - size.height * 0.34f)
-                lineTo(cx + size.width * 0.25f, cy - size.height * 0.08f)
-                lineTo(cx + size.width * 0.20f, cy + size.height * 0.20f)
-                lineTo(cx, cy + size.height * 0.34f)
-                lineTo(cx - size.width * 0.20f, cy + size.height * 0.20f)
-                lineTo(cx - size.width * 0.25f, cy - size.height * 0.08f)
+            val cx = size.width * 0.5f
+            val cy = size.height * 0.435f
+            val crystal = Path().apply {
+                moveTo(cx, size.height * 0.155f)
+                lineTo(size.width * 0.655f, size.height * 0.355f)
+                lineTo(size.width * 0.635f, size.height * 0.585f)
+                lineTo(cx, size.height * 0.675f)
+                lineTo(size.width * 0.365f, size.height * 0.585f)
+                lineTo(size.width * 0.345f, size.height * 0.355f)
                 close()
             }
-            drawPath(gem, Brush.linearGradient(listOf(Color(0xFFF4D9FF), Color(0xFFB85CFF), Color(0xFF6422A5), Color(0xFF35105F))))
-            drawPath(gem, paleGold.copy(alpha = 0.95f), style = Stroke(width = 1.3.dp.toPx()))
-            val facet = Path().apply {
-                moveTo(cx, cy - size.height * 0.34f)
-                lineTo(cx, cy + size.height * 0.34f)
-                lineTo(cx - size.width * 0.25f, cy - size.height * 0.08f)
+            drawPath(
+                crystal,
+                Brush.linearGradient(
+                    listOf(crystalColor.copy(alpha = 0.54f), crystalShade.copy(alpha = 0.38f), crystalColor.copy(alpha = 0.48f))
+                )
+            )
+            // A small inset facet masks the reference artwork's sample number (20),
+            // allowing the live room level to be rendered dynamically above it.
+            val numberFacet = Path().apply {
+                moveTo(cx, size.height * 0.315f)
+                lineTo(size.width * 0.605f, size.height * 0.405f)
+                lineTo(size.width * 0.59f, size.height * 0.515f)
+                lineTo(cx, size.height * 0.575f)
+                lineTo(size.width * 0.41f, size.height * 0.515f)
+                lineTo(size.width * 0.395f, size.height * 0.405f)
                 close()
             }
-            drawPath(facet, Color.White.copy(alpha = 0.16f))
-            for (i in 0 until 8) {
-                val p = (phase + i * 0.125f) % 1f
-                val angle = i * (Math.PI / 4.0) - Math.PI / 8.0
-                val radius = size.minDimension * (0.30f + 0.15f * p)
-                val x = cx + kotlin.math.cos(angle).toFloat() * radius
-                val y = cy + kotlin.math.sin(angle).toFloat() * radius
-                val a = (1f - p) * 0.9f
-                val ray = (1f + (1f - p) * 1.1f).dp.toPx()
-                val c = if (i % 2 == 0) Color(0xFFFFE8A3) else Color(0xFFE7B8FF)
-                drawCircle(c.copy(alpha = a), 0.75.dp.toPx(), Offset(x, y))
-                drawLine(c.copy(alpha = a), Offset(x - ray, y), Offset(x + ray, y), 0.7.dp.toPx(), cap = StrokeCap.Round)
-                drawLine(c.copy(alpha = a), Offset(x, y - ray), Offset(x, y + ray), 0.7.dp.toPx(), cap = StrokeCap.Round)
-            }
+            drawPath(numberFacet, Brush.linearGradient(listOf(crystalShade.copy(alpha = 0.94f), crystalColor.copy(alpha = 0.92f))))
+            drawPath(numberFacet, Color.White.copy(alpha = 0.22f), style = Stroke(width = 0.65.dp.toPx()))
         }
-        Text(level.coerceIn(1L, RoomLevelProgression.MAX_LEVEL).toString(), color = Color.White,
-            fontSize = 15.sp, lineHeight = 16.sp, fontWeight = FontWeight.Black,
+        Text(
+            text = safeLevel.toString(),
+            color = Color(0xFFFFE9A8),
+            fontSize = 15.sp,
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.Black,
+            textAlign = TextAlign.Center,
             style = MaterialTheme.typography.labelLarge.copy(
-                shadow = androidx.compose.ui.graphics.Shadow(Color(0xFF2B0D4F), blurRadius = 5f)))
+                shadow = androidx.compose.ui.graphics.Shadow(Color(0xFF241039), blurRadius = 4f)
+            )
+        )
     }
 }
 
