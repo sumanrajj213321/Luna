@@ -189,6 +189,9 @@ class RoomViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), null)
 
     private var roomGiftTransactionsJob: Job? = null
+    private var roomGiftCoinsJob: Job? = null
+    private val _roomGiftCoins = MutableStateFlow(0L)
+    val roomGiftCoins: StateFlow<Long> = _roomGiftCoins.asStateFlow()
     private var roomMessagesJob: Job? = null
     private var roomJoinJob: Job? = null
     private var roomSessionJob: Job? = null
@@ -302,6 +305,15 @@ class RoomViewModel(
                                 emit(emptyList())
                             }
                             .collect { _roomGiftTransactions.value = it }
+                    }
+                    roomGiftCoinsJob?.cancel()
+                    roomGiftCoinsJob = launch {
+                        roomRepository.observeRoomGiftCoins(roomId)
+                            .catch { error ->
+                                Log.w(TAG, "Room lifetime gift total stream failed", unwrapFirestoreError(error))
+                                emit(0L)
+                            }
+                            .collect { _roomGiftCoins.value = it }
                     }
                     roomMessagesJob?.cancel()
                     roomMessagesJob = launch {
