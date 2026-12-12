@@ -516,7 +516,8 @@ internal fun VoiceRoomStageContent(
                 } else {
                     giftFlightEnd = resolved
                     giftFlightStart = seatAvatarCenters[currentUser.userId]
-                        ?: Offset(resolved.x, resolved.y + with(density) { 250.dp.toPx() })
+                        ?.takeUnless { activeGift.recipientId == currentUser.userId }
+                        ?: Offset(resolved.x, resolved.y + with(density) { 280.dp.toPx() })
                     giftFlightProgress.snapTo(0f)
                     giftFlightRunning = true
                     giftFlightProgress.animateTo(1f, animationSpec = tween(650, easing = FastOutSlowInEasing))
@@ -529,7 +530,8 @@ internal fun VoiceRoomStageContent(
             } else {
                 giftFlightEnd = target
                 giftFlightStart = seatAvatarCenters[currentUser.userId]
-                    ?: Offset(target.x, target.y + with(density) { 250.dp.toPx() })
+                    ?.takeUnless { activeGift.recipientId == currentUser.userId }
+                    ?: Offset(target.x, target.y + with(density) { 280.dp.toPx() })
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
                 giftFlightProgress.animateTo(1f, animationSpec = tween(650, easing = FastOutSlowInEasing))
@@ -1732,14 +1734,12 @@ internal fun VoiceRoomStageContent(
                         )
                     }
                     Text(text = bannerEmoji, fontSize = 26.sp)
-                    if (true) {
-                        Text(
-                            text = "x${bannerGift.quantity}",
-                            color = Color.White,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
+                    Text(
+                        text = "x${bannerGift.quantity}",
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                 }
             }
             comboGift?.let { combo ->
