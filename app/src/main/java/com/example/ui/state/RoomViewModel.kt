@@ -366,7 +366,8 @@ class RoomViewModel(
             recipientId = event.recipientId,
             recipientName = event.recipientName,
             giftId = event.giftId,
-            quantity = event.quantity
+            quantity = event.quantity,
+            eventId = event.id
         )
         val normalized = event.copy(batchTargets = listOf(target))
         val active = _giftBurst.value
@@ -395,11 +396,41 @@ class RoomViewModel(
     }
 
     private fun removeGiftBurst(eventId: String) {
-        if (_giftBurst.value?.id == eventId) {
-            _giftBurst.value = pendingGiftBursts.firstOrNull()
-            if (pendingGiftBursts.isNotEmpty()) pendingGiftBursts.removeAt(0)
-        } else {
-            pendingGiftBursts.removeAll { it.id == eventId }
+        fun withoutFailedTarget(batch: GiftBurstEvent): GiftBurstEvent? {
+            val remaining = batch.batchTargets.filterNot { it.eventId == eventId }
+            if (remaining.size == batch.batchTargets.size) {
+                return if (batch.id == eventId) null else batch
+            }
+            if (remaining.isEmpty()) return null
+            val first = remaining.first()
+            return batch.copy(
+                senderName = batch.senderName,
+                recipientName = first.recipientName,
+                giftName = _knownGifts.value.firstOrNull { it.id == first.giftId }?.name ?: batch.giftName,
+                giftId = first.giftId,
+                recipientId = first.recipientId,
+                quantity = remaining.sumOf { it.quantity },
+                coinCost = remaining.sumOf { target ->
+                    (_knownGifts.value.firstOrNull { it.id == target.giftId }?.coinCost ?: 0L) * target.quantity
+                },
+                batchTargets = remaining
+            )
+        }
+
+        val active = _giftBurst.value
+        if (active != null) {
+            val updated = withoutFailedTarget(active)
+            if (updated == null) {
+                _giftBurst.value = pendingGiftBursts.firstOrNull()
+                if (pendingGiftBursts.isNotEmpty()) pendingGiftBursts.removeAt(0)
+            } else if (updated != active) {
+                _giftBurst.value = updated
+            }
+        }
+        for (index in pendingGiftBursts.indices.reversed()) {
+            val updated = withoutFailedTarget(pendingGiftBursts[index])
+            if (updated == null) pendingGiftBursts.removeAt(index)
+            else pendingGiftBursts[index] = updated
         }
     }
 
