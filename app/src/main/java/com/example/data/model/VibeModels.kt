@@ -692,6 +692,14 @@ data class GiftCatalogItem(
     val updatedAt: Timestamp? = null
 )
 
+data class GiftBurstTarget(
+    val recipientId: String,
+    val recipientName: String,
+    val giftId: String,
+    val quantity: Long = 1L,
+    val eventId: String = ""
+)
+
 data class GiftBurstEvent(
     val id: String,
     val senderName: String,
@@ -702,7 +710,8 @@ data class GiftBurstEvent(
     val quantity: Long = 1L,
     val senderAvatarUrl: String = "",
     val recipientId: String = "",
-    val senderId: String = ""
+    val senderId: String = "",
+    val batchTargets: List<GiftBurstTarget> = emptyList()
 )
 
 /**
@@ -840,7 +849,7 @@ object VibeCatalogDefaults {
         GiftCatalogItem(id = "gift_royal_garden", name = "Royal Garden", category = "Premium", coinCost = 9_999L, emoji = "🌹", accentColorHex = "#D4AF37"),
         GiftCatalogItem(id = "gift_sakura_moon", name = "Sakura Moon", category = "Premium", coinCost = 52_000L, emoji = "🌸", accentColorHex = "#C9A7FF"),
         GiftCatalogItem(id = "gift_blue_sakura_kiss", name = "Sakura Kiss", category = "Love", coinCost = 49_000L, emoji = "💙", accentColorHex = "#45C7E8"),
-        GiftCatalogItem(id = "gift_royal_romance", name = "Royal Romance", category = "Love", coinCost = 55_000L, emoji = "💚", accentColorHex = "#67D6A5"),
+        GiftCatalogItem(id = "gift_royal_romance", name = "Royal Romance", category = "Love", coinCost = 200_000L, emoji = "💚", accentColorHex = "#67D6A5"),
         GiftCatalogItem(id = "gift_neon_car", name = "Neon Car", category = "Premium", coinCost = 29_999L, emoji = "🏎️", accentColorHex = "#35D9FF"),
         GiftCatalogItem(id = "gift_ocean_mermaid", name = "Ocean Mermaid", category = "Premium", coinCost = 70_000L, emoji = "🧜‍♀️", accentColorHex = "#55DDF5"),
         GiftCatalogItem(id = "gift_eternal_trinity", name = "Eternal Trinity", category = "Premium", coinCost = 180_000L, emoji = "🔱", accentColorHex = "#D9B76E"),

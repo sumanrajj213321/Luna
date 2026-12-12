@@ -3,6 +3,7 @@ package com.example.ui.screens
 import com.example.R
 
 import android.Manifest
+import android.media.MediaPlayer
 import android.net.Uri
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -154,6 +155,7 @@ import com.example.data.model.CharmProgression
 import com.example.data.model.PkScoring
 import com.example.data.model.PartnerSeatState
 import com.example.data.model.GiftBurstEvent
+import com.example.data.model.GiftBurstTarget
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.GiftTransaction
 import com.example.data.model.RoomLevelProgression
@@ -186,6 +188,7 @@ import com.example.ui.theme.VibeGold
 import com.example.ui.theme.VibePink
 import com.example.ui.theme.VibeViolet
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import com.google.firebase.Timestamp
 import java.util.Calendar
@@ -221,6 +224,35 @@ fun VoiceRoomScreen(
     val voiceConnection by roomViewModel.voiceConnectionState.collectAsStateWithLifecycle()
     val activeSpeakerUids by roomViewModel.activeSpeakerUids.collectAsStateWithLifecycle()
     val giftBurst by roomViewModel.giftBurst.collectAsStateWithLifecycle()
+    // Play the bundled gift sound once when a matching room gift animation starts.
+    // The sound files live in the repository's public gift-assets folder.
+    LaunchedEffect(giftBurst?.id) {
+        val soundFile = when (giftBurst?.giftId) {
+            "gift_royal_garden" -> null // No Royal Garden sound asset is present in gift-assets yet.
+            "gift_sakura_moon" -> "sakura_moon_sorceress_sound.mp3"
+            "gift_blue_sakura_kiss" -> "blue_sakura_kiss_v2_sound.mp3"
+            "gift_neon_car" -> "neon_car_sound.mp3"
+            "gift_eternal_trinity" -> "eternal_trinity_sound.mp3"
+            "gift_ocean_mermaid" -> "mermaid_sound.mp3"
+            "gift_royal_cruise" -> "royal_cruise_sound.mp3"
+            else -> null
+        } ?: return@LaunchedEffect
+        val player = MediaPlayer()
+        try {
+            player.setDataSource("https://raw.githubusercontent.com/sumanrajj213321/Luna/fix/gift-behavior-and-pricing/gift-assets/$soundFile")
+            player.setOnPreparedListener { mediaPlayer -> mediaPlayer.start() }
+            player.setOnErrorListener { mediaPlayer, _, _ ->
+                mediaPlayer.release()
+                true
+            }
+            player.prepareAsync()
+            awaitCancellation()
+        } catch (_: Exception) {
+            // A missing network/audio resource must not interrupt the gift animation.
+        } finally {
+            runCatching { player.release() }
+        }
+    }
     val vipEntrance by roomViewModel.vipEntrance.collectAsStateWithLifecycle()
     val roomError by roomViewModel.roomError.collectAsStateWithLifecycle()
     val roomMusic by roomViewModel.roomMusic.collectAsStateWithLifecycle()
@@ -481,13 +513,15 @@ internal fun VoiceRoomStageContent(
     var localSeatEmojiId by remember { mutableStateOf("") }
     var localSeatEmojiEventId by remember { mutableStateOf("") }
     var giftIntroFinishedFor by remember { mutableStateOf("") }
-    var giftShowcaseFor by remember { mutableStateOf("") }
     val seatAvatarCenters = remember { mutableStateMapOf<String, Offset>() }
     var roomRootBounds by remember { mutableStateOf(Offset.Zero) }
+    var roomRootOrigin by remember { mutableStateOf(Offset.Zero) }
     var giftFlightStart by remember { mutableStateOf(Offset.Zero) }
-    var giftFlightEnd by remember { mutableStateOf(Offset.Zero) }
+    var giftFlightTargets by remember { mutableStateOf<Map<String, Offset>>(emptyMap()) }
+    var giftFlightTargetStartProgress by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
     var giftFlightCenter by remember { mutableStateOf(Offset.Zero) }
     var giftFlightRunning by remember { mutableStateOf(false) }
+    var comboButtonCenter by remember { mutableStateOf(Offset.Zero) }
     val giftFlightProgress = remember { Animatable(0f) }
     val animatedRoomGiftIds = remember {
         setOf(
@@ -500,65 +534,111 @@ internal fun VoiceRoomStageContent(
     }
     LaunchedEffect(giftBurst?.id) {
         val activeGift = giftBurst
+        // Stop the previous batch immediately. While the next batch is waiting
+        // for measured seat positions, never render its artwork on stale coordinates.
+        giftFlightRunning = false
         giftIntroFinishedFor = ""
-        if (activeGift == null) {
-            giftFlightRunning = false
-            giftFlightProgress.snapTo(0f)
-        } else {
-            // Resolve both endpoints from the actual transaction IDs. This is important
-            // when the sender and receiver are different users (or the same user).
+        giftFlightTargets = emptyMap()
+        giftFlightTargetStartProgress = emptyMap()
+        giftFlightProgress.snapTo(0f)
+        if (activeGift != null) {
+            // Resolve seat membership separately from measured positions: the owner
+            // keeps the permanent Host seat while offline, so their DP remains a valid target.
+            val targets = activeGift.batchTargets.ifEmpty {
+                listOf(GiftBurstTarget(activeGift.recipientId, activeGift.recipientName, activeGift.giftId, activeGift.quantity))
+            }
+            val senderCurrentlySeated = currentRoom.effectiveOwnerId == activeGift.senderId ||
+                currentStage.hostSeat.occupantId == activeGift.senderId ||
+                currentStage.speakerSeats.any { it.occupantId == activeGift.senderId } ||
+                partnerSeat?.occupantId == activeGift.senderId
             var senderPoint = seatAvatarCenters[activeGift.senderId]
-            var recipientPoint = seatAvatarCenters[activeGift.recipientId]
+            fun missingTargetSeat(): Boolean = targets.any { target ->
+                seatAvatarCenters[target.recipientId] == null
+            }
             var attempts = 0
-            while (attempts < 15 &&
-                (senderPoint == null || recipientPoint == null) &&
-                giftBurst?.id == activeGift.id
-            ) {
+            while (attempts < 30 && giftBurst?.id == activeGift.id &&
+                ((senderCurrentlySeated && senderPoint == null) || missingTargetSeat() ||
+                    (!senderCurrentlySeated && comboButtonCenter == Offset.Zero))) {
                 delay(100L)
                 senderPoint = seatAvatarCenters[activeGift.senderId]
-                recipientPoint = seatAvatarCenters[activeGift.recipientId]
                 attempts++
             }
             if (giftBurst?.id != activeGift.id) {
                 giftFlightRunning = false
-            } else if (recipientPoint == null) {
-                // Receiver seat is required; sender may be an off-seat listener.
+            } else if (missingTargetSeat() ||
+                (!senderCurrentlySeated && comboButtonCenter == Offset.Zero)) {
+                // A recipient must have a measured occupied-seat avatar, and an off-seat
+                // sender must have the real combo-button position. Never guess screen coordinates.
+                giftFlightRunning = false
                 onClearGiftBurst()
             } else {
-                val senderWasSeated = senderPoint != null
-                val resolvedSenderPoint = senderPoint ?: Offset(
-                    with(density) { 42.dp.toPx() },
-                    (roomRootBounds.y - with(density) { 160.dp.toPx() }).coerceAtLeast(with(density) { 60.dp.toPx() })
-                )
-                giftFlightStart = resolvedSenderPoint
-                giftFlightEnd = recipientPoint
-                // Every gift must visibly pass through the room centre before it
-                // travels to the receiver. This is a real waypoint, not a Bezier
-                // control point, so the gift cannot skip the showcase.
-                giftFlightCenter = Offset(
-                    roomRootBounds.x / 2f,
-                    roomRootBounds.y * 0.46f
-                )
-                giftFlightProgress.snapTo(0f)
-                giftFlightRunning = true
-                // Slow source -> centre, hold for a clear showcase, then centre -> target.
-                giftFlightProgress.animateTo(
-                    1f,
-                    animationSpec = tween(1_650, easing = FastOutSlowInEasing)
-                )
-                if (giftBurst?.id == activeGift.id) delay(850L)
-                if (giftBurst?.id == activeGift.id) {
-                    giftFlightProgress.animateTo(
-                        2f,
-                        animationSpec = tween(1_850, easing = FastOutSlowInEasing)
-                    )
-                }
-                giftFlightRunning = false
-                if (giftBurst?.id == activeGift.id) {
-                    if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
-                    else onClearGiftBurst()
+                // Seated senders launch from their DP; off-seat senders use the existing combo control.
+                val actualSenderPoint = senderPoint.takeIf { senderCurrentlySeated }
+                giftFlightStart = actualSenderPoint ?: comboButtonCenter
+                // Freeze every occupied recipient avatar centre for this flight.
+                // Layout changes during animation must not move the destination.
+                val measuredTargets = targets.mapNotNull { target ->
+                    seatAvatarCenters[target.recipientId]?.let { target.recipientId to it }
+                }.toMap()
+                if (measuredTargets.size != targets.size) {
+                    giftFlightRunning = false
+                    onClearGiftBurst()
+                } else {
+                    giftFlightTargets = measuredTargets
+                    giftFlightTargetStartProgress = measuredTargets.keys.associateWith { 0f }
+                    giftFlightCenter = Offset(roomRootBounds.x / 2f, roomRootBounds.y / 2f)
+                    giftFlightProgress.snapTo(0f)
+                    giftFlightRunning = true
+                    // Keep the centre showcase readable before the fan-out begins.
+                    giftFlightProgress.animateTo(1f, animationSpec = tween(900, easing = FastOutSlowInEasing))
+                    if (giftBurst?.id == activeGift.id) delay(450L)
+                    if (giftBurst?.id == activeGift.id) {
+                        giftFlightProgress.animateTo(2f, animationSpec = tween(1_100, easing = FastOutSlowInEasing))
+                    }
+                    giftFlightRunning = false
+                    if (giftBurst?.id == activeGift.id) {
+                        if (activeGift.giftId in animatedRoomGiftIds) giftIntroFinishedFor = activeGift.id
+                        else onClearGiftBurst()
+                    }
                 }
             }
+        }
+    }
+    // Same-sender gifts can be appended to the active batch while its
+    // centre showcase is already running. Resolve those newly added seat
+    // centres independently without restarting the showcase animation.
+    LaunchedEffect(giftBurst?.id, giftBurst?.batchTargets) {
+        val activeId = giftBurst?.id ?: return@LaunchedEffect
+        val targetsAtUpdate = giftBurst?.batchTargets.orEmpty()
+        if (targetsAtUpdate.isEmpty()) return@LaunchedEffect
+        var attempts = 0
+        while (attempts < 30 && giftBurst?.id == activeId && !giftFlightRunning) {
+            delay(50L)
+            attempts++
+        }
+        if (giftBurst?.id != activeId || !giftFlightRunning) return@LaunchedEffect
+
+        val missingIds = targetsAtUpdate.map { it.recipientId }.distinct()
+            .filterNot { it in giftFlightTargets }
+        if (missingIds.isEmpty()) return@LaunchedEffect
+
+        attempts = 0
+        while (attempts < 30 && giftBurst?.id == activeId &&
+            missingIds.any { seatAvatarCenters[it] == null }) {
+            delay(50L)
+            attempts++
+        }
+        if (giftBurst?.id != activeId) return@LaunchedEffect
+
+        val newlyMeasured = missingIds.mapNotNull { recipientId ->
+            seatAvatarCenters[recipientId]?.let { recipientId to it }
+        }.toMap()
+        if (newlyMeasured.isNotEmpty()) {
+            val currentProgress = giftFlightProgress.value
+            val fanOutProgress = if (currentProgress > 1f) (currentProgress - 1f).coerceIn(0f, 0.98f) else 0f
+            giftFlightTargets = giftFlightTargets + newlyMeasured
+            giftFlightTargetStartProgress = giftFlightTargetStartProgress +
+                newlyMeasured.keys.associateWith { fanOutProgress }
         }
     }
     LaunchedEffect(localSeatEmojiEventId) {
@@ -719,6 +799,7 @@ internal fun VoiceRoomStageContent(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .onGloballyPositioned { coordinates ->
+                    roomRootOrigin = coordinates.positionInRoot()
                     roomRootBounds = Offset(coordinates.size.width.toFloat(), coordinates.size.height.toFloat())
                 }
         ) {
@@ -1224,9 +1305,7 @@ internal fun VoiceRoomStageContent(
                                 verticalAlignment = Alignment.Top
                             ) {
                                 HostSeatTile(
-                                modifier = Modifier.width(78.dp).onGloballyPositioned { coordinates ->
-                                    if (currentStage.hostSeat.occupantId.isNotBlank()) seatAvatarCenters[currentStage.hostSeat.occupantId] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() })
-                                },
+                                modifier = Modifier.width(78.dp),
                                 seat = currentStage.hostSeat,
                                 ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
                                 isSpeaking = (currentRoom.effectiveOwnerOnline || isOwner) && !currentStage.hostSeat.muted &&
@@ -1240,7 +1319,8 @@ internal fun VoiceRoomStageContent(
                                     ?.takeIf { it.isNotBlank() }
                                     ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
                                 hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
-                                onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
+                                onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) },
+                                onAvatarCenter = { point -> seatAvatarCenters[currentStage.hostSeat.occupantId] = point - roomRootOrigin }
                             )
                                 PartnerSeatTile(
                                     partnerSeat = displayedPartnerSeat,
@@ -1259,11 +1339,10 @@ internal fun VoiceRoomStageContent(
                                     isOwner = isOwner,
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
                                     isManager = isManager,
-                                    modifier = Modifier.width(96.dp).onGloballyPositioned { coordinates ->
-                                        partnerSeat?.occupantId?.takeIf { it.isNotBlank() }?.let { seatAvatarCenters[it] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() }) }
-                                    },
+                                    modifier = Modifier.width(96.dp),
                                     onModerate = onModeratePartnerSeat,
                                     onInviteClick = { inviteTargetSeatIndex = 9 },
+                                    onAvatarCenter = { point -> partnerSeat?.occupantId?.takeIf { it.isNotBlank() }?.let { seatAvatarCenters[it] = point - roomRootOrigin } },
                                     onClick = {
                                         when {
                                             pendingPartnerSeatJoin -> Unit
@@ -1310,7 +1389,8 @@ internal fun VoiceRoomStageContent(
                                     ?.takeIf { it.isNotBlank() }
                                     ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == currentStage.hostSeat.occupantId }.orEmpty(),
                                 hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
-                                onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
+                                onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) },
+                                onAvatarCenter = { point -> seatAvatarCenters[currentStage.hostSeat.occupantId] = point - roomRootOrigin }
                             )
                             }
                         }
@@ -1510,9 +1590,8 @@ internal fun VoiceRoomStageContent(
                                                 emojiEventId = recentSeatEmojis[seat.occupantId]?.id
                                                     ?.takeIf { it.isNotBlank() }
                                                     ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == seat.occupantId }.orEmpty(),
-                                                modifier = Modifier.weight(1f).onGloballyPositioned { coordinates ->
-                                                    if (seat.isOccupied) seatAvatarCenters[seat.occupantId] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 30.dp.toPx() })
-                                                },
+                                                modifier = Modifier.weight(1f),
+                                                onAvatarCenter = { point -> if (seat.isOccupied) seatAvatarCenters[seat.occupantId] = point - roomRootOrigin },
                                                 onClick = {
                                                     when {
                                                         seat.isOccupied -> activeSeatDialog = seat
@@ -1711,41 +1790,66 @@ internal fun VoiceRoomStageContent(
                 val firstLeg = flightProgress <= 1f
                 val legT = if (firstLeg) flightProgress else flightProgress - 1f
                 val legStart = if (firstLeg) giftFlightStart else giftFlightCenter
-                val legEnd = if (firstLeg) giftFlightCenter else giftFlightEnd
-                val inverse = 1f - legT
-                // Two separate smooth arcs meet at the exact centre waypoint.
-                // The second leg ends at the receiver avatar centre and shrinks
-                // almost to zero so the artwork visibly enters and hides in the DP.
-                val arcLift = with(density) { 112.dp.toPx() }
-                val controlX = (legStart.x + legEnd.x) / 2f
-                val controlY = (legStart.y + legEnd.y) / 2f - arcLift
-                val flightX = inverse * inverse * legStart.x +
-                    2f * inverse * legT * controlX +
-                    legT * legT * legEnd.x
-                val flightY = inverse * inverse * legStart.y +
-                    2f * inverse * legT * controlY +
-                    legT * legT * legEnd.y
-                val flightScale = when {
-                    firstLeg -> 0.82f + legT * 1.78f
-                    else -> 2.60f * (1f - legT) + 0.015f
+                val targets = giftBurst.batchTargets.ifEmpty {
+                    listOf(GiftBurstTarget(giftBurst.recipientId, giftBurst.recipientName, giftBurst.giftId, giftBurst.quantity))
                 }
-                val flightGift = activeGifts.firstOrNull { it.id == giftBurst.giftId }
-                if (flightGift != null) {
-                    GiftCatalogArtwork(
-                        gift = flightGift,
-                        modifier = Modifier
-                            .size(42.dp)
-                            .graphicsLayer {
-                                scaleX = flightScale
-                                scaleY = flightScale
-                                alpha = if (flightProgress > 1.88f) ((2f - flightProgress) / 0.12f).coerceIn(0f, 1f) else 1f
-                            }
-                            .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 21.dp.toPx() }).roundToInt(), (flightY - with(density) { 21.dp.toPx() }).roundToInt()) }
-                            .zIndex(125f)
-                    )
+                // Only draw recipients whose seat centres were measured and frozen
+                // when this flight started. Never send a late/unmeasured target to a
+                // different recipient via the primary-recipient fallback.
+                val flightTargets = targets.filter { it.recipientId in giftFlightTargets }
+                flightTargets.forEachIndexed { targetIndex, target ->
+                    // Before the centre showcase, render one shared gift only.
+                    // After the showcase, send one straight flight to each recipient simultaneously.
+                    if (!firstLeg || targetIndex == 0) {
+                    val endPoint = giftFlightTargets.getValue(target.recipientId)
+                    val legEnd = if (firstLeg) giftFlightCenter else endPoint
+                    // A recipient added after fan-out begins starts at the centre,
+                    // then completes its own remaining segment instead of appearing mid-flight.
+                    val targetStartProgress = giftFlightTargetStartProgress[target.recipientId] ?: 0f
+                    val targetLegT = if (firstLeg) legT else
+                        ((legT - targetStartProgress) / (1f - targetStartProgress).coerceAtLeast(0.02f)).coerceIn(0f, 1f)
+                    // Straight centre-to-centre travel keeps the gift aligned with each DP.
+                    val flightX = legStart.x + (legEnd.x - legStart.x) * targetLegT
+                    val flightY = legStart.y + (legEnd.y - legStart.y) * targetLegT
+                    val flightScale = if (firstLeg) 0.82f + targetLegT * 1.78f else 2.60f * (1f - targetLegT) + 0.015f
+                    val flightGift = activeGifts.firstOrNull { it.id == target.giftId }
+                    if (flightGift != null) {
+                        GiftCatalogArtwork(
+                            gift = flightGift,
+                            modifier = Modifier.size(42.dp)
+                                // Place the gift at its true centre first, then scale the artwork
+                                // around that centre. Scaling an inner offset multiplies the
+                                // travel distance and makes the gift miss the recipient avatar.
+                                .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 21.dp.toPx() }).roundToInt(), (flightY - with(density) { 21.dp.toPx() }).roundToInt()) }
+                                .graphicsLayer {
+                                    scaleX = flightScale
+                                    scaleY = flightScale
+                                    alpha = if (!firstLeg && targetLegT > 0.96f) ((1f - targetLegT) / 0.04f).coerceIn(0f, 1f) else 1f
+                                }
+                                .zIndex(125f)
+                        )
+                    }
+                    }
                 }
             }
-            giftBurst?.let { bannerGift ->
+            // Keep the sender's combo banner independent from the animated gift-burst
+            // queue. Each tap updates this stable banner immediately, even while a
+            // previous gift animation is finishing or another burst is queued.
+            val bannerEvent = comboGift?.let { combo ->
+                GiftBurstEvent(
+                    id = "combo-banner",
+                    senderName = currentUser.username,
+                    recipientName = combo.second,
+                    giftName = combo.third.name,
+                    coinCost = combo.third.coinCost * comboCount.coerceAtLeast(1).toLong(),
+                    giftId = combo.third.id,
+                    quantity = comboCount.coerceAtLeast(1).toLong(),
+                    senderAvatarUrl = currentUser.avatarUrl,
+                    recipientId = combo.first,
+                    senderId = currentUser.userId
+                )
+            } ?: giftBurst
+            bannerEvent?.let { bannerGift ->
                 val bannerArtwork = activeGifts.firstOrNull { it.id == bannerGift.giftId }
                 Row(
                     modifier = Modifier
@@ -1774,8 +1878,16 @@ internal fun VoiceRoomStageContent(
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1
                         )
+                        val bannerRecipients = bannerGift.batchTargets
+                            .map { it.recipientId to it.recipientName }
+                            .distinctBy { it.first }
+                        val recipientLabel = if (bannerRecipients.size > 1) {
+                            "Send to ${bannerRecipients.size} people"
+                        } else {
+                            "Send to ${bannerRecipients.firstOrNull()?.second ?: bannerGift.recipientName}"
+                        }
                         Text(
-                            text = "Send to ${bannerGift.recipientName}",
+                            text = recipientLabel,
                             color = Color.White.copy(alpha = 0.92f),
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1
@@ -1817,6 +1929,9 @@ internal fun VoiceRoomStageContent(
                         .align(Alignment.BottomEnd)
                         .padding(end = 10.dp, bottom = 190.dp)
                         .size(94.dp)
+                        .onGloballyPositioned { coordinates ->
+                            comboButtonCenter = coordinates.positionInRoot() - roomRootOrigin + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
+                        }
                         .zIndex(100f)
                         .testTag("room_gift_combo_button")
                         .clickable {
@@ -2059,7 +2174,23 @@ internal fun VoiceRoomStageContent(
         RoomGiftStoreSheet(
             currentUser = currentUser,
             stage = currentStage,
-            onlineMembers = onlineUsers,
+            partnerSeat = partnerSeat,
+            // Keep the permanent owner identity selectable even while the owner is offline.
+            // The owner still occupies the dedicated Host seat in the room stage.
+            onlineMembers = (
+                onlineUsers.filterNot { it.userId == currentRoom.effectiveOwnerId } +
+                    RoomOnlineMember(
+                        userId = currentRoom.effectiveOwnerId,
+                        username = currentStage.hostSeat.occupantName.ifBlank { currentRoom.effectiveOwnerName },
+                        avatarUrl = currentStage.hostSeat.occupantAvatarUrl.ifBlank { currentRoom.hostAvatarUrl },
+                        vipLevel = currentStage.hostSeat.occupantVipLevel,
+                        gender = currentStage.hostSeat.occupantGender,
+                        stageRole = "HOST",
+                        seatIndex = 0,
+                        isRoomAdmin = currentRoom.isRoomAdmin(currentRoom.effectiveOwnerId),
+                        frameColorArgb = currentStage.hostSeat.occupantFrameColorArgb
+                    )
+            ),
             gifts = activeGifts,
             initialRecipientId = preselectedGiftRecipientId,
             onDismiss = {
@@ -3042,7 +3173,8 @@ private fun PartnerSeatTile(
     isManager: Boolean = false,
     onModerate: (muted: Boolean?, remove: Boolean) -> Unit = { _, _ -> },
     onInviteClick: () -> Unit = {},
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    onAvatarCenter: (Offset) -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -3056,7 +3188,9 @@ private fun PartnerSeatTile(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Box(
-                modifier = Modifier.size(68.dp),
+                modifier = Modifier.size(68.dp).onGloballyPositioned { coordinates ->
+                    if (partnerSeat?.isOccupied == true) onAvatarCenter(coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f))
+                },
                 contentAlignment = Alignment.Center
             ) {
                 val isMusicPlayingHere = partnerSeat?.isOccupied == true &&
@@ -3318,7 +3452,8 @@ private fun HostSeatTile(
     activeEmojiId: String = "",
     emojiEventId: String = "",
     hideIdentity: Boolean = false,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onAvatarCenter: (Offset) -> Unit = {}
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -3326,7 +3461,9 @@ private fun HostSeatTile(
             .clickable(onClick = onClick)
             .testTag("host_seat_0")
     ) {
-        Box(modifier = Modifier.size(68.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(68.dp).onGloballyPositioned { coordinates ->
+            onAvatarCenter(coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f))
+        }, contentAlignment = Alignment.Center) {
             val isMusicPlayingHere = roomMusic?.status == "PLAYING" && roomMusic.updatedBy == seat.occupantId
             if ((ownerOnline && isSpeaking) || isMusicPlayingHere) {
                 VoiceActivityRings(modifier = Modifier.size(62.dp))
@@ -3400,7 +3537,8 @@ private fun SpeakerSeatTile(
     activeEmojiId: String = "",
     emojiEventId: String = "",
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onAvatarCenter: (Offset) -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -3410,7 +3548,9 @@ private fun SpeakerSeatTile(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (seat.isOccupied) {
-            Box(modifier = Modifier.size(60.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(60.dp).onGloballyPositioned { coordinates ->
+                onAvatarCenter(coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f))
+            }, contentAlignment = Alignment.Center) {
                 val isMusicPlayingHere = roomMusic?.status == "PLAYING" &&
                     roomMusic?.updatedBy == seat.occupantId
                 if (isSpeaking || isMusicPlayingHere) {

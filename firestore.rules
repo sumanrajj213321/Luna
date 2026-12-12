@@ -1869,7 +1869,7 @@ service cloud.firestore {
                giftId == 'gift_vibe_universe' ? 5500 :
                giftId == 'gift_sakura_moon' ? 52000 :
                giftId == 'gift_blue_sakura_kiss' ? 49000 :
-               giftId == 'gift_royal_romance' ? 55000 :
+               giftId == 'gift_royal_romance' ? 200000 :
                giftId == 'gift_neon_car' ? 29999 :
                giftId == 'gift_ocean_mermaid' ? 70000 :
                giftId == 'gift_eternal_trinity' ? 180000 :
@@ -1895,7 +1895,7 @@ service cloud.firestore {
                giftId == 'gift_love_letter' ? 5999 :
                giftId == 'gift_new_year' ? 15999 :
                giftId == 'gift_hearts' ? 3999 :
-               giftId == 'gift_enchanted_heart' ? 24999 : -1;
+               giftId == 'gift_enchanted_heart' ? 50000 : -1;
       }
 
       function giftRecipientCountersMatch(data, txId) {
@@ -1911,40 +1911,17 @@ service cloud.firestore {
 
       function isTrustedGiftPrice(data) {
         let catalogPath = /databases/$(database)/documents/gifts_catalog/$(data.giftId);
-        return data.giftId == 'gift_royal_garden'
-          ? data.coinCost == 9999 * data.quantity
-          : data.giftId == 'gift_kiss_you'
-          ? data.coinCost == 100 * data.quantity
-          : data.giftId == 'gift_sunset_love'
-            ? data.coinCost == 19999 * data.quantity
-          : data.giftId == 'gift_sunlit_dream'
-            ? data.coinCost == 29999 * data.quantity
-            : data.giftId == 'gift_prism_muse'
-              ? data.coinCost == 49999 * data.quantity
-              : data.giftId == 'gift_royal_vows'
-                ? data.coinCost == 99999 * data.quantity
-            : data.giftId == 'gift_royal_ride'
-              ? data.coinCost == 99999 * data.quantity
-              : data.giftId == 'gift_enchanted_heart'
-              ? data.coinCost == 50000 * data.quantity
-              : data.giftId == 'gift_blue_sakura_kiss'
-            ? data.coinCost == 49000 * data.quantity
-          : data.giftId == 'gift_royal_romance'
-                ? data.coinCost == 55000 * data.quantity
-              : data.giftId == 'gift_neon_car'
-                ? data.coinCost == 29999 * data.quantity
-              : data.giftId == 'gift_ocean_mermaid'
-                ? data.coinCost == 70000 * data.quantity
-              : data.giftId == 'gift_eternal_trinity'
-                ? data.coinCost == 180000 * data.quantity
-              : data.giftId == 'gift_royal_cruise'
-                ? data.coinCost == 69999 * data.quantity
-              : (exists(catalogPath)
-            ? (get(catalogPath).data.active == true &&
-               get(catalogPath).data.coinCost is int &&
-               data.coinCost == get(catalogPath).data.coinCost * data.quantity)
-            : (defaultGiftUnitPrice(data.giftId) > 0 &&
-               data.coinCost == defaultGiftUnitPrice(data.giftId) * data.quantity));
+        // The shipped gift catalog is authoritative for known gifts. Do not let
+        // stale/inactive Firestore catalog documents reject gifts that the app
+        // still displays. Firestore catalog pricing is only a fallback for
+        // additional server-managed gifts not in the shipped catalog.
+        return defaultGiftUnitPrice(data.giftId) > 0
+          ? data.coinCost == defaultGiftUnitPrice(data.giftId) * data.quantity
+          : (exists(catalogPath)
+              ? (get(catalogPath).data.active == true &&
+                 get(catalogPath).data.coinCost is int &&
+                 data.coinCost == get(catalogPath).data.coinCost * data.quantity)
+              : false);
       }
 
       function giftMatchesCoinUpdates(data, txId) {

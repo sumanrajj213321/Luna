@@ -534,7 +534,7 @@ class RoomRepository(
                     .filter { gift -> VibeCatalogDefaults.defaultGifts.any { it.id == gift.id } }
                     .map { gift ->
                         when (gift.id) {
-                            "gift_royal_romance" -> gift.copy(coinCost = 55_000L)
+                            "gift_royal_romance" -> gift.copy(coinCost = 200_000L)
                             "gift_neon_car" -> gift.copy(coinCost = 29_999L)
                             "gift_ocean_mermaid" -> gift.copy(coinCost = 70_000L)
                             "gift_royal_cruise" -> gift.copy(coinCost = 69_999L)
