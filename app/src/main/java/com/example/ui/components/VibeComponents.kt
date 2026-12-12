@@ -2409,7 +2409,7 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
             )
             player.volume = 0.95f
             val cachedAudio = withContext(Dispatchers.IO) {
-                File(context.cacheDir, "gift-\u0024{event?.giftId}.mp3")
+                File(context.cacheDir, "gift-" + event?.giftId + ".mp3")
                     .takeIf { it.exists() && it.length() > 0L }
             }
             val audioUri = cachedAudio?.toURI()?.toString() ?: audioUrl
