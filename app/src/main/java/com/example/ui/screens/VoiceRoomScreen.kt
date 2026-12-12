@@ -522,7 +522,10 @@ internal fun VoiceRoomStageContent(
                     giftFlightEnd = giftFlightStart
                     giftFlightCenter = Offset(
                         (giftFlightStart.x + resolved.x) / 2f,
-                        (giftFlightStart.y + resolved.y) / 2f + with(density) { 220.dp.toPx() }
+                        minOf(
+                            size.height - with(density) { 190.dp.toPx() },
+                            giftFlightStart.y + with(density) { 620.dp.toPx() }
+                        )
                     )
                     giftFlightProgress.snapTo(0f)
                     giftFlightRunning = true
@@ -542,7 +545,10 @@ internal fun VoiceRoomStageContent(
                 giftFlightEnd = giftFlightStart
                 giftFlightCenter = Offset(
                     (giftFlightStart.x + target.x) / 2f,
-                    (giftFlightStart.y + target.y) / 2f + with(density) { 220.dp.toPx() }
+                    minOf(
+                        size.height - with(density) { 190.dp.toPx() },
+                        giftFlightStart.y + with(density) { 620.dp.toPx() }
+                    )
                 )
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
@@ -1715,9 +1721,9 @@ internal fun VoiceRoomStageContent(
                     2f * inverse * flightProgress * giftFlightCenter.y +
                     flightProgress * flightProgress * giftFlightEnd.y
                 val flightScale = if (flightProgress <= 0.5f) {
-                    0.82f + (flightProgress / 0.5f) * 1.05f
+                    0.82f + (flightProgress / 0.5f) * 2.18f
                 } else {
-                    1.87f * (1f - (flightProgress - 0.5f) / 0.5f) + 0.04f
+                    3.0f * (1f - (flightProgress - 0.5f) / 0.5f) + 0.04f
                 }
                 val flightGift = activeGifts.firstOrNull { it.id == giftBurst.giftId }
                 if (flightGift != null) {
