@@ -2388,7 +2388,9 @@ fun GiftBurstOverlay(event: GiftBurstEvent?, onFinished: () -> Unit, quantityOve
         "gift_blue_sakura_kiss" -> BLUE_SAKURA_KISS_AUDIO_URL
         "gift_royal_romance" -> ROYAL_ROMANCE_AUDIO_URL
         "gift_eternal_trinity" -> ETERNAL_TRINITY_AUDIO_URL
-        "gift_neon_car", "gift_ocean_mermaid", "gift_royal_cruise" -> event.giftId.let(::giftWebpAudioUrl)
+        "gift_neon_car" -> NEON_CAR_AUDIO_URL
+        "gift_ocean_mermaid" -> OCEAN_MERMAID_AUDIO_URL
+        "gift_royal_cruise" -> ROYAL_CRUISE_AUDIO_URL
         else -> null
     }
     val giftSoundPlayer = remember(event?.id, giftSoundUrl) {
