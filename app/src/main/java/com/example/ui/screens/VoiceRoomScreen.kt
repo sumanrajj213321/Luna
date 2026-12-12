@@ -560,7 +560,7 @@ internal fun VoiceRoomStageContent(
                     giftFlightRunning = true
                     // Keep the centre showcase readable before the fan-out begins.
                     giftFlightProgress.animateTo(1f, animationSpec = tween(900, easing = FastOutSlowInEasing))
-                    if (giftBurst?.id == activeGift.id) delay(350L)
+                    if (giftBurst?.id == activeGift.id) delay(450L)
                     if (giftBurst?.id == activeGift.id) {
                         giftFlightProgress.animateTo(2f, animationSpec = tween(1_100, easing = FastOutSlowInEasing))
                     }
@@ -1786,12 +1786,15 @@ internal fun VoiceRoomStageContent(
                         GiftCatalogArtwork(
                             gift = flightGift,
                             modifier = Modifier.size(42.dp)
+                                // Place the gift at its true centre first, then scale the artwork
+                                // around that centre. Scaling an inner offset multiplies the
+                                // travel distance and makes the gift miss the recipient avatar.
+                                .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 21.dp.toPx() }).roundToInt(), (flightY - with(density) { 21.dp.toPx() }).roundToInt()) }
                                 .graphicsLayer {
                                     scaleX = flightScale
                                     scaleY = flightScale
                                     alpha = if (!firstLeg && targetLegT > 0.96f) ((1f - targetLegT) / 0.04f).coerceIn(0f, 1f) else 1f
                                 }
-                                .offset { androidx.compose.ui.unit.IntOffset((flightX - with(density) { 21.dp.toPx() }).roundToInt(), (flightY - with(density) { 21.dp.toPx() }).roundToInt()) }
                                 .zIndex(125f)
                         )
                     }
