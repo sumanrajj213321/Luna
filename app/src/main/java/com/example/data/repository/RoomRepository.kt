@@ -572,6 +572,41 @@ class RoomRepository(
                     .sortedByDescending { it.createdAt?.seconds ?: 0L }
             }
 
+    /**
+     * Lifetime room gift value from both durable gift transactions and the room's
+     * historical GIFT chat events. Older rooms may predate roomId being written on
+     * every gift_transactions document, while room chat events still carry giftCoins.
+     * Both sources represent the same gift spend, so use the larger complete total
+     * rather than adding them and double-counting overlapping gifts.
+     */
+    fun observeRoomGiftCoins(roomId: String): Flow<Long> {
+        fun safeTotal(values: Iterable<Long>): Long = values.fold(0L) { total, value ->
+            val amount = value.coerceAtLeast(0L)
+            if (Long.MAX_VALUE - total < amount) Long.MAX_VALUE else total + amount
+        }
+
+        val transactionTotal = db.collection("gift_transactions")
+            .whereEqualTo("roomId", roomId)
+            .snapshots()
+            .map { snapshot ->
+                safeTotal(snapshot.documents.map { it.getLong("coinCost") ?: 0L })
+            }
+            .catch { emit(0L) }
+
+        val roomMessageTotal = db.collection("rooms").document(roomId)
+            .collection("messages")
+            .whereEqualTo("type", "GIFT")
+            .snapshots()
+            .map { snapshot ->
+                safeTotal(snapshot.documents.map { it.getLong("giftCoins") ?: 0L })
+            }
+            .catch { emit(0L) }
+
+        return combine(transactionTotal, roomMessageTotal) { transactions, messages ->
+            maxOf(transactions, messages)
+        }
+    }
+
     fun observeLatestGlobalGiftAnnouncement(): Flow<com.example.data.model.GlobalGiftAnnouncement?> =
         db.collection("global_gift_announcements")
             .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
