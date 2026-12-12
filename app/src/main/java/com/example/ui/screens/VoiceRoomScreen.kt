@@ -1724,11 +1724,15 @@ internal fun VoiceRoomStageContent(
                 val targets = giftBurst.batchTargets.ifEmpty {
                     listOf(GiftBurstTarget(giftBurst.recipientId, giftBurst.recipientName, giftBurst.giftId, giftBurst.quantity))
                 }
-                targets.forEachIndexed { targetIndex, target ->
+                // Only draw recipients whose seat centres were measured and frozen
+                // when this flight started. Never send a late/unmeasured target to a
+                // different recipient via the primary-recipient fallback.
+                val flightTargets = targets.filter { it.recipientId in giftFlightTargets }
+                flightTargets.forEachIndexed { targetIndex, target ->
                     // Before the centre showcase, render one shared gift only.
                     // After the showcase, send one straight flight to each recipient simultaneously.
                     if (!firstLeg || targetIndex == 0) {
-                    val endPoint = giftFlightTargets[target.recipientId] ?: giftFlightEnd
+                    val endPoint = giftFlightTargets.getValue(target.recipientId)
                     val legEnd = if (firstLeg) giftFlightCenter else endPoint
                     // Straight centre-to-centre travel keeps the gift aligned with each DP.
                     val flightX = legStart.x + (legEnd.x - legStart.x) * legT
