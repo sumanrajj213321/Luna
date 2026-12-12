@@ -692,13 +692,6 @@ data class GiftCatalogItem(
     val updatedAt: Timestamp? = null
 )
 
-data class GiftBurstTarget(
-    val recipientId: String = "",
-    val recipientName: String = "",
-    val giftId: String = "",
-    val quantity: Long = 1L
-)
-
 data class GiftBurstEvent(
     val id: String,
     val senderName: String,
@@ -709,8 +702,7 @@ data class GiftBurstEvent(
     val quantity: Long = 1L,
     val senderAvatarUrl: String = "",
     val recipientId: String = "",
-    val senderId: String = "",
-    val batchTargets: List<GiftBurstTarget> = emptyList()
+    val senderId: String = ""
 )
 
 /**
@@ -862,20 +854,18 @@ object VibeCatalogDefaults {
         GiftCatalogItem(id = "gift_love_wheel", name = "Love Wheel", category = "Love", coinCost = 8_999L, emoji = "🎡", accentColorHex = "#EC4899"),
         GiftCatalogItem(id = "gift_bunny", name = "Bunny", category = "Daily", coinCost = 5_999L, emoji = "🐰", accentColorHex = "#F9A8D4"),
         GiftCatalogItem(id = "gift_rose_bouquet", name = "Rose Bouquet", category = "Love", coinCost = 6_999L, emoji = "💐", accentColorHex = "#FB7185"),
-        GiftCatalogItem(id = "gift_ruby_bag", name = "Ruby Bag", category = "Premium", coinCost = 6_999L, emoji = "👜", accentColorHex = "#E11D48"),
-        GiftCatalogItem(id = "gift_amethyst", name = "Amethyst", category = "Premium", coinCost = 7_999L, emoji = "💎", accentColorHex = "#A78BFA"),
-        GiftCatalogItem(id = "gift_kiss", name = "Kiss", category = "Love", coinCost = 4_999L, emoji = "💋", accentColorHex = "#F43F5E"),
+        GiftCatalogItem(id = "gift_kiss", name = "Kiss", category = "Love", coinCost = 3_999L, emoji = "💋", accentColorHex = "#F43F5E"),
         GiftCatalogItem(id = "gift_love_hug", name = "Love Hug", category = "Love", coinCost = 4_999L, emoji = "🤗", accentColorHex = "#FB7185"),
         GiftCatalogItem(id = "gift_golden_mic", name = "Golden Mic", category = "Premium", coinCost = 9_999L, emoji = "🎙️", accentColorHex = "#D4AF37"),
-        GiftCatalogItem(id = "gift_chocolate", name = "Chocolate", category = "Daily", coinCost = 1_499L, emoji = "🍫", accentColorHex = "#8B5E3C"),
-        GiftCatalogItem(id = "gift_icecream", name = "Ice Cream", category = "Daily", coinCost = 999L, emoji = "🍦", accentColorHex = "#F9A8D4"),
-        GiftCatalogItem(id = "gift_diamond_heels", name = "Diamond Heels", category = "Premium", coinCost = 8_999L, emoji = "👠", accentColorHex = "#CBD5E1"),
-        GiftCatalogItem(id = "gift_diamond_ring", name = "Diamond Ring", category = "Love", coinCost = 9_999L, emoji = "💍", accentColorHex = "#E5E7EB"),
+        GiftCatalogItem(id = "gift_chocolate", name = "Chocolate", category = "Daily", coinCost = 2_999L, emoji = "🍫", accentColorHex = "#8B5E3C"),
+        GiftCatalogItem(id = "gift_icecream", name = "Ice Cream", category = "Daily", coinCost = 1_999L, emoji = "🍦", accentColorHex = "#F9A8D4"),
+        GiftCatalogItem(id = "gift_diamond_heels", name = "Diamond Heels", category = "Premium", coinCost = 19_999L, emoji = "👠", accentColorHex = "#CBD5E1"),
+        GiftCatalogItem(id = "gift_diamond_ring", name = "Diamond Ring", category = "Love", coinCost = 14_999L, emoji = "💍", accentColorHex = "#E5E7EB"),
         GiftCatalogItem(id = "gift_lipstick", name = "Lipstick", category = "Daily", coinCost = 3_999L, emoji = "💄", accentColorHex = "#FB7185"),
         GiftCatalogItem(id = "gift_perfume", name = "Perfume", category = "Premium", coinCost = 12_999L, emoji = "🧴", accentColorHex = "#A78BFA"),
-        GiftCatalogItem(id = "gift_love_letter", name = "Love Letter", category = "Love", coinCost = 3_999L, emoji = "💌", accentColorHex = "#FB7185"),
-        GiftCatalogItem(id = "gift_new_year", name = "New Year", category = "Premium", coinCost = 9_999L, emoji = "🎆", accentColorHex = "#FBBF24"),
-        GiftCatalogItem(id = "gift_hearts", name = "Hearts", category = "Love", coinCost = 2_999L, emoji = "💕", accentColorHex = "#F472B6"),
+        GiftCatalogItem(id = "gift_love_letter", name = "Love Letter", category = "Love", coinCost = 5_999L, emoji = "💌", accentColorHex = "#FB7185"),
+        GiftCatalogItem(id = "gift_new_year", name = "New Year", category = "Premium", coinCost = 15_999L, emoji = "🎆", accentColorHex = "#FBBF24"),
+        GiftCatalogItem(id = "gift_hearts", name = "Hearts", category = "Love", coinCost = 3_999L, emoji = "💕", accentColorHex = "#F472B6"),
         GiftCatalogItem(id = "gift_enchanted_heart", name = "Enchanted Heart", category = "Premium", coinCost = 50_000L, emoji = "💖", accentColorHex = "#E879F9")
     )
 
