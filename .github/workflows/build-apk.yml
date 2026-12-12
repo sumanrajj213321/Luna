@@ -3,7 +3,7 @@ name: Build Yuna APK # Rebuild for Day 7 reward animation and claim sound # Rebu
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'fix/frame-purchase-rule-short-circuit']
+    branches: [main, 'fix/frame-purchase-rule-short-circuit', 'fix/gift-behavior-and-pricing']
   pull_request:
     branches: [main]
 
