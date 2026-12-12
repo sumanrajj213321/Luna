@@ -2666,6 +2666,66 @@ class RoomRepository(
 
             }.await()
 
+            // Feed projections and notifications are secondary writes. They must never
+            // reject a valid wallet transaction or make a gift appear unsent.
+            try {
+                db.collection("public_gift_wall").document(giftTransactionRef.id).set(
+                    mapOf(
+                        "giftTransactionId" to giftTransactionRef.id,
+                        "wallVersion" to 2L,
+                        "senderId" to uid,
+                        "recipientId" to recipientId,
+                        "giftId" to gift.id,
+                        "giftName" to gift.name,
+                        "coinCost" to totalCost,
+                        "quantity" to safeQty,
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } catch (_: Exception) {
+                // Gift delivery and wallet state have already committed.
+            }
+
+            if (totalCost >= 10_000L) {
+                try {
+                    db.collection("global_gift_announcements").document(giftTransactionRef.id).set(
+                        mapOf(
+                            "giftTransactionId" to giftTransactionRef.id,
+                            "senderId" to uid,
+                            "senderName" to sender.username.take(60),
+                            "recipientId" to recipientId,
+                            "recipientName" to recipientName.take(60),
+                            "roomId" to roomId,
+                            "giftName" to gift.name.take(60),
+                            "totalCoins" to totalCost,
+                            "createdAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                } catch (_: Exception) {
+                    // Global announcement is best-effort.
+                }
+            }
+
+            if (recipientId != uid) {
+                try {
+                    db.collection("notifications").document().set(
+                        mapOf(
+                            "recipientId" to recipientId,
+                            "senderId" to uid,
+                            "senderName" to sender.username,
+                            "type" to "GIFT",
+                            "title" to "Gift Received",
+                            "body" to "${sender.username} sent you $qtyLabel${gift.name} ($totalCost coins).",
+                            "targetId" to roomId,
+                            "read" to false,
+                            "createdAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                } catch (_: Exception) {
+                    // Notification failure must not undo an already-sent gift.
+                }
+            }
+
             // Room chat is a secondary display event, not part of the wallet transaction.
             // A stale/missing room session must never roll back a successfully validated gift.
             try {
