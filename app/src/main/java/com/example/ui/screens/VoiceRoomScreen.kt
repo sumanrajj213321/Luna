@@ -518,11 +518,11 @@ internal fun VoiceRoomStageContent(
                     onClearGiftBurst()
                 } else {
                     giftFlightStart = seatAvatarCenters[currentUser.userId] ?: resolved
-                    // The gift returns into the same sender avatar it emerged from.
-                    giftFlightEnd = giftFlightStart
+                    // Travel from the sender's DP to the recipient's DP.
+                    giftFlightEnd = resolved
                     giftFlightCenter = Offset(
                         (giftFlightStart.x + resolved.x) / 2f,
-                        giftFlightStart.y + with(density) { 620.dp.toPx() }
+                        (giftFlightStart.y + resolved.y) / 2f + with(density) { 260.dp.toPx() }
                     )
                     giftFlightProgress.snapTo(0f)
                     giftFlightRunning = true
@@ -538,11 +538,11 @@ internal fun VoiceRoomStageContent(
                 }
             } else {
                 giftFlightStart = seatAvatarCenters[currentUser.userId] ?: target
-                // Match the reference: emerge from the sender DP, then return inside that DP.
-                giftFlightEnd = giftFlightStart
+                // The flight must finish at the recipient avatar, not loop back to sender.
+                giftFlightEnd = target
                 giftFlightCenter = Offset(
                     (giftFlightStart.x + target.x) / 2f,
-                    giftFlightStart.y + with(density) { 620.dp.toPx() }
+                    (giftFlightStart.y + target.y) / 2f + with(density) { 260.dp.toPx() }
                 )
                 giftFlightProgress.snapTo(0f)
                 giftFlightRunning = true
