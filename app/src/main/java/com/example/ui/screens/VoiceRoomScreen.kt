@@ -3602,7 +3602,7 @@ private fun SpeakerSeatTile(
         } else {
             Box(modifier = Modifier.size(72.dp), contentAlignment = Alignment.Center) {
                 Surface(
-                    modifier = Modifier.size(64.dp),
+                    modifier = Modifier.size(56.dp),
                     shape = CircleShape,
                     color = Color(0xFFBDB8B5).copy(alpha = 0.30f),
                     border = BorderStroke(
