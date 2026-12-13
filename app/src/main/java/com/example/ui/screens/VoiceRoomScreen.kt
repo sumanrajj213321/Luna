@@ -455,7 +455,7 @@ internal fun VoiceRoomStageContent(
     val chatListState = rememberLazyListState()
     val visibleMessages = messages.filter { it.type != "EMOJI" && it.senderId !in blockedUserIds }
     val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val roomGiftCoins = remember(currentRoom.id, giftTransactions, roomGiftCoinsTotal) {
+    val observedRoomGiftCoins = remember(currentRoom.id, giftTransactions, roomGiftCoinsTotal) {
         val transactionCoins = giftTransactions.asSequence()
             .filter { it.roomId == currentRoom.id }
             .fold(0L) { total, gift ->
@@ -464,6 +464,14 @@ internal fun VoiceRoomStageContent(
             }
         maxOf(transactionCoins, roomGiftCoinsTotal.coerceAtLeast(0L))
     }
+    // Firestore listeners can first emit an empty/cache snapshot while the lifetime
+    // history is still loading. Never let that temporary zero downgrade the room's
+    // already-observed lifetime value (and make the header/dialog disagree).
+    var highestObservedRoomGiftCoins by remember(currentRoom.id) { mutableStateOf(0L) }
+    LaunchedEffect(currentRoom.id, observedRoomGiftCoins) {
+        highestObservedRoomGiftCoins = maxOf(highestObservedRoomGiftCoins, observedRoomGiftCoins)
+    }
+    val roomGiftCoins = maxOf(observedRoomGiftCoins, highestObservedRoomGiftCoins)
     val roomExp = RoomLevelProgression.expFromGiftCoins(roomGiftCoins)
     val roomLevel = RoomLevelProgression.levelForExp(roomExp)
     val roomExpIntoLevel = RoomLevelProgression.expIntoLevel(roomExp)
