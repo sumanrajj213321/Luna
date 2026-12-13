@@ -1219,7 +1219,7 @@ internal fun VoiceRoomStageContent(
                         ) {
                         // Keep the dedicated owner seat in its original stage position, beside the Partner seat.
                         if (currentRoom.partnerSeatEnabled) {
-                            Box(modifier = Modifier.fillMaxWidth().height(90.dp)) {
+                            Box(modifier = Modifier.fillMaxWidth().heightIn(min = 90.dp)) {
                                 HostPartnerHeartbeatConnector(Modifier.fillMaxWidth().height(82.dp))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
