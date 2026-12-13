@@ -93,7 +93,7 @@ fun ShopScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
             ) {
-                listOf("Profile Frame", "Chat Bubble", "Entrance").forEachIndexed { index, label ->
+                listOf("Chat Bubble", "Entrance").forEachIndexed { index, label ->
                     FilterChip(
                         selected = selectedDecorationTab == index,
                         onClick = { selectedDecorationTab = index },
@@ -106,8 +106,7 @@ fun ShopScreen(
             when (selectedTab) {
                 0 -> "Upgrade your VIP level with coins"
                 1 -> when (selectedDecorationTab) {
-                    0 -> "Premium avatar frames · shown around your profile photo"
-                    1 -> "Chat bubble decorations"
+                    0 -> "Chat bubble decorations"
                     else -> "Entrance decorations"
                 }
                 else -> "Profile titles · equip up to 3 at once"
@@ -180,76 +179,16 @@ fun ShopScreen(
                         }
                     }
                 }
-                1 -> if (selectedDecorationTab == 0) {
-                    if (profile.vibeId.trim().uppercase().removePrefix("VP-") == "102033") {
-                        item(key = "official_admin_frame_toggle") {
-                            val equipped = profile.officialFrameEquipped
-                            FrameGridCard(
-                                modifier = Modifier.fillMaxWidth(0.48f),
-                                title = "Official Frame",
-                                price = 0L,
-                                accent = Color(0xFF8B2BFF),
-                                status = if (equipped) "Unequip" else "Equip",
-                                enabled = true,
-                                onClick = {
-                                    onEquip("FRAME", if (equipped) "__unequip_super_admin_frame" else "super_admin_frame")
-                                },
-                                avatarUrl = profile.avatarUrl,
-                                frameColorArgb = 0xFF8B2BFF,
-                                officialFramePreview = true
-                            )
-                        }
-                    }
-                    items(visibleFrames.chunked(4)) { frameRow ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        frameRow.forEach { item ->
-                            val owned = profile.isFrameActive(item.id)
-                            val equipped = profile.activeFrameId == item.id && owned
-                            FrameGridCard(
-                                modifier = Modifier.weight(1f),
-                                title = if (item.id == "purple_music") "Purple Music" else if (item.id == "newcomer_frame") "NEWCOMER" else item.title,
-                                price = item.coinPrice,
-                                showPrice = item.id != "newcomer_frame",
-                                subtitle = if (item.id == "newcomer_frame") "FREE • 7 DAYS • NO COINS" else null,
-                                accent = Color(item.colorArgb),
-                                status = when {
-                                    equipped -> if (item.id == "newcomer_frame") "Unequip" else "Equipped"
-                                    item.id == "newcomer_frame" && !owned -> "FREE"
-                                    owned -> "Equip"
-                                    else -> "Buy"
-                                },
-                                enabled = if (item.id == "newcomer_frame") owned else
-                                    (equipped || owned || profile.coinBalance >= item.coinPrice),
-                                onClick = {
-                                    when {
-                                        item.id == "newcomer_frame" && !owned -> Unit
-                                        equipped -> onEquip("FRAME", null)
-                                        owned -> onEquip("FRAME", item.id)
-                                        else -> onPurchase("FRAME", item.id)
-                                    }
-                                },
-                                avatarUrl = profile.avatarUrl,
-                                frameColorArgb = item.colorArgb,
-                                newcomerFramePreview = item.id == "newcomer_frame"
-                            )
-                        }
-                        repeat(4 - frameRow.size) { Spacer(modifier = Modifier.weight(1f)) }
-                    }
-                }
-                } else if (selectedDecorationTab == 1) {
-                    item {
-                        Text("Chat Bubble decorations will appear here.", modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
-                } else {
-                    item {
-                        Text("Entrance decorations will appear here.", modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
+                1 -> item {
+                    Text(
+                        if (selectedDecorationTab == 0) "Chat Bubble decorations will appear here." else "Entrance decorations will appear here.",
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
                 }
             }
+
             if (selectedTab == 2) {
                 item(key = "title_equipped_count") {
                     Text(
@@ -295,13 +234,6 @@ fun ShopScreen(
                             )
                         }
                         repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-            }
-            if (selectedTab == 1 && profile.isFrameActive(profile.activeFrameId)) {
-                item {
-                    Button(onClick = { onEquip("FRAME", null) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = VibeViolet)) {
-                        Text("Remove equipped frame")
                     }
                 }
             }
