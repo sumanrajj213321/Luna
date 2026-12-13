@@ -524,11 +524,9 @@ fun HostSettingsSheet(
                             .padding(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        AsyncImage(
-                            model = R.drawable.yuna_sakura_8_flowers_8_petals_small,
-                            contentDescription = "Sakura room background preview",
-                            modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp)),
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        AnimatedRoomBackground(
+                            backgroundKey = "sakura",
+                            modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp))
                         )
                         Text("Sakura", style = MaterialTheme.typography.labelMedium, color = VibeCyan, fontWeight = FontWeight.Bold)
                     }
