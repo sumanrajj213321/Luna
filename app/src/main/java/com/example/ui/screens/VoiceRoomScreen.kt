@@ -119,6 +119,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -2819,7 +2820,7 @@ private fun HostPartnerHeartbeatConnector(modifier: Modifier = Modifier) {
     )
     Canvas(modifier = modifier) {
         val d = density
-        val gap = ((size.width - 174f * d) / 2f).coerceAtLeast(0f)
+        val gap = ((size.width - 174f * d) / 3f).coerceAtLeast(0f)
         val start = gap + 78f * d
         val end = start + gap
         if (end <= start) return@Canvas
