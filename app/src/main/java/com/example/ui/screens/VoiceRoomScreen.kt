@@ -1323,8 +1323,8 @@ internal fun VoiceRoomStageContent(
                                     isOwner = isOwner,
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
                                     isManager = isManager,
-                                    modifier = Modifier.width(96.dp).onGloballyPositioned { coordinates ->
-                                        partnerSeat?.occupantId?.takeIf { it.isNotBlank() }?.let { seatAvatarCenters[it] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() }) }
+                                    modifier = Modifier.width(98.dp).onGloballyPositioned { coordinates ->
+                                        partnerSeat?.occupantId?.takeIf { it.isNotBlank() }?.let { seatAvatarCenters[it] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 49.dp.toPx() }) }
                                     },
                                     onModerate = onModeratePartnerSeat,
                                     onInviteClick = { inviteTargetSeatIndex = 9 },
