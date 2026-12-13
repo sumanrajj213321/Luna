@@ -2770,23 +2770,6 @@ private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: I
             val end = rightCenter - 25f * d
             if (end <= start) return@forEach
             val mid = (start + end) / 2f
-            val frameTop = y - 10f * d
-            val frameHeight = 20f * d
-            val frameRect = androidx.compose.ui.geometry.Rect(start, frameTop, end, frameTop + frameHeight)
-            drawRoundRect(
-                color = Color(0xFFFFDFA0).copy(alpha = 0.72f),
-                topLeft = frameRect.topLeft,
-                size = frameRect.size,
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f * d),
-                style = Stroke(width = 1.15f * d)
-            )
-            drawRoundRect(
-                color = Color(0xFFB9F8FF).copy(alpha = 0.24f * pulse),
-                topLeft = androidx.compose.ui.geometry.Offset(start + 2f * d, frameTop + 2f * d),
-                size = androidx.compose.ui.geometry.Size((end - start - 4f * d).coerceAtLeast(0f), frameHeight - 4f * d),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f * d),
-                style = Stroke(width = 3f * d)
-            )
             val wire = Path().apply {
                 moveTo(start + 3f * d, y)
                 lineTo(mid - 16f * d, y)
@@ -2826,14 +2809,6 @@ private fun HostPartnerHeartbeatConnector(modifier: Modifier = Modifier) {
         if (end <= start) return@Canvas
         val y = 34f * d
         val mid = (start + end) / 2f
-        val top = y - 10f * d
-        drawRoundRect(
-            color = Color(0xFFFFDFA0).copy(alpha = 0.72f),
-            topLeft = Offset(start, top),
-            size = androidx.compose.ui.geometry.Size(end - start, 20f * d),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f * d),
-            style = Stroke(width = 1.15f * d)
-        )
         val wire = Path().apply {
             moveTo(start + 2f * d, y)
             lineTo(mid - 16f * d, y)
