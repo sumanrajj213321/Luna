@@ -4203,6 +4203,7 @@ private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
         }
         Text(
             text = safeLevel.toString(),
+            modifier = Modifier.offset(y = (-2).dp),
             color = Color(0xFFFFE9A8),
             fontSize = 15.sp,
             lineHeight = 16.sp,
