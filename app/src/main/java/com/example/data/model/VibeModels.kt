@@ -692,7 +692,28 @@ data class GiftCatalogItem(
     val updatedAt: Timestamp? = null
 )
 
+data class GiftBurstTarget(
+    val recipientId: String,
+    val recipientName: String,
+    val giftId: String,
+    val quantity: Long = 1L,
+    val eventId: String = ""
+)
+
 data class GiftBurstEvent(
+    val id: String,
+    val senderName: String,
+    val recipientName: String,
+    val giftName: String,
+    val coinCost: Long,
+    val giftId: String = "",
+    val quantity: Long = 1L,
+    val senderAvatarUrl: String = "",
+    val recipientId: String = "",
+    val senderId: String = "",
+    val batchTargets: List<GiftBurstTarget> = emptyList()
+)
+
     val id: String,
     val senderName: String,
     val recipientName: String,
