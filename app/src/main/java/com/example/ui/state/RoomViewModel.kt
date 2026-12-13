@@ -361,16 +361,74 @@ class RoomViewModel(
     }
 
     private fun enqueueGiftBurst(event: GiftBurstEvent) {
-        if (_giftBurst.value == null) _giftBurst.value = event
-        else pendingGiftBursts.add(event)
+        val target = GiftBurstTarget(
+            recipientId = event.recipientId,
+            recipientName = event.recipientName,
+            giftId = event.giftId,
+            quantity = event.quantity,
+            eventId = event.id
+        )
+        val normalized = event.copy(batchTargets = listOf(target))
+        val active = _giftBurst.value
+        if (active == null) {
+            _giftBurst.value = normalized
+            return
+        }
+        // Once a batch is active its recipient list is frozen: the flight has
+        // already captured seat centres and its fan-out clock may be running.
+        // Adding recipients here can make late arrivals appear at the end of
+        // the animation with no visible journey. Queue them for a fresh full
+        // centre-to-seat flight instead of mutating the in-flight batch.
+        // Pending events still coalesce by sender and gift type, so recipients
+        // sent together travel as one simultaneous group in the next batch.
+        val last = pendingGiftBursts.lastOrNull()
+        if (last != null && last.senderId == event.senderId && last.giftId == event.giftId) {
+            val targets = last.batchTargets + target
+            pendingGiftBursts[pendingGiftBursts.lastIndex] = last.copy(
+                batchTargets = targets,
+                quantity = targets.sumOf { it.quantity }
+            )
+        } else {
+            pendingGiftBursts.add(normalized)
+        }
     }
 
     private fun removeGiftBurst(eventId: String) {
-        if (_giftBurst.value?.id == eventId) {
-            _giftBurst.value = pendingGiftBursts.firstOrNull()
-            if (pendingGiftBursts.isNotEmpty()) pendingGiftBursts.removeAt(0)
-        } else {
-            pendingGiftBursts.removeAll { it.id == eventId }
+        fun withoutFailedTarget(batch: GiftBurstEvent): GiftBurstEvent? {
+            val remaining = batch.batchTargets.filterNot { it.eventId == eventId }
+            if (remaining.size == batch.batchTargets.size) {
+                return if (batch.id == eventId) null else batch
+            }
+            if (remaining.isEmpty()) return null
+            val first = remaining.first()
+            return batch.copy(
+                senderName = batch.senderName,
+                recipientName = first.recipientName,
+                giftName = _knownGifts.value.firstOrNull { it.id == first.giftId }?.name ?: batch.giftName,
+                giftId = first.giftId,
+                recipientId = first.recipientId,
+                quantity = remaining.sumOf { it.quantity },
+                coinCost = remaining.sumOf { target ->
+                    (_knownGifts.value.firstOrNull { it.id == target.giftId }?.coinCost ?: 0L) * target.quantity
+                },
+                batchTargets = remaining
+            )
+        }
+
+        val active = _giftBurst.value
+        if (active != null) {
+            val updated = withoutFailedTarget(active)
+            if (updated == null) {
+                _giftBurst.value = pendingGiftBursts.firstOrNull()
+                if (pendingGiftBursts.isNotEmpty()) pendingGiftBursts.removeAt(0)
+            } else if (updated != active) {
+                _giftBurst.value = updated
+            }
+        }
+        for (index in pendingGiftBursts.indices.reversed()) {
+            val updated = withoutFailedTarget(pendingGiftBursts[index])
+            if (updated == null) pendingGiftBursts.removeAt(index)
+            else pendingGiftBursts[index] = updated
         }
     }
 
