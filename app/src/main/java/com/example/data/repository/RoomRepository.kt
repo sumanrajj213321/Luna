@@ -497,31 +497,44 @@ class RoomRepository(
             .map { snapshot ->
                 snapshot.toObjects(RoomListener::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
             }
-        // The room session is the authoritative signal that a listener is currently in this room.
-        // Do not hide valid room members merely because their global users/{uid}.online flag is stale.
+        // Room sessions are the authoritative member list. Read only those members'
+        // profile documents instead of listening to every ACTIVE user in the project.
+        // The previous collection-wide listener multiplied reads for every open room.
         val sessionsFlow = observeActiveRoomSessionIds(roomId)
-        // Listener membership is validated against room_sessions below. Do not gate
-        // equipped frame cosmetics on the separate global online heartbeat.
-        val onlineFrameColorsFlow = db.collection("users")
-            .whereEqualTo("accountStatus", "ACTIVE")
-            .snapshots()
-            .map { snapshot ->
-                snapshot.documents.mapNotNull { document ->
-                    val profile = runCatching {
-                        document.toObject(UserProfile::class.java)
-                    }.getOrNull() ?: return@mapNotNull null
-                    val activeFrame = VibeShopCatalog.frames.firstOrNull {
-                        it.id == profile.activeFrameId && profile.isFrameActive(it.id)
-                    }
-                    document.id to activeFrame?.colorArgb
-                }.toMap()
+        return combine(listenersFlow, sessionsFlow) { listeners, activeSessionIds ->
+            listeners to activeSessionIds
+        }.flatMapLatest { (listeners, activeSessionIds) ->
+            val activeListeners = listeners.filter {
+                it.userId.isNotBlank() && it.userId in activeSessionIds
             }
-            .catch { emit(emptyMap()) }
-
-        return combine(listenersFlow, sessionsFlow, onlineFrameColorsFlow) { listeners, activeSessionIds, onlineFrameColors ->
-            listeners
-                .filter { it.userId.isNotBlank() && it.userId in activeSessionIds }
-                .map { listener -> listener.copy(frameColorArgb = onlineFrameColors[listener.userId]) }
+            if (activeListeners.isEmpty()) {
+                flowOf(emptyList())
+            } else {
+                val profileFlows = activeListeners.map { listener ->
+                    db.collection("users").document(listener.userId).snapshots()
+                        .map { document ->
+                            val profile = runCatching {
+                                document.toObject(
+                                    UserProfile::class.java,
+                                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                                )
+                            }.getOrNull()
+                            val activeFrame = profile?.let { user ->
+                                VibeShopCatalog.frames.firstOrNull {
+                                    it.id == user.activeFrameId && user.isFrameActive(it.id)
+                                }
+                            }
+                            listener.userId to activeFrame?.colorArgb
+                        }
+                        .catch { emit(listener.userId to null) }
+                }
+                combine(profileFlows) { frameColors ->
+                    val colorsByUser = frameColors.toMap()
+                    activeListeners.map { listener ->
+                        listener.copy(frameColorArgb = colorsByUser[listener.userId])
+                    }
+                }
+            }
         }
     }
 
