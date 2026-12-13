@@ -597,7 +597,7 @@ class RoomRepository(
             // Do not emit zero and permanently complete on that transient denial:
             // retry until the room session exists and the lifetime history is readable.
             .retryWhen { cause, attempt ->
-                Log.w(TAG, "Room gift transaction total listener retry for room $roomId", cause)
+                Log.w("RoomRepository", "Room gift transaction total listener retry for room $roomId", cause)
                 kotlinx.coroutines.delay((1_000L * (attempt + 1L)).coerceAtMost(30_000L))
                 true
             }
@@ -610,7 +610,7 @@ class RoomRepository(
                 safeTotal(snapshot.documents.map { it.getLong("giftCoins") ?: 0L })
             }
             .retryWhen { cause, attempt ->
-                Log.w(TAG, "Room gift message total listener retry for room $roomId", cause)
+                Log.w("RoomRepository", "Room gift message total listener retry for room $roomId", cause)
                 kotlinx.coroutines.delay((1_000L * (attempt + 1L)).coerceAtMost(30_000L))
                 true
             }
