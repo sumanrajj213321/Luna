@@ -1282,6 +1282,7 @@ internal fun VoiceRoomStageContent(
                         // Keep the dedicated owner seat in its original stage position, beside the Partner seat.
                         if (currentRoom.partnerSeatEnabled) {
                             BoxWithConstraints(modifier = Modifier.fillMaxWidth().heightIn(min = 90.dp)) {
+                                val ownerPartnerSeatGap = (maxWidth * 0.25f - 72.dp).coerceAtLeast(0.dp)
                                 // Match the actual empty edge gap in the four-column normal-seat row.
                                 // Spread the owner and partner seats to opposite sides of the stage.
                                 HostPartnerHeartbeatConnector(Modifier.fillMaxWidth().height(82.dp))
@@ -1309,7 +1310,7 @@ internal fun VoiceRoomStageContent(
                                 hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
                                 onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
                             )
-                                Spacer(modifier = Modifier.width((maxWidth * 0.25f - 72.dp).coerceAtLeast(0.dp)))
+                                Spacer(modifier = Modifier.width(ownerPartnerSeatGap))
                                 PartnerSeatTile(
                                     partnerSeat = displayedPartnerSeat,
                                     isSpeaking = partnerSeat?.let {
