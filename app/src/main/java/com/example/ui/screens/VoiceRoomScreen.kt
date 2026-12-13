@@ -1218,11 +1218,13 @@ internal fun VoiceRoomStageContent(
                         ) {
                         // Keep the dedicated owner seat in its original stage position, beside the Partner seat.
                         if (currentRoom.partnerSeatEnabled) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.Top
-                            ) {
+                            Box(modifier = Modifier.fillMaxWidth().height(90.dp)) {
+                                HostPartnerHeartbeatConnector(Modifier.fillMaxWidth().height(82.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.Top
+                                ) {
                                 HostSeatTile(
                                 modifier = Modifier.width(78.dp).onGloballyPositioned { coordinates ->
                                     if (currentStage.hostSeat.occupantId.isNotBlank()) seatAvatarCenters[currentStage.hostSeat.occupantId] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() })
@@ -1288,6 +1290,7 @@ internal fun VoiceRoomStageContent(
                                         }
                                     }
                                 )
+                                }
                             }
                         } else {
                             Row(
@@ -2741,15 +2744,13 @@ private fun RelationshipHeartCharm(modifier: Modifier = Modifier) {
 private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: Int = 2) {
     val transition = rememberInfiniteTransition(label = "seat-pair-heartbeat")
     val pulse by transition.animateFloat(
-        initialValue = 0.38f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(760, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        initialValue = 0.45f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "seat-pair-heartbeat-pulse"
     )
     val flow by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart),
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1700, easing = LinearEasing), RepeatMode.Restart),
         label = "seat-pair-heartbeat-flow"
     )
     Canvas(modifier = modifier) {
@@ -2766,38 +2767,86 @@ private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: I
         centers.forEach { (leftCenter, rightCenter) ->
             val start = leftCenter + 25f * d
             val end = rightCenter - 25f * d
+            if (end <= start) return@forEach
             val mid = (start + end) / 2f
-            val heartScale = 0.82f + pulse * 0.22f
-            val heartW = 8f * d * heartScale
-            val heartH = 7f * d * heartScale
-
+            val frameTop = y - 10f * d
+            val frameHeight = 20f * d
+            val frameRect = androidx.compose.ui.geometry.Rect(start, frameTop, end, frameTop + frameHeight)
+            drawRoundRect(
+                color = Color(0xFFFFDFA0).copy(alpha = 0.72f),
+                topLeft = frameRect.topLeft,
+                size = frameRect.size,
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f * d),
+                style = Stroke(width = 1.15f * d)
+            )
+            drawRoundRect(
+                color = Color(0xFFB9F8FF).copy(alpha = 0.24f * pulse),
+                topLeft = androidx.compose.ui.geometry.Offset(start + 2f * d, frameTop + 2f * d),
+                size = androidx.compose.ui.geometry.Size((end - start - 4f * d).coerceAtLeast(0f), frameHeight - 4f * d),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f * d),
+                style = Stroke(width = 3f * d)
+            )
             val wire = Path().apply {
-                moveTo(start, y)
-                cubicTo(start + 8f * d, y - 2f * d, mid - 19f * d, y + 2f * d, mid - heartW, y)
-                cubicTo(mid - 4f * d, y - 2f * d, mid - 4f * d, y - heartH, mid, y - 2f * d)
-                cubicTo(mid + 4f * d, y - heartH, mid + 4f * d, y - 2f * d, mid + heartW, y)
-                cubicTo(mid + 19f * d, y + 2f * d, end - 8f * d, y - 2f * d, end, y)
+                moveTo(start + 3f * d, y)
+                lineTo(mid - 16f * d, y)
+                lineTo(mid - 9f * d, y - 5f * d)
+                lineTo(mid - 4f * d, y + 5f * d)
+                lineTo(mid + 1f * d, y - 10f * d)
+                lineTo(mid + 7f * d, y + 7f * d)
+                lineTo(mid + 12f * d, y)
+                lineTo(end - 3f * d, y)
             }
-            drawPath(
-                wire,
-                Color(0xFFFF4F98).copy(alpha = 0.22f * pulse),
-                style = Stroke(width = 7f * d, cap = StrokeCap.Round)
-            )
-            drawPath(
-                wire,
-                Color(0xFFFFB4D5).copy(alpha = 0.95f * pulse),
-                style = Stroke(width = 1.7f * d, cap = StrokeCap.Round)
-            )
-
-            // A tiny travelling light makes the heart wire visibly animate between seats.
-            val markerX = start + (end - start) * flow
-            drawCircle(Color(0xFFFFE5F1).copy(alpha = pulse), 3f * d, Offset(markerX, y))
-            drawCircle(
-                Color(0xFFFF4F98).copy(alpha = 0.28f * pulse),
-                7f * d * heartScale,
-                Offset(mid, y - 2f * d)
-            )
+            drawPath(wire, Color(0xFF75F4FF).copy(alpha = 0.32f * pulse), style = Stroke(width = 6f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(wire, Color(0xFFE8FFFF).copy(alpha = 0.98f), style = Stroke(width = 1.55f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            val markerX = start + 3f * d + ((end - start - 6f * d) * flow)
+            drawCircle(Color.White.copy(alpha = pulse), 2.1f * d, Offset(markerX, y))
         }
+    }
+}
+
+@Composable
+private fun HostPartnerHeartbeatConnector(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "host-partner-heartbeat")
+    val pulse by transition.animateFloat(
+        initialValue = 0.45f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "host-partner-heartbeat-pulse"
+    )
+    val flow by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1700, easing = LinearEasing), RepeatMode.Restart),
+        label = "host-partner-heartbeat-flow"
+    )
+    Canvas(modifier = modifier) {
+        val d = density
+        val gap = ((size.width - 174f * d) / 2f).coerceAtLeast(0f)
+        val start = gap + 78f * d
+        val end = start + gap
+        if (end <= start) return@Canvas
+        val y = 34f * d
+        val mid = (start + end) / 2f
+        val top = y - 10f * d
+        drawRoundRect(
+            color = Color(0xFFFFDFA0).copy(alpha = 0.72f),
+            topLeft = Offset(start, top),
+            size = androidx.compose.ui.geometry.Size(end - start, 20f * d),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f * d),
+            style = Stroke(width = 1.15f * d)
+        )
+        val wire = Path().apply {
+            moveTo(start + 2f * d, y)
+            lineTo(mid - 16f * d, y)
+            lineTo(mid - 9f * d, y - 5f * d)
+            lineTo(mid - 4f * d, y + 5f * d)
+            lineTo(mid + 1f * d, y - 10f * d)
+            lineTo(mid + 7f * d, y + 7f * d)
+            lineTo(mid + 12f * d, y)
+            lineTo(end - 2f * d, y)
+        }
+        drawPath(wire, Color(0xFF75F4FF).copy(alpha = 0.32f * pulse), style = Stroke(width = 6f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(wire, Color(0xFFE8FFFF).copy(alpha = 0.98f), style = Stroke(width = 1.55f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        val markerX = start + 2f * d + ((end - start - 4f * d) * flow)
+        drawCircle(Color.White.copy(alpha = pulse), 2.1f * d, Offset(markerX, y))
     }
 }
 
