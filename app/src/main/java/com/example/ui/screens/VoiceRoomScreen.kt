@@ -2942,7 +2942,7 @@ private fun PkBattleTeamPanel(
             .groupBy { it.recipientId }
             .mapNotNull { (userId, gifts) ->
                 val seat = seatByUser[userId] ?: return@mapNotNull null
-                val totalCoins = gifts.sumOf { (it.coinCost.coerceAtLeast(0L) * it.quantity.coerceAtLeast(0L)) }
+                val totalCoins = gifts.sumOf { it.coinCost.coerceAtLeast(0L) }
                 PkRecipientRank(userId, seat.occupantName.ifBlank { gifts.lastOrNull()?.recipientName.orEmpty() }, seat.occupantAvatarUrl, totalCoins / CharmProgression.COINS_PER_CHARM)
             }
             .filter { it.charms > 0L }
