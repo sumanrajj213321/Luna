@@ -1171,7 +1171,7 @@ fun ProfileScreen(
                                 showProfileOptions = false
                                 showEditSheet = true
                             }
-                            ProfileSettingsRow(Icons.Filled.Star, if (profile.isVipActive) "VIP ${profile.vipLevel.coerceAtMost(8L)} Active" else "Unlock VIP", "Manage your VIP membership", VibePink) {
+                            ProfileSettingsRow(Icons.Filled.Star, if (profile.isVipActive) "VIP ${profile.vipLevel.coerceAtMost(12L)} Active" else "Unlock VIP", "Manage your VIP membership", VibePink) {
                                 showProfileOptions = false
                                 showVipSheet = true
                             }
