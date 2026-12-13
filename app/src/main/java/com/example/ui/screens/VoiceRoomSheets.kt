@@ -113,6 +113,7 @@ import com.example.ui.theme.VibeViolet
 fun RoomGiftStoreSheet(
     currentUser: UserProfile,
     stage: VoiceStage,
+    partnerSeat: PartnerSeatState? = null,
     onlineMembers: List<RoomOnlineMember> = emptyList(),
     gifts: List<GiftCatalogItem>,
     initialRecipientId: String? = null,
@@ -120,17 +121,37 @@ fun RoomGiftStoreSheet(
     onSendGift: (recipientId: String, recipientName: String, gift: GiftCatalogItem, quantity: Long) -> Unit,
     onComboAvailable: (recipientId: String, recipientName: String, gift: GiftCatalogItem) -> Unit = { _, _, _ -> }
 ) {
-    val stageRecipients = remember(stage, onlineMembers) {
-        onlineMembers.filter { it.userId.isNotBlank() }.distinctBy { it.userId }.ifEmpty {
-            (listOf(stage.hostSeat) + stage.speakerSeats).filter { it.isOccupied }.map { seat ->
+    // Gift recipients must be physically seated on the room stage.
+    // The permanent Host seat remains eligible even when its owner is offline.
+    val stageRecipients = remember(stage, partnerSeat) {
+        buildList {
+            val host = stage.hostSeat
+            if (host.isOccupied) add(
                 RoomOnlineMember(
-                    userId = seat.occupantId, username = seat.occupantName,
-                    avatarUrl = seat.occupantAvatarUrl, vipLevel = seat.occupantVipLevel,
-                    stageRole = if (seat.isHostSeat) "HOST" else "SPEAKER",
-                    seatIndex = seat.seatIndex.toInt()
+                    userId = host.occupantId, username = host.occupantName,
+                    avatarUrl = host.occupantAvatarUrl, vipLevel = host.occupantVipLevel,
+                    stageRole = "HOST", seatIndex = 0
+                )
+            )
+            stage.speakerSeats.filter { it.isOccupied }.forEach { seat ->
+                add(
+                    RoomOnlineMember(
+                        userId = seat.occupantId, username = seat.occupantName,
+                        avatarUrl = seat.occupantAvatarUrl, vipLevel = seat.occupantVipLevel,
+                        stageRole = "SPEAKER", seatIndex = seat.seatIndex.toInt()
+                    )
                 )
             }
-        }
+            partnerSeat?.takeIf { it.isOccupied }?.let { partner ->
+                add(
+                    RoomOnlineMember(
+                        userId = partner.occupantId, username = partner.occupantName,
+                        avatarUrl = partner.occupantAvatarUrl, vipLevel = partner.occupantVipLevel,
+                        stageRole = "PARTNER", seatIndex = -1
+                    )
+                )
+            }
+        }.distinctBy { it.userId }
     }
     var selectedRecipient by remember(stageRecipients, initialRecipientId) {
         mutableStateOf(stageRecipients.firstOrNull { it.userId == initialRecipientId } ?: stageRecipients.firstOrNull())

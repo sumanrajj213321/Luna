@@ -8,6 +8,7 @@ import com.example.data.firebase.unwrapFirestoreError
 import com.example.data.agora.AgoraVoiceEngine
 import com.example.data.agora.VoiceConnectionState
 import com.example.data.model.GiftBurstEvent
+import com.example.data.model.GiftBurstTarget
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.GiftTransaction
 import com.example.data.model.RoomMusicState
@@ -38,6 +39,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class RoomViewModel(
     private val roomId: String,
@@ -45,6 +48,10 @@ class RoomViewModel(
     private val roomRepository: RoomRepository,
     private val voiceEngine: AgoraVoiceEngine = AgoraVoiceEngine()
 ) : ViewModel() {
+
+    // Serialize rapid gift writes from this client so every transaction sees the
+    // previous committed wallet/counter state instead of competing at combo speed.
+    private val giftSendMutex = Mutex()
 
 
     private val _roomSessionRemoved = MutableStateFlow(false)
@@ -182,6 +189,9 @@ class RoomViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), null)
 
     private var roomGiftTransactionsJob: Job? = null
+    private var roomGiftCoinsJob: Job? = null
+    private val _roomGiftCoins = MutableStateFlow(0L)
+    val roomGiftCoins: StateFlow<Long> = _roomGiftCoins.asStateFlow()
     private var roomMessagesJob: Job? = null
     private var roomJoinJob: Job? = null
     private var roomSessionJob: Job? = null
@@ -280,6 +290,8 @@ class RoomViewModel(
                                 voiceEngine.disconnect()
                                 roomMessagesJob?.cancel()
                                 roomGiftTransactionsJob?.cancel()
+                                roomGiftCoinsJob?.cancel()
+                                _roomGiftCoins.value = 0L
                                 _messages.value = emptyList()
                                 _giftBurst.value = null
                                 pendingGiftBursts.clear()
@@ -295,6 +307,15 @@ class RoomViewModel(
                                 emit(emptyList())
                             }
                             .collect { _roomGiftTransactions.value = it }
+                    }
+                    roomGiftCoinsJob?.cancel()
+                    roomGiftCoinsJob = launch {
+                        roomRepository.observeRoomGiftCoins(roomId)
+                            .catch { error ->
+                                Log.w(TAG, "Room lifetime gift total stream failed", unwrapFirestoreError(error))
+                                emit(0L)
+                            }
+                            .collect { _roomGiftCoins.value = it }
                     }
                     roomMessagesJob?.cancel()
                     roomMessagesJob = launch {
@@ -361,16 +382,74 @@ class RoomViewModel(
     }
 
     private fun enqueueGiftBurst(event: GiftBurstEvent) {
-        if (_giftBurst.value == null) _giftBurst.value = event
-        else pendingGiftBursts.add(event)
+        val target = GiftBurstTarget(
+            recipientId = event.recipientId,
+            recipientName = event.recipientName,
+            giftId = event.giftId,
+            quantity = event.quantity,
+            eventId = event.id
+        )
+        val normalized = event.copy(batchTargets = listOf(target))
+        val active = _giftBurst.value
+        if (active == null) {
+            _giftBurst.value = normalized
+            return
+        }
+        // Once a batch is active its recipient list is frozen: the flight has
+        // already captured seat centres and its fan-out clock may be running.
+        // Adding recipients here can make late arrivals appear at the end of
+        // the animation with no visible journey. Queue them for a fresh full
+        // centre-to-seat flight instead of mutating the in-flight batch.
+        // Pending events still coalesce by sender and gift type, so recipients
+        // sent together travel as one simultaneous group in the next batch.
+        val last = pendingGiftBursts.lastOrNull()
+        if (last != null && last.senderId == event.senderId && last.giftId == event.giftId) {
+            val targets = last.batchTargets + target
+            pendingGiftBursts[pendingGiftBursts.lastIndex] = last.copy(
+                batchTargets = targets,
+                quantity = targets.sumOf { it.quantity }
+            )
+        } else {
+            pendingGiftBursts.add(normalized)
+        }
     }
 
     private fun removeGiftBurst(eventId: String) {
-        if (_giftBurst.value?.id == eventId) {
-            _giftBurst.value = pendingGiftBursts.firstOrNull()
-            if (pendingGiftBursts.isNotEmpty()) pendingGiftBursts.removeAt(0)
-        } else {
-            pendingGiftBursts.removeAll { it.id == eventId }
+        fun withoutFailedTarget(batch: GiftBurstEvent): GiftBurstEvent? {
+            val remaining = batch.batchTargets.filterNot { it.eventId == eventId }
+            if (remaining.size == batch.batchTargets.size) {
+                return if (batch.id == eventId) null else batch
+            }
+            if (remaining.isEmpty()) return null
+            val first = remaining.first()
+            return batch.copy(
+                senderName = batch.senderName,
+                recipientName = first.recipientName,
+                giftName = _knownGifts.value.firstOrNull { it.id == first.giftId }?.name ?: batch.giftName,
+                giftId = first.giftId,
+                recipientId = first.recipientId,
+                quantity = remaining.sumOf { it.quantity },
+                coinCost = remaining.sumOf { target ->
+                    (_knownGifts.value.firstOrNull { it.id == target.giftId }?.coinCost ?: 0L) * target.quantity
+                },
+                batchTargets = remaining
+            )
+        }
+
+        val active = _giftBurst.value
+        if (active != null) {
+            val updated = withoutFailedTarget(active)
+            if (updated == null) {
+                _giftBurst.value = pendingGiftBursts.firstOrNull()
+                if (pendingGiftBursts.isNotEmpty()) pendingGiftBursts.removeAt(0)
+            } else if (updated != active) {
+                _giftBurst.value = updated
+            }
+        }
+        for (index in pendingGiftBursts.indices.reversed()) {
+            val updated = withoutFailedTarget(pendingGiftBursts[index])
+            if (updated == null) pendingGiftBursts.removeAt(index)
+            else pendingGiftBursts[index] = updated
         }
     }
 
@@ -607,11 +686,13 @@ class RoomViewModel(
         )
         enqueueGiftBurst(localGiftEvent)
         viewModelScope.launch {
-            roomRepository.sendVirtualGift(roomId, sender, recipientId, recipientName, gift, safeQuantity)
-                .onFailure {
-                    removeGiftBurst(localGiftEvent.id)
-                    _roomError.value = it.localizedMessage ?: "Gift send failed"
-                }
+            giftSendMutex.withLock {
+                roomRepository.sendVirtualGift(roomId, sender, recipientId, recipientName, gift, safeQuantity)
+                    .onFailure {
+                        removeGiftBurst(localGiftEvent.id)
+                        _roomError.value = it.localizedMessage ?: "Gift send failed"
+                    }
+            }
         }
     }
 
@@ -661,6 +742,9 @@ class RoomViewModel(
         roomMessagesJob = null
         roomGiftTransactionsJob?.cancel()
         roomGiftTransactionsJob = null
+        roomGiftCoinsJob?.cancel()
+        roomGiftCoinsJob = null
+        _roomGiftCoins.value = 0L
         _roomGiftTransactions.value = emptyList()
         _messages.value = emptyList()
         _giftBurst.value = null

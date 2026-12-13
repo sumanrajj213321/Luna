@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
+import android.util.Log
 import java.io.ByteArrayOutputStream
 import com.example.R
 import com.example.data.firebase.OperationType
@@ -38,6 +39,7 @@ import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.combine
@@ -534,7 +536,7 @@ class RoomRepository(
                     .filter { gift -> VibeCatalogDefaults.defaultGifts.any { it.id == gift.id } }
                     .map { gift ->
                         when (gift.id) {
-                            "gift_royal_romance" -> gift.copy(coinCost = 55_000L)
+                            "gift_royal_romance" -> gift.copy(coinCost = 200_000L)
                             "gift_neon_car" -> gift.copy(coinCost = 29_999L)
                             "gift_ocean_mermaid" -> gift.copy(coinCost = 70_000L)
                             "gift_royal_cruise" -> gift.copy(coinCost = 69_999L)
@@ -571,6 +573,52 @@ class RoomRepository(
                 snapshot.toObjects(GiftTransaction::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                     .sortedByDescending { it.createdAt?.seconds ?: 0L }
             }
+
+    /**
+     * Lifetime room gift value from both durable gift transactions and the room's
+     * historical GIFT chat events. Older rooms may predate roomId being written on
+     * every gift_transactions document, while room chat events still carry giftCoins.
+     * Both sources represent the same gift spend, so use the larger complete total
+     * rather than adding them and double-counting overlapping gifts.
+     */
+    fun observeRoomGiftCoins(roomId: String): Flow<Long> {
+        fun safeTotal(values: Iterable<Long>): Long = values.fold(0L) { total, value ->
+            val amount = value.coerceAtLeast(0L)
+            if (Long.MAX_VALUE - total < amount) Long.MAX_VALUE else total + amount
+        }
+
+        val transactionTotal = db.collection("gift_transactions")
+            .whereEqualTo("roomId", roomId)
+            .snapshots()
+            .map { snapshot ->
+                safeTotal(snapshot.documents.map { it.getLong("coinCost") ?: 0L })
+            }
+            // Room-session creation can race the first listener registration.
+            // Do not emit zero and permanently complete on that transient denial:
+            // retry until the room session exists and the lifetime history is readable.
+            .retryWhen { cause, attempt ->
+                Log.w("RoomRepository", "Room gift transaction total listener retry for room $roomId", cause)
+                kotlinx.coroutines.delay((1_000L * (attempt + 1L)).coerceAtMost(30_000L))
+                true
+            }
+
+        val roomMessageTotal = db.collection("rooms").document(roomId)
+            .collection("messages")
+            .whereEqualTo("type", "GIFT")
+            .snapshots()
+            .map { snapshot ->
+                safeTotal(snapshot.documents.map { it.getLong("giftCoins") ?: 0L })
+            }
+            .retryWhen { cause, attempt ->
+                Log.w("RoomRepository", "Room gift message total listener retry for room $roomId", cause)
+                kotlinx.coroutines.delay((1_000L * (attempt + 1L)).coerceAtMost(30_000L))
+                true
+            }
+
+        return combine(transactionTotal, roomMessageTotal) { transactions, messages ->
+            maxOf(transactions, messages)
+        }
+    }
 
     fun observeLatestGlobalGiftAnnouncement(): Flow<com.example.data.model.GlobalGiftAnnouncement?> =
         db.collection("global_gift_announcements")
@@ -2559,10 +2607,16 @@ class RoomRepository(
 
             db.runTransaction { tx ->
                 val senderSnap = tx.get(senderRef)
+                require(senderSnap.exists()) { "Your account profile could not be found. Please sign in again." }
                 val recipientSnap = if (recipientId != uid) tx.get(recipientRef) else senderSnap
-                val liveCoins = senderSnap.getLong("coinBalance") ?: sender.coinBalance
-                val liveSent = senderSnap.getLong("totalGiftsSent") ?: sender.totalGiftsSent
-                val liveSenderXp = senderSnap.getLong("xp") ?: sender.xp
+                require(recipientSnap.exists()) { "The selected recipient profile could not be found. Please rejoin the room and try again." }
+
+                // Firestore rules calculate gift counter/XP deltas from the stored document.
+                // Use the same stored values here (rather than stale UI profile fallbacks),
+                // otherwise a missing legacy field can make the transaction fail validation.
+                val liveCoins = senderSnap.getLong("coinBalance") ?: 0L
+                val liveSent = senderSnap.getLong("totalGiftsSent") ?: 0L
+                val liveSenderXp = senderSnap.getLong("xp") ?: 0L
                 require(liveCoins >= totalCost) { "Not enough coins for ${safeQty}x ${gift.name} ($totalCost needed)." }
 
                 val newSenderXp = liveSenderXp + (totalCost / 5L)
@@ -2664,10 +2718,12 @@ class RoomRepository(
                     )
                 )
 
-                // Minimal public projection: lets every signed-in user see the recipient's Gift Wall
-                // without exposing private room/session or full transaction metadata.
-                tx.set(
-                    db.collection("public_gift_wall").document(giftTransactionRef.id),
+            }.await()
+
+            // Feed projections and notifications are secondary writes. They must never
+            // reject a valid wallet transaction or make a gift appear unsent.
+            try {
+                db.collection("public_gift_wall").document(giftTransactionRef.id).set(
                     mapOf(
                         "giftTransactionId" to giftTransactionRef.id,
                         "wallVersion" to 2L,
@@ -2679,11 +2735,16 @@ class RoomRepository(
                         "quantity" to safeQty,
                         "createdAt" to FieldValue.serverTimestamp()
                     )
-                )
+                ).await()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Gift delivery and wallet state have already committed.
+            }
 
-                if (totalCost >= 10_000L) {
-                    tx.set(
-                        db.collection("global_gift_announcements").document(giftTransactionRef.id),
+            if (totalCost >= 10_000L) {
+                try {
+                    db.collection("global_gift_announcements").document(giftTransactionRef.id).set(
                         mapOf(
                             "giftTransactionId" to giftTransactionRef.id,
                             "senderId" to uid,
@@ -2695,12 +2756,17 @@ class RoomRepository(
                             "totalCoins" to totalCost,
                             "createdAt" to FieldValue.serverTimestamp()
                         )
-                    )
+                    ).await()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Global announcement is best-effort.
                 }
+            }
 
-                if (recipientId != uid) {
-                    tx.set(
-                        db.collection("notifications").document(),
+            if (recipientId != uid) {
+                try {
+                    db.collection("notifications").document().set(
                         mapOf(
                             "recipientId" to recipientId,
                             "senderId" to uid,
@@ -2712,9 +2778,13 @@ class RoomRepository(
                             "read" to false,
                             "createdAt" to FieldValue.serverTimestamp()
                         )
-                    )
+                    ).await()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Notification failure must not undo an already-sent gift.
                 }
-            }.await()
+            }
 
             // Room chat is a secondary display event, not part of the wallet transaction.
             // A stale/missing room session must never roll back a successfully validated gift.
