@@ -111,18 +111,6 @@ jobs:
             git commit -m "Fix duplicate Yuna launcher foreground resource"
             git push origin HEAD:main
           fi
-      - name: Optimize large static PNG assets for smaller APKs
-        run: |
-          set -euo pipefail
-          # Runner images already include apt package indexes; avoid a full apt-get update.
-          sudo apt-get install -y --no-install-recommends webp
-          find app/src/main/res -type f -name '*.png' -size +150k -print0 | while IFS= read -r -d '' file; do
-            output="${file%.png}.webp"
-            cwebp -quiet -m 6 -q 92 -alpha_q 100 "$file" -o "$output"
-            test -s "$output"
-            rm "$file"
-            echo "Optimized $(basename "$file") -> $(basename "$output")"
-          done
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -132,14 +120,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
-      - name: Restore Gradle wrapper files
-        run: |
-          set -euo pipefail
-          gradle wrapper --gradle-version 9.3.1 --distribution-type bin
-          test -s gradle/wrapper/gradle-wrapper.jar
-          test -s gradlew
-          chmod +x gradlew
-          ./gradlew --version
       - name: Restore stable debug signing key
         if: env.DEBUG_KEYSTORE_BASE64 != ''
         run: echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
@@ -149,7 +129,7 @@ jobs:
           echo "Missing DEBUG_KEYSTORE_BASE64 repository secret."
           exit 1
       - name: Build debug APK
-        run: ./gradlew --no-daemon --stacktrace -PMUSIC_API_BASE_URL="$MUSIC_API_BASE_URL" :app:assembleDebug
+        run: gradle --no-daemon --stacktrace -PMUSIC_API_BASE_URL="$MUSIC_API_BASE_URL" :app:assembleDebug
       - name: Verify Google Sign-In signing fingerprints
         run: |
           set -euo pipefail
