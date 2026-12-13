@@ -4176,6 +4176,28 @@ private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
                     )
                 )
             )
+
+            // The animated source GIF has a baked-in "20" on its crystal.
+            // Mask only that tiny center label so the live room level below is
+            // the single visible number for every room (1..20).
+            val bakedNumber = Path().apply {
+                moveTo(size.width * 0.405f, size.height * 0.405f)
+                lineTo(size.width * 0.595f, size.height * 0.405f)
+                lineTo(size.width * 0.605f, size.height * 0.535f)
+                lineTo(size.width * 0.5f, size.height * 0.585f)
+                lineTo(size.width * 0.395f, size.height * 0.535f)
+                close()
+            }
+            drawPath(
+                bakedNumber,
+                Brush.linearGradient(
+                    listOf(
+                        Color(0xFF32105F).copy(alpha = 0.96f),
+                        Color(0xFF54208A).copy(alpha = 0.96f),
+                        Color(0xFF32105F).copy(alpha = 0.96f)
+                    )
+                )
+            )
         }
         Text(
             text = safeLevel.toString(),
