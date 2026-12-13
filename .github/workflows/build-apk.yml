@@ -4,8 +4,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main, 'fix/frame-purchase-rule-short-circuit', 'fix/gift-behavior-and-pricing']
-  pull_request:
-    branches: [main]
 
 permissions:
   contents: write
