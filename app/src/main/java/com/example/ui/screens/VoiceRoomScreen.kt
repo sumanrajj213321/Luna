@@ -2745,18 +2745,12 @@ private fun RelationshipHeartCharm(modifier: Modifier = Modifier) {
 private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: Int = 2) {
     val transition = rememberInfiniteTransition(label = "seat-pair-heartbeat")
     val pulse by transition.animateFloat(
-        initialValue = 0.58f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        initialValue = 0.72f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "seat-pair-heartbeat-pulse"
-    )
-    val flow by transition.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1700, easing = LinearEasing), RepeatMode.Restart),
-        label = "seat-pair-heartbeat-flow"
     )
     Canvas(modifier = modifier) {
         val d = density
-        val y = 30f * d
         val centers = if (pairsPerRow == 1) {
             listOf(size.width * 0.20f to size.width * 0.80f)
         } else {
@@ -2768,38 +2762,36 @@ private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: I
         centers.forEach { (leftCenter, rightCenter) ->
             val start = leftCenter + 25f * d
             val end = rightCenter - 25f * d
-            if (end <= start) return@forEach
+            val panelWidth = end - start
+            if (panelWidth <= 12f * d) return@forEach
+            val panelHeight = minOf(26f * d, panelWidth / 1.82f)
+            val y = 30f * d
+            val top = y - panelHeight / 2f
+            val panel = androidx.compose.ui.geometry.Size(panelWidth, panelHeight)
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color(0xFF030507), Color(0xFF000000), Color(0xFF05090C)),
+                    startY = top,
+                    endY = top + panelHeight
+                ),
+                topLeft = Offset(start, top),
+                size = panel
+            )
             val mid = (start + end) / 2f
-            val panelTop = y - 10f * d
-            val panelSize = androidx.compose.ui.geometry.Size(end - start, 20f * d)
-            val corner = androidx.compose.ui.geometry.CornerRadius(3f * d)
-            drawRoundRect(
-                color = Color.Black.copy(alpha = 0.76f),
-                topLeft = Offset(start, panelTop),
-                size = panelSize,
-                cornerRadius = corner
-            )
-            drawRoundRect(
-                color = Color(0xFF9BEFFF).copy(alpha = 0.13f * pulse),
-                topLeft = Offset(start, panelTop),
-                size = panelSize,
-                cornerRadius = corner,
-                style = Stroke(width = 5f * d)
-            )
             val wire = Path().apply {
-                moveTo(start + 3f * d, y)
-                lineTo(mid - 16f * d, y)
-                lineTo(mid - 9f * d, y - 5f * d)
-                lineTo(mid - 4f * d, y + 5f * d)
-                lineTo(mid + 1f * d, y - 10f * d)
-                lineTo(mid + 7f * d, y + 7f * d)
-                lineTo(mid + 12f * d, y)
-                lineTo(end - 3f * d, y)
+                moveTo(start + panelWidth * 0.08f, y)
+                lineTo(mid - panelWidth * 0.19f, y)
+                lineTo(mid - panelWidth * 0.10f, y - panelHeight * 0.08f)
+                lineTo(mid - panelWidth * 0.035f, y + panelHeight * 0.24f)
+                lineTo(mid + panelWidth * 0.005f, y - panelHeight * 0.48f)
+                lineTo(mid + panelWidth * 0.065f, y + panelHeight * 0.46f)
+                lineTo(mid + panelWidth * 0.13f, y - panelHeight * 0.08f)
+                lineTo(mid + panelWidth * 0.20f, y)
+                lineTo(end - panelWidth * 0.08f, y)
             }
-            drawPath(wire, Color(0xFF8DEBFF).copy(alpha = 0.38f * pulse), style = Stroke(width = 8f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            drawPath(wire, Color.White.copy(alpha = 0.98f), style = Stroke(width = 2.1f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            val markerX = start + 3f * d + ((end - start - 6f * d) * flow)
-            drawCircle(Color.White.copy(alpha = pulse), 1.8f * d, Offset(markerX, y))
+            drawPath(wire, Color(0xFFB9F8FF).copy(alpha = 0.34f * pulse), style = Stroke(width = 11f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(wire, Color(0xFFDBFFFF).copy(alpha = 0.55f * pulse), style = Stroke(width = 5f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(wire, Color.White.copy(alpha = 0.98f), style = Stroke(width = 2.2f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
 }
@@ -2808,42 +2800,44 @@ private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: I
 private fun HostPartnerHeartbeatConnector(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "host-partner-heartbeat")
     val pulse by transition.animateFloat(
-        initialValue = 0.58f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        initialValue = 0.72f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "host-partner-heartbeat-pulse"
-    )
-    val flow by transition.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1700, easing = LinearEasing), RepeatMode.Restart),
-        label = "host-partner-heartbeat-flow"
     )
     Canvas(modifier = modifier) {
         val d = density
         val gap = ((size.width - 174f * d) / 3f).coerceAtLeast(0f)
         val start = gap + 78f * d
         val end = start + gap
-        if (end <= start) return@Canvas
+        val panelWidth = end - start
+        if (panelWidth <= 12f * d) return@Canvas
+        val panelHeight = minOf(26f * d, panelWidth / 1.82f)
         val y = 34f * d
+        val top = y - panelHeight / 2f
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0xFF030507), Color.Black, Color(0xFF05090C)),
+                startY = top,
+                endY = top + panelHeight
+            ),
+            topLeft = Offset(start, top),
+            size = androidx.compose.ui.geometry.Size(panelWidth, panelHeight)
+        )
         val mid = (start + end) / 2f
-        val panelTop = y - 10f * d
-        val panelSize = androidx.compose.ui.geometry.Size(end - start, 20f * d)
-        val corner = androidx.compose.ui.geometry.CornerRadius(3f * d)
-        drawRoundRect(Color.Black.copy(alpha = 0.76f), Offset(start, panelTop), panelSize, corner)
-        drawRoundRect(Color(0xFF9BEFFF).copy(alpha = 0.13f * pulse), Offset(start, panelTop), panelSize, corner, style = Stroke(width = 5f * d))
         val wire = Path().apply {
-            moveTo(start + 2f * d, y)
-            lineTo(mid - 16f * d, y)
-            lineTo(mid - 9f * d, y - 5f * d)
-            lineTo(mid - 4f * d, y + 5f * d)
-            lineTo(mid + 1f * d, y - 10f * d)
-            lineTo(mid + 7f * d, y + 7f * d)
-            lineTo(mid + 12f * d, y)
-            lineTo(end - 2f * d, y)
+            moveTo(start + panelWidth * 0.08f, y)
+            lineTo(mid - panelWidth * 0.19f, y)
+            lineTo(mid - panelWidth * 0.10f, y - panelHeight * 0.08f)
+            lineTo(mid - panelWidth * 0.035f, y + panelHeight * 0.24f)
+            lineTo(mid + panelWidth * 0.005f, y - panelHeight * 0.48f)
+            lineTo(mid + panelWidth * 0.065f, y + panelHeight * 0.46f)
+            lineTo(mid + panelWidth * 0.13f, y - panelHeight * 0.08f)
+            lineTo(mid + panelWidth * 0.20f, y)
+            lineTo(end - panelWidth * 0.08f, y)
         }
-        drawPath(wire, Color(0xFF8DEBFF).copy(alpha = 0.38f * pulse), style = Stroke(width = 8f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawPath(wire, Color.White.copy(alpha = 0.98f), style = Stroke(width = 2.1f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        val markerX = start + 2f * d + ((end - start - 4f * d) * flow)
-        drawCircle(Color.White.copy(alpha = pulse), 1.8f * d, Offset(markerX, y))
+        drawPath(wire, Color(0xFFB9F8FF).copy(alpha = 0.34f * pulse), style = Stroke(width = 11f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(wire, Color(0xFFDBFFFF).copy(alpha = 0.55f * pulse), style = Stroke(width = 5f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(wire, Color.White.copy(alpha = 0.98f), style = Stroke(width = 2.2f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
