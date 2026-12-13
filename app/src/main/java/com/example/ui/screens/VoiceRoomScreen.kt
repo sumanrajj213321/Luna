@@ -783,9 +783,11 @@ internal fun VoiceRoomStageContent(
                     roomRootBounds = Offset(coordinates.size.width.toFloat(), coordinates.size.height.toFloat())
                 }
         ) {
-            // Keep the room owner's selected background visible in normal rooms and PK mode.
-            // PK UI is layered above this shared background instead of replacing it.
-            AnimatedRoomBackground(backgroundKey = "scarlet_moon", modifier = Modifier.fillMaxSize())
+            // Sakura GIF is the single shared animated background for every room and PK mode.
+            AnimatedRoomBackground(
+                backgroundKey = "sakura",
+                modifier = Modifier.fillMaxSize()
+            )
             if (currentRoom.pkEnabled) {
                 Canvas(Modifier.fillMaxSize()) {
                     val points = listOf(
