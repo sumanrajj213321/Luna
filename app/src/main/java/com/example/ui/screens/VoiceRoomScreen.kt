@@ -1284,11 +1284,11 @@ internal fun VoiceRoomStageContent(
                                 HostPartnerHeartbeatConnector(Modifier.fillMaxWidth().height(82.dp))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                                    horizontalArrangement = Arrangement.spacedBy(144.dp, Alignment.CenterHorizontally),
                                     verticalAlignment = Alignment.Top
                                 ) {
                                 HostSeatTile(
-                                modifier = Modifier.width(100.dp).onGloballyPositioned { coordinates ->
+                                modifier = Modifier.width(96.dp).onGloballyPositioned { coordinates ->
                                     if (currentStage.hostSeat.occupantId.isNotBlank()) seatAvatarCenters[currentStage.hostSeat.occupantId] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() })
                                 },
                                 seat = currentStage.hostSeat,
@@ -1323,7 +1323,7 @@ internal fun VoiceRoomStageContent(
                                     isOwner = isOwner,
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
                                     isManager = isManager,
-                                    modifier = Modifier.width(100.dp).onGloballyPositioned { coordinates ->
+                                    modifier = Modifier.width(96.dp).onGloballyPositioned { coordinates ->
                                         partnerSeat?.occupantId?.takeIf { it.isNotBlank() }?.let { seatAvatarCenters[it] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 34.dp.toPx() }) }
                                     },
                                     onModerate = onModeratePartnerSeat,
@@ -2880,11 +2880,11 @@ private fun HostPartnerHeartbeatConnector(modifier: Modifier = Modifier) {
     )
     Canvas(modifier = modifier) {
         val d = density
-        // The two 100dp seat columns plus their 8dp layout gap are centered in this Canvas.
-        // Connect precisely from the 90dp avatar's right edge to the partner avatar's left edge.
-        val rowWidth = 208f * d
-        val start = (size.width - rowWidth) / 2f + 95f * d
-        val end = start + 18f * d
+        // Two 96dp seat columns with a 144dp column gap are centered in this Canvas.
+        // Since each 90dp avatar is centered in its 98dp tile, the visible avatar-edge gap is 150dp.
+        val rowWidth = 336f * d
+        val start = (size.width - rowWidth) / 2f + 93f * d
+        val end = start + 150f * d
         if (end <= start) return@Canvas
         val y = 49f * d
         val mid = (start + end) / 2f
