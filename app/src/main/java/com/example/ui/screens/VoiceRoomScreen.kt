@@ -1575,7 +1575,17 @@ internal fun VoiceRoomStageContent(
                                                 emojiEventId = recentSeatEmojis[seat.occupantId]?.id
                                                     ?.takeIf { it.isNotBlank() }
                                                     ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == seat.occupantId }.orEmpty(),
-                                                modifier = Modifier.weight(1f),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .offset(
+                                                        x = when (seat.seatIndex) {
+                                                            1L, 5L -> (-18).dp
+                                                            2L, 6L -> (-6).dp
+                                                            3L, 7L -> 6.dp
+                                                            4L, 8L -> 18.dp
+                                                            else -> 0.dp
+                                                        }
+                                                    ),
                                                 onAvatarCenter = { point -> if (seat.isOccupied) seatAvatarCenters[seat.occupantId] = point - roomRootOrigin },
                                                 onClick = {
                                                     when {
@@ -3533,22 +3543,22 @@ private fun SpeakerSeatTile(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (seat.isOccupied) {
-            Box(modifier = Modifier.size(81.dp).onGloballyPositioned { coordinates ->
+            Box(modifier = Modifier.size(80.dp).onGloballyPositioned { coordinates ->
                 onAvatarCenter(coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f))
             }, contentAlignment = Alignment.Center) {
                 val isMusicPlayingHere = roomMusic?.status == "PLAYING" &&
                     roomMusic?.updatedBy == seat.occupantId
                 if (isSpeaking || isMusicPlayingHere) {
-                    VoiceActivityRings(modifier = Modifier.size(73.dp))
+                    VoiceActivityRings(modifier = Modifier.size(76.dp))
                 }
                 if (isMusicPlayingHere) {
-                    MusicNotePulse(modifier = Modifier.size(73.dp))
+                    MusicNotePulse(modifier = Modifier.size(76.dp))
                 }
                 Box(contentAlignment = Alignment.BottomEnd) {
                     VibeAvatar(
                         avatarUrl = seat.occupantAvatarUrl,
                         username = seat.occupantName,
-                        size = 73.dp,
+                        size = 72.dp,
                         vipLevel = seat.occupantVipLevel,
                         speaking = isSpeaking,
                         frameColorArgb = seat.occupantFrameColorArgb,
@@ -3617,9 +3627,9 @@ private fun SpeakerSeatTile(
                 }
             }
         } else {
-            Box(modifier = Modifier.size(60.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(80.dp), contentAlignment = Alignment.Center) {
                 Surface(
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(64.dp),
                     shape = CircleShape,
                     color = Color(0xFFBDB8B5).copy(alpha = 0.30f),
                     border = BorderStroke(
@@ -3632,7 +3642,7 @@ private fun SpeakerSeatTile(
                             imageVector = if (seat.seatLocked) Icons.Filled.Lock else Icons.Filled.Add,
                             contentDescription = if (seat.seatLocked) "Seat locked" else "Empty speaker seat",
                             tint = if (seat.seatLocked) Color.White else Color(0xFFE7E0D7),
-                            modifier = Modifier.size(if (seat.seatLocked) 23.dp else 27.dp)
+                            modifier = Modifier.size(if (seat.seatLocked) 28.dp else 32.dp)
                         )
                     }
                 }
