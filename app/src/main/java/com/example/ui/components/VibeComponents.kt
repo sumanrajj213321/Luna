@@ -329,7 +329,7 @@ fun VibeAvatar(
             avatarLoadFailed = false
         }
     }
-    val displayVipLevel = vipLevel.coerceIn(0L, 14L)
+    val displayVipLevel = vipLevel.coerceIn(0L, 12L)
     val isNeonCyanFrame = frameColorArgb == 0xFF22D3EEL
     val isAuroraFrame = frameColorArgb == 0xFF34D399L
     val isRoseGoldFrame = frameColorArgb == 0xFFF472B6L
@@ -337,41 +337,6 @@ fun VibeAvatar(
     val isGalaxyFrame = frameColorArgb == 0xFFA78BFAL
     val isNewYear2027Frame = frameColorArgb == 0xFF87CEFA
     val isPurpleMusicFrame = frameColorArgb == 0xFF8B2BFFL
-    val isVipEliteAnimatedFrame = frameColorArgb == 0xFFEF4A25L
-    val luxuryVipLevel = when (frameColorArgb) {
-        0xFFFF5A36L -> 1
-        0xFFE83252L -> 2
-        0xFF9B5CFFL -> 3
-        0xFF398BFFL -> 4
-        0xFF20C997L -> 5
-        0xFFD18BFFL -> 6
-        0xFF42D9E8L -> 7
-        0xFFFFC247L -> 8
-        else -> null
-    }
-    val isLuxuryVipFrame = luxuryVipLevel != null
-    val bannerVipLevel = when (frameColorArgb) {
-        0xFFD4AF37L -> 1
-        0xFFC9A227L -> 2
-        0xFFE0B84FL -> 3
-        0xFFB8860BL -> 4
-        0xFFF2C14EL -> 5
-        0xFFAA771CL -> 6
-        0xFFE6BE65L -> 7
-        0xFF967117L -> 8
-        else -> null
-    }
-    val dragonVipLevel = when (frameColorArgb) {
-        0xFFB87333L -> 1
-        0xFF8C5A2BL -> 2
-        0xFF6F42C1L -> 3
-        0xFF2563EBL -> 4
-        0xFF0F9D78L -> 5
-        0xFF9333EAL -> 6
-        0xFF0891B2L -> 7
-        0xFFCA8A04L -> 8
-        else -> null
-    }
     val vipColor = remember(displayVipLevel) {
         val tier = VibeCatalogDefaults.vipTiers.firstOrNull { it.level == displayVipLevel.toInt() }
         if (tier != null) Color(tier.badgeColorHex) else null
@@ -411,7 +376,7 @@ fun VibeAvatar(
         modifier = modifier
             .size(size)
             .drawBehind {
-                if (frameColorArgb != null && !isNeonCyanFrame && !isLuxuryVipFrame) {
+                if (frameColorArgb != null && !isNeonCyanFrame) {
                     val frameColor = Color(frameColorArgb)
                     val centerX = this.size.width / 2f
                     val centerY = this.size.height / 2f
@@ -448,7 +413,7 @@ fun VibeAvatar(
                 .fillMaxSize()
                 .clip(CircleShape)
                 .border(
-                    width = if (isNeonCyanFrame || isLuxuryVipFrame) 0.dp else if (frameColorArgb != null || speaking || vipLevel > 0) 3.5.dp else 1.5.dp,
+                    width = if (isNeonCyanFrame) 0.dp else if (frameColorArgb != null || speaking || vipLevel > 0) 3.5.dp else 1.5.dp,
                     brush = borderBrush,
                     shape = CircleShape
                 )
@@ -559,23 +524,6 @@ fun VibeAvatar(
 
         // The official admin frame is a separate animated asset. Keep it independent
         // from the Purple Music color so the shared violet accent cannot select it.
-        if (isVipEliteAnimatedFrame) {
-            val vipEliteFrameLoader = remember(avatarContext) {
-                ImageLoader.Builder(avatarContext)
-                    .components { add(GifDecoder.Factory()) }
-                    .build()
-            }
-            AsyncImage(
-                model = ImageRequest.Builder(avatarContext)
-                    .data(R.drawable.vip_elite_frame)
-                    .crossfade(false)
-                    .build(),
-                imageLoader = vipEliteFrameLoader,
-                contentDescription = "VIP Elite animated avatar frame",
-                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.25f),
-                contentScale = ContentScale.Fit
-            )
-        }
         if (isNeonCyanFrame) {
             NeonAuroraFrameOverlay(
                 modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.55f),
@@ -597,29 +545,6 @@ fun VibeAvatar(
         if (isRoseGoldFrame) {
             RoseGoldFrameOverlay(Modifier.align(Alignment.Center).requiredSize(size * 1.55f), pulseAlpha)
         }
-        if (dragonVipLevel != null) {
-            VipDragonFrameOverlay(
-                vipLevel = dragonVipLevel,
-                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.72f),
-                pulseAlpha = pulseAlpha
-            )
-        }
-        if (bannerVipLevel != null) {
-            LuxuryVipFrameOverlay(
-                vipLevel = bannerVipLevel,
-                avatarSize = size,
-                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.68f),
-                pulseAlpha = pulseAlpha
-            )
-        }
-        if (luxuryVipLevel != null) {
-            LuxuryVipFrameOverlay(
-                vipLevel = luxuryVipLevel,
-                avatarSize = size,
-                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.68f),
-                pulseAlpha = pulseAlpha
-            )
-        }
         if (online) {
             Box(
                 modifier = Modifier
@@ -637,244 +562,7 @@ fun VibeAvatar(
 
 
 @Composable
-private fun LuxuryVipFrameOverlay(
-    vipLevel: Int,
-    avatarSize: Dp,
-    modifier: Modifier = Modifier,
-    pulseAlpha: Float
-) {
-    // A continuous travelling highlight gives the gold artwork visible motion
-    // while keeping the original frame illustration and transparent centre intact.
-    val motion = rememberInfiniteTransition(label = "luxury_gold_frame_motion_$vipLevel")
-    val sweepAngle by motion.animateFloat(
-        initialValue = -90f,
-        targetValue = 270f,
-        animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing)),
-        label = "luxury_gold_frame_sweep"
-    )
-    val shimmerPhase by motion.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * Math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(2100, easing = LinearEasing)),
-        label = "luxury_gold_frame_shimmer"
-    )
-
-    Box(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
-        Image(
-            painter = painterResource(R.drawable.vip_luxury_gold_frame),
-            contentDescription = "Animated luxury gold VIP $vipLevel frame",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit
-        )
-        Canvas(Modifier.fillMaxSize()) {
-            val cx = size.width / 2f
-            val cy = size.height * 0.49f
-            val radius = size.minDimension * 0.315f
-            val glowAlpha = (0.35f + 0.45f * (0.5f + 0.5f * kotlin.math.sin(shimmerPhase))) * pulseAlpha
-
-            // A travelling gold-white arc moves around the frame perimeter.
-            drawArc(
-                brush = Brush.sweepGradient(
-                    listOf(
-                        Color.Transparent,
-                        Color(0xFFFFB52E).copy(alpha = glowAlpha),
-                        Color(0xFFFFF4C2).copy(alpha = 0.95f),
-                        Color(0xFFFFB52E).copy(alpha = glowAlpha),
-                        Color.Transparent
-                    )
-                ),
-                startAngle = sweepAngle,
-                sweepAngle = 64f,
-                useCenter = false,
-                topLeft = Offset(cx - radius, cy - radius),
-                size = androidx.compose.ui.geometry.Size(radius * 2f, radius * 2f),
-                style = Stroke(width = 3.2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-            )
-
-            // Four moving sparkle points follow the rotating highlight.
-            for (index in 0..3) {
-                val angle = Math.toRadians((sweepAngle + index * 90f).toDouble())
-                val point = Offset(
-                    cx + kotlin.math.cos(angle).toFloat() * radius,
-                    cy + kotlin.math.sin(angle).toFloat() * radius
-                )
-                val sparkle = 0.55f + 0.45f * kotlin.math.sin(shimmerPhase + index).toFloat()
-                drawCircle(
-                    Color(0xFFFFF4C2).copy(alpha = sparkle.coerceIn(0.15f, 1f)),
-                    (1.5f + sparkle * 1.4f).dp.toPx(),
-                    point
-                )
-            }
-        }
-
-        // VIP number remains the same; only the frame's light effects move.
-        Text(
-            text = "VIP $vipLevel",
-            color = Color(0xFFFFE6A0),
-            fontSize = (avatarSize.value * 0.18f).coerceIn(8f, 17f).sp,
-            fontWeight = FontWeight.Black,
-            style = MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .offset(y = -(avatarSize * 0.31f))
-                .drawBehind {
-                    drawRoundRect(
-                        brush = Brush.horizontalGradient(
-                            listOf(Color.Transparent, Color(0x99FFB52E).copy(alpha = pulseAlpha), Color.Transparent)
-                        )
-                    )
-                }
-        )
-    }
-}
-
-
 @Composable
-private fun VipDragonFrameOverlay(
-    vipLevel: Int,
-    modifier: Modifier = Modifier,
-    pulseAlpha: Float
-) {
-    val palette = listOf(
-        Color(0xFFB87333), Color(0xFF8C5A2B), Color(0xFF6F42C1), Color(0xFF2563EB),
-        Color(0xFF0F9D78), Color(0xFF9333EA), Color(0xFF0891B2), Color(0xFFCA8A04)
-    )
-    val accent = palette[(vipLevel - 1).coerceIn(0, 7)]
-    val motion = rememberInfiniteTransition(label = "vip_dragon_motion_$vipLevel")
-    val phase by motion.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * Math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing)),
-        label = "vip_flame_phase"
-    )
-    val sweepAngle by motion.animateFloat(
-        initialValue = -45f,
-        targetValue = 315f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing)),
-        label = "vip_fire_sweep"
-    )
-    val gemPulse by motion.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(780, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "vip_crown_gem_pulse"
-    )
-    Box(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
-        Canvas(Modifier.fillMaxSize()) {
-            val cx = size.width / 2f
-            val cy = size.height * 0.49f
-            val r = size.minDimension * 0.285f
-            val wave = kotlin.math.sin(phase)
-            val glow = accent.copy(alpha = 0.30f + pulseAlpha * 0.48f)
-            val hot = Color(0xFFFFF2C4).copy(alpha = 0.45f + gemPulse * 0.5f)
-
-            // Multi-layer transparent ring: the avatar photo remains visible through the centre.
-            drawCircle(glow, r + 3.dp.toPx(), Offset(cx, cy), style = Stroke(4.dp.toPx()))
-            drawCircle(accent.copy(alpha = 0.9f), r, Offset(cx, cy), style = Stroke(1.8.dp.toPx()))
-            drawCircle(Color.White.copy(alpha = 0.42f * pulseAlpha), r - 4.dp.toPx(), Offset(cx, cy), style = Stroke(0.9.dp.toPx()))
-
-            // Mirrored dragon bodies with animated flame whiskers and breathing glow.
-            for (side in listOf(-1f, 1f)) {
-                val breathe = wave * r * 0.035f
-                val dragon = Path().apply {
-                    moveTo(cx + side * r * 0.98f, cy - r * 0.55f)
-                    cubicTo(
-                        cx + side * r * (1.60f + wave * 0.035f), cy - r * 1.24f - breathe,
-                        cx + side * r * (1.82f + wave * 0.025f), cy - r * 0.10f,
-                        cx + side * r * 1.12f, cy + r * 0.12f
-                    )
-                    cubicTo(
-                        cx + side * r * (1.58f - wave * 0.035f), cy + r * 0.62f,
-                        cx + side * r * 1.08f, cy + r * 1.08f + breathe,
-                        cx + side * r * 0.78f, cy + r * 0.72f
-                    )
-                }
-                drawPath(dragon, glow, style = Stroke(7.dp.toPx()))
-                drawPath(dragon, accent, style = Stroke(2.4.dp.toPx()))
-                drawPath(dragon, hot.copy(alpha = 0.5f), style = Stroke(0.9.dp.toPx()))
-
-                // Three moving flame tongues along each dragon's outer edge.
-                for (i in 0..2) {
-                    val t = phase + i * 1.7f + if (side < 0f) 0.8f else 0f
-                    val baseX = cx + side * r * (1.18f + i * 0.12f)
-                    val baseY = cy - r * 0.48f + i * r * 0.48f
-                    val flick = kotlin.math.sin(t) * r * 0.12f
-                    val flame = Path().apply {
-                        moveTo(baseX, baseY + r * 0.16f)
-                        cubicTo(
-                            baseX + side * (r * 0.22f + flick), baseY - r * 0.02f,
-                            baseX + side * (r * 0.10f - flick), baseY - r * 0.28f,
-                            baseX + side * flick, baseY - r * (0.48f + 0.05f * kotlin.math.cos(t))
-                        )
-                    }
-                    drawPath(flame, accent.copy(alpha = 0.72f), style = Stroke(2.4.dp.toPx()))
-                    drawPath(flame, hot.copy(alpha = 0.7f), style = Stroke(0.8.dp.toPx()))
-                }
-
-                // Scales, eye glint, and three lower claws.
-                for (i in 0..3) {
-                    val y = cy - r * 0.34f + i * r * 0.31f
-                    drawLine(accent.copy(alpha = 0.9f), Offset(cx + side * r * 1.04f, y), Offset(cx + side * r * 1.34f, y + r * 0.13f), 2.dp.toPx())
-                }
-                drawCircle(hot, 2.1.dp.toPx(), Offset(cx + side * r * 1.11f, cy - r * 0.48f))
-                for (i in 0..2) {
-                    val x = cx + side * (r * (0.82f + i * 0.13f))
-                    val y = cy + r * 1.00f
-                    val claw = Path().apply {
-                        moveTo(x, y)
-                        quadraticTo(x + side * r * 0.13f, y + r * 0.04f, x + side * r * (0.15f + i * 0.015f), y + r * (0.22f + wave * 0.025f))
-                    }
-                    drawPath(claw, accent, style = Stroke(2.2.dp.toPx()))
-                }
-            }
-
-            // Crown with a pulsing centre jewel and animated glint.
-            val crown = Path().apply {
-                moveTo(cx - r * 0.55f, cy - r * 0.92f)
-                lineTo(cx - r * 0.62f, cy - r * 1.38f)
-                lineTo(cx - r * 0.20f, cy - r * 1.12f)
-                lineTo(cx, cy - r * 1.55f)
-                lineTo(cx + r * 0.20f, cy - r * 1.12f)
-                lineTo(cx + r * 0.62f, cy - r * 1.38f)
-                lineTo(cx + r * 0.55f, cy - r * 0.92f)
-                close()
-            }
-            drawPath(crown, accent.copy(alpha = 0.96f), style = Stroke(3.5.dp.toPx()))
-            drawPath(crown, hot, style = Stroke(1.dp.toPx()))
-            val gem = Offset(cx, cy - r * 1.13f)
-            drawCircle(accent.copy(alpha = 0.25f + gemPulse * 0.35f), r * 0.19f, gem)
-            drawCircle(hot, r * 0.095f * gemPulse, gem)
-            drawCircle(Color.White.copy(alpha = gemPulse), r * 0.035f, Offset(gem.x - r * 0.035f, gem.y - r * 0.035f))
-
-            // Rotating fire sweep around the avatar ring.
-            drawArc(
-                brush = Brush.sweepGradient(listOf(Color.Transparent, accent, hot, accent, Color.Transparent)),
-                startAngle = sweepAngle,
-                sweepAngle = 86f,
-                useCenter = false,
-                topLeft = Offset(cx - r - 6.dp.toPx(), cy - r - 6.dp.toPx()),
-                size = androidx.compose.ui.geometry.Size((r + 6.dp.toPx()) * 2f, (r + 6.dp.toPx()) * 2f),
-                style = Stroke(width = 4.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-            )
-
-            // Sparks travel around the frame rather than staying fixed in place.
-            for (i in 0..15) {
-                val a = Math.toRadians((i * 22.5) + sweepAngle * (if (i % 2 == 0) 1.0 else -0.72))
-                val radius = r * (1.40f + (i % 4) * 0.075f)
-                val drift = kotlin.math.sin(phase + i) * r * 0.045f
-                val point = Offset(
-                    cx + kotlin.math.cos(a).toFloat() * (radius + drift),
-                    cy + kotlin.math.sin(a).toFloat() * (radius + drift)
-                )
-                val alpha = (0.28f + 0.72f * (0.5f + 0.5f * kotlin.math.sin(phase + i))).coerceIn(0f, 1f)
-                drawCircle(accent.copy(alpha = alpha), (1.2f + (i % 3) * 0.65f) * density, point)
-                if (i % 3 == 0) drawCircle(Color.White.copy(alpha = alpha * 0.8f), 0.8.dp.toPx(), point)
-            }
-        }
-
-    }
-}
 @Composable
 private fun NeonAuroraFrameOverlay(
     modifier: Modifier = Modifier,
@@ -1224,7 +912,7 @@ fun VipShiningNameText(
     textAlign: TextAlign? = null
 ) {
     if (vipLevel > 0L) {
-        val displayVipLevel = vipLevel.coerceIn(1L, 14L)
+        val displayVipLevel = vipLevel.coerceIn(1L, 12L)
         val tier = VibeCatalogDefaults.vipTiers.firstOrNull { it.level == displayVipLevel.toInt() }
         val tierColor = tier?.let { Color(it.badgeColorHex) } ?: VibeViolet
         val shimmer = rememberInfiniteTransition(label = "vip_name_tier_shimmer")
@@ -1272,19 +960,18 @@ private val vipRoyalPalette = listOf(
     Color(0xFFE85D75), Color(0xFFFF9F43), Color(0xFFFFD166), Color(0xFF55C98B),
     Color(0xFF36BDE8), Color(0xFF5C7CFA), Color(0xFF9B6BDB), Color(0xFFE879C6),
     Color(0xFFB87333), Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFFFFC857),
-    Color(0xFF5C3AA8), Color(0xFFFFB52E)
 )
 
-private fun vipTierLabel(level: Long): String = when (level) { 13L -> "SUPER VIP"; 14L -> "VIP ELITE"; else -> "VIP $level" }
+private fun vipTierLabel(level: Long): String = "VIP $level"
 
 private fun vipTierColor(level: Long): Color =
     VibeCatalogDefaults.vipTiers.firstOrNull { it.level == level.toInt() }
         ?.let { Color(it.badgeColorHex) }
-        ?: vipRoyalPalette[(level.coerceIn(1L, 14L) - 1L).toInt()]
+        ?: vipRoyalPalette[(level.coerceIn(1L, 12L) - 1L).toInt()]
 
 @Composable
 fun VipBadgePill(vipLevel: Long, modifier: Modifier = Modifier, compact: Boolean = false) {
-    val level = vipLevel.coerceIn(0L, 14L)
+    val level = vipLevel.coerceIn(0L, 12L)
     if (level <= 0L) return
     val accent = vipTierColor(level)
     val deep = Color(0xFF211331)
@@ -1348,30 +1035,24 @@ fun Modifier.premiumShimmer(): Modifier {
 
 @Composable
 fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
-    val level = vipLevel.coerceIn(1L, 14L).toInt()
+    val level = vipLevel.coerceIn(1L, 12L).toInt()
     val badgeRes = when (level) {
-        1 -> R.drawable.vip1_custom_badge
-        2 -> R.drawable.vip2_custom_badge
-        3 -> R.drawable.vip3_custom_badge
-        4 -> R.drawable.vip4_custom_badge
-        5 -> R.drawable.vip5_custom_badge
-        6 -> R.drawable.vip6_custom_badge
-        7 -> R.drawable.vip7_custom_badge
-        8 -> R.drawable.vip8_custom_badge
-        9 -> R.drawable.vip9_custom_badge
-        10 -> R.drawable.vip10_custom_badge
-        11 -> R.drawable.vip11_custom_badge
-        12 -> R.drawable.vip12_custom_badge
-        13 -> R.drawable.super_vip_custom_badge
-        else -> R.drawable.vip_elite_custom_badge
+        1 -> R.drawable.v1
+        2 -> R.drawable.v2
+        3 -> R.drawable.v3
+        4 -> R.drawable.v4
+        5 -> R.drawable.v5
+        6 -> R.drawable.v6
+        7 -> R.drawable.v7
+        8 -> R.drawable.v8
+        9 -> R.drawable.v9
+        10 -> R.drawable.v10
+        11 -> R.drawable.v11
+        else -> R.drawable.v12
     }
     Image(
         painter = painterResource(badgeRes),
-        contentDescription = when (level) {
-            13 -> "Super VIP badge"
-            14 -> "VIP Elite badge"
-            else -> "VIP $level badge"
-        },
+        contentDescription = "VIP $level badge",
         modifier = modifier.size(width = 54.dp, height = 44.dp).premiumShimmer(),
         contentScale = ContentScale.Fit
     )
