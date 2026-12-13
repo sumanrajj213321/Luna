@@ -1,19 +1,23 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import com.example.R
 
 data class AnimatedRoomBackgroundPreset(val key: String, val label: String)
 object AnimatedRoomBackgroundPresets {
-    val entries = listOf(AnimatedRoomBackgroundPreset("scarlet_moon", "Scarlet Moon"))
+    // Keep a single shared background; legacy keys resolve to Sakura.
+    val entries = listOf(AnimatedRoomBackgroundPreset("sakura", "Sakura"))
     fun find(key: String): AnimatedRoomBackgroundPreset = entries.first()
 }
 @Composable
 fun AnimatedRoomBackground(backgroundKey: String, modifier: Modifier = Modifier) {
-    Image(painter = painterResource(id = R.drawable.scarlet_moon), contentDescription = "Scarlet Moon room background", modifier = modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    AsyncImage(
+        model = R.drawable.yuna_sakura_8_flowers_8_petals_small,
+        contentDescription = "Sakura room background",
+        modifier = modifier,
+        contentScale = ContentScale.Crop
+    )
 }
