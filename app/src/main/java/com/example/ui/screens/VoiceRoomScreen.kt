@@ -4181,20 +4181,22 @@ private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
             // Mask only that tiny center label so the live room level below is
             // the single visible number for every room (1..20).
             val bakedNumber = Path().apply {
-                moveTo(size.width * 0.405f, size.height * 0.405f)
-                lineTo(size.width * 0.595f, size.height * 0.405f)
-                lineTo(size.width * 0.605f, size.height * 0.535f)
-                lineTo(size.width * 0.5f, size.height * 0.585f)
-                lineTo(size.width * 0.395f, size.height * 0.535f)
+                // Cover the full baked-in "20" glyph area, including its outer
+                // edges, rather than leaving fragments visible around the live text.
+                moveTo(size.width * 0.315f, size.height * 0.315f)
+                lineTo(size.width * 0.685f, size.height * 0.315f)
+                lineTo(size.width * 0.675f, size.height * 0.595f)
+                lineTo(size.width * 0.5f, size.height * 0.655f)
+                lineTo(size.width * 0.325f, size.height * 0.595f)
                 close()
             }
             drawPath(
                 bakedNumber,
                 Brush.linearGradient(
                     listOf(
-                        Color(0xFF32105F).copy(alpha = 0.96f),
-                        Color(0xFF54208A).copy(alpha = 0.96f),
-                        Color(0xFF32105F).copy(alpha = 0.96f)
+                        Color(0xFF32105F).copy(alpha = 0.99f),
+                        Color(0xFF54208A).copy(alpha = 0.99f),
+                        Color(0xFF32105F).copy(alpha = 0.99f)
                     )
                 )
             )
