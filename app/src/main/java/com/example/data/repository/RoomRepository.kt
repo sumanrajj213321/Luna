@@ -2746,7 +2746,13 @@ class RoomRepository(
                 throw cancelled
             } catch (messageError: Exception) {
                 // Gift debit/credit and its transaction record already committed.
-                // Keep chat-event failure from reporting the gift itself as failed.
+                // Keep chat-event failure from reporting the gift itself as failed,
+                // but retain the actual Firestore error for quota/rules diagnosis.
+                android.util.Log.w(
+                    "RoomRepository",
+                    "Gift committed but room chat announcement failed for roomId=$roomId",
+                    messageError
+                )
             }
             Result.success(Unit)
         } catch (e: CancellationException) {
