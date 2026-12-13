@@ -2768,14 +2768,29 @@ private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: I
             val y = 30f * d
             val top = y - panelHeight / 2f
             val panel = androidx.compose.ui.geometry.Size(panelWidth, panelHeight)
-            drawRect(
+            drawRoundRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFF030507), Color(0xFF000000), Color(0xFF05090C)),
+                    colors = listOf(
+                        Color(0xFFDCE3E8).copy(alpha = 0.34f),
+                        Color(0xFF9EAAB4).copy(alpha = 0.42f),
+                        Color(0xFFEAF0F4).copy(alpha = 0.28f)
+                    ),
                     startY = top,
                     endY = top + panelHeight
                 ),
                 topLeft = Offset(start, top),
-                size = panel
+                size = panel,
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(5f * d)
+            )
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.28f),
+                topLeft = Offset(start + 0.7f * d, top + 0.7f * d),
+                size = androidx.compose.ui.geometry.Size(
+                    (panelWidth - 1.4f * d).coerceAtLeast(0f),
+                    (panelHeight - 1.4f * d).coerceAtLeast(0f)
+                ),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.5f * d),
+                style = Stroke(width = 0.8f * d)
             )
             val mid = (start + end) / 2f
             val wire = Path().apply {
@@ -2814,14 +2829,29 @@ private fun HostPartnerHeartbeatConnector(modifier: Modifier = Modifier) {
         val panelHeight = minOf(26f * d, panelWidth / 1.82f)
         val y = 34f * d
         val top = y - panelHeight / 2f
-        drawRect(
+        drawRoundRect(
             brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFF030507), Color.Black, Color(0xFF05090C)),
+                colors = listOf(
+                    Color(0xFFDCE3E8).copy(alpha = 0.34f),
+                    Color(0xFF9EAAB4).copy(alpha = 0.42f),
+                    Color(0xFFEAF0F4).copy(alpha = 0.28f)
+                ),
                 startY = top,
                 endY = top + panelHeight
             ),
             topLeft = Offset(start, top),
-            size = androidx.compose.ui.geometry.Size(panelWidth, panelHeight)
+            size = androidx.compose.ui.geometry.Size(panelWidth, panelHeight),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(5f * d)
+        )
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.28f),
+            topLeft = Offset(start + 0.7f * d, top + 0.7f * d),
+            size = androidx.compose.ui.geometry.Size(
+                (panelWidth - 1.4f * d).coerceAtLeast(0f),
+                (panelHeight - 1.4f * d).coerceAtLeast(0f)
+            ),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.5f * d),
+            style = Stroke(width = 0.8f * d)
         )
         val mid = (start + end) / 2f
         val wire = Path().apply {
