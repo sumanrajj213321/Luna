@@ -355,7 +355,7 @@ fun HostSettingsSheet(
     var selectedCategory by remember(room.category) { mutableStateOf(RoomCategory.fromString(room.category)) }
     var selectedCoverKey by remember(room.coverKey) { mutableStateOf(room.coverKey) }
     var keepCustomCover by remember(room.coverUrl) { mutableStateOf(room.coverUrl.isNotBlank()) }
-    var selectedBackgroundKey by remember(room.id) { mutableStateOf("scarlet_moon") }
+    var selectedBackgroundKey by remember(room.id) { mutableStateOf("sakura") }
     var locked by remember(room.locked) { mutableStateOf(room.locked) }
     var changePassword by remember { mutableStateOf(false) }
     var newPassword by remember { mutableStateOf("") }
@@ -517,10 +517,19 @@ fun HostSettingsSheet(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Room Background", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Text("Scarlet Moon is the only available background and will be shown to everyone in this room.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { selectedBackgroundKey = "scarlet_moon" }.then(if (selectedBackgroundKey == "scarlet_moon") Modifier.border(2.dp, VibeCyan, RoundedCornerShape(14.dp)) else Modifier).padding(6.dp).testTag("room_background_scarlet_moon"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp))) { AnimatedRoomBackground("scarlet_moon", Modifier.fillMaxSize()) }
-                        Text("Scarlet Moon", style = MaterialTheme.typography.labelMedium, color = VibeCyan, fontWeight = FontWeight.Bold)
+                    Text("Sakura is the room background and will be shown to everyone in this room.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .border(2.dp, VibeCyan, RoundedCornerShape(14.dp))
+                            .padding(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        AnimatedRoomBackground(
+                            backgroundKey = "sakura",
+                            modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp))
+                        )
+                        Text("Sakura", style = MaterialTheme.typography.labelMedium, color = VibeCyan, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -568,7 +577,7 @@ fun HostSettingsSheet(
                             selectedCategory.label,
                             selectedCoverKey,
                             keepCustomCover,
-                            selectedBackgroundKey,
+                            "sakura",
                             locked,
                             if (changePassword) newPassword else null
                         )
