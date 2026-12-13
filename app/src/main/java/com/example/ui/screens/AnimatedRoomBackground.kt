@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -9,7 +8,6 @@ import androidx.compose.ui.platform.LocalContext
 import coil.ImageLoader
 import coil.compose.AsyncImage
 import coil.decode.GifDecoder
-import coil.decode.ImageDecoderDecoder
 import com.example.R
 
 data class AnimatedRoomBackgroundPreset(val key: String, val label: String)
@@ -31,11 +29,9 @@ fun AnimatedRoomBackground(
     val gifImageLoader = remember(context) {
         ImageLoader.Builder(context)
             .components {
-                if (Build.VERSION.SDK_INT >= 28) {
-                    add(ImageDecoderDecoder.Factory())
-                } else {
-                    add(GifDecoder.Factory())
-                }
+                // Use Coil's dedicated GIF decoder on every Android version.
+                // This avoids platform ImageDecoder differences for packaged GIF resources.
+                add(GifDecoder.Factory())
             }
             .build()
     }
@@ -43,6 +39,7 @@ fun AnimatedRoomBackground(
     AsyncImage(
         model = R.drawable.yuna_sakura_8_flowers_8_petals_small,
         imageLoader = gifImageLoader,
+        onError = { state -> android.util.Log.e("SakuraRoomBackground", "Unable to load Sakura GIF", state.result.throwable) },
         contentDescription = "Sakura room background",
         modifier = modifier,
         contentScale = contentScale
