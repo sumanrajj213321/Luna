@@ -2759,7 +2759,7 @@ fun VipEntranceOverlay(
         modifier = modifier.testTag("vip_entrance_overlay")
     ) {
         user?.let { vip ->
-            val displayVipLevel = vip.vipLevel.coerceIn(0L, 8L)
+            val displayVipLevel = vip.vipLevel.coerceIn(0L, 12L)
             val tier = VibeCatalogDefaults.vipTiers.firstOrNull { it.level == displayVipLevel.toInt() }
             val accent = tier?.let { Color(it.badgeColorHex) } ?: VibeGold
             Surface(
