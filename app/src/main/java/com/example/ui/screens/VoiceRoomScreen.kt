@@ -1743,6 +1743,13 @@ internal fun VoiceRoomStageContent(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
+                                        if (msg.type == "GIFT") {
+                                            Text(
+                                                text = "Get Charms +${CharmProgression.fromReceivedGiftCoins(msg.giftCoins)}",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                                color = VibeGold
+                                            )
+                                        }
                                     }
                                 }
                             }
