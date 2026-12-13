@@ -452,11 +452,20 @@ internal fun VoiceRoomStageContent(
     val chatListState = rememberLazyListState()
     val visibleMessages = messages.filter { it.type != "EMOJI" && it.senderId !in blockedUserIds }
     val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val roomGiftCoins = remember(currentRoom.id, giftTransactions) {
+    val roomGiftCoinsFromLedger = remember(currentRoom.id, giftTransactions) {
         giftTransactions.filter { it.roomId == currentRoom.id }.sumOf { it.coinCost.coerceAtLeast(0L) }
     }
-    val roomExp = RoomLevelProgression.expFromGiftCoins(roomGiftCoins)
-    val roomLevel = RoomLevelProgression.levelForExp(roomExp)
+    // Prefer the server aggregate, while the ledger remains a safe fallback during
+    // trigger propagation or when opening a legacy room before its first backfill.
+    val roomGiftCoins = maxOf(currentRoom.roomGiftCoinsTotal, roomGiftCoinsFromLedger)
+    val roomExp = maxOf(
+        currentRoom.roomExpTotal,
+        RoomLevelProgression.expFromGiftCoins(roomGiftCoins)
+    )
+    val roomLevel = maxOf(
+        currentRoom.roomLevel.coerceIn(1L, RoomLevelProgression.MAX_LEVEL),
+        RoomLevelProgression.levelForExp(roomExp)
+    )
     val roomExpIntoLevel = RoomLevelProgression.expIntoLevel(roomExp)
     val roomExpToNextLevel = RoomLevelProgression.expForNextLevel(roomExp)
 
