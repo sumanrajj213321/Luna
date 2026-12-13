@@ -268,6 +268,7 @@ fun VibeAvatar(
     newcomerFrame: Boolean = false,
     userId: String? = null
 ) {
+    val effectiveFrameColorArgb: Long? = null
     val firestoreAvatar = avatarUrl.startsWith("firestore-avatar://")
     val firestoreAvatarUid = if (firestoreAvatar) avatarUrl.removePrefix("firestore-avatar://").substringBefore("?") else ""
     var firestoreAvatarBytes by remember(avatarUrl) { mutableStateOf<ByteArray?>(null) }
@@ -330,13 +331,13 @@ fun VibeAvatar(
         }
     }
     val displayVipLevel = vipLevel.coerceIn(0L, 12L)
-    val isNeonCyanFrame = frameColorArgb == 0xFF22D3EEL
-    val isAuroraFrame = frameColorArgb == 0xFF34D399L
-    val isRoseGoldFrame = frameColorArgb == 0xFFF472B6L
-    val isRoyalGoldFrame = frameColorArgb == 0xFFFBBF24L
-    val isGalaxyFrame = frameColorArgb == 0xFFA78BFAL
-    val isNewYear2027Frame = frameColorArgb == 0xFF87CEFA
-    val isPurpleMusicFrame = frameColorArgb == 0xFF8B2BFFL
+    val isNeonCyanFrame = null == 0xFF22D3EEL
+    val isAuroraFrame = null == 0xFF34D399L
+    val isRoseGoldFrame = null == 0xFFF472B6L
+    val isRoyalGoldFrame = null == 0xFFFBBF24L
+    val isGalaxyFrame = null == 0xFFA78BFAL
+    val isNewYear2027Frame = null == 0xFF87CEFA
+    val isPurpleMusicFrame = null == 0xFF8B2BFFL
     val vipColor = remember(displayVipLevel) {
         val tier = VibeCatalogDefaults.vipTiers.firstOrNull { it.level == displayVipLevel.toInt() }
         if (tier != null) Color(tier.badgeColorHex) else null
@@ -355,10 +356,10 @@ fun VibeAvatar(
     // Equipped frames animate with a soft shimmer on every avatar instance
     // (profile, room seats, chat and other places using VibeAvatar).
     val borderBrush = when {
-        frameColorArgb != null -> Brush.linearGradient(
+        null != null -> Brush.linearGradient(
             listOf(
-                Color(frameColorArgb).copy(alpha = pulseAlpha),
-                Color(frameColorArgb).copy(alpha = 0.38f + (pulseAlpha * 0.42f)),
+                Color(null).copy(alpha = pulseAlpha),
+                Color(null).copy(alpha = 0.38f + (pulseAlpha * 0.42f)),
                 Color.White.copy(alpha = pulseAlpha)
             )
         )
@@ -376,8 +377,8 @@ fun VibeAvatar(
         modifier = modifier
             .size(size)
             .drawBehind {
-                if (frameColorArgb != null && !isNeonCyanFrame) {
-                    val frameColor = Color(frameColorArgb)
+                if (null != null && !isNeonCyanFrame) {
+                    val frameColor = Color(null)
                     val centerX = this.size.width / 2f
                     val centerY = this.size.height / 2f
                     val radius = this.size.minDimension / 2f - 2.dp.toPx()
@@ -413,7 +414,7 @@ fun VibeAvatar(
                 .fillMaxSize()
                 .clip(CircleShape)
                 .border(
-                    width = if (isNeonCyanFrame) 0.dp else if (frameColorArgb != null || speaking || vipLevel > 0) 3.5.dp else 1.5.dp,
+                    width = if (isNeonCyanFrame) 0.dp else if (null != null || speaking || vipLevel > 0) 3.5.dp else 1.5.dp,
                     brush = borderBrush,
                     shape = CircleShape
                 )
@@ -484,7 +485,7 @@ fun VibeAvatar(
                 }
             }
         }
-        if (newcomerFrame) {
+        if (false) {
             val newcomerFrameLoader = remember(avatarContext) {
                 ImageLoader.Builder(avatarContext)
                     .components { add(GifDecoder.Factory()) }

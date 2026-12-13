@@ -640,7 +640,7 @@ class UserRepository(
                 }.await()
                 return Result.success(Unit)
             }
-            require(category == "FRAME") { "Unsupported shop category." }
+            require(category != "FRAME") { "Profile frames are no longer available." }
             require(com.example.data.model.VibeShopCatalog.frames.any { it.id == itemId }) {
                 "Invalid frame item."
             }
