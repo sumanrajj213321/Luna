@@ -4141,82 +4141,74 @@ private fun roomLevelPalette(level: Long): List<Color> = when (((level - 1L).coe
 
 @Composable
 private fun RoomLevelBadge(level: Long, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val gifLoader = remember {
-        coil.ImageLoader.Builder(context)
-            .components { add(coil.decode.GifDecoder.Factory()) }
-            .build()
-    }
     val safeLevel = level.coerceIn(1L, RoomLevelProgression.MAX_LEVEL)
-    // Use the room-level palette so every one of the 20 levels has its
-    // own intentionally designed crystal color (matching the room frame).
     val levelColors = roomLevelPalette(safeLevel)
     val crystalColor = levelColors.first()
     val crystalShade = levelColors.last()
+    val sparkleAlpha by rememberInfiniteTransition(label = "room_level_crystal_sparkle")
+        .animateFloat(
+            initialValue = 0.28f,
+            targetValue = 0.88f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1050, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "sparkle_alpha"
+        )
 
     Box(
         modifier = modifier.size(58.dp).testTag("room_level_crest"),
         contentAlignment = Alignment.Center
     ) {
         AsyncImage(
-            model = R.drawable.room_level_badge,
-            imageLoader = gifLoader,
-            contentDescription = "Room level badge",
+            model = R.drawable.room_level_badge_new,
+            contentDescription = "Room level crystal badge",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit
         )
-        // Preserve the original crystal artwork and facets from the animated badge.
-        // A transparent hue wash gives each level its own color without hiding the crystal.
+        // Tint only the central crystal; leave the gold crown, leaves and frame untouched.
         Canvas(Modifier.fillMaxSize()) {
-            val cx = size.width * 0.5f
             val crystal = Path().apply {
-                moveTo(cx, size.height * 0.155f)
-                lineTo(size.width * 0.655f, size.height * 0.355f)
-                lineTo(size.width * 0.635f, size.height * 0.585f)
-                lineTo(cx, size.height * 0.675f)
-                lineTo(size.width * 0.365f, size.height * 0.585f)
-                lineTo(size.width * 0.345f, size.height * 0.355f)
+                moveTo(size.width * 0.50f, size.height * 0.17f)
+                lineTo(size.width * 0.64f, size.height * 0.35f)
+                lineTo(size.width * 0.64f, size.height * 0.57f)
+                lineTo(size.width * 0.50f, size.height * 0.67f)
+                lineTo(size.width * 0.36f, size.height * 0.57f)
+                lineTo(size.width * 0.36f, size.height * 0.35f)
                 close()
             }
             drawPath(
                 crystal,
                 Brush.linearGradient(
                     listOf(
-                        crystalColor.copy(alpha = 0.28f),
-                        crystalShade.copy(alpha = 0.24f),
-                        crystalColor.copy(alpha = 0.30f)
+                        crystalColor.copy(alpha = 0.42f),
+                        crystalShade.copy(alpha = 0.34f),
+                        crystalColor.copy(alpha = 0.42f)
                     )
                 )
             )
 
-            // The animated source GIF has a baked-in "20" on its crystal.
-            // Mask only that tiny center label so the live room level below is
-            // the single visible number for every room (1..20).
-            val bakedNumber = Path().apply {
-                // Cover the full baked-in "20" glyph area, including its outer
-                // edges, rather than leaving fragments visible around the live text.
-                moveTo(size.width * 0.315f, size.height * 0.315f)
-                lineTo(size.width * 0.685f, size.height * 0.315f)
-                lineTo(size.width * 0.675f, size.height * 0.595f)
-                lineTo(size.width * 0.5f, size.height * 0.655f)
-                lineTo(size.width * 0.325f, size.height * 0.595f)
-                close()
-            }
-            drawPath(
-                bakedNumber,
-                Brush.linearGradient(
-                    listOf(
-                        Color(0xFF32105F).copy(alpha = 0.99f),
-                        Color(0xFF54208A).copy(alpha = 0.99f),
-                        Color(0xFF32105F).copy(alpha = 0.99f)
-                    )
-                )
+            // Small, softly pulsing glints stay inside the crystal facets.
+            val glints = listOf(
+                Offset(size.width * 0.435f, size.height * 0.36f) to 2.1f,
+                Offset(size.width * 0.565f, size.height * 0.43f) to 1.7f,
+                Offset(size.width * 0.485f, size.height * 0.55f) to 2.0f,
+                Offset(size.width * 0.585f, size.height * 0.57f) to 1.25f
             )
+            glints.forEachIndexed { index, (point, radius) ->
+                val alpha = if (index % 2 == 0) sparkleAlpha else sparkleAlpha * 0.72f
+                drawCircle(Color.White.copy(alpha = alpha), radius = radius.dp.toPx(), center = point)
+                drawCircle(
+                    crystalShade.copy(alpha = alpha * 0.65f),
+                    radius = (radius * 2.1f).dp.toPx(),
+                    center = point
+                )
+            }
         }
         Text(
             text = safeLevel.toString(),
-            modifier = Modifier.offset(y = (-2).dp),
-            color = Color(0xFFFFE9A8),
+            modifier = Modifier.offset(y = (-1).dp),
+            color = Color.White,
             fontSize = 15.sp,
             lineHeight = 16.sp,
             fontWeight = FontWeight.Black,
