@@ -179,12 +179,8 @@ fun YunaProfileContent(
                     "FEMALE", "GIRL" -> Icon(Icons.Default.Female, null, tint = Color(0xFFE84393), modifier = Modifier.size(23.dp).graphicsLayer { scaleX = 1.08f; scaleY = 1.08f })
                     "MALE", "BOY" -> Icon(Icons.Default.Male, null, tint = Color(0xFF2563EB), modifier = Modifier.size(23.dp).graphicsLayer { scaleX = 1.08f; scaleY = 1.08f })
                 }
-                if (state.vipLevel == 8) {
-                    VipMiniBadge(8L)
-                } else if ((state.vipLevel ?: 0) > 0) {
-                    Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFF7C3AED)) {
-                        Text("V${state.vipLevel}", modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), color = Color.White, fontWeight = FontWeight.Black, fontSize = 11.sp)
-                    }
+                if ((state.vipLevel ?: 0) > 0) {
+                    VipMiniBadge((state.vipLevel ?: 1).coerceIn(1, 12).toLong())
                 }
                 Spacer(Modifier.weight(1f))
                 Surface(shape = RoundedCornerShape(10.dp), color = Color(0xFFE7D8F7)) {
