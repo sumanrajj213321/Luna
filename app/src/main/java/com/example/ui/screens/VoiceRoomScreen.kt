@@ -2834,7 +2834,7 @@ private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: I
         val d = density
         val y = 30f * d
         val centers = if (pairsPerRow == 1) {
-            listOf(size.width * 0.20f to size.width * 0.80f)
+            listOf(size.width * 0.25f to size.width * 0.75f)
         } else {
             listOf(
                 size.width * 0.125f to size.width * 0.375f,
@@ -2842,19 +2842,20 @@ private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: I
             )
         }
         centers.forEach { (leftCenter, rightCenter) ->
-            val start = leftCenter + 25f * d
-            val end = rightCenter - 25f * d
+            // Normal seat avatars are 75dp: terminate on their actual outer edges.
+            val start = leftCenter + 37.5f * d
+            val end = rightCenter - 37.5f * d
             if (end <= start) return@forEach
             val mid = (start + end) / 2f
             val wire = Path().apply {
-                moveTo(start + 3f * d, y)
+                moveTo(start, y)
                 lineTo(mid - 16f * d, y)
                 lineTo(mid - 9f * d, y - 5f * d)
                 lineTo(mid - 4f * d, y + 5f * d)
                 lineTo(mid + 1f * d, y - 10f * d)
                 lineTo(mid + 7f * d, y + 7f * d)
                 lineTo(mid + 12f * d, y)
-                lineTo(end - 3f * d, y)
+                lineTo(end, y)
             }
             drawPath(wire, Color(0xFF75F4FF).copy(alpha = 0.32f * pulse), style = Stroke(width = 6f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
             drawPath(wire, Color(0xFFE8FFFF).copy(alpha = 0.98f), style = Stroke(width = 1.55f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
@@ -2879,21 +2880,23 @@ private fun HostPartnerHeartbeatConnector(modifier: Modifier = Modifier) {
     )
     Canvas(modifier = modifier) {
         val d = density
-        val gap = ((size.width - 174f * d) / 3f).coerceAtLeast(0f)
-        val start = gap + 78f * d
-        val end = start + gap
+        // The two 100dp seat columns plus their 8dp layout gap are centered in this Canvas.
+        // Connect precisely from the 90dp avatar's right edge to the partner avatar's left edge.
+        val rowWidth = 208f * d
+        val start = (size.width - rowWidth) / 2f + 95f * d
+        val end = start + 18f * d
         if (end <= start) return@Canvas
-        val y = 34f * d
+        val y = 49f * d
         val mid = (start + end) / 2f
         val wire = Path().apply {
-            moveTo(start + 2f * d, y)
+            moveTo(start, y)
             lineTo(mid - 16f * d, y)
             lineTo(mid - 9f * d, y - 5f * d)
             lineTo(mid - 4f * d, y + 5f * d)
             lineTo(mid + 1f * d, y - 10f * d)
             lineTo(mid + 7f * d, y + 7f * d)
             lineTo(mid + 12f * d, y)
-            lineTo(end - 2f * d, y)
+            lineTo(end, y)
         }
         drawPath(wire, Color(0xFF75F4FF).copy(alpha = 0.32f * pulse), style = Stroke(width = 6f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
         drawPath(wire, Color(0xFFE8FFFF).copy(alpha = 0.98f), style = Stroke(width = 1.55f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
