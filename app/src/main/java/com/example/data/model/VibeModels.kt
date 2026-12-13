@@ -167,9 +167,7 @@ data class UserProfile(
             .distinct().filter { isTitleActive(it) }.take(6)
 
     fun isFrameActive(itemId: String): Boolean =
-        if (itemId == "vip_elite_frame_14") {
-            isVipActive && vipLevel == 14L
-        } else if (itemId == "newcomer_frame") {
+        if (itemId == "newcomer_frame") {
             newcomerFrameExpiresAt?.toDate()?.after(java.util.Date()) == true
         } else {
             itemId.isNotBlank() && itemId in ownedFrameIds &&
@@ -808,23 +806,6 @@ object VibeShopCatalog {
     val frames = listOf(
         ShopCosmeticItem("newcomer_frame", "Newcomer", 0L, 0xFF37B8A4, "FREE · 7 days for every account"),
         ShopCosmeticItem("purple_music", "Purple Music", 1_000L, 0xFF8B2BFF, "Purple Music frame · 3 days"),
-        ShopCosmeticItem("vip_dragon_1", "VIP 1 · Luxury Gold", 90_000L, 0xFFB87333, "Thick royal gold frame with jeweled crown"),
-        ShopCosmeticItem("vip_dragon_2", "VIP 2 · Royal Gold", 110_000L, 0xFF8C5A2B, "Thick royal gold frame with jeweled crown"),
-        ShopCosmeticItem("vip_dragon_3", "VIP 3 · Imperial Gold", 130_000L, 0xFF6F42C1, "Thick royal gold frame with jeweled crown"),
-        ShopCosmeticItem("vip_dragon_4", "VIP 4 · Diamond Gold", 150_000L, 0xFF2563EB, "Thick royal gold frame with jeweled crown"),
-        ShopCosmeticItem("vip_dragon_5", "VIP 5 · Elite Gold", 175_000L, 0xFF0F9D78, "Thick royal gold frame with jeweled crown"),
-        ShopCosmeticItem("vip_dragon_6", "VIP 6 · Prestige Gold", 200_000L, 0xFF9333EA, "Thick royal gold frame with jeweled crown"),
-        ShopCosmeticItem("vip_dragon_7", "VIP 7 · Supreme Gold", 230_000L, 0xFF0891B2, "Thick royal gold frame with jeweled crown"),
-        ShopCosmeticItem("vip_dragon_8", "VIP 8 · Ultimate Gold", 275_000L, 0xFFCA8A04, "Thick royal gold frame with jeweled crown"),
-        ShopCosmeticItem("vip_gold_banner_1", "VIP 1 · Golden Banner", 90_000L, 0xFFD4AF37, "Golden VIP frame with crown and VIP banner"),
-        ShopCosmeticItem("vip_gold_banner_2", "VIP 2 · Golden Banner", 110_000L, 0xFFC9A227, "Golden VIP frame with crown and VIP banner"),
-        ShopCosmeticItem("vip_gold_banner_3", "VIP 3 · Golden Banner", 130_000L, 0xFFE0B84F, "Golden VIP frame with crown and VIP banner"),
-        ShopCosmeticItem("vip_gold_banner_4", "VIP 4 · Golden Banner", 150_000L, 0xFFB8860B, "Golden VIP frame with crown and VIP banner"),
-        ShopCosmeticItem("vip_gold_banner_5", "VIP 5 · Golden Banner", 175_000L, 0xFFF2C14E, "Golden VIP frame with crown and VIP banner"),
-        ShopCosmeticItem("vip_gold_banner_6", "VIP 6 · Golden Banner", 200_000L, 0xFFAA771C, "Golden VIP frame with crown and VIP banner"),
-        ShopCosmeticItem("vip_gold_banner_7", "VIP 7 · Golden Banner", 230_000L, 0xFFE6BE65, "Golden VIP frame with crown and VIP banner"),
-        ShopCosmeticItem("vip_gold_banner_8", "VIP 8 · Golden Banner", 275_000L, 0xFF967117, "Golden VIP frame with crown and VIP banner"),
-        ShopCosmeticItem("vip_elite_frame_14", "VIP ELITE · Animated Royal Frame", 0L, 0xFFEF4A25, "Exclusive animated lion-and-fire frame · VIP Elite only"),
         ShopCosmeticItem("new_year_2027", "New Year 2027", 500_000L, 0xFF87CEFA, "Sky-blue glitter frame with a shining silver 2027 banner · 30 days")
     )
     val badges = listOf(
@@ -897,8 +878,6 @@ object VibeCatalogDefaults {
         VipTier(10, "VIP 10 · Imperial", 1_300_000L, 0xFF3949AB, "Imperial Lightfall", listOf("VIP 10 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
         VipTier(11, "VIP 11 · Sovereign", 1_800_000L, 0xFF00838F, "Sovereign Portal", listOf("VIP 11 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
         VipTier(12, "VIP 12 · Divine", 2_500_000L, 0xFFAD1457, "Divine Galaxy", listOf("VIP 12 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
-        VipTier(13, "Super VIP", 4_000_000L, 0xFFB8860B, "Super VIP Grand Entrance", listOf("Super VIP Exclusive Badge", "Exclusive premium effects", "30-day VIP membership")),
-        VipTier(14, "VIP Elite", 6_000_000L, 0xFF6A1B9A, "VIP Elite Grand Entrance", listOf("VIP Elite Exclusive Badge", "Elite premium effects", "30-day VIP membership"))
     )
 }
 
