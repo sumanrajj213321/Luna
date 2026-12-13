@@ -11,8 +11,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: yuna-main-pipeline
-  cancel-in-progress: false
+  # Keep only the newest run for the same branch/PR; do not queue stale APK builds.
+  group: yuna-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   firestore-rules-tests:
@@ -67,7 +68,7 @@ jobs:
         run: npx --yes wrangler@4 deploy --dry-run
 
   build-debug-apk:
-    needs: [firestore-rules-tests, functions-validation, music-worker-validation]
+    # Build the APK alongside independent validation jobs instead of waiting for all three.
     runs-on: ubuntu-latest
     env:
       DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
@@ -113,8 +114,8 @@ jobs:
       - name: Optimize large static PNG assets for smaller APKs
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y webp
+          # Runner images already include apt package indexes; avoid a full apt-get update.
+          sudo apt-get install -y --no-install-recommends webp
           find app/src/main/res -type f -name '*.png' -size +150k -print0 | while IFS= read -r -d '' file; do
             output="${file%.png}.webp"
             cwebp -quiet -m 6 -q 92 -alpha_q 100 "$file" -o "$output"
