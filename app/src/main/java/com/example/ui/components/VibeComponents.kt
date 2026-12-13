@@ -1348,30 +1348,24 @@ fun Modifier.premiumShimmer(): Modifier {
 
 @Composable
 fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
-    val level = vipLevel.coerceIn(1L, 14L).toInt()
+    val level = vipLevel.coerceIn(1L, 12L).toInt()
     val badgeRes = when (level) {
-        1 -> R.drawable.vip1_custom_badge
-        2 -> R.drawable.vip2_custom_badge
-        3 -> R.drawable.vip3_custom_badge
-        4 -> R.drawable.vip4_custom_badge
-        5 -> R.drawable.vip5_custom_badge
-        6 -> R.drawable.vip6_custom_badge
-        7 -> R.drawable.vip7_custom_badge
-        8 -> R.drawable.vip8_custom_badge
-        9 -> R.drawable.vip9_custom_badge
-        10 -> R.drawable.vip10_custom_badge
-        11 -> R.drawable.vip11_custom_badge
-        12 -> R.drawable.vip12_custom_badge
-        13 -> R.drawable.super_vip_custom_badge
-        else -> R.drawable.vip_elite_custom_badge
+        1 -> R.drawable.v1
+        2 -> R.drawable.v2
+        3 -> R.drawable.v3
+        4 -> R.drawable.v4
+        5 -> R.drawable.v5
+        6 -> R.drawable.v6
+        7 -> R.drawable.v7
+        8 -> R.drawable.v8
+        9 -> R.drawable.v9
+        10 -> R.drawable.v10
+        11 -> R.drawable.v11
+        else -> R.drawable.v12
     }
     Image(
         painter = painterResource(badgeRes),
-        contentDescription = when (level) {
-            13 -> "Super VIP badge"
-            14 -> "VIP Elite badge"
-            else -> "VIP $level badge"
-        },
+        contentDescription = "VIP $level badge",
         modifier = modifier.size(width = 54.dp, height = 44.dp).premiumShimmer(),
         contentScale = ContentScale.Fit
     )
