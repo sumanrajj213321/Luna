@@ -2835,7 +2835,7 @@ private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: I
     )
     Canvas(modifier = modifier) {
         val d = density
-        val y = 45f * d
+        val y = 36f * d
         val centers = if (pairsPerRow == 1) {
             listOf(size.width * 0.25f to size.width * 0.75f)
         } else {
