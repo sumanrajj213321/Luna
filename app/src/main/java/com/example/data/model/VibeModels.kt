@@ -714,17 +714,6 @@ data class GiftBurstEvent(
     val batchTargets: List<GiftBurstTarget> = emptyList()
 )
 
-    val id: String,
-    val senderName: String,
-    val recipientName: String,
-    val giftName: String,
-    val coinCost: Long,
-    val giftId: String = "",
-    val quantity: Long = 1L,
-    val senderAvatarUrl: String = "",
-    val recipientId: String = "",
-    val senderId: String = ""
-)
 
 /**
  * PK score follows the app's existing charm economy:
