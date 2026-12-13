@@ -3410,10 +3410,10 @@ private fun HostSeatTile(
         Box(modifier = Modifier.size(98.dp), contentAlignment = Alignment.Center) {
             val isMusicPlayingHere = roomMusic?.status == "PLAYING" && roomMusic.updatedBy == seat.occupantId
             if ((ownerOnline && isSpeaking) || isMusicPlayingHere) {
-                VoiceActivityRings(modifier = Modifier.size(62.dp))
+                VoiceActivityRings(modifier = Modifier.size(94.dp))
             }
             if (isMusicPlayingHere) {
-                MusicNotePulse(modifier = Modifier.size(62.dp))
+                MusicNotePulse(modifier = Modifier.size(94.dp))
             }
             Box(contentAlignment = Alignment.BottomEnd, modifier = Modifier.alpha(if (ownerOnline) 1f else 0.42f)) {
                 VibeAvatar(
