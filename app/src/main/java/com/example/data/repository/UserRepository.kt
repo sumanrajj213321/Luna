@@ -644,9 +644,6 @@ class UserRepository(
             require(com.example.data.model.VibeShopCatalog.frames.any { it.id == itemId }) {
                 "Invalid frame item."
             }
-            require(itemId != "vip_elite_frame_14") {
-                "VIP Elite frame is included free with an active VIP Elite membership. Equip it instead."
-            }
             val frame = com.example.data.model.VibeShopCatalog.frames.first { it.id == itemId }
             val profileRef = db.collection("users").document(uid)
             db.runTransaction { transaction ->
@@ -768,16 +765,7 @@ class UserRepository(
                 db.runTransaction { transaction ->
                     val snapshot = transaction.get(profileRef)
                     require(snapshot.exists()) { "Profile not found." }
-                    if (frameId == "vip_elite_frame_14") {
-                        val vipLevel = snapshot.getLong("vipLevel") ?: 0L
-                        val vipExpiry = snapshot.getTimestamp("vipExpiresAt")
-                        val isActiveVipElite = vipLevel == 14L &&
-                            vipExpiry != null &&
-                            vipExpiry.toDate().time > System.currentTimeMillis()
-                        require(isActiveVipElite) {
-                            "VIP Elite frame requires an active VIP Elite membership (Level 14). Current level: $vipLevel."
-                        }
-                    } else if (frameId.isNotEmpty()) {
+                    if (frameId.isNotEmpty()) {
                         val owned = (snapshot.get("ownedFrameIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
                         val expiryMap = snapshot.get("frameExpiresAt") as? Map<*, *> ?: emptyMap<Any, Any>()
                         val expiry = expiryMap[frameId] as? Timestamp
