@@ -514,6 +514,27 @@ fun HostSettingsSheet(
                 }
             }
             item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Room Background", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text("Sakura is the room background and will be shown to everyone in this room.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .border(2.dp, VibeCyan, RoundedCornerShape(14.dp))
+                            .padding(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        AsyncImage(
+                            model = R.drawable.yuna_sakura_8_flowers_8_petals_small,
+                            contentDescription = "Sakura room background preview",
+                            modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp)),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        )
+                        Text("Sakura", style = MaterialTheme.typography.labelMedium, color = VibeCyan, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
