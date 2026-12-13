@@ -250,6 +250,11 @@ data class VoiceRoom(
     val passcodeHash: String = "",
     val status: String = "LIVE",
     val featured: Boolean = false,
+    // Server-maintained voice-room gift progression; never client-authored.
+    val roomGiftCoinsTotal: Long = 0L,
+    val roomExpTotal: Long = 0L,
+    val roomLevel: Long = 1L,
+    val roomGiftProgressUpdatedAt: Timestamp? = null,
     val createdAt: Timestamp? = null,
     val updatedAt: Timestamp? = null
 ) {
