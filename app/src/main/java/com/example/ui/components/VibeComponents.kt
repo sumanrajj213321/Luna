@@ -560,9 +560,6 @@ fun VibeAvatar(
     }
 }
 
-
-@Composable
-@Composable
 @Composable
 private fun NeonAuroraFrameOverlay(
     modifier: Modifier = Modifier,
