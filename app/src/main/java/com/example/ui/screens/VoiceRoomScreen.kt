@@ -1280,11 +1280,14 @@ internal fun VoiceRoomStageContent(
                         ) {
                         // Keep the dedicated owner seat in its original stage position, beside the Partner seat.
                         if (currentRoom.partnerSeatEnabled) {
-                            Box(modifier = Modifier.fillMaxWidth().heightIn(min = 90.dp)) {
+                            BoxWithConstraints(modifier = Modifier.fillMaxWidth().heightIn(min = 90.dp)) {
+                                // Match the actual empty edge gap in the four-column normal-seat row.
+                                val normalSeatGap = ((maxWidth - 20.dp) / 4f - 75.dp).coerceAtLeast(0.dp)
+                                val ownerPartnerSpacing = (normalSeatGap - 8.dp).coerceAtLeast(0.dp)
                                 HostPartnerHeartbeatConnector(Modifier.fillMaxWidth().height(82.dp))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(65.dp, Alignment.CenterHorizontally),
+                                    horizontalArrangement = Arrangement.spacedBy(ownerPartnerSpacing, Alignment.CenterHorizontally),
                                     verticalAlignment = Alignment.Top
                                 ) {
                                 HostSeatTile(
@@ -2880,11 +2883,14 @@ private fun HostPartnerHeartbeatConnector(modifier: Modifier = Modifier) {
     )
     Canvas(modifier = modifier) {
         val d = density
-        // Keep the same 75dp clear edge-to-edge gap as adjacent 75dp normal-seat avatars.
-        // Each large avatar is 90dp, so center-to-center distance is 90 + 75 = 165dp.
-        val rowWidth = 98f * d + 65f * d + 98f * d
+        // Reproduce the normal four-column row's actual clear gap:
+        // normal column width = (screen width - 20dp side padding) / 4;
+        // normal avatar diameter = 75dp. Host/partner avatars are 90dp.
+        val normalSeatGap = ((size.width - 20f * d) / 4f - 75f * d).coerceAtLeast(0f)
+        val rowSpacing = (normalSeatGap - 8f * d).coerceAtLeast(0f)
+        val rowWidth = 98f * d + rowSpacing + 98f * d
         val ownerCenter = (size.width - rowWidth) / 2f + 49f * d
-        val partnerCenter = ownerCenter + 163f * d
+        val partnerCenter = ownerCenter + 98f * d + rowSpacing
         val start = ownerCenter + 45f * d
         val end = partnerCenter - 45f * d
         if (end <= start) return@Canvas
