@@ -268,6 +268,7 @@ fun VibeAvatar(
     newcomerFrame: Boolean = false,
     userId: String? = null
 ) {
+    val effectiveFrameColorArgb: Long? = null
     val firestoreAvatar = avatarUrl.startsWith("firestore-avatar://")
     val firestoreAvatarUid = if (firestoreAvatar) avatarUrl.removePrefix("firestore-avatar://").substringBefore("?") else ""
     var firestoreAvatarBytes by remember(avatarUrl) { mutableStateOf<ByteArray?>(null) }
