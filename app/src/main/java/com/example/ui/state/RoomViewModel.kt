@@ -292,8 +292,10 @@ class RoomViewModel(
                     roomGiftTransactionsJob = launch {
                         roomRepository.observeRoomGiftTransactions(roomId)
                             .catch { error ->
-                                Log.w(TAG, "Room gift rankings stream failed", unwrapFirestoreError(error))
-                                emit(emptyList())
+                                // Keep the last successfully loaded history. Emitting an empty list
+                                // here makes room level/rankings fall back to zero during quota errors.
+                                Log.w(TAG, "Room gift rankings stream failed; retaining last snapshot", unwrapFirestoreError(error))
+                                emit(_roomGiftTransactions.value)
                             }
                             .collect { _roomGiftTransactions.value = it }
                     }
