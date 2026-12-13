@@ -1287,7 +1287,7 @@ internal fun VoiceRoomStageContent(
                                 HostPartnerHeartbeatConnector(Modifier.fillMaxWidth().height(82.dp))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.Top
                                 ) {
                                 HostSeatTile(
@@ -1309,6 +1309,7 @@ internal fun VoiceRoomStageContent(
                                 hideIdentity = isImeVisible && currentStage.hostSeat.occupantId == currentUser.userId,
                                 onClick = { onOpenUserProfile?.invoke(currentStage.hostSeat.occupantId) }
                             )
+                                Spacer(modifier = Modifier.width((maxWidth * 0.25f - 72.dp).coerceAtLeast(0.dp)))
                                 PartnerSeatTile(
                                     partnerSeat = displayedPartnerSeat,
                                     isSpeaking = partnerSeat?.let {
@@ -2883,12 +2884,11 @@ private fun HostPartnerHeartbeatConnector(modifier: Modifier = Modifier) {
     )
     Canvas(modifier = modifier) {
         val d = density
-        // Reproduce the normal four-column row's actual clear gap:
-        // normal column width = (screen width - 20dp side padding) / 4;
-        // Normal avatar diameter = 82dp; host/partner avatar diameter = 90dp.
-        // Equal outer-edge gap means center distance = normal column width - 82 + 90.
-        val start = 37.5f * d
-        val end = size.width - 37.5f * d
+        // Match the normal-seat ECG wire span exactly: normal wire endpoints
+        // are 32dp inside the 12.5% / 37.5% seat centers. Host/partner
+        // avatar centers are positioned to preserve that same edge-to-edge span.
+        val start = size.width * 0.375f + 32f * d
+        val end = size.width * 0.625f - 32f * d
         if (end <= start) return@Canvas
         val y = 41.5f * d
         val mid = (start + end) / 2f
