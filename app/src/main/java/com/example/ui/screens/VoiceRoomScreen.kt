@@ -1287,9 +1287,8 @@ internal fun VoiceRoomStageContent(
                         // Keep the dedicated owner seat in its original stage position, beside the Partner seat.
                         if (currentRoom.partnerSeatEnabled) {
                             Row(
-                                // Align the owner and partner seats with the marked
-                                // horizontal line below the room ID.
-                                modifier = Modifier.fillMaxWidth().offset(y = (-52).dp),
+                                // Keep both full seat avatars inside the stage bounds.
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
                                 verticalAlignment = Alignment.Top
                             ) {
