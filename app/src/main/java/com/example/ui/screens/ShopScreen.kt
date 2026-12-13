@@ -62,25 +62,9 @@ fun ShopScreen(
     onPurchase: (String, String) -> Unit,
     onEquip: (String, String?) -> Unit
 ) {
-    // Open the Shop directly on Frames so VIP users immediately see their matching Golden Banner.
     var selectedTab by remember { mutableIntStateOf(0) }
     var selectedDecorationTab by remember { mutableIntStateOf(0) }
-    // Normalize legacy VIP values to the same 1–8 range used by Profile.
-    val effectiveVipLevel = if (profile.isVipActive) profile.vipLevel.coerceIn(1L, 14L) else 0L
-    // Show only the Golden Banner matching this user's active VIP tier.
-    // Do not expose other VIP tiers in this user's Shop.
     val visibleFrames = VibeShopCatalog.frames
-        .filter { item ->
-            when {
-                item.id.startsWith("vip_dragon_") -> false
-                item.id.startsWith("vip_gold_banner_") -> {
-                    val requiredVipLevel = item.id.substringAfterLast('_').toLongOrNull()
-                    requiredVipLevel != null && profile.isVipActive && effectiveVipLevel == requiredVipLevel
-                }
-                item.id.startsWith("vip_elite_frame_") -> profile.isVipActive && effectiveVipLevel == 14L
-                else -> item.id == "purple_music" || item.id == "newcomer_frame"
-            }
-        }
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
@@ -149,15 +133,11 @@ fun ShopScreen(
                             val owned = profile.isVipActive && profile.vipLevel >= tier.level
                             val badgeRes = when (tier.level) {
                                 in 1..12 -> listOf(
-                                    R.drawable.vip1_custom_badge, R.drawable.vip2_custom_badge,
-                                    R.drawable.vip3_custom_badge, R.drawable.vip4_custom_badge,
-                                    R.drawable.vip5_custom_badge, R.drawable.vip6_custom_badge,
-                                    R.drawable.vip7_custom_badge, R.drawable.vip8_custom_badge,
-                                    R.drawable.vip9_custom_badge, R.drawable.vip10_custom_badge,
-                                    R.drawable.vip11_custom_badge, R.drawable.vip12_custom_badge
+                                    R.drawable.v1, R.drawable.v2, R.drawable.v3, R.drawable.v4,
+                                    R.drawable.v5, R.drawable.v6, R.drawable.v7, R.drawable.v8,
+                                    R.drawable.v9, R.drawable.v10, R.drawable.v11, R.drawable.v12
                                 )[tier.level - 1]
-                                13 -> R.drawable.super_vip_custom_badge
-                                else -> R.drawable.vip_elite_custom_badge
+                                else -> R.drawable.v12
                             }
                             Surface(
                                 modifier = Modifier.width(310.dp),
@@ -194,7 +174,7 @@ fun ShopScreen(
                                     ) {
                                         Text(if (owned) "OWNED" else if (profile.coinBalance >= tier.coinPrice) "PURCHASE VIP" else "NEED ${tier.coinPrice - profile.coinBalance} MORE COINS", fontWeight = FontWeight.ExtraBold)
                                     }
-                                    Text("Swipe left or right • ${tier.level}/14", color = Color(0xFF8B8190), style = MaterialTheme.typography.labelSmall)
+                                    Text("Swipe left or right • ${tier.level}/12", color = Color(0xFF8B8190), style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }
@@ -227,43 +207,28 @@ fun ShopScreen(
                         verticalAlignment = Alignment.Top
                     ) {
                         frameRow.forEach { item ->
-                            val isVipEliteFrame = item.id == "vip_elite_frame_14"
-                            val owned = if (isVipEliteFrame) {
-                                profile.isVipActive && effectiveVipLevel == 14L
-                            } else profile.isFrameActive(item.id)
+                            val owned = profile.isFrameActive(item.id)
                             val equipped = profile.activeFrameId == item.id && owned
-                            val requiredVipLevel = if (item.id.startsWith("vip_gold_banner_") || item.id.startsWith("vip_elite_frame_")) {
-                                item.id.substringAfterLast('_').toLongOrNull()
-                            } else null
-                            val hasRequiredVip = requiredVipLevel == null ||
-                                (profile.isVipActive && effectiveVipLevel == requiredVipLevel)
                             FrameGridCard(
                                 modifier = Modifier.weight(1f),
-                                title = if (item.id == "purple_music") "Purple Music" else if (item.id == "newcomer_frame") "NEWCOMER" else if (isVipEliteFrame) "VIP ELITE" else item.title,
+                                title = if (item.id == "purple_music") "Purple Music" else if (item.id == "newcomer_frame") "NEWCOMER" else item.title,
                                 price = item.coinPrice,
-                                showPrice = !isVipEliteFrame && item.id != "newcomer_frame",
-                                subtitle = when (item.id) {
-                                    "newcomer_frame" -> "FREE • 7 DAYS • NO COINS"
-                                    "vip_elite_frame_14" -> "EXCLUSIVE • FREE WITH VIP ELITE"
-                                    else -> null
-                                },
+                                showPrice = item.id != "newcomer_frame",
+                                subtitle = if (item.id == "newcomer_frame") "FREE • 7 DAYS • NO COINS" else null,
                                 accent = Color(item.colorArgb),
                                 status = when {
                                     equipped -> if (item.id == "newcomer_frame") "Unequip" else "Equipped"
                                     item.id == "newcomer_frame" && !owned -> "FREE"
                                     owned -> "Equip"
-                                    !hasRequiredVip && requiredVipLevel == effectiveVipLevel -> "VIP expired"
-                                    !hasRequiredVip -> "Only VIP $requiredVipLevel"
-                                    isVipEliteFrame -> "Equip"
                                     else -> "Buy"
                                 },
                                 enabled = if (item.id == "newcomer_frame") owned else
-                                    hasRequiredVip && (equipped || isVipEliteFrame || owned || profile.coinBalance >= item.coinPrice),
+                                    (equipped || owned || profile.coinBalance >= item.coinPrice),
                                 onClick = {
                                     when {
                                         item.id == "newcomer_frame" && !owned -> Unit
                                         equipped -> onEquip("FRAME", null)
-                                        isVipEliteFrame || owned -> onEquip("FRAME", item.id)
+                                        owned -> onEquip("FRAME", item.id)
                                         else -> onPurchase("FRAME", item.id)
                                     }
                                 },
