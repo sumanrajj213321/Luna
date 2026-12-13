@@ -1275,7 +1275,7 @@ internal fun VoiceRoomStageContent(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 7.dp),
+                                .padding(horizontal = 0.dp, vertical = 7.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -1283,19 +1283,16 @@ internal fun VoiceRoomStageContent(
                         if (currentRoom.partnerSeatEnabled) {
                             BoxWithConstraints(modifier = Modifier.fillMaxWidth().heightIn(min = 90.dp)) {
                                 // Match the actual empty edge gap in the four-column normal-seat row.
-                                val normalSeatColumnWidth = (maxWidth - 20.dp) / 4f
-                                // Normal seat avatar is 82dp; owner/partner avatars are 90dp.
-                                // Match the same clear edge-to-edge gap as adjacent normal seats.
-                                val ownerPartnerSpacing = (normalSeatColumnWidth - 90.dp).coerceAtLeast(0.dp)
+                                // Spread the owner and partner seats to opposite sides of the stage.
                                 HostPartnerHeartbeatConnector(Modifier.fillMaxWidth().height(82.dp))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(ownerPartnerSpacing, Alignment.CenterHorizontally),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.Top
                                 ) {
                                 HostSeatTile(
-                                modifier = Modifier.width(98.dp).onGloballyPositioned { coordinates ->
-                                    if (currentStage.hostSeat.occupantId.isNotBlank()) seatAvatarCenters[currentStage.hostSeat.occupantId] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 49.dp.toPx() })
+                                modifier = Modifier.width(83.dp).onGloballyPositioned { coordinates ->
+                                    if (currentStage.hostSeat.occupantId.isNotBlank()) seatAvatarCenters[currentStage.hostSeat.occupantId] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 41.5.dp.toPx() })
                                 },
                                 seat = currentStage.hostSeat,
                                 ownerOnline = currentRoom.effectiveOwnerOnline || isOwner,
@@ -1329,7 +1326,7 @@ internal fun VoiceRoomStageContent(
                                     isOwner = isOwner,
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
                                     isManager = isManager,
-                                    modifier = Modifier.width(98.dp).onGloballyPositioned { coordinates ->
+                                    modifier = Modifier.width(83.dp).onGloballyPositioned { coordinates ->
                                         partnerSeat?.occupantId?.takeIf { it.isNotBlank() }?.let { seatAvatarCenters[it] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 49.dp.toPx() }) }
                                     },
                                     onModerate = onModeratePartnerSeat,
@@ -1564,7 +1561,7 @@ internal fun VoiceRoomStageContent(
                                             pairsPerRow = 2
                                         )
                                         Row(
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 0.dp),
                                             horizontalArrangement = Arrangement.SpaceEvenly,
                                             verticalAlignment = Alignment.Top
                                         ) {
@@ -1582,7 +1579,7 @@ internal fun VoiceRoomStageContent(
                                                     ?.takeIf { it.isNotBlank() }
                                                     ?: localSeatEmojiEventId.takeIf { localSeatEmojiTargetId == seat.occupantId }.orEmpty(),
                                                 modifier = Modifier.weight(1f).onGloballyPositioned { coordinates ->
-                                                    if (seat.isOccupied) seatAvatarCenters[seat.occupantId] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 30.dp.toPx() })
+                                                    if (seat.isOccupied) seatAvatarCenters[seat.occupantId] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 36.dp.toPx() })
                                                 },
                                                 onClick = {
                                                     when {
@@ -2895,10 +2892,10 @@ private fun HostPartnerHeartbeatConnector(modifier: Modifier = Modifier) {
         val rowWidth = 98f * d + rowSpacing + 98f * d
         val ownerCenter = (size.width - rowWidth) / 2f + 49f * d
         val partnerCenter = ownerCenter + 98f * d + rowSpacing
-        val start = ownerCenter + 45f * d
-        val end = partnerCenter - 45f * d
+        val start = ownerCenter + 37.5f * d
+        val end = partnerCenter - 37.5f * d
         if (end <= start) return@Canvas
-        val y = 49f * d
+        val y = 41.5f * d
         val mid = (start + end) / 2f
         val wire = Path().apply {
             moveTo(start, y)
@@ -3172,30 +3169,30 @@ private fun PartnerSeatTile(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Box(
-                modifier = Modifier.size(98.dp),
+                modifier = Modifier.size(83.dp),
                 contentAlignment = Alignment.Center
             ) {
                 val isMusicPlayingHere = partnerSeat?.isOccupied == true &&
                     roomMusic?.status == "PLAYING" &&
                     roomMusic.updatedBy == partnerSeat.occupantId
                 if (partnerSeat?.isOccupied == true && (isSpeaking || isMusicPlayingHere)) {
-                    VoiceActivityRings(modifier = Modifier.size(94.dp))
+                    VoiceActivityRings(modifier = Modifier.size(79.dp))
                 }
                 if (isMusicPlayingHere) {
-                    MusicNotePulse(modifier = Modifier.size(94.dp))
+                    MusicNotePulse(modifier = Modifier.size(79.dp))
                 }
                 if (partnerSeat?.isOccupied == true) {
                     VibeAvatar(
                         avatarUrl = partnerSeat.occupantAvatarUrl,
                         username = partnerSeat.occupantName,
-                        size = 90.dp,
+                        size = 75.dp,
                         vipLevel = partnerSeat.occupantVipLevel,
                         speaking = isSpeaking,
                         userId = partnerSeat.occupantId
                     )
                 } else {
                     Surface(
-                        modifier = Modifier.size(90.dp),
+                        modifier = Modifier.size(75.dp),
                         shape = CircleShape,
                         color = Color(0xFF32145F).copy(alpha = 0.22f),
                         border = BorderStroke(
@@ -3526,20 +3523,20 @@ private fun SpeakerSeatTile(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (seat.isOccupied) {
-            Box(modifier = Modifier.size(90.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(72.dp), contentAlignment = Alignment.Center) {
                 val isMusicPlayingHere = roomMusic?.status == "PLAYING" &&
                     roomMusic?.updatedBy == seat.occupantId
                 if (isSpeaking || isMusicPlayingHere) {
-                    VoiceActivityRings(modifier = Modifier.size(80.dp))
+                    VoiceActivityRings(modifier = Modifier.size(68.dp))
                 }
                 if (isMusicPlayingHere) {
-                    MusicNotePulse(modifier = Modifier.size(80.dp))
+                    MusicNotePulse(modifier = Modifier.size(68.dp))
                 }
                 Box(contentAlignment = Alignment.BottomEnd) {
                     VibeAvatar(
                         avatarUrl = seat.occupantAvatarUrl,
                         username = seat.occupantName,
-                        size = 82.dp,
+                        size = 64.dp,
                         vipLevel = seat.occupantVipLevel,
                         speaking = isSpeaking,
                         frameColorArgb = seat.occupantFrameColorArgb,
