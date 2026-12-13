@@ -66,11 +66,10 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
-      // Apply R8 and resource shrinking to the downloadable debug APKs as well.
-      // This keeps the existing debug signing identity while reducing app size.
-      isMinifyEnabled = true
-      isShrinkResources = true
-      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      // Keep debug APK builds fast; R8 was taking over two minutes in CI.
+      // Release builds retain their separate configuration above.
+      isMinifyEnabled = false
+      isShrinkResources = false
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
