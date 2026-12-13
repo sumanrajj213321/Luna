@@ -1327,7 +1327,7 @@ internal fun VoiceRoomStageContent(
                                     isMySeat = partnerSeat?.occupantId == currentUser.userId,
                                     isManager = isManager,
                                     modifier = Modifier.width(83.dp).onGloballyPositioned { coordinates ->
-                                        partnerSeat?.occupantId?.takeIf { it.isNotBlank() }?.let { seatAvatarCenters[it] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 49.dp.toPx() }) }
+                                        partnerSeat?.occupantId?.takeIf { it.isNotBlank() }?.let { seatAvatarCenters[it] = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, with(density) { 41.5.dp.toPx() }) }
                                     },
                                     onModerate = onModeratePartnerSeat,
                                     onInviteClick = { inviteTargetSeatIndex = 9 },
@@ -2845,9 +2845,9 @@ private fun SeatPairHeartbeatVeins(modifier: Modifier = Modifier, pairsPerRow: I
             )
         }
         centers.forEach { (leftCenter, rightCenter) ->
-            // Normal seat avatars are 82dp: terminate on their actual outer edges.
-            val start = leftCenter + 41f * d
-            val end = rightCenter - 41f * d
+            // Normal seat avatars are 64dp: terminate on their actual outer edges.
+            val start = leftCenter + 32f * d
+            val end = rightCenter - 32f * d
             if (end <= start) return@forEach
             val mid = (start + end) / 2f
             val wire = Path().apply {
@@ -2887,13 +2887,8 @@ private fun HostPartnerHeartbeatConnector(modifier: Modifier = Modifier) {
         // normal column width = (screen width - 20dp side padding) / 4;
         // Normal avatar diameter = 82dp; host/partner avatar diameter = 90dp.
         // Equal outer-edge gap means center distance = normal column width - 82 + 90.
-        val normalSeatColumnWidth = (size.width - 20f * d) / 4f
-        val rowSpacing = (normalSeatColumnWidth - 90f * d).coerceAtLeast(0f)
-        val rowWidth = 98f * d + rowSpacing + 98f * d
-        val ownerCenter = (size.width - rowWidth) / 2f + 49f * d
-        val partnerCenter = ownerCenter + 98f * d + rowSpacing
-        val start = ownerCenter + 37.5f * d
-        val end = partnerCenter - 37.5f * d
+        val start = 37.5f * d
+        val end = size.width - 37.5f * d
         if (end <= start) return@Canvas
         val y = 41.5f * d
         val mid = (start + end) / 2f
@@ -3439,19 +3434,19 @@ private fun HostSeatTile(
             .clickable(onClick = onClick)
             .testTag("host_seat_0")
     ) {
-        Box(modifier = Modifier.size(98.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(83.dp), contentAlignment = Alignment.Center) {
             val isMusicPlayingHere = roomMusic?.status == "PLAYING" && roomMusic.updatedBy == seat.occupantId
             if ((ownerOnline && isSpeaking) || isMusicPlayingHere) {
-                VoiceActivityRings(modifier = Modifier.size(94.dp))
+                VoiceActivityRings(modifier = Modifier.size(79.dp))
             }
             if (isMusicPlayingHere) {
-                MusicNotePulse(modifier = Modifier.size(94.dp))
+                MusicNotePulse(modifier = Modifier.size(79.dp))
             }
             Box(contentAlignment = Alignment.BottomEnd, modifier = Modifier.alpha(if (ownerOnline) 1f else 0.42f)) {
                 VibeAvatar(
                     avatarUrl = seat.occupantAvatarUrl,
                     username = seat.occupantName,
-                    size = 90.dp,
+                    size = 75.dp,
                     vipLevel = seat.occupantVipLevel,
                     speaking = ownerOnline && isSpeaking,
                     frameColorArgb = seat.occupantFrameColorArgb,
