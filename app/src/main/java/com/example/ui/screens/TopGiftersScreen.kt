@@ -49,7 +49,7 @@ fun TopGiftersScreen(
                 val sender = byId[senderId] ?: return@mapNotNull null
                 GifterScore(
                     sender,
-                    gifts.sumOf { (it.coinCost.coerceAtLeast(0L) * it.quantity.coerceAtLeast(1L)) },
+                    gifts.sumOf { it.coinCost.coerceAtLeast(0L) },
                     gifts.sumOf { it.quantity.coerceAtLeast(1L) }
                 )
             }
