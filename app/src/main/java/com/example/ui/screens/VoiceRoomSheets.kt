@@ -355,7 +355,6 @@ fun HostSettingsSheet(
     var selectedCategory by remember(room.category) { mutableStateOf(RoomCategory.fromString(room.category)) }
     var selectedCoverKey by remember(room.coverKey) { mutableStateOf(room.coverKey) }
     var keepCustomCover by remember(room.coverUrl) { mutableStateOf(room.coverUrl.isNotBlank()) }
-    var selectedBackgroundKey by remember(room.id) { mutableStateOf("scarlet_moon") }
     var locked by remember(room.locked) { mutableStateOf(room.locked) }
     var changePassword by remember { mutableStateOf(false) }
     var newPassword by remember { mutableStateOf("") }
@@ -558,7 +557,7 @@ fun HostSettingsSheet(
                             selectedCategory.label,
                             selectedCoverKey,
                             keepCustomCover,
-                            selectedBackgroundKey,
+                            "sakura",
                             locked,
                             if (changePassword) newPassword else null
                         )
