@@ -484,6 +484,7 @@ internal fun VoiceRoomStageContent(
     var giftIntroFinishedFor by remember { mutableStateOf("") }
     var giftShowcaseFor by remember { mutableStateOf("") }
     val seatAvatarCenters = remember { mutableStateMapOf<String, Offset>() }
+    var comboButtonCenter by remember { mutableStateOf(Offset.Zero) }
     var roomRootBounds by remember { mutableStateOf(Offset.Zero) }
     var giftFlightStart by remember { mutableStateOf(Offset.Zero) }
     var giftFlightTargets by remember { mutableStateOf<Map<String, Offset>>(emptyMap()) }
@@ -1048,7 +1049,9 @@ internal fun VoiceRoomStageContent(
                         Surface(
                             shape = CircleShape,
                             color = VibePink,
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(40.dp).onGloballyPositioned { coordinates ->
+                                comboButtonCenter = coordinates.positionInRoot() + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
+                            }
                         ) {
                             IconButton(
                                 onClick = {
