@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -291,11 +292,17 @@ class RoomViewModel(
                     roomGiftTransactionsJob?.cancel()
                     roomGiftTransactionsJob = launch {
                         roomRepository.observeRoomGiftTransactions(roomId)
-                            .catch { error ->
-                                // Keep the last successfully loaded history. Emitting an empty list
-                                // here makes room level/rankings fall back to zero during quota errors.
-                                Log.w(TAG, "Room gift rankings stream failed; retaining last snapshot", unwrapFirestoreError(error))
-                                emit(_roomGiftTransactions.value)
+                            .retryWhen { cause, attempt ->
+                                if (cause is CancellationException) {
+                                    false
+                                } else {
+                                    // Firestore quota/network errors can be temporary. Keep the last
+                                    // good snapshot and reconnect with capped exponential backoff.
+                                    Log.w(TAG, "Room gift rankings stream failed; retrying", unwrapFirestoreError(cause))
+                                    val backoffMs = (1_000L shl attempt.toInt().coerceIn(0, 5)).coerceAtMost(30_000L)
+                                    delay(backoffMs)
+                                    true
+                                }
                             }
                             .collect { _roomGiftTransactions.value = it }
                     }
