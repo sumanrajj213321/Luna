@@ -486,6 +486,64 @@ function familyLevelForTotalExp(totalExp) {
     levelRequiredExp: level >= 30 ? 0 : FAMILY_LEVEL_EXP_REQUIREMENTS[level - 1] };
 }
 
+// Persist voice-room progression from the canonical gift ledger. The per-gift
+// marker makes this trigger safe to retry; the first processed room gift also
+// backfills the room total from its complete existing transaction history.
+exports.recordVoiceRoomGiftExp = onDocumentCreated(
+  { document: "gift_transactions/{giftId}", region: "asia-south1", retry: true },
+  async (event) => {
+    const gift = event.data && event.data.data();
+    const roomId = gift && gift.roomId;
+    const coinCost = gift && gift.coinCost;
+    if (typeof roomId !== "string" || !roomId ||
+        !Number.isSafeInteger(coinCost) || coinCost <= 0) return;
+
+    const roomRef = db.collection("rooms").doc(roomId);
+    const processedRef = db.collection("room_gift_processed").doc(event.params.giftId);
+    await db.runTransaction(async (tx) => {
+      const [processed, room] = await Promise.all([
+        tx.get(processedRef),
+        tx.get(roomRef)
+      ]);
+      if (processed.exists || !room.exists) return;
+
+      const hasAggregate = Number.isSafeInteger(room.get("roomGiftCoinsTotal")) &&
+        Number.isSafeInteger(room.get("roomExpTotal"));
+      let totalCoins;
+      if (hasAggregate) {
+        totalCoins = room.get("roomGiftCoinsTotal") + coinCost;
+      } else {
+        const history = await tx.get(
+          db.collection("gift_transactions").where("roomId", "==", roomId)
+        );
+        totalCoins = history.docs.reduce((sum, doc) => {
+          const value = Number(doc.get("coinCost") || 0);
+          return Number.isSafeInteger(value) && value > 0 ? sum + value : sum;
+        }, 0);
+      }
+
+      const totalExp = Math.floor(totalCoins / 10);
+      const level = Math.min(20, Math.floor(totalExp / 100000) + 1);
+      tx.set(roomRef, {
+        roomGiftCoinsTotal: totalCoins,
+        roomExpTotal: totalExp,
+        roomLevel: level,
+        roomGiftProgressUpdatedAt: FieldValue.serverTimestamp()
+      }, { merge: true });
+      tx.create(processedRef, {
+        giftId: event.params.giftId,
+        roomId,
+        coinCost,
+        processedAt: FieldValue.serverTimestamp()
+      });
+    });
+
+    logger.info("Voice room gift EXP processed", {
+      giftId: event.params.giftId, roomId, coinCost
+    });
+  }
+);
+
 // Gift transactions are shared by Family Chat, Inbox and Voice Rooms.
 exports.recordFamilyGiftExp = onDocumentCreated(
   { document: "gift_transactions/{giftId}", region: "asia-south1", retry: true },
