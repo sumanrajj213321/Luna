@@ -2563,6 +2563,8 @@ class RoomRepository(
             val senderRef = db.collection("users").document(uid)
             val recipientRef = db.collection("users").document(recipientId)
             val giftTransactionRef = db.collection("gift_transactions").document()
+            val roomGiftMessageRef = db.collection("rooms").document(roomId)
+                .collection("messages").document()
             val rankingDateKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
             val weekCalendar = Calendar.getInstance().apply {
                 firstDayOfWeek = Calendar.MONDAY
@@ -2663,6 +2665,26 @@ class RoomRepository(
                 }
 
                 tx.set(
+                    roomGiftMessageRef,
+                    mapOf(
+                        "senderId" to uid,
+                        "senderName" to sender.username.take(60),
+                        "senderAvatarUrl" to sender.avatarUrl.take(500),
+                        "senderVipLevel" to sender.vipLevel.coerceIn(0L, 30L),
+                        "senderGender" to sender.gender.take(24),
+                        "text" to "sent $qtyLabel${gift.name.take(60)} to ${recipientName.take(60)}!".take(400),
+                        "type" to "GIFT",
+                        "giftId" to gift.id.take(128),
+                        "giftName" to gift.name.take(60),
+                        "giftCoins" to totalCost,
+                        "giftQuantity" to safeQty,
+                        "recipientName" to recipientName.take(60),
+                        "targetSeatUserId" to recipientId.take(128),
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                )
+
+                tx.set(
                     giftTransactionRef,
                     mapOf(
                         "senderId" to uid,
@@ -2733,40 +2755,8 @@ class RoomRepository(
                 }
             }.await()
 
-            // Room chat is a secondary display event, not part of the wallet transaction.
-            // A stale/missing room session must never roll back a successfully validated gift.
-            try {
-                db.collection("rooms").document(roomId).collection("messages").document().set(
-                    mapOf(
-                        "senderId" to uid,
-                        "senderName" to sender.username,
-                        "senderAvatarUrl" to sender.avatarUrl,
-                        "senderVipLevel" to sender.vipLevel,
-                        "senderGender" to sender.gender,
-                        "text" to "sent $qtyLabel${gift.name} to $recipientName!",
-                        "type" to "GIFT",
-                        "giftId" to gift.id,
-                        "giftName" to gift.name,
-                        "giftCoins" to totalCost,
-                        "giftQuantity" to safeQty,
-                        "recipientName" to recipientName,
-                        // Route incoming room gift animation to the actual receiver seat.
-                        "targetSeatUserId" to recipientId,
-                        "createdAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (messageError: Exception) {
-                // Gift debit/credit and its transaction record already committed.
-                // Keep chat-event failure from reporting the gift itself as failed,
-                // but retain the actual Firestore error for quota/rules diagnosis.
-                android.util.Log.w(
-                    "RoomRepository",
-                    "Gift committed but room chat announcement failed for roomId=$roomId",
-                    messageError
-                )
-            }
+            // The gift chat event is committed atomically with the wallet and ledger
+            // writes, so a successful gift cannot silently miss its charm announcement.
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
