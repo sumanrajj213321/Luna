@@ -1579,10 +1579,11 @@ internal fun VoiceRoomStageContent(
                                                     .weight(1f)
                                                     .offset(
                                                         x = when (seat.seatIndex) {
-                                                            1L, 5L -> (-18).dp
-                                                            2L, 6L -> (-6).dp
-                                                            3L, 7L -> 6.dp
-                                                            4L, 8L -> 18.dp
+                                                                // Keep each adjacent pair at its original spacing:
+                                                            // seats 1-2 and 5-6 shift left together;
+                                                            // seats 3-4 and 7-8 shift right together.
+                                                            1L, 2L, 5L, 6L -> (-18).dp
+                                                            3L, 4L, 7L, 8L -> 18.dp
                                                             else -> 0.dp
                                                         }
                                                     ),
