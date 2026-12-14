@@ -115,7 +115,7 @@
     if (socket) socket.disconnect();
     socket = io({ auth: { firebaseToken: token }, transports: ['websocket','polling'] });
     $('connection').textContent = 'Signing in…';
-    socket.on('connect', () => { $('connection').textContent = 'Connected'; voiceAutoAttempted = false; if (room) send('room:rejoin', {code:room}); else show('lobby'); });
+    socket.on('connect', () => { $('connection').textContent = 'Connected'; voiceAutoAttempted = false; if (room) send('room:rejoin', {code:room}); else { show('room'); $('roomHint').textContent = 'Finding players and assigning your seat automatically…'; send('room:quickMatch', {name: window.yunaDisplayName || 'Player'}); } });
     socket.on('session:ready', data => { uid = data.uid; });
     socket.on('connect_error', e => { $('connection').textContent = 'Sign-in needed'; show('signin'); $('signin').querySelector('p').textContent = e.message || 'Could not verify your Yuna account.'; });
     socket.on('disconnect', () => { $('connection').textContent = 'Reconnecting…'; wantsVoice = false; if (voiceJoined || voiceBusy) leaveVoice(); voiceAutoAttempted = false; });
@@ -143,8 +143,9 @@
         voiceAutoAttempted = false;
         leaveVoice();
         $('exitRoom').classList.add('hidden');
-        voiceStatus('Previous room is no longer available. Create or join a room.');
-        show('lobby');
+        voiceStatus('Previous room expired. Finding a new game…');
+        show('room');
+        send('room:quickMatch', {name: window.yunaDisplayName || 'Player'});
       }
     });
     socket.on('room:created', e => { exitingRoom = false; room = e.code; roomPhase = 'lobby'; voiceAutoAttempted = false; $('exitRoom').classList.remove('hidden'); $('code').textContent = room; });
@@ -159,7 +160,7 @@
       $('players').replaceChildren(...data.players.map(p => { const li=document.createElement('li'); const name=document.createElement('span'); name.textContent=p.name+(p.uid===data.hostId?' · Host':''); const state=document.createElement('span'); state.textContent=p.connected?'Online':'Offline'; state.className='muted'; li.append(name,state); return li; }));
       $('start').classList.toggle('hidden', !isHost || data.phase !== 'lobby');
       $('roomHint').textContent = data.phase === 'lobby' ? 'Waiting for the host to start… At least 3 players are needed.' : 'Game in progress';
-      if (data.phase === 'lobby') show('room');
+      if (data.phase === 'lobby') { show('room'); $('roomHint').textContent = 'Your seat is reserved. Waiting for at least 3 players; the round starts automatically.'; }
       if (data.phase === 'clues') { show('game'); $('phaseLabel').textContent='CLUE ROUND'; $('beginVoting').classList.toggle('hidden', !isHost); $('clueBox').classList.toggle('hidden', hasClue); }
       if (data.phase === 'result') { show('game'); $('phaseLabel').textContent='ROUND RESULT'; $('nextRound').classList.toggle('hidden', !isHost); }
       if (data.phase === 'voting') {
