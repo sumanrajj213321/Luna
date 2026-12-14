@@ -5,7 +5,14 @@
 /* Yuna room lobby layout */
 body{background:#20599b}
 .shell{width:100%;max-width:none;min-height:100dvh;padding:16px 18px 22px;background:linear-gradient(180deg,#347fc6 0%,#20599b 52%,#20599b 100%);position:relative;overflow:hidden}
-header,.voice-panel{display:none!important}
+header{display:none!important}
+.voice-panel{display:flex!important;position:absolute;bottom:0;left:0;right:0;background:transparent;border:0;padding:0;margin:0;z-index:4;box-shadow:none}
+.voice-panel>div:first-child{display:none}
+.voice-actions{width:100%;justify-content:flex-start}
+.voice-actions #voiceJoin,.voice-actions #voiceMute{width:54px;height:54px;border-radius:50%;padding:0;background:#ffffff3b;color:white;font-size:0}
+.voice-actions #voiceJoin:after{content:"◖))";font-size:20px}
+.voice-actions #voiceMute:after{content:"🎙";font-size:20px}
+.voice-actions #exitRoom{margin-left:auto}
 .room-screen{position:relative;min-height:calc(100dvh - 38px);padding:0 4px 12px;background:transparent;border:0;box-shadow:none;border-radius:0;margin:0}
 .game-topbar{height:112px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .round-icon{width:42px;height:42px;border-radius:50%;padding:0;background:transparent;color:white;border:2px solid #ffffff88;font-size:23px}
@@ -26,7 +33,8 @@ header,.voice-panel{display:none!important}
 .room-chat{position:absolute;left:0;right:0;bottom:84px;height:31%;min-height:150px;border-radius:16px;background:#164a83aa;padding:14px 16px;overflow:auto}
 .room-messages p{margin:6px 0;color:#e7f2ff;font-size:14px}
 .chat-system{color:#ffd53e}
-.room-bottom-controls{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;gap:12px}
+.room-bottom-controls{position:absolute;bottom:0;right:0;display:flex;align-items:center;gap:12px}
+.room-bottom-controls .round-control{width:54px;height:54px}
 .round-control{width:54px;height:54px;border-radius:50%;background:#ffffff3b;color:white;font-size:22px;padding:0}
 .bottom-spacer{flex:1}
 .room-error{position:absolute;bottom:64px;left:10px;right:10px}
