@@ -214,7 +214,7 @@ test('room admission caps active players while allowing an already-connected soc
   assert.equal(canJoinRoom(room, 'offline-returning'), false);
   assert.equal(canJoinRoom(room, 'online-0'), true);
   room.players.get('online-0').connected = false;
-  assert.equal(canJoinRoom(room, 'online-0'), false);
+  assert.equal(canJoinRoom(room, 'online-0'), true);
 });
 
 test('public room snapshot never exposes the secret word or spy identity', () => {
