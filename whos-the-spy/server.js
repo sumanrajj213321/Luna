@@ -114,6 +114,16 @@ function buildVotingResult(room) {
     }))
   };
 }
+function advanceRoomAfterPlayerRemoval(room) {
+  if (room.phase === 'clues' && room.clues.size >= activePlayerCount(room)) {
+    return { event: 'clue:allSubmitted' };
+  }
+  if (room.phase === 'voting' && room.votes.size >= activePlayerCount(room)) {
+    room.phase = 'result';
+    return { event: 'game:result', payload: buildVotingResult(room) };
+  }
+  return null;
+}
 function publicRoom(room) {
   return {
     code: room.code, hostId: room.hostId, phase: room.phase, round: room.round,
@@ -365,6 +375,8 @@ io.on('connection', socket => {
         if (result.empty) rooms.delete(code);
         else {
           notifyVoteResets(room, result.resetVoters);
+          const advance = advanceRoomAfterPlayerRemoval(room);
+          if (advance) io.to(room.code).emit(advance.event, advance.payload);
           sendRoom(room);
         }
       }
@@ -390,14 +402,9 @@ io.on('connection', socket => {
         rooms.delete(room.code);
       } else {
         notifyVoteResets(room, resetVoters);
-        // A disconnect can make the remaining submissions complete. Advance
-        // the phase immediately instead of waiting for another client event.
-        if (room.phase === 'clues' && room.clues.size >= activePlayerCount(room)) {
-          io.to(room.code).emit('clue:allSubmitted');
-        } else if (room.phase === 'voting' && room.votes.size >= activePlayerCount(room)) {
-          room.phase = 'result';
-          io.to(room.code).emit('game:result', buildVotingResult(room));
-        }
+        // A disconnect can make the remaining submissions complete.
+        const advance = advanceRoomAfterPlayerRemoval(room);
+        if (advance) io.to(room.code).emit(advance.event, advance.payload);
         sendRoom(room);
       }
     }
@@ -408,4 +415,4 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`Who's the Spy listening on ${PORT}`);
 });
 
-module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, buildVotingResult };
+module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, buildVotingResult, advanceRoomAfterPlayerRemoval };
