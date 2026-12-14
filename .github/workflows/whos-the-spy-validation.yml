@@ -5,6 +5,7 @@ on:
     branches: [feature/whos-spy-yuna-integration]
     paths:
       - 'whos-the-spy/**'
+      - 'render.yaml'
       - '.github/workflows/whos-the-spy-validation.yml'
   pull_request:
     paths:
@@ -31,5 +32,8 @@ jobs:
         run: |
           npm test
           node --check public/app.js
+      - name: Validate Render Blueprint
+        run: |
+          ruby -e 'require "yaml"; config = YAML.load_file("render.yaml"); service = config.fetch("services").find { |item| item["name"] == "yuna-whos-the-spy" }; abort "Missing Docker web service" unless service && service["type"] == "web" && service["runtime"] == "docker"; abort "Missing health check" unless service["healthCheckPath"] == "/api/health"; %w[YUNA_FIREBASE_PROJECT_ID FIREBASE_SERVICE_ACCOUNT_JSON AGORA_APP_ID AGORA_APP_CERTIFICATE].each { |key| abort "Missing secret declaration: #{key}" unless service.fetch("envVars").any? { |item| item["key"] == key && item["sync"] == false } }; puts "Render Blueprint is valid"'
       - name: Build deployment container
         run: docker build -f whos-the-spy/Dockerfile whos-the-spy
