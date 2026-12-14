@@ -71,6 +71,10 @@ function removePlayerFromRoom(room, uid) {
   }
   return { removed: true, empty: ![...room.players.values()].some(p => p.connected) };
 }
+function isActiveRoomMember(room, uid, socketId) {
+  const player = room && room.players.get(uid);
+  return !!player && player.connected && player.socketId === socketId;
+}
 function publicRoom(room) {
   return {
     code: room.code, hostId: room.hostId, phase: room.phase, round: room.round,
@@ -130,6 +134,13 @@ io.on('connection', socket => {
         throw new Error('Voice chat is not configured on the game server yet.');
       }
       const { RtcTokenBuilder } = await import('agora-token');
+      // A player may leave while the async Agora module is loading. Re-check
+      // membership before minting a token so an exited socket gets no access.
+      if (!socket.connected || socket.data.roomCode !== room.code ||
+          rooms.get(room.code) !== room ||
+          !isActiveRoomMember(room, socket.data.uid, socket.id)) {
+        throw new Error('You left the game room before voice access was ready.');
+      }
       const rtcUid = agoraRtcUid(socket.data.uid);
       const channelName = 'yuna_spy_' + room.code;
       const ttl = 3600;
@@ -350,4 +361,4 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`Who's the Spy listening on ${PORT}`);
 });
 
-module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom };
+module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember };
