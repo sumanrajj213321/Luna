@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <meta name="theme-color" content="#100b1d">
+  <title>Who's the Spy · Yuna</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header><div class="mark">Y</div><div><p class="eyebrow">YUNA PARTY GAME</p><h1>Who's the Spy?</h1></div><span id="connection" class="status">Connecting…</span></header>
+    <section id="signin" class="panel">
+      <h2>Sign in through Yuna</h2><p>This game uses your Yuna account. Open it from the Games shortcut inside Yuna to join a room.</p>
+    </section>
+    <section id="lobby" class="panel hidden">
+      <h2>Let's play</h2><p class="muted">Create a room or enter a friend's 5-character code.</p>
+      <div class="actions"><button id="create" class="primary">Create room</button></div>
+      <div class="join"><input id="roomCode" maxlength="5" placeholder="ROOM CODE" autocomplete="off"><button id="join">Join</button></div>
+      <p id="lobbyError" class="error"></p>
+    </section>
+    <section id="room" class="panel hidden">
+      <div class="room-head"><div><p class="eyebrow">ROOM CODE</p><strong id="code">-----</strong></div><button id="copy" class="quiet">Copy</button></div>
+      <h2>Players <span id="count" class="muted"></span></h2><ul id="players" class="players"></ul>
+      <button id="start" class="primary full hidden">Start game</button>
+      <p id="roomHint" class="muted">Waiting for the host to start… At least 3 players are needed.</p>
+    </section>
+    <section id="game" class="panel hidden">
+      <p class="eyebrow" id="phaseLabel">YOUR SECRET</p><h2 id="roleTitle">Your role</h2>
+      <div id="secret" class="secret">Waiting…</div>
+      <p id="roleHelp" class="muted"></p>
+      <div id="clueBox" class="hidden"><label for="clue">Give a one-word clue</label><div class="join"><input id="clue" maxlength="60" placeholder="Your clue"><button id="sendClue">Send</button></div></div>
+      <ul id="clues" class="clues"></ul>
+      <button id="beginVoting" class="primary full hidden">Start voting</button>
+      <div id="voteBox" class="hidden"><h3>Who do you think is the spy?</h3><div id="voteChoices" class="vote-list"></div></div>
+      <div id="resultBox" class="hidden"></div>
+      <button id="nextRound" class="primary full hidden">Play another round</button>
+    </section>
+    <footer>Play fair · Keep your secret word private</footer>
+  </main>
+  <script src="/socket.io/socket.io.js"></script><script src="/app.js"></script>
+</body></html>
