@@ -138,7 +138,7 @@
       $('exitRoom').classList.remove('hidden');
       requestVoiceConnection();
       syncMicForPhase();
-      $('code').textContent = data.code; $('count').textContent = '(' + data.players.length + '/12)';
+      $('code').textContent = data.code; $('count').textContent = '(' + data.players.filter(p => p.connected).length + '/12 online)';
       $('players').replaceChildren(...data.players.map(p => { const li=document.createElement('li'); const name=document.createElement('span'); name.textContent=p.name+(p.uid===data.hostId?' · Host':''); const state=document.createElement('span'); state.textContent=p.connected?'Online':'Offline'; state.className='muted'; li.append(name,state); return li; }));
       $('start').classList.toggle('hidden', !isHost || data.phase !== 'lobby');
       $('roomHint').textContent = data.phase === 'lobby' ? 'Waiting for the host to start… At least 3 players are needed.' : 'Game in progress';
