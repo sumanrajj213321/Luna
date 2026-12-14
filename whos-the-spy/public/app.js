@@ -129,7 +129,6 @@
     if (voiceBusy) return;
     if (voiceJoined) { await leaveVoice(); voiceStatus('Voice disconnected'); return; }
     if (exitingRoom || !room || !socket?.connected) { voiceStatus('Join a game room first'); return; }
-    if (!window.AgoraRTC) { voiceStatus('Voice SDK is still loading'); return; }
     wantsVoice = true;
     voiceBusy = true; $('voiceJoin').disabled = true; voiceStatus('Requesting secure voice access…');
     socket.emit('voice:token');
