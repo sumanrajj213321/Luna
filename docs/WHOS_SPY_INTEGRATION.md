@@ -12,28 +12,26 @@ Set the HTTPS game origin when building:
 ./gradlew :app:assembleDebug -PWHOS_SPY_URL=https://YOUR-GAME-HOST
 ```
 
-If `WHOS_SPY_URL` is not set, the screen displays a configuration message instead of loading an unsafe or guessed URL. The WebView also blocks file-URL access, third-party cookies, and geolocation; enables Safe Browsing where Android supports it; and requires a user gesture for media playback.
+If `WHOS_SPY_URL` is not set, the screen displays a configuration message instead of loading an unsafe or guessed URL. The WebView blocks file-URL access, third-party cookies, geolocation, mixed content, and navigation away from the configured HTTPS host; Safe Browsing is enabled where supported.
 
 ## Game hosting requirements
 
-The web game must be deployed with its Socket.IO server reachable in production. Configure the game host with:
+Deploy the `whos-the-spy` directory as a single-instance Docker web service. Configure these environment variables on the host:
 
-- `YUNA_FIREBASE_PROJECT_ID`: the Firebase project used by Yuna.
-- `YUNA_FIRESTORE_DATABASE_ID`: the Firestore database ID used by Yuna (normally `(default)`).
-- `YUNA_SESSION_SECRET`: a private random secret of at least 32 characters.
-- `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_SOCKET_URL`: production HTTPS/WSS origins as required by the deployment.
+- `YUNA_FIREBASE_PROJECT_ID`: the Firebase project ID used by Yuna.
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: service-account JSON with permission to verify Firebase Authentication ID tokens. Keep this secret in the hosting provider's secret/environment settings; never commit it or paste it into source files.
 
-The Android screen sends the Firebase ID token only after the trusted page reports `window.yunaGameReady === true`; the game then calls `window.onYunaIdentityToken(firebaseIdToken)`. The game exchanges it server-side and uses its short-lived signed game session for Socket.IO. Never put Firebase ID tokens in URLs or logs.
+The server verifies each Firebase ID token using Firebase Admin SDK before accepting a Socket.IO connection. The Android screen passes the token only after the trusted page reports `window.yunaGameReady === true`; the page then calls `window.onYunaIdentityToken(firebaseIdToken)`. Tokens are not placed in URLs or local storage.
 
-## Hosting the game server
+The Render Blueprint is `whos-the-spy/render.yaml`; its health check is `/api/health`. Set the two environment variables above in the Render service before expecting authenticated gameplay to work.
 
-The companion Who's the Spy web project includes a Dockerfile and Render Blueprint for a single-instance Socket.IO deployment with a persistent SQLite disk. Deploy that web project first, set `YUNA_FIREBASE_PROJECT_ID` to Yuna's Firebase project ID, and copy the resulting HTTPS service URL into the Android build's `WHOS_SPY_URL` property. Render generates `YUNA_SESSION_SECRET`; keep it server-side. The web project health check is `/api/health`.
+## Room-state limitation
 
-Keep the game server at one instance while room state is held in memory. Horizontal scaling requires shared room state and a Socket.IO adapter, which are not configured here.
+Room/player/game state currently lives in process memory (`Map` objects). Use exactly one running service instance. A server restart clears active rooms, and horizontal scaling is not supported until shared room storage and a Socket.IO adapter are implemented. No SQLite persistence is currently implemented.
 
 ## Verification boundary
 
-The Android integration has been committed, but no production build or end-to-end multiplayer test has been confirmed. The hosting blueprint is prepared separately; it still requires a GitHub source repository and a Render deployment with the Firebase project ID configured.
+The server validation workflow runs the Node tests, browser JavaScript syntax check, and Docker image build. These checks do not replace a deployed, multi-account end-to-end test.
 
 ## Current status
 
