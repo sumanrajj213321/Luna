@@ -181,6 +181,34 @@
       $('beginVoting').classList.add('hidden'); $('voteBox').classList.add('hidden'); $('resultBox').classList.add('hidden'); $('nextRound').classList.add('hidden');
       show('game');
     });
+    socket.on('game:restore', data => {
+      roomPhase = data.phase;
+      hasClue = !!data.hasClue;
+      hasVoted = !!data.hasVoted;
+      $('clues').replaceChildren(...data.clues.map(item => {
+        const li = document.createElement('li');
+        const name = document.createElement('strong');
+        name.textContent = item.name;
+        const clue = document.createElement('span');
+        clue.textContent = item.clue;
+        li.append(name, clue);
+        return li;
+      }));
+      if (data.phase === 'clues') {
+        $('clueBox').classList.toggle('hidden', hasClue);
+      }
+      if (data.phase === 'voting') {
+        $('voteBox').classList.remove('hidden');
+        $('voteChoices').querySelectorAll('button').forEach(button => { button.disabled = hasVoted; });
+        $('voteWait')?.remove();
+        if (hasVoted) {
+          const message = document.createElement('p');
+          message.id = 'voteWait';
+          message.textContent = 'Your vote was already recorded. Waiting for everyone else…';
+          $('voteBox').append(message);
+        }
+      }
+    });
     socket.on('clue:accepted', () => { hasClue=true; $('clueBox').classList.add('hidden'); $('clue').value=''; });
     socket.on('clue:posted', data => { const li=document.createElement('li'); const name=document.createElement('strong'); name.textContent=data.name; const clue=document.createElement('span'); clue.textContent=data.clue; li.append(name,clue); $('clues').append(li); });
     socket.on('clue:allSubmitted', () => { $('roleHelp').textContent='Everyone has submitted a clue. The host can start voting.'; });
