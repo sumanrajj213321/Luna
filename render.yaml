@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: yuna-whos-the-spy
+    runtime: docker
+    region: singapore
+    dockerfilePath: ./whos-the-spy/Dockerfile
+    dockerContext: ./whos-the-spy
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: YUNA_FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: AGORA_APP_ID
+        sync: false
+      - key: AGORA_APP_CERTIFICATE
+        sync: false
