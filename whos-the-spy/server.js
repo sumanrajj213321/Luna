@@ -63,27 +63,39 @@ function cleanName(value, fallback) {
   return name || fallback;
 }
 function removePlayerFromRoom(room, uid) {
-  if (!room.players.has(uid)) return { removed: false, empty: ![...room.players.values()].some(p => p.connected) };
+  if (!room.players.has(uid)) return { removed: false, empty: ![...room.players.values()].some(p => p.connected), resetVoters: [] };
   room.players.delete(uid);
   // A departed player must not leave a stale clue or vote that can affect
   // completion checks or the result for the remaining players.
-  clearPlayerRoundState(room, uid);
+  const resetVoters = clearPlayerRoundState(room, uid);
   if (room.hostId === uid) {
     const next = [...room.players.values()].find(p => p.connected);
     if (next) room.hostId = next.uid;
   }
-  return { removed: true, empty: ![...room.players.values()].some(p => p.connected) };
+  return { removed: true, empty: ![...room.players.values()].some(p => p.connected), resetVoters };
 }
 function isActiveRoomMember(room, uid, socketId) {
   const player = room && room.players.get(uid);
   return !!player && player.connected && player.socketId === socketId;
 }
 function clearPlayerRoundState(room, uid) {
+  const resetVoters = [];
   room.votes.delete(uid);
   for (const [voterId, targetId] of room.votes) {
-    if (targetId === uid) room.votes.delete(voterId);
+    if (targetId === uid) {
+      room.votes.delete(voterId);
+      resetVoters.push(voterId);
+    }
   }
   room.clues.delete(uid);
+  return resetVoters;
+}
+function notifyVoteResets(room, voterIds) {
+  for (const voterId of voterIds) {
+    const player = room.players.get(voterId);
+    const voterSocket = player && io.sockets.sockets.get(player.socketId);
+    if (voterSocket) voterSocket.emit('vote:reset');
+  }
 }
 function activePlayerCount(room) {
   return [...room.players.values()].filter(player => player.connected).length;
@@ -351,7 +363,10 @@ io.on('connection', socket => {
       if (player && player.socketId === socket.id) {
         const result = removePlayerFromRoom(room, socket.data.uid);
         if (result.empty) rooms.delete(code);
-        else sendRoom(room);
+        else {
+          notifyVoteResets(room, result.resetVoters);
+          sendRoom(room);
+        }
       }
       socket.leave(code);
       socket.data.roomCode = null;
@@ -366,7 +381,7 @@ io.on('connection', socket => {
       player.connected = false;
       // Disconnects are temporarily retained for rejoin, but their current
       // round submissions are invalidated while they are offline.
-      clearPlayerRoundState(room, socket.data.uid);
+      const resetVoters = clearPlayerRoundState(room, socket.data.uid);
       if (room.hostId === socket.data.uid) {
         const next = [...room.players.values()].find(p => p.connected);
         if (next) room.hostId = next.uid;
@@ -374,6 +389,7 @@ io.on('connection', socket => {
       if (activePlayerCount(room) === 0) {
         rooms.delete(room.code);
       } else {
+        notifyVoteResets(room, resetVoters);
         // A disconnect can make the remaining submissions complete. Advance
         // the phase immediately instead of waiting for another client event.
         if (room.phase === 'clues' && room.clues.size >= activePlayerCount(room)) {
