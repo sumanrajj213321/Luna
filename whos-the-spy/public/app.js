@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const sections = ['signin','lobby','room','game'];
   let socket = null, uid = null, room = null, isHost = false, myRole = null, hasClue = false, hasVoted = false, roomPhase = 'lobby', voiceAutoAttempted = false, userMuted = false, exitingRoom = false;
-  let agoraClient = null, localAudioTrack = null, voiceJoined = false, voiceMuted = false, voiceBusy = false, wantsVoice = false;
+  let agoraClient = null, localAudioTrack = null, voiceJoined = false, voiceMuted = false, voiceBusy = false, wantsVoice = false, voiceGeneration = 0;
   const show = id => sections.forEach(name => $(name).classList.toggle('hidden', name !== id));
   const error = message => { $('lobbyError').textContent = message || ''; };
   const send = (event, payload) => { if (socket?.connected) socket.emit(event, payload || {}); };
@@ -46,10 +46,13 @@
   }
   async function leaveVoice() {
     wantsVoice = false;
-    try {
-      if (localAudioTrack) { localAudioTrack.stop(); localAudioTrack.close(); localAudioTrack = null; }
-      if (agoraClient) { await agoraClient.leave(); agoraClient = null; }
-    } catch (_) { agoraClient = null; localAudioTrack = null; }
+    ++voiceGeneration;
+    const track = localAudioTrack;
+    const client = agoraClient;
+    localAudioTrack = null;
+    agoraClient = null;
+    if (track) { try { track.stop(); track.close(); } catch (_) {} }
+    if (client) { try { await client.leave(); } catch (_) {} }
     voiceJoined = false; voiceMuted = false; voiceBusy = false;
     $('voiceJoin').disabled = false; $('voiceJoin').textContent = 'Join voice';
     $('voiceMute').disabled = true; $('voiceMute').textContent = 'Mute mic';
@@ -57,23 +60,46 @@
   async function joinVoiceWithToken(data) {
     if (!wantsVoice || exitingRoom || !room || !socket?.connected) { voiceBusy = false; return; }
     if (!window.AgoraRTC) { voiceStatus('Voice SDK could not load. Check connection.'); voiceBusy = false; $('voiceJoin').disabled = false; return; }
+    const generation = voiceGeneration;
+    let client = null, track = null;
+    const isCurrent = () => generation === voiceGeneration && wantsVoice && !exitingRoom && !!room && !!socket?.connected;
     try {
-      agoraClient = window.AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
-      agoraClient.on('token-privilege-will-expire', () => { if (socket?.connected) socket.emit('voice:token'); });
-      agoraClient.on('user-published', async (user, mediaType) => {
-        await agoraClient.subscribe(user, mediaType);
-        if (mediaType === 'audio') user.audioTrack.play();
+      client = window.AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
+      agoraClient = client;
+      client.on('token-privilege-will-expire', () => { if (isCurrent() && socket?.connected) socket.emit('voice:token'); });
+      client.on('user-published', async (user, mediaType) => {
+        if (!isCurrent()) return;
+        await client.subscribe(user, mediaType);
+        if (isCurrent() && mediaType === 'audio') user.audioTrack.play();
       });
-      await agoraClient.join(data.appId, data.channelName, data.token, data.uid);
-      localAudioTrack = await window.AgoraRTC.createMicrophoneAudioTrack();
-      await agoraClient.publish([localAudioTrack]);
+      await client.join(data.appId, data.channelName, data.token, data.uid);
+      if (!isCurrent()) { await client.leave().catch(() => {}); if (agoraClient === client) agoraClient = null; voiceBusy = false; return; }
+      track = await window.AgoraRTC.createMicrophoneAudioTrack();
+      if (!isCurrent()) { track.stop(); track.close(); await client.leave().catch(() => {}); if (agoraClient === client) agoraClient = null; voiceBusy = false; return; }
+      localAudioTrack = track;
+      await client.publish([track]);
+      if (!isCurrent()) {
+        track.stop(); track.close();
+        if (localAudioTrack === track) localAudioTrack = null;
+        await client.leave().catch(() => {});
+        if (agoraClient === client) agoraClient = null;
+        voiceBusy = false; voiceJoined = false; return;
+      }
       voiceJoined = true; userMuted = false; voiceBusy = false;
       $('voiceJoin').disabled = false; $('voiceJoin').textContent = 'Leave voice';
       $('voiceMute').disabled = false; $('voiceMute').textContent = 'Mute mic';
       syncMicForPhase();
     } catch (e) {
-      await leaveVoice();
-      voiceStatus(e.message || 'Could not join voice chat. Allow microphone access and retry.');
+      if (track) { try { track.stop(); track.close(); } catch (_) {} }
+      if (client) { try { await client.leave(); } catch (_) {} }
+      if (localAudioTrack === track) localAudioTrack = null;
+      if (agoraClient === client) agoraClient = null;
+      if (generation === voiceGeneration) {
+        voiceJoined = false; voiceBusy = false;
+        $('voiceJoin').disabled = false; $('voiceJoin').textContent = 'Join voice';
+        $('voiceMute').disabled = true;
+        voiceStatus(e.message || 'Could not join voice chat. Allow microphone access and retry.');
+      }
     }
   }
   async function toggleVoice() {
