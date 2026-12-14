@@ -7,7 +7,7 @@ services:
     dockerfilePath: ./whos-the-spy/Dockerfile
     dockerContext: ./whos-the-spy
     healthCheckPath: /api/health
-    autoDeploy: false
+    autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production
