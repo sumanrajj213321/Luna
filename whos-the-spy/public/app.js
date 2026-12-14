@@ -52,7 +52,14 @@
     socket.on('session:ready', data => { uid = data.uid; });
     socket.on('connect_error', e => { $('connection').textContent = 'Sign-in needed'; show('signin'); $('signin').querySelector('p').textContent = e.message || 'Could not verify your Yuna account.'; });
     socket.on('disconnect', () => { $('connection').textContent = 'Reconnecting…'; if (voiceJoined) leaveVoice(); });
-    socket.on('voice:token:ready', data => { joinVoiceWithToken(data); });
+    socket.on('voice:token:ready', async data => {
+      if (voiceJoined && agoraClient) {
+        try { await agoraClient.renewToken(data.token); voiceStatus('Voice connection renewed'); }
+        catch (e) { voiceStatus(e.message || 'Voice token renewal failed'); }
+      } else {
+        joinVoiceWithToken(data);
+      }
+    });
     socket.on('voice:token:error', data => { voiceBusy = false; $('voiceJoin').disabled = false; voiceStatus(data.message || 'Voice chat is unavailable'); });
     socket.on('game:error', e => error(e.message));
     socket.on('room:created', e => { room = e.code; $('code').textContent = room; });
