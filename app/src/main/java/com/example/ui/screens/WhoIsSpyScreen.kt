@@ -57,20 +57,29 @@ fun WhoIsSpyScreen(
     var loading by remember { mutableStateOf(validUrl) }
     var pageError by remember { mutableStateOf<String?>(null) }
 
-    BackHandler(enabled = webView?.canGoBack() == true) {
-        webView?.goBack()
+    // Keep BackHandler active so browser history changes do not leave a stale
+    // canGoBack() value in Compose. Exit the game when there is no page history.
+    BackHandler {
+        val currentWebView = webView
+        if (currentWebView?.canGoBack() == true) {
+            currentWebView.goBack()
+        } else {
+            onBack()
+        }
     }
 
-    DisposableEffect(Unit) {
+    // Capture the actual WebView instance as the effect key. DisposableEffect(Unit)
+    // would capture the initial null value and fail to destroy the created WebView.
+    DisposableEffect(webView) {
+        val ownedWebView = webView
         onDispose {
-            webView?.apply {
+            ownedWebView?.apply {
                 stopLoading()
                 loadUrl("about:blank")
                 clearHistory()
                 removeAllViews()
                 destroy()
             }
-            webView = null
         }
     }
 
@@ -164,7 +173,7 @@ fun WhoIsSpyScreen(
                                 ): Boolean {
                                     val target = request?.url ?: return true
                                     return target.scheme != "https" ||
-                                        target.host != trustedHost ||
+                                        !target.host.equals(trustedHost, ignoreCase = true) ||
                                         target.port != gameUri?.port
                                 }
 
