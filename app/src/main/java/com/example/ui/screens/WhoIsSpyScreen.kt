@@ -1,15 +1,20 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.util.Log
 import android.webkit.CookieManager
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -67,6 +73,14 @@ fun WhoIsSpyScreen(
     var webView by remember { mutableStateOf<WebView?>(null) }
     var loading by remember { mutableStateOf(validUrl) }
     var pageError by remember { mutableStateOf<String?>(null) }
+    var pendingAudioPermissionRequest by remember { mutableStateOf<PermissionRequest?>(null) }
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val request = pendingAudioPermissionRequest
+        pendingAudioPermissionRequest = null
+        if (granted) request?.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else request?.deny()
+    }
 
     // Keep BackHandler active so browser history changes do not leave a stale
     // canGoBack() value in Compose. Exit the game when there is no page history.
@@ -84,6 +98,8 @@ fun WhoIsSpyScreen(
     DisposableEffect(webView) {
         val ownedWebView = webView
         onDispose {
+            pendingAudioPermissionRequest?.deny()
+            pendingAudioPermissionRequest = null
             ownedWebView?.apply {
                 stopLoading()
                 loadUrl("about:blank")
@@ -144,7 +160,7 @@ fun WhoIsSpyScreen(
                             settings.allowFileAccessFromFileURLs = false
                             settings.allowUniversalAccessFromFileURLs = false
                             settings.setGeolocationEnabled(false)
-                            settings.mediaPlaybackRequiresUserGesture = true
+                            settings.mediaPlaybackRequiresUserGesture = false
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                                 settings.safeBrowsingEnabled = true
                             }
@@ -152,7 +168,34 @@ fun WhoIsSpyScreen(
                             settings.javaScriptCanOpenWindowsAutomatically = false
                             settings.setSupportMultipleWindows(false)
                             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                            webChromeClient = WebChromeClient()
+                            webChromeClient = object : WebChromeClient() {
+                                override fun onPermissionRequest(request: PermissionRequest) {
+                                    val origin = request.origin
+                                    val audioOnly = request.resources.isNotEmpty() &&
+                                        request.resources.all { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE }
+                                    if (origin.scheme != "https" ||
+                                        !origin.host.equals(trustedHost, ignoreCase = true) ||
+                                        !audioOnly) {
+                                        request.deny()
+                                        return
+                                    }
+                                    if (ContextCompat.checkSelfPermission(
+                                            context, Manifest.permission.RECORD_AUDIO
+                                        ) == PackageManager.PERMISSION_GRANTED) {
+                                        request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                                    } else {
+                                        pendingAudioPermissionRequest?.deny()
+                                        pendingAudioPermissionRequest = request
+                                        audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    }
+                                }
+
+                                override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                                    if (pendingAudioPermissionRequest === request) {
+                                        pendingAudioPermissionRequest = null
+                                    }
+                                }
+                            }
                             webViewClient = object : WebViewClient() {
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                     loading = true
