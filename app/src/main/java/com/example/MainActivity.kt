@@ -134,6 +134,7 @@ import com.example.ui.screens.GiftRankingScreen
 import com.example.ui.screens.TopGiftersScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.WhoIsSpyScreen
+import com.example.ui.screens.WhosSpyHubScreen
 import com.example.ui.screens.WhosTheSpyHubScreen
 import com.example.ui.screens.FamilyScreen
 import com.example.ui.screens.InboxScreen
@@ -737,6 +738,13 @@ private fun AuthenticatedVibePlayApp(
                                 }
 
                                 composable("whos-spy") {
+                                    WhosSpyHubScreen(
+                                        onBack = { navController.popBackStack() },
+                                        onPlay = { navController.navigate("whos-spy/game") }
+                                    )
+                                }
+
+                                composable("whos-spy/game") {
                                     WhoIsSpyScreen(
                                         firebaseUser = firebaseUser,
                                         onBack = { navController.popBackStack() }
