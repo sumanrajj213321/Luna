@@ -7,7 +7,7 @@ process.env.YUNA_FIREBASE_PROJECT_ID = 'yuna-test-project';
 process.env.PORT = '10000';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
-const { server, rooms, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState } = require('./server');
+const { server, rooms, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, buildVotingResult } = require('./server');
 const { RtcTokenBuilder } = require('agora-token');
 
 test('health endpoint responds without exposing credentials', async () => {
@@ -82,6 +82,41 @@ test('offline player round submissions are cleared before the round continues', 
   assert.equal(room.clues.has('offline'), false);
   assert.equal(room.votes.get('host'), 'offline');
   assert.equal(room.clues.get('host'), 'host clue');
+});
+
+test('active player count excludes disconnected players', () => {
+  const room = { players: new Map([
+    ['online-1', { connected: true }],
+    ['offline', { connected: false }],
+    ['online-2', { connected: true }]
+  ]) };
+  assert.equal(activePlayerCount(room), 2);
+});
+
+test('disconnect cleanup removes votes cast for the departed player', () => {
+  const room = {
+    votes: new Map([['departed', 'host'], ['host', 'departed'], ['other', 'host']]),
+    clues: new Map([['departed', 'late clue'], ['host', 'host clue']])
+  };
+  clearPlayerRoundState(room, 'departed');
+  assert.deepEqual([...room.votes], [['other', 'host']]);
+  assert.equal(room.clues.has('departed'), false);
+});
+
+test('voting result correctly identifies a spy majority', () => {
+  const room = {
+    spyId: 'spy', word: 'Airport', category: 'Places',
+    players: new Map([
+      ['spy', { name: 'Spy' }],
+      ['one', { name: 'One' }],
+      ['two', { name: 'Two' }]
+    ]),
+    votes: new Map([['one', 'spy'], ['two', 'spy']])
+  };
+  assert.deepEqual(buildVotingResult(room), {
+    caught: true, tied: false, spyName: 'Spy', word: 'Airport', category: 'Places',
+    votes: [{ name: 'Spy', count: 2 }]
+  });
 });
 
 test('voice access requires the same connected socket to remain in the room', () => {
