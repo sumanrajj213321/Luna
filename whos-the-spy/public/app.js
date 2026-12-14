@@ -9,7 +9,7 @@
     if (socket) socket.disconnect();
     socket = io({ auth: { firebaseToken: token }, transports: ['websocket','polling'] });
     $('connection').textContent = 'Signing in…';
-    socket.on('connect', () => { $('connection').textContent = 'Connected'; show('lobby'); });
+    socket.on('connect', () => { $('connection').textContent = 'Connected'; if (room) send('room:rejoin', {code:room}); else show('lobby'); });
     socket.on('session:ready', data => { uid = data.uid; });
     socket.on('connect_error', e => { $('connection').textContent = 'Sign-in needed'; show('signin'); $('signin').querySelector('p').textContent = e.message || 'Could not verify your Yuna account.'; });
     socket.on('disconnect', () => { $('connection').textContent = 'Reconnecting…'; });
