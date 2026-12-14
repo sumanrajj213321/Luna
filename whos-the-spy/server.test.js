@@ -7,7 +7,7 @@ process.env.YUNA_FIREBASE_PROJECT_ID = 'yuna-test-project';
 process.env.PORT = '10000';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
-const { server, rooms, makeCode, publicRoom } = require('./server');
+const { server, rooms, makeCode, publicRoom, agoraRtcUid } = require('./server');
 
 test('health endpoint responds without exposing credentials', async () => {
   if (!server.listening) await new Promise(resolve => server.once('listening', resolve));
@@ -20,6 +20,13 @@ test('room codes are five URL-safe characters', () => {
   const code = makeCode();
   assert.match(code, /^[A-HJ-NP-Z2-9]{5}$/);
   assert.equal(code.length, 5);
+});
+
+test('Agora voice identities are stable positive numeric IDs', () => {
+  const first = agoraRtcUid('firebase-user-123');
+  assert.equal(first, agoraRtcUid('firebase-user-123'));
+  assert.ok(Number.isInteger(first) && first > 0);
+  assert.notEqual(first, agoraRtcUid('another-firebase-user'));
 });
 
 test('public room snapshot never exposes the secret word or spy identity', () => {
