@@ -7,10 +7,12 @@ on:
       - 'whos-the-spy/**'
       - 'render.yaml'
       - '.github/workflows/whos-the-spy-validation.yml'
+      - '.github/workflows/build-whos-spy-feature-apk.yml'
   pull_request:
     paths:
       - 'whos-the-spy/**'
       - '.github/workflows/whos-the-spy-validation.yml'
+      - '.github/workflows/build-whos-spy-feature-apk.yml'
   workflow_dispatch:
 
 permissions:
@@ -35,5 +37,8 @@ jobs:
       - name: Validate Render Blueprint
         run: |
           ruby -e 'require "yaml"; config = YAML.load_file("render.yaml"); service = config.fetch("services").find { |item| item["name"] == "yuna-whos-the-spy" }; abort "Missing Docker web service" unless service && service["type"] == "web" && service["runtime"] == "docker"; abort "Missing health check" unless service["healthCheckPath"] == "/api/health"; %w[YUNA_FIREBASE_PROJECT_ID FIREBASE_SERVICE_ACCOUNT_JSON AGORA_APP_ID AGORA_APP_CERTIFICATE].each { |key| abort "Missing secret declaration: #{key}" unless service.fetch("envVars").any? { |item| item["key"] == key && item["sync"] == false } }; puts "Render Blueprint is valid"'
+      - name: Validate feature-only APK workflow
+        run: |
+          ruby -e 'require "yaml"; workflow = YAML.load_file(".github/workflows/build-whos-spy-feature-apk.yml"); job = workflow.fetch("jobs").fetch("build"); abort "APK workflow must be manual only" unless workflow.fetch(true).key?("workflow_dispatch") && workflow.fetch(true).keys == ["workflow_dispatch"]; abort "APK workflow must be restricted to the feature branch" unless job["if"] == "github.ref == %\x27refs/heads/feature/whos-spy-yuna-integration%\x27"; abort "APK workflow must be read-only" unless workflow.fetch("permissions") == { "contents" => "read" }; puts "Feature APK workflow is safe"'
       - name: Build deployment container
         run: docker build -f whos-the-spy/Dockerfile whos-the-spy
