@@ -90,7 +90,7 @@ fun CharmEmblem(
     ) {
         if (rank == 12) {
             Image(
-                painter = painterResource(id = R.drawable.charm_level_12_uploaded),
+                painter = painterResource(id = R.drawable.charm_level_12_badge),
                 contentDescription = "Charm Level 12",
                 modifier = Modifier.size(size * 1.38f),
                 contentScale = ContentScale.Fit
