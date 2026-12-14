@@ -8,6 +8,7 @@ process.env.PORT = '10000';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
 const { server, rooms, makeCode, publicRoom, agoraRtcUid } = require('./server');
+const { RtcTokenBuilder } = require('agora-token');
 
 test('health endpoint responds without exposing credentials', async () => {
   if (!server.listening) await new Promise(resolve => server.once('listening', resolve));
@@ -27,6 +28,19 @@ test('Agora voice identities are stable positive numeric IDs', () => {
   assert.equal(first, agoraRtcUid('firebase-user-123'));
   assert.ok(Number.isInteger(first) && first > 0);
   assert.notEqual(first, agoraRtcUid('another-firebase-user'));
+});
+
+test('Agora token builder can issue a publisher token for a room UID', () => {
+  assert.equal(typeof RtcTokenBuilder.buildTokenWithUidAndPrivilege, 'function');
+  const token = RtcTokenBuilder.buildTokenWithUidAndPrivilege(
+    '0123456789abcdef0123456789abcdef',
+    '0123456789abcdef0123456789abcdef',
+    'yuna_spy_ABCDE',
+    agoraRtcUid('firebase-user-123'),
+    3600, 3600, 3600, 0, 0
+  );
+  assert.equal(typeof token, 'string');
+  assert.ok(token.length > 20);
 });
 
 test('public room snapshot never exposes the secret word or spy identity', () => {
