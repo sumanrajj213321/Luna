@@ -257,6 +257,50 @@ io.on('connection', socket => {
     }
   });
 
+  socket.on('room:quickMatch', (payload = {}) => {
+    try {
+      ensureRoomSwitchAllowed(socket);
+      let room = [...rooms.values()]
+        .filter(candidate => candidate.phase === 'lobby' && activePlayerCount(candidate) < 12)
+        .sort((a, b) => a.createdAt - b.createdAt)[0];
+      if (!room) {
+        const code = makeCode();
+        room = {
+          code, hostId: socket.data.uid, phase: 'lobby', round: 0,
+          players: new Map(), spyId: null, word: null, category: null, lastResult: null,
+          votes: new Map(), clues: new Map(), createdAt: Date.now()
+        };
+        rooms.set(code, room);
+      }
+      const existing = room.players.get(socket.data.uid);
+      if (existing) replacePlayerSocket(room, existing, socket);
+      else {
+        room.players.set(socket.data.uid, {
+          uid: socket.data.uid,
+          name: cleanName(payload.name, socket.data.displayName),
+          socketId: socket.id, connected: true
+        });
+        socket.data.roomCode = room.code;
+      }
+      socket.join(room.code);
+      socket.emit('room:joined', { code: room.code, quickMatch: true });
+      if (room.phase === 'lobby' && activePlayerCount(room) >= 3) {
+        const players = [...room.players.values()].filter(player => player.connected);
+        const pair = WORD_PAIRS[Math.floor(Math.random() * WORD_PAIRS.length)];
+        room.spyId = players[Math.floor(Math.random() * players.length)].uid;
+        room.word = pair[0];
+        room.category = pair[2];
+        room.phase = 'clues';
+        room.round += 1;
+        room.votes.clear();
+        room.clues.clear();
+        room.lastResult = null;
+        sendPrivateRoles(room);
+      }
+      sendRoom(room);
+    } catch (error) { emitError(socket, error); }
+  });
+
   socket.on('room:create', (payload = {}) => {
     try {
       ensureRoomSwitchAllowed(socket);
