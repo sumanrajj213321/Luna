@@ -175,6 +175,7 @@ fun WhoIsSpyScreen(
                                         request.resources.all { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE }
                                     if (origin.scheme != "https" ||
                                         !origin.host.equals(trustedHost, ignoreCase = true) ||
+                                        origin.port != gameUri?.port ||
                                         !audioOnly) {
                                         request.deny()
                                         return
