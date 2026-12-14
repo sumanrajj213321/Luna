@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
@@ -15,6 +16,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.Dp
@@ -84,6 +88,14 @@ fun CharmEmblem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
+        if (rank == 12) {
+            Image(
+                painter = painterResource(id = R.drawable.charm_level_12_badge),
+                contentDescription = "Charm Level 12",
+                modifier = Modifier.size(size * 1.38f),
+                contentScale = ContentScale.Fit
+            )
+        } else {
         Canvas(Modifier.size(size * 1.38f)) {
             val w = this.size.width
             val h = this.size.height
@@ -220,6 +232,7 @@ fun CharmEmblem(
                 drawLine(Color.White.copy(alpha = .95f), Offset(p.x - unit * r, p.y), Offset(p.x + unit * r, p.y), unit * .009f)
                 drawLine(Color.White.copy(alpha = .95f), Offset(p.x, p.y - unit * r), Offset(p.x, p.y + unit * r), unit * .009f)
             }
+        }
         }
 
         if (showLevel) {
