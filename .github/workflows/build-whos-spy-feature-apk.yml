@@ -8,6 +8,8 @@ on:
     paths:
       - '.github/workflows/build-whos-spy-feature-apk.yml'
       - 'app/**'
+      - 'whos-the-spy/**'
+      - 'render.yaml'
       - 'gradle/**'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
