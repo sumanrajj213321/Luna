@@ -23,11 +23,35 @@
       <div class="join"><input id="roomCode" maxlength="5" placeholder="ROOM CODE" autocomplete="off"><button id="join">Join</button></div>
       <p id="lobbyError" class="error"></p>
     </section>
-    <section id="room" class="panel hidden">
-      <div class="room-head"><div><p class="eyebrow">ROOM CODE</p><strong id="code">-----</strong></div><button id="copy" class="quiet">Copy</button></div>
-      <h2>Players <span id="count" class="muted"></span></h2><ul id="players" class="players"></ul>
-      <button id="start" class="primary full hidden">Start game</button>
-      <p id="roomHint" class="muted">Waiting for the host to start… At least 3 players are needed.</p>
+    <section id="room" class="room-screen hidden">
+      <div class="game-topbar">
+        <button id="menuButton" class="round-icon" aria-label="Menu">☰</button>
+        <div class="room-plaque"><span>ID: <strong id="code">-----</strong></span><strong>Who's the Spy</strong></div>
+        <button id="helpButton" class="round-icon" aria-label="Help">?</button>
+        <button id="copy" class="round-icon" aria-label="Copy room code">♧</button>
+      </div>
+      <div class="room-clock">◷ <span id="count">Finding players…</span></div>
+      <ul id="players" class="players seat-grid"></ul>
+      <div class="room-center-actions">
+        <button id="inviteButton" class="invite-button">Invite</button>
+        <button id="start" class="ready-button hidden">Get Ready</button>
+      </div>
+      <p id="roomHint" class="room-hint">Your seat is reserved. Waiting for at least 3 players; the round starts automatically.</p>
+      <div class="room-chat" aria-label="Room messages">
+        <div id="roomMessages" class="room-messages">
+          <p><span class="chat-system">Yuna:</span> Welcome to Who's the Spy!</p>
+          <p><span class="chat-system">System:</span> Waiting for players to join…</p>
+        </div>
+      </div>
+      <div class="room-bottom-controls">
+        <button id="voiceJoin" class="round-control" aria-label="Toggle voice">◖))</button>
+        <button id="voiceMute" class="round-control" aria-label="Mute microphone" disabled>🎙</button>
+        <span class="bottom-spacer"></span>
+        <button id="emojiButton" class="round-control" aria-label="Emoji">☺</button>
+        <button id="chatButton" class="round-control" aria-label="Chat">▤</button>
+        <button id="exitRoom" class="quiet hidden">Exit</button>
+      </div>
+      <p id="lobbyError" class="error room-error"></p>
     </section>
     <section id="game" class="panel hidden">
       <p class="eyebrow" id="phaseLabel">YOUR SECRET</p><h2 id="roleTitle">Your role</h2>
