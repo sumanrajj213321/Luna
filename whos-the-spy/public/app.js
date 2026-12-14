@@ -18,7 +18,23 @@
     if (votingMuted) voiceStatus('Voice connected · Microphones muted during voting');
     else if (voiceJoined) voiceStatus(userMuted ? 'Voice connected · Your mic is muted' : 'Voice connected · Discussion is open');
   }
-  async function exitRoom() {\n    if (!room) return;\n    await leaveVoice();\n    send('room:leave');\n    room = null; roomPhase = 'lobby'; isHost = false; myRole = null;\n    voiceAutoAttempted = false; hasClue = false; hasVoted = false;\n    $('exitRoom').classList.add('hidden');\n    $('voiceStatus').textContent = 'You left the game room';\n    show('lobby');\n  }\n  function requestVoiceConnection() {
+  async function exitRoom() {
+    if (!room) return;
+    const leavingCode = room;
+    await leaveVoice();
+    if (socket?.connected) socket.emit('room:leave');
+    room = null;
+    roomPhase = 'lobby';
+    isHost = false;
+    myRole = null;
+    voiceAutoAttempted = false;
+    hasClue = false;
+    hasVoted = false;
+    $('exitRoom').classList.add('hidden');
+    $('voiceStatus').textContent = 'You left the game room';
+    show('lobby');
+  }
+  function requestVoiceConnection() {
     if (voiceAutoAttempted || voiceJoined || voiceBusy || !room || !socket?.connected) return;
     voiceAutoAttempted = true;
     voiceBusy = true;
