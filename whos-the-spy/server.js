@@ -80,6 +80,9 @@ function isActiveRoomMember(room, uid, socketId) {
 }
 function clearPlayerRoundState(room, uid) {
   room.votes.delete(uid);
+  for (const [voterId, targetId] of room.votes) {
+    if (targetId === uid) room.votes.delete(voterId);
+  }
   room.clues.delete(uid);
 }
 function activePlayerCount(room) {
@@ -389,4 +392,4 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`Who's the Spy listening on ${PORT}`);
 });
 
-module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState };
+module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, buildVotingResult };
