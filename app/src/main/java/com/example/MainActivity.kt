@@ -713,7 +713,7 @@ private fun AuthenticatedVibePlayApp(
                                             inspectUserById(target.userId)
                                         },
                                         onVerifyPasscode = { r, pin -> viewModel.verifyRoomPasscode(r, pin) },
-                                        onOpenGame = { navController.navigate("whos-spy-hub") },
+                                        onOpenGame = { navController.navigate("whos-spy") },
                                         onOpenShop = { navController.navigate("shop") },
                                         isOfficialAdmin = isOfficialAdmin,
                                         onOpenAdmin = { navController.navigate("admin-events") },
