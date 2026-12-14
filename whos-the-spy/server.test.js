@@ -149,6 +149,7 @@ test('explicit exit completes voting and creates the result when all online play
   assert.equal(advance.event, 'game:result');
   assert.equal(advance.payload.caught, true);
   assert.equal(advance.payload.votes.reduce((sum, vote) => sum + vote.count, 0), 3);
+  assert.deepEqual(room.lastResult, advance.payload);
 });
 
 test('voice access requires the same connected socket to remain in the room', () => {
