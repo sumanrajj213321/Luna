@@ -5,12 +5,10 @@ A mobile-first, real-time multiplayer party game served from the same HTTPS orig
 ## Deploy on Render
 
 1. Push this repository branch to GitHub.
-2. In Render, create a new Blueprint and select this repository.
-3. Set `YUNA_FIREBASE_PROJECT_ID` to the Firebase project ID used by Yuna.
-4. Set `FIREBASE_SERVICE_ACCOUNT_JSON` to the JSON contents of a dedicated Firebase service account key with permission to verify Firebase Authentication ID tokens. Keep it private and never commit it.
-5. Set `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE` from the Agora project. Keep the App Certificate in Render's secret environment settings; it is never sent to clients.
-6. Deploy the `yuna-whos-the-spy` web service. Check `https://YOUR-SERVICE.onrender.com/api/health`.
-7. Build the Android app with the resulting HTTPS origin:
+2. In Render, create a new Blueprint and select this repository's `feature/whos-spy-yuna-integration` branch. Render reads the root `render.yaml` and prepares the `yuna-whos-the-spy` Docker web service in Singapore.
+3. In the service's Environment settings, add the four secret values marked `sync: false`: `YUNA_FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `AGORA_APP_ID`, and `AGORA_APP_CERTIFICATE`. Use the Firebase project ID used by Yuna and a dedicated Firebase service account key with permission to verify Firebase Authentication ID tokens. Keep the service-account JSON and Agora App Certificate private; never commit or paste them into chat.
+4. Manually deploy the service from Render after all four values are saved. Check `https://YOUR-SERVICE.onrender.com/api/health` and confirm it returns `{ ok: true, service: "yuna-whos-the-spy" }`.
+5. Build the Android app with the resulting HTTPS origin:
    `./gradlew :app:assembleDebug -PWHOS_SPY_URL=https://YOUR-SERVICE.onrender.com`
 
 The Android integration accepts only a clean HTTPS origin and keeps the Firebase token out of URLs and logs.
