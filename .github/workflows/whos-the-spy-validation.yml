@@ -1,0 +1,34 @@
+name: Who's the Spy Validation
+
+on:
+  push:
+    branches: [feature/whos-spy-yuna-integration]
+    paths:
+      - 'whos-the-spy/**'
+      - '.github/workflows/whos-the-spy-validation.yml'
+  pull_request:
+    paths:
+      - 'whos-the-spy/**'
+      - '.github/workflows/whos-the-spy-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install game server dependencies
+        working-directory: whos-the-spy
+        run: npm install --omit=dev --no-audit --no-fund
+      - name: Validate server and browser JavaScript
+        run: |
+          node --check whos-the-spy/server.js
+          node --check whos-the-spy/public/app.js
+      - name: Build deployment container
+        run: docker build -f whos-the-spy/Dockerfile whos-the-spy
