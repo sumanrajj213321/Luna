@@ -157,7 +157,18 @@
       requestVoiceConnection();
       syncMicForPhase();
       $('code').textContent = data.code; $('count').textContent = '(' + data.players.filter(p => p.connected).length + '/12 online)';
-      $('players').replaceChildren(...data.players.map(p => { const li=document.createElement('li'); const name=document.createElement('span'); name.textContent=p.name+(p.uid===data.hostId?' · Host':''); const state=document.createElement('span'); state.textContent=p.connected?'Online':'Offline'; state.className='muted'; li.append(name,state); return li; }));
+      const seats = Array.from({length:8}, (_, index) => {
+        const p = data.players.filter(player => player.connected)[index];
+        const li = document.createElement('li');
+        li.dataset.seat = String(index + 1);
+        const avatar = document.createElement('span'); avatar.className = 'seat-avatar';
+        avatar.textContent = p ? (p.name || 'P').trim().slice(0,1).toUpperCase() : '+';
+        const name = document.createElement('span'); name.className = 'seat-name';
+        name.textContent = p ? p.name + (p.uid === data.hostId ? ' ★' : '') : 'Empty seat';
+        li.append(avatar,name);
+        return li;
+      });
+      $('players').replaceChildren(...seats);
       $('start').classList.toggle('hidden', !isHost || data.phase !== 'lobby');
       $('roomHint').textContent = data.phase === 'lobby' ? 'Waiting for the host to start… At least 3 players are needed.' : 'Game in progress';
       if (data.phase === 'lobby') { show('room'); $('roomHint').textContent = 'Your seat is reserved. Waiting for at least 3 players; the round starts automatically.'; }
@@ -244,6 +255,14 @@
   }
   window.yunaGameReady = true;
   window.onYunaIdentityToken = token => { if (typeof token === 'string' && token.length > 40) connect(token); };
+  $('inviteButton').addEventListener('click', async () => {
+    const inviteText = 'Join my Who\'s the Spy room on Yuna: ' + (room || '');
+    try {
+      if (navigator.share) await navigator.share({title:"Who's the Spy",text:inviteText});
+      else if (navigator.clipboard) { await navigator.clipboard.writeText(inviteText); $('inviteButton').textContent='Copied!'; }
+    } catch (_) {}
+  });
+  $('chatButton').addEventListener('click', () => $('room-chat')?.scrollIntoView({behavior:'smooth',block:'center'}));
   $('voiceJoin').addEventListener('click', toggleVoice);
   $('exitRoom').addEventListener('click', exitRoom);
   $('voiceMute').addEventListener('click', async () => { if (!localAudioTrack || roomPhase === 'voting') return; userMuted = !userMuted; syncMicForPhase(); });
