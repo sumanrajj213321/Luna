@@ -6,7 +6,8 @@ A mobile-first, real-time multiplayer party game served from the same HTTPS orig
 
 1. Push this repository branch to GitHub.
 2. In Render, create a new Blueprint and select this repository.
-3. Set `YUNA_FIREBASE_PROJECT_ID` to the Firebase project ID used by Yuna. Render generates `YUNA_SESSION_SECRET`; keep it private.
+3. Set `YUNA_FIREBASE_PROJECT_ID` to the Firebase project ID used by Yuna.
+4. Set `FIREBASE_SERVICE_ACCOUNT_JSON` to the JSON contents of a dedicated Firebase service account key with permission to verify Firebase Authentication ID tokens. Keep it private and never commit it.
 4. Deploy the `yuna-whos-the-spy` web service. Check `https://YOUR-SERVICE.onrender.com/api/health`.
 5. Build the Android app with the resulting HTTPS origin:
    `./gradlew :app:assembleDebug -PWHOS_SPY_URL=https://YOUR-SERVICE.onrender.com`
