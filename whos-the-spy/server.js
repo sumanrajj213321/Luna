@@ -314,7 +314,7 @@ io.on('connection', socket => {
       if (player && player.socketId === socket.id) room.players.delete(socket.data.uid);
       socket.leave(code);
       socket.data.roomCode = null;
-      if (room.players.size === 0) {
+      if (![...room.players.values()].some(p => p.connected)) {
         rooms.delete(code);
         return;
       }
