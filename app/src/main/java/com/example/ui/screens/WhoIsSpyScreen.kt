@@ -50,7 +50,16 @@ fun WhoIsSpyScreen(
 ) {
     val gameUrl = remember { BuildConfig.WHOS_SPY_URL.trim() }
     val gameUri = remember(gameUrl) { runCatching { Uri.parse(gameUrl) }.getOrNull() }
-    // Accept only a clean HTTPS origin. Credentials, query strings, fragments, and\n    // path prefixes are not part of the configured game origin.\n    val validUrl = gameUri?.let { uri ->\n        uri.scheme == "https" &&\n            !uri.host.isNullOrBlank() &&\n            uri.encodedAuthority?.contains('@') != true &&\n            uri.query == null &&\n            uri.fragment == null &&\n            uri.path.orEmpty() in setOf("", "/")\n    } == true
+    // Accept only a clean HTTPS origin. Credentials, query strings, fragments, and
+    // path prefixes are not part of the configured game origin.
+    val validUrl = gameUri?.let { uri ->
+        uri.scheme == "https" &&
+            !uri.host.isNullOrBlank() &&
+            uri.encodedAuthority?.contains('@') != true &&
+            uri.query == null &&
+            uri.fragment == null &&
+            uri.path.orEmpty() in setOf("", "/")
+    } == true
     val trustedHost = gameUri?.host
     val scope = rememberCoroutineScope()
     var webView by remember { mutableStateOf<WebView?>(null) }
