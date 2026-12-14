@@ -1,7 +1,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const sections = ['signin','lobby','room','game'];
-  let socket = null, uid = null, room = null, isHost = false, myRole = null, hasClue = false, hasVoted = false, roomPhase = 'lobby', voiceAutoAttempted = false, userMuted = false;
+  let socket = null, uid = null, room = null, isHost = false, myRole = null, hasClue = false, hasVoted = false, roomPhase = 'lobby', voiceAutoAttempted = false, userMuted = false, exitingRoom = false;
   let agoraClient = null, localAudioTrack = null, voiceJoined = false, voiceMuted = false, voiceBusy = false;
   const show = id => sections.forEach(name => $(name).classList.toggle('hidden', name !== id));
   const error = message => { $('lobbyError').textContent = message || ''; };
@@ -19,8 +19,8 @@
     else if (voiceJoined) voiceStatus(userMuted ? 'Voice connected · Your mic is muted' : 'Voice connected · Discussion is open');
   }
   async function exitRoom() {
-    if (!room) return;
-    const leavingCode = room;
+    if (!room || exitingRoom) return;
+    exitingRoom = true;
     await leaveVoice();
     if (socket?.connected) socket.emit('room:leave');
     room = null;
@@ -33,9 +33,10 @@
     $('exitRoom').classList.add('hidden');
     $('voiceStatus').textContent = 'You left the game room';
     show('lobby');
+    exitingRoom = false;
   }
   function requestVoiceConnection() {
-    if (voiceAutoAttempted || voiceJoined || voiceBusy || !room || !socket?.connected) return;
+    if (exitingRoom || voiceAutoAttempted || voiceJoined || voiceBusy || !room || !socket?.connected) return;
     voiceAutoAttempted = true;
     voiceBusy = true;
     $('voiceJoin').disabled = true;
@@ -75,7 +76,7 @@
   async function toggleVoice() {
     if (voiceBusy) return;
     if (voiceJoined) { await leaveVoice(); voiceStatus('Voice disconnected'); return; }
-    if (!room || !socket?.connected) { voiceStatus('Join a game room first'); return; }
+    if (exitingRoom || !room || !socket?.connected) { voiceStatus('Join a game room first'); return; }
     if (!window.AgoraRTC) { voiceStatus('Voice SDK is still loading'); return; }
     voiceBusy = true; $('voiceJoin').disabled = true; voiceStatus('Requesting secure voice access…');
     socket.emit('voice:token');
@@ -89,7 +90,7 @@
     socket.on('connect_error', e => { $('connection').textContent = 'Sign-in needed'; show('signin'); $('signin').querySelector('p').textContent = e.message || 'Could not verify your Yuna account.'; });
     socket.on('disconnect', () => { $('connection').textContent = 'Reconnecting…'; if (voiceJoined) leaveVoice(); voiceAutoAttempted = false; });
     socket.on('voice:token:ready', async data => {
-      if (!room || !socket?.connected) { voiceBusy = false; return; }
+      if (exitingRoom || !room || !socket?.connected) { voiceBusy = false; return; }
       if (voiceJoined && agoraClient) {
         try { await agoraClient.renewToken(data.token); voiceStatus('Voice connection renewed'); }
         catch (e) { voiceStatus(e.message || 'Voice token renewal failed'); }
@@ -99,9 +100,10 @@
     });
     socket.on('voice:token:error', data => { voiceBusy = false; $('voiceJoin').disabled = false; voiceStatus(data.message || 'Voice chat is unavailable'); });
     socket.on('game:error', e => error(e.message));
-    socket.on('room:created', e => { room = e.code; roomPhase = 'lobby'; voiceAutoAttempted = false; $('exitRoom').classList.remove('hidden'); $('code').textContent = room; });
-    socket.on('room:joined', e => { room = e.code; roomPhase = 'lobby'; voiceAutoAttempted = false; $('exitRoom').classList.remove('hidden'); $('code').textContent = room; });
+    socket.on('room:created', e => { exitingRoom = false; room = e.code; roomPhase = 'lobby'; voiceAutoAttempted = false; $('exitRoom').classList.remove('hidden'); $('code').textContent = room; });
+    socket.on('room:joined', e => { exitingRoom = false; room = e.code; roomPhase = 'lobby'; voiceAutoAttempted = false; $('exitRoom').classList.remove('hidden'); $('code').textContent = room; });
     socket.on('room:update', data => {
+      if (exitingRoom) return;
       room = data.code; roomPhase = data.phase; isHost = data.hostId === uid;
       $('exitRoom').classList.remove('hidden');
       requestVoiceConnection();
