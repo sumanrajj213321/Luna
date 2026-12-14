@@ -176,6 +176,7 @@ fun WhoIsSpyScreen(
                                 ): Boolean {
                                     val target = request?.url ?: return true
                                     return target.scheme != "https" ||
+                                        target.encodedAuthority?.contains('@') == true ||
                                         !target.host.equals(trustedHost, ignoreCase = true) ||
                                         target.port != gameUri?.port
                                 }
