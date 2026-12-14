@@ -89,6 +89,7 @@
     socket.on('connect_error', e => { $('connection').textContent = 'Sign-in needed'; show('signin'); $('signin').querySelector('p').textContent = e.message || 'Could not verify your Yuna account.'; });
     socket.on('disconnect', () => { $('connection').textContent = 'Reconnecting…'; if (voiceJoined) leaveVoice(); voiceAutoAttempted = false; });
     socket.on('voice:token:ready', async data => {
+      if (!room || !socket?.connected) { voiceBusy = false; return; }
       if (voiceJoined && agoraClient) {
         try { await agoraClient.renewToken(data.token); voiceStatus('Voice connection renewed'); }
         catch (e) { voiceStatus(e.message || 'Voice token renewal failed'); }
