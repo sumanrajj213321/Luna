@@ -1,0 +1,256 @@
+'use strict';
+
+const path = require('node:path');
+const http = require('node:http');
+const express = require('express');
+const { Server } = require('socket.io');
+const admin = require('firebase-admin');
+
+const PORT = Number(process.env.PORT || 10000);
+const PROJECT_ID = process.env.YUNA_FIREBASE_PROJECT_ID;
+const SESSION_SECRET = process.env.YUNA_SESSION_SECRET;
+if (!PROJECT_ID) throw new Error('YUNA_FIREBASE_PROJECT_ID is required.');
+if (!SESSION_SECRET || SESSION_SECRET.length < 32) throw new Error('YUNA_SESSION_SECRET must contain at least 32 characters.');
+
+if (!admin.apps.length) admin.initializeApp({ projectId: PROJECT_ID });
+const db = admin.firestore();
+const app = express();
+app.disable('x-powered-by');
+app.use(express.static(path.join(__dirname, 'public'), { etag: true, maxAge: '1h' }));
+app.get('/api/health', (_req, res) => res.status(200).json({ ok: true, service: 'yuna-whos-the-spy' }));
+app.get('/api/config', (_req, res) => res.json({ game: "Who's the Spy", minPlayers: 3, maxPlayers: 12 }));
+
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: { origin: false },
+  transports: ['websocket', 'polling'],
+  maxHttpBufferSize: 16 * 1024
+});
+
+const WORD_PAIRS = [
+  ['Airport', 'Train Station', 'Places'], ['Pizza', 'Burger', 'Food'],
+  ['Dolphin', 'Shark', 'Animals'], ['Guitar', 'Piano', 'Music'],
+  ['Volcano', 'Mountain', 'Nature'], ['Library', 'Museum', 'Places'],
+  ['Basketball', 'Football', 'Sports'], ['Moon', 'Mars', 'Space'],
+  ['Camera', 'Telescope', 'Objects'], ['Tea', 'Coffee', 'Drinks'],
+  ['Castle', 'Palace', 'Places'], ['Eagle', 'Owl', 'Animals'],
+  ['Rain', 'Snow', 'Weather'], ['Sculpture', 'Painting', 'Art'],
+  ['Bus', 'Metro', 'Transport'], ['Waterfall', 'River', 'Nature']
+];
+const rooms = new Map();
+const NAME_LIMIT = 20;
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function makeCode() {
+  let code;
+  do {
+    code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+  } while (rooms.has(code));
+  return code;
+}
+function cleanName(value, fallback) {
+  const name = String(value || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, NAME_LIMIT);
+  return name || fallback;
+}
+function publicRoom(room) {
+  return {
+    code: room.code, hostId: room.hostId, phase: room.phase, round: room.round,
+    players: [...room.players.values()].map(p => ({ uid: p.uid, name: p.name, connected: p.connected })),
+    minPlayers: 3, maxPlayers: 12
+  };
+}
+function sendRoom(room) { io.to(room.code).emit('room:update', publicRoom(room)); }
+function sendPrivateRoles(room) {
+  for (const player of room.players.values()) {
+    const socket = io.sockets.sockets.get(player.socketId);
+    if (socket) socket.emit('game:role', {
+      role: player.uid === room.spyId ? 'spy' : 'player',
+      word: player.uid === room.spyId ? null : room.word,
+      category: room.category,
+      round: room.round
+    });
+  }
+}
+function requireRoom(socket) {
+  const code = socket.data.roomCode;
+  const room = code && rooms.get(code);
+  if (!room || !room.players.has(socket.data.uid)) throw new Error('You are not in an active room.');
+  return room;
+}
+function requireHost(socket, room) {
+  if (room.hostId !== socket.data.uid) throw new Error('Only the room host can do that.');
+}
+function emitError(socket, error) {
+  socket.emit('game:error', { message: error.message || 'Something went wrong.' });
+}
+
+io.use(async (socket, next) => {
+  try {
+    const token = socket.handshake.auth && socket.handshake.auth.firebaseToken;
+    if (typeof token !== 'string' || token.length < 40 || token.length > 10000) throw new Error('Sign in to Yuna before playing.');
+    const decoded = await admin.auth().verifyIdToken(token, true);
+    socket.data.uid = decoded.uid;
+    socket.data.displayName = cleanName(decoded.name, 'Player');
+    next();
+  } catch (_error) {
+    next(new Error('Yuna sign-in could not be verified. Please sign in again.'));
+  }
+});
+
+io.on('connection', socket => {
+  socket.emit('session:ready', { uid: socket.data.uid });
+
+  socket.on('room:create', (payload = {}) => {
+    try {
+      const code = makeCode();
+      const room = {
+        code, hostId: socket.data.uid, phase: 'lobby', round: 0,
+        players: new Map(), spyId: null, word: null, category: null,
+        votes: new Map(), clues: new Map(), createdAt: Date.now()
+      };
+      room.players.set(socket.data.uid, {
+        uid: socket.data.uid,
+        name: cleanName(payload.name, socket.data.displayName),
+        socketId: socket.id, connected: true
+      });
+      rooms.set(code, room);
+      socket.join(code);
+      socket.data.roomCode = code;
+      socket.emit('room:created', { code });
+      sendRoom(room);
+    } catch (error) { emitError(socket, error); }
+  });
+
+  socket.on('room:join', (payload = {}) => {
+    try {
+      const code = String(payload.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+      const room = rooms.get(code);
+      if (!room) throw new Error('Room not found. Check the code and try again.');
+      if (room.phase !== 'lobby') throw new Error('This game has already started.');
+      if (room.players.size >= 12) throw new Error('This room is full.');
+      const existing = room.players.get(socket.data.uid);
+      if (existing) {
+        existing.socketId = socket.id;
+        existing.connected = true;
+      } else {
+        room.players.set(socket.data.uid, {
+          uid: socket.data.uid,
+          name: cleanName(payload.name, socket.data.displayName),
+          socketId: socket.id, connected: true
+        });
+      }
+      socket.join(code);
+      socket.data.roomCode = code;
+      socket.emit('room:joined', { code });
+      sendRoom(room);
+    } catch (error) { emitError(socket, error); }
+  });
+
+  socket.on('game:start', () => {
+    try {
+      const room = requireRoom(socket);
+      requireHost(socket, room);
+      if (room.phase !== 'lobby') throw new Error('The game is already running.');
+      const players = [...room.players.values()].filter(p => p.connected);
+      if (players.length < 3) throw new Error('At least 3 players are needed.');
+      if (players.length > 12) throw new Error('A game can have up to 12 players.');
+      const pair = WORD_PAIRS[Math.floor(Math.random() * WORD_PAIRS.length)];
+      room.spyId = players[Math.floor(Math.random() * players.length)].uid;
+      room.word = pair[0];
+      room.category = pair[2];
+      room.phase = 'clues';
+      room.round += 1;
+      room.votes.clear();
+      room.clues.clear();
+      sendPrivateRoles(room);
+      sendRoom(room);
+    } catch (error) { emitError(socket, error); }
+  });
+
+  socket.on('clue:submit', (payload = {}) => {
+    try {
+      const room = requireRoom(socket);
+      if (room.phase !== 'clues') throw new Error('Clues are not being collected now.');
+      const clue = String(payload.clue || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 60);
+      if (!clue) throw new Error('Write a short clue first.');
+      if (room.clues.has(socket.data.uid)) throw new Error('You already submitted a clue this round.');
+      room.clues.set(socket.data.uid, clue);
+      io.to(room.code).emit('clue:posted', { name: room.players.get(socket.data.uid).name, clue });
+      if (room.clues.size === [...room.players.values()].filter(p => p.connected).length) {
+        io.to(room.code).emit('clue:allSubmitted');
+      }
+    } catch (error) { emitError(socket, error); }
+  });
+
+  socket.on('game:beginVoting', () => {
+    try {
+      const room = requireRoom(socket);
+      requireHost(socket, room);
+      if (room.phase !== 'clues') throw new Error('The game is not in the clue phase.');
+      room.phase = 'voting';
+      room.votes.clear();
+      sendRoom(room);
+    } catch (error) { emitError(socket, error); }
+  });
+
+  socket.on('vote:submit', (payload = {}) => {
+    try {
+      const room = requireRoom(socket);
+      if (room.phase !== 'voting') throw new Error('Voting is not open.');
+      const target = String(payload.target || '');
+      if (!room.players.has(target) || target === socket.data.uid) throw new Error('Choose another player.');
+      if (room.votes.has(socket.data.uid)) throw new Error('You have already voted.');
+      room.votes.set(socket.data.uid, target);
+      socket.emit('vote:received');
+      if (room.votes.size >= [...room.players.values()].filter(p => p.connected).length) {
+        const counts = {};
+        for (const id of room.votes.values()) counts[id] = (counts[id] || 0) + 1;
+        const top = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+        const tied = top.length > 1 && top[0][1] === top[1][1];
+        const caught = !tied && top[0][0] === room.spyId;
+        room.phase = 'result';
+        io.to(room.code).emit('game:result', {
+          caught, tied, spyName: room.players.get(room.spyId)?.name || 'Spy',
+          word: room.word, category: room.category,
+          votes: Object.entries(counts).map(([uid, count]) => ({
+            name: room.players.get(uid)?.name || 'Player', count
+          }))
+        });
+        sendRoom(room);
+      }
+    } catch (error) { emitError(socket, error); }
+  });
+
+  socket.on('game:nextRound', () => {
+    try {
+      const room = requireRoom(socket);
+      requireHost(socket, room);
+      if (room.phase !== 'result') throw new Error('Finish the current round first.');
+      room.phase = 'lobby';
+      room.spyId = null; room.word = null; room.category = null;
+      room.votes.clear(); room.clues.clear();
+      sendRoom(room);
+    } catch (error) { emitError(socket, error); }
+  });
+
+  socket.on('disconnect', () => {
+    const room = socket.data.roomCode && rooms.get(socket.data.roomCode);
+    if (!room) return;
+    const player = room.players.get(socket.data.uid);
+    if (player && player.socketId === socket.id) {
+      player.connected = false;
+      if (room.hostId === socket.data.uid) {
+        const next = [...room.players.values()].find(p => p.connected);
+        if (next) room.hostId = next.uid;
+      }
+      if (![...room.players.values()].some(p => p.connected)) rooms.delete(room.code);
+      else sendRoom(room);
+    }
+  });
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Who's the Spy listening on ${PORT}`);
+});
+
+module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom };
