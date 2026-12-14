@@ -82,6 +82,23 @@ function clearPlayerRoundState(room, uid) {
   room.votes.delete(uid);
   room.clues.delete(uid);
 }
+function activePlayerCount(room) {
+  return [...room.players.values()].filter(player => player.connected).length;
+}
+function buildVotingResult(room) {
+  const counts = {};
+  for (const id of room.votes.values()) counts[id] = (counts[id] || 0) + 1;
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const tied = top.length > 1 && top[0][1] === top[1][1];
+  const caught = top.length > 0 && !tied && top[0][0] === room.spyId;
+  return {
+    caught, tied, spyName: room.players.get(room.spyId)?.name || 'Spy',
+    word: room.word, category: room.category,
+    votes: Object.entries(counts).map(([uid, count]) => ({
+      name: room.players.get(uid)?.name || 'Player', count
+    }))
+  };
+}
 function publicRoom(room) {
   return {
     code: room.code, hostId: room.hostId, phase: room.phase, round: room.round,
@@ -275,7 +292,7 @@ io.on('connection', socket => {
       room.clues.set(socket.data.uid, clue);
       socket.emit('clue:accepted');
       io.to(room.code).emit('clue:posted', { name: room.players.get(socket.data.uid).name, clue });
-      if (room.clues.size === [...room.players.values()].filter(p => p.connected).length) {
+      if (room.clues.size >= activePlayerCount(room)) {
         io.to(room.code).emit('clue:allSubmitted');
       }
     } catch (error) { emitError(socket, error); }
@@ -297,24 +314,14 @@ io.on('connection', socket => {
       const room = requireRoom(socket);
       if (room.phase !== 'voting') throw new Error('Voting is not open.');
       const target = String(payload.target || '');
-      if (!room.players.has(target) || target === socket.data.uid) throw new Error('Choose another player.');
+      const targetPlayer = room.players.get(target);
+      if (!targetPlayer || !targetPlayer.connected || target === socket.data.uid) throw new Error('Choose another online player.');
       if (room.votes.has(socket.data.uid)) throw new Error('You have already voted.');
       room.votes.set(socket.data.uid, target);
       socket.emit('vote:received');
-      if (room.votes.size >= [...room.players.values()].filter(p => p.connected).length) {
-        const counts = {};
-        for (const id of room.votes.values()) counts[id] = (counts[id] || 0) + 1;
-        const top = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-        const tied = top.length > 1 && top[0][1] === top[1][1];
-        const caught = !tied && top[0][0] === room.spyId;
+      if (room.votes.size >= activePlayerCount(room)) {
         room.phase = 'result';
-        io.to(room.code).emit('game:result', {
-          caught, tied, spyName: room.players.get(room.spyId)?.name || 'Spy',
-          word: room.word, category: room.category,
-          votes: Object.entries(counts).map(([uid, count]) => ({
-            name: room.players.get(uid)?.name || 'Player', count
-          }))
-        });
+        io.to(room.code).emit('game:result', buildVotingResult(room));
         sendRoom(room);
       }
     } catch (error) { emitError(socket, error); }
@@ -361,8 +368,19 @@ io.on('connection', socket => {
         const next = [...room.players.values()].find(p => p.connected);
         if (next) room.hostId = next.uid;
       }
-      if (![...room.players.values()].some(p => p.connected)) rooms.delete(room.code);
-      else sendRoom(room);
+      if (activePlayerCount(room) === 0) {
+        rooms.delete(room.code);
+      } else {
+        // A disconnect can make the remaining submissions complete. Advance
+        // the phase immediately instead of waiting for another client event.
+        if (room.phase === 'clues' && room.clues.size >= activePlayerCount(room)) {
+          io.to(room.code).emit('clue:allSubmitted');
+        } else if (room.phase === 'voting' && room.votes.size >= activePlayerCount(room)) {
+          room.phase = 'result';
+          io.to(room.code).emit('game:result', buildVotingResult(room));
+        }
+        sendRoom(room);
+      }
     }
   });
 });
