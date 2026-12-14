@@ -4,11 +4,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 process.env.YUNA_FIREBASE_PROJECT_ID = 'yuna-test-project';
+process.env.PORT = '10000';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
 const { server, rooms, makeCode, publicRoom } = require('./server');
 
 test('health endpoint responds without exposing credentials', async () => {
+  if (!server.listening) await new Promise(resolve => server.once('listening', resolve));
   const response = await fetch('http://127.0.0.1:10000/api/health');
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, service: 'yuna-whos-the-spy' });
