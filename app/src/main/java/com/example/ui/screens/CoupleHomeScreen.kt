@@ -8,6 +8,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.text.style.TextOverflow
+import com.google.firebase.firestore.Query
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,13 +26,17 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import java.util.concurrent.TimeUnit
 
+private data class CoupleBlessingGift(val id: String, val giftName: String, val senderName: String, val recipientName: String, val coinCost: Long, val quantity: Long)
+
 @Composable
 fun CoupleHomeScreen(currentUserId: String, onBack: () -> Unit) {
+    var myAvatar by remember { mutableStateOf("") }
     var partnerName by remember { mutableStateOf("Partner") }
     var partnerAvatar by remember { mutableStateOf("") }
     var intimacy by remember { mutableLongStateOf(0L) }
     var ringName by remember { mutableStateOf("Your Couple Ring") }
     var togetherSince by remember { mutableStateOf<Long?>(null) }
+    var coupleGifts by remember { mutableStateOf<List<CoupleBlessingGift>>(emptyList()) }
     val db = remember { FirebaseFirestore.getInstance() }
 
     DisposableEffect(currentUserId) {
@@ -47,7 +55,7 @@ fun CoupleHomeScreen(currentUserId: String, onBack: () -> Unit) {
                     val partnerId = ids.firstOrNull { it != currentUserId }.orEmpty()
                     intimacy = (pair.getLong("intimacyPoints") ?: 0L).coerceAtLeast(0L)
                     ringName = pair.getString("ringName")?.ifBlank { "Your Couple Ring" } ?: "Your Couple Ring"
-                    togetherSince = (pair.getTimestamp("tagCreatedAt") ?: pair.getTimestamp("createdAt"))?.toDate()?.time
+                    togetherSince = (pair.getTimestamp("tagStartedAt") ?: pair.getTimestamp("tagCreatedAt") ?: pair.getTimestamp("createdAt"))?.toDate()?.time\n                    giftListener?.remove()\n                    giftListener = db.collection("relationship_pairs").document(pair.id)\n                        .collection("couple_gifts").orderBy("createdAt", Query.Direction.DESCENDING).limit(8)\n                        .addSnapshotListener { gifts, _ ->\n                            coupleGifts = gifts?.documents.orEmpty().map { doc ->\n                                CoupleBlessingGift(\n                                    id = doc.id, giftName = doc.getString("giftName") ?: "Gift",\n                                    senderName = doc.getString("senderName") ?: "User",\n                                    recipientName = doc.getString("recipientName") ?: "User",\n                                    coinCost = doc.getLong("coinCost") ?: 0L,\n                                    quantity = doc.getLong("quantity") ?: 1L\n                                )\n                            }\n                        }
                     partnerListener?.remove()
                     if (partnerId.isNotBlank()) partnerListener = db.collection("users").document(partnerId)
                         .addSnapshotListener { user, _ ->
@@ -56,7 +64,7 @@ fun CoupleHomeScreen(currentUserId: String, onBack: () -> Unit) {
                         }
                 }
             }
-        onDispose { pairListener.remove(); partnerListener?.remove() }
+        onDispose { pairListener.remove(); partnerListener?.remove(); giftListener?.remove(); myProfileListener.remove() }
     }
 
     val days = togetherSince?.let { TimeUnit.MILLISECONDS.toDays((System.currentTimeMillis() - it).coerceAtLeast(0)) }
@@ -75,7 +83,7 @@ fun CoupleHomeScreen(currentUserId: String, onBack: () -> Unit) {
                 }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                CoupleHomeAvatar("You", "")
+                CoupleHomeAvatar("You", myAvatar)
                 Text("♡", color = Color(0xFFE64D9A), style = MaterialTheme.typography.displayMedium)
                 CoupleHomeAvatar(partnerName, partnerAvatar)
             }
@@ -101,7 +109,7 @@ fun CoupleHomeScreen(currentUserId: String, onBack: () -> Unit) {
             Surface(Modifier.fillMaxWidth().weight(1f, fill = false), shape = RoundedCornerShape(20.dp), color = Color(0xFFFFFAFD), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE9B8D2))) {
                 Column(Modifier.padding(14.dp)) {
                     Text("🎁  Couple Gifts", color = Color(0xFF70234F), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-                    Text("Blessings gifts will appear here.", color = Color(0xFF8B7487), style = MaterialTheme.typography.bodySmall)
+                    if (coupleGifts.isEmpty()) {\n                        Text("No Blessings gifts yet.", color = Color(0xFF8B7487), style = MaterialTheme.typography.bodySmall)\n                    } else {\n                        LazyColumn(Modifier.heightIn(max = 190.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {\n                            items(coupleGifts, key = { it.id }) { gift ->\n                                Row(Modifier.fillMaxWidth().background(Color(0xFFFFEEF6), RoundedCornerShape(12.dp)).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {\n                                    Text("🎁", style = MaterialTheme.typography.titleLarge)\n                                    Spacer(Modifier.width(8.dp))\n                                    Column(Modifier.weight(1f)) {\n                                        Text(gift.giftName, color = Color(0xFF70234F), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)\n                                        Text("${gift.senderName} → ${gift.recipientName} · x${gift.quantity}", color = Color(0xFF8B7487), style = MaterialTheme.typography.bodySmall)\n                                    }\n                                    Text(String.format("%,d", gift.coinCost), color = Color(0xFFB52D83), fontWeight = FontWeight.Bold)\n                                }\n                            }\n                        }\n                    }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
