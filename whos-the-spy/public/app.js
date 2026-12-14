@@ -39,6 +39,7 @@
     if (!window.AgoraRTC) { voiceStatus('Voice SDK could not load. Check connection.'); voiceBusy = false; $('voiceJoin').disabled = false; return; }
     try {
       agoraClient = window.AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
+      agoraClient.on('token-privilege-will-expire', () => { if (socket?.connected) socket.emit('voice:token'); });
       agoraClient.on('user-published', async (user, mediaType) => {
         await agoraClient.subscribe(user, mediaType);
         if (mediaType === 'audio') user.audioTrack.play();
@@ -46,10 +47,10 @@
       await agoraClient.join(data.appId, data.channelName, data.token, data.uid);
       localAudioTrack = await window.AgoraRTC.createMicrophoneAudioTrack();
       await agoraClient.publish([localAudioTrack]);
-      voiceJoined = true; voiceMuted = false; voiceBusy = false;
+      voiceJoined = true; userMuted = false; voiceBusy = false;
       $('voiceJoin').disabled = false; $('voiceJoin').textContent = 'Leave voice';
       $('voiceMute').disabled = false; $('voiceMute').textContent = 'Mute mic';
-      voiceStatus('Voice connected · Room ' + room);
+      syncMicForPhase();
     } catch (e) {
       await leaveVoice();
       voiceStatus(e.message || 'Could not join voice chat. Allow microphone access and retry.');
@@ -67,10 +68,10 @@
     if (socket) socket.disconnect();
     socket = io({ auth: { firebaseToken: token }, transports: ['websocket','polling'] });
     $('connection').textContent = 'Signing in…';
-    socket.on('connect', () => { $('connection').textContent = 'Connected'; if (room) send('room:rejoin', {code:room}); else show('lobby'); });
+    socket.on('connect', () => { $('connection').textContent = 'Connected'; voiceAutoAttempted = false; if (room) send('room:rejoin', {code:room}); else show('lobby'); });
     socket.on('session:ready', data => { uid = data.uid; });
     socket.on('connect_error', e => { $('connection').textContent = 'Sign-in needed'; show('signin'); $('signin').querySelector('p').textContent = e.message || 'Could not verify your Yuna account.'; });
-    socket.on('disconnect', () => { $('connection').textContent = 'Reconnecting…'; if (voiceJoined) leaveVoice(); });
+    socket.on('disconnect', () => { $('connection').textContent = 'Reconnecting…'; if (voiceJoined) leaveVoice(); voiceAutoAttempted = false; });
     socket.on('voice:token:ready', async data => {
       if (voiceJoined && agoraClient) {
         try { await agoraClient.renewToken(data.token); voiceStatus('Voice connection renewed'); }
@@ -81,10 +82,12 @@
     });
     socket.on('voice:token:error', data => { voiceBusy = false; $('voiceJoin').disabled = false; voiceStatus(data.message || 'Voice chat is unavailable'); });
     socket.on('game:error', e => error(e.message));
-    socket.on('room:created', e => { room = e.code; $('code').textContent = room; });
-    socket.on('room:joined', e => { room = e.code; $('code').textContent = room; });
+    socket.on('room:created', e => { room = e.code; roomPhase = 'lobby'; voiceAutoAttempted = false; $('code').textContent = room; });
+    socket.on('room:joined', e => { room = e.code; roomPhase = 'lobby'; voiceAutoAttempted = false; $('code').textContent = room; });
     socket.on('room:update', data => {
-      room = data.code; isHost = data.hostId === uid;
+      room = data.code; roomPhase = data.phase; isHost = data.hostId === uid;
+      requestVoiceConnection();
+      syncMicForPhase();
       $('code').textContent = data.code; $('count').textContent = '(' + data.players.length + '/12)';
       $('players').replaceChildren(...data.players.map(p => { const li=document.createElement('li'); const name=document.createElement('span'); name.textContent=p.name+(p.uid===data.hostId?' · Host':''); const state=document.createElement('span'); state.textContent=p.connected?'Online':'Offline'; state.className='muted'; li.append(name,state); return li; }));
       $('start').classList.toggle('hidden', !isHost || data.phase !== 'lobby');
@@ -127,7 +130,7 @@
   window.yunaGameReady = true;
   window.onYunaIdentityToken = token => { if (typeof token === 'string' && token.length > 40) connect(token); };
   $('voiceJoin').addEventListener('click', toggleVoice);
-  $('voiceMute').addEventListener('click', async () => { if (!localAudioTrack) return; voiceMuted = !voiceMuted; await localAudioTrack.setEnabled(!voiceMuted); $('voiceMute').textContent = voiceMuted ? 'Unmute mic' : 'Mute mic'; voiceStatus(voiceMuted ? 'You are muted' : 'Voice connected · Room ' + room); });
+  $('voiceMute').addEventListener('click', async () => { if (!localAudioTrack || roomPhase === 'voting') return; userMuted = !userMuted; syncMicForPhase(); });
   $('create').addEventListener('click', () => { error(''); send('room:create', {name: window.yunaDisplayName || 'Player'}); });
   $('join').addEventListener('click', () => { error(''); send('room:join', {code:$('roomCode').value, name:window.yunaDisplayName || 'Player'}); });
   $('roomCode').addEventListener('input', e => e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5));
