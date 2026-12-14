@@ -197,6 +197,15 @@ test('offline roster entries do not consume the twelve active player seats', () 
   assert.equal(activePlayerCount(room), 2);
 });
 
+test('rejoining offline player cannot exceed twelve active seats', () => {
+  const room = { players: new Map() };
+  for (let i = 0; i < 12; i += 1) room.players.set('online-' + i, { connected: true });
+  room.players.set('returning', { connected: false });
+  assert.equal(canJoinRoom(room, 'returning'), false);
+  room.players.get('online-0').connected = false;
+  assert.equal(canJoinRoom(room, 'returning'), true);
+});
+
 test('room admission caps active players while allowing an already-connected socket replacement', () => {
   const room = { players: new Map() };
   for (let i = 0; i < 12; i += 1) room.players.set('online-' + i, { connected: true });
