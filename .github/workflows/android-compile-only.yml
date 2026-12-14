@@ -1,4 +1,4 @@
-name: Android Compile Only
+name: Android Compile Only # Verify feature branches before APK build
 
 on:
   workflow_dispatch:
