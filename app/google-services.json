@@ -31,6 +31,14 @@
           }
         },
         {
+          "client_id": "540286759542-g6c1qgug7nj6eovbpcnogo682dfqjjca.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.vibeplay.vqrmkx",
+            "certificate_hash": "f9ad74aa8f301d4595ee964a61c193a5bb3a3017"
+          }
+        },
+        {
           "client_id": "540286759542-kn1rsvphj7rd9cjlu68orva2h6odltlk.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
