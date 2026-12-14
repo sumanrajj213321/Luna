@@ -129,7 +129,24 @@
       }
     });
     socket.on('voice:token:error', data => { voiceBusy = false; $('voiceJoin').disabled = false; voiceStatus(data.message || 'Voice chat is unavailable'); });
-    socket.on('game:error', e => error(e.message));
+    socket.on('game:error', e => {
+      error(e.message);
+      // If the server restarted or expired this in-memory room, don't leave
+      // the client trapped in a stale room view after reconnect.
+      if (room && /previous room is no longer available/i.test(e.message || '')) {
+        room = null;
+        roomPhase = 'lobby';
+        isHost = false;
+        myRole = null;
+        hasClue = false;
+        hasVoted = false;
+        voiceAutoAttempted = false;
+        leaveVoice();
+        $('exitRoom').classList.add('hidden');
+        voiceStatus('Previous room is no longer available. Create or join a room.');
+        show('lobby');
+      }
+    });
     socket.on('room:created', e => { exitingRoom = false; room = e.code; roomPhase = 'lobby'; voiceAutoAttempted = false; $('exitRoom').classList.remove('hidden'); $('code').textContent = room; });
     socket.on('room:joined', e => { exitingRoom = false; room = e.code; roomPhase = 'lobby'; voiceAutoAttempted = false; $('exitRoom').classList.remove('hidden'); $('code').textContent = room; });
     socket.on('room:update', data => {
