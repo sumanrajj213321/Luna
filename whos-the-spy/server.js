@@ -281,8 +281,10 @@ io.on('connection', socket => {
       if (!room) throw new Error('Room not found. Check the code and try again.');
       ensureRoomSwitchAllowed(socket, code);
       if (room.phase !== 'lobby') throw new Error('This game has already started.');
-      if (room.players.size >= 12) throw new Error('This room is full.');
       const existing = room.players.get(socket.data.uid);
+      // Offline members remain in the roster for reconnects, but must not
+      // consume a live seat or prevent a new player from joining.
+      if (!existing && activePlayerCount(room) >= 12) throw new Error('This room is full.');
       if (existing) {
         existing.socketId = socket.id;
         existing.connected = true;
