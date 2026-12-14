@@ -55,7 +55,7 @@ test('leaving player is removed and host is reassigned to an online player', () 
     clues: new Map([['host', 'clue from host'], ['next', 'clue from next']])
   };
   const result = removePlayerFromRoom(room, 'host');
-  assert.deepEqual(result, { removed: true, empty: false });
+  assert.deepEqual(result, { removed: true, empty: false, resetVoters: [] });
   assert.equal(room.players.has('host'), false);
   assert.equal(room.hostId, 'next');
   assert.equal(room.votes.has('host'), false);
@@ -69,7 +69,7 @@ test('room is empty when the last connected player exits', () => {
     votes: new Map(),
     clues: new Map()
   };
-  assert.deepEqual(removePlayerFromRoom(room, 'host'), { removed: true, empty: true });
+  assert.deepEqual(removePlayerFromRoom(room, 'host'), { removed: true, empty: true, resetVoters: [] });
 });
 
 test('offline player round submissions are cleared before the round continues', () => {
