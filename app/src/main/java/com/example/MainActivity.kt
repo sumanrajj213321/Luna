@@ -133,6 +133,7 @@ import com.example.ui.screens.ExploreScreen
 import com.example.ui.screens.GiftRankingScreen
 import com.example.ui.screens.TopGiftersScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.WhoIsSpyScreen
 import com.example.ui.screens.FamilyScreen
 import com.example.ui.screens.InboxScreen
 import com.example.ui.screens.NotificationsCenterSheet
@@ -710,7 +711,7 @@ private fun AuthenticatedVibePlayApp(
                                             inspectUserById(target.userId)
                                         },
                                         onVerifyPasscode = { r, pin -> viewModel.verifyRoomPasscode(r, pin) },
-                                        onOpenGame = { viewModel.showStatus("New games coming soon") },
+                                        onOpenGame = { navController.navigate("whos-spy") },
                                         onOpenShop = { navController.navigate("shop") },
                                         isOfficialAdmin = isOfficialAdmin,
                                         onOpenAdmin = { navController.navigate("admin-events") },
@@ -725,6 +726,13 @@ private fun AuthenticatedVibePlayApp(
 
                                 composable("family") {
                                     FamilyScreen(currentUser = currentUser, onBack = { navController.popBackStack() })
+                                }
+
+                                composable("whos-spy") {
+                                    WhoIsSpyScreen(
+                                        firebaseUser = firebaseUser,
+                                        onBack = { navController.popBackStack() }
+                                    )
                                 }
 
                                 composable("admin-events") {
