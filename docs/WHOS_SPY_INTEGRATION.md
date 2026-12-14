@@ -12,30 +12,35 @@ Set the HTTPS game origin when building:
 ./gradlew :app:assembleDebug -PWHOS_SPY_URL=https://YOUR-GAME-HOST
 ```
 
-If `WHOS_SPY_URL` is not set, the screen displays a configuration message instead of loading an unsafe or guessed URL. The WebView blocks file-URL access, third-party cookies, geolocation, mixed content, and navigation away from the configured HTTPS host; Safe Browsing is enabled where supported.
+The WebView blocks file access, third-party cookies, geolocation, mixed content, and navigation away from the configured HTTPS host. Microphone permission is requested only after the player chooses **Join voice**, and only audio capture from the trusted game origin is granted. Camera access is not granted.
 
 ## Game hosting requirements
 
-Deploy the `whos-the-spy` directory as a single-instance Docker web service. Configure these environment variables on the host:
+Deploy the `whos-the-spy` directory as a single-instance Docker web service. Configure these environment variables in the hosting provider's secure settings:
 
 - `YUNA_FIREBASE_PROJECT_ID`: the Firebase project ID used by Yuna.
-- `FIREBASE_SERVICE_ACCOUNT_JSON`: service-account JSON with permission to verify Firebase Authentication ID tokens. Keep this secret in the hosting provider's secret/environment settings; never commit it or paste it into source files.
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: service-account JSON with permission to verify Firebase Authentication ID tokens.
+- `AGORA_APP_ID`: the Agora project App ID.
+- `AGORA_APP_CERTIFICATE`: the Agora App Certificate. Store this as a secret; never commit it or expose it to the browser.
 
-The server verifies each Firebase ID token using Firebase Admin SDK before accepting a Socket.IO connection. The Android screen passes the token only after the trusted page reports `window.yunaGameReady === true`; the page then calls `window.onYunaIdentityToken(firebaseIdToken)`. Tokens are not placed in URLs or local storage.
+The server verifies Firebase ID tokens before accepting Socket.IO connections. Only an authenticated member of the active game room can request a room-scoped Agora token. The server chooses the Agora UID and channel name; the App Certificate remains server-side. The browser joins voice only after the player presses **Join voice**, and provides mute/unmute and leave controls. The Android screen passes the Firebase ID token only through the trusted JavaScript bridge, never through a URL or local storage.
 
-The Render Blueprint is `whos-the-spy/render.yaml`; its health check is `/api/health`. Set the two environment variables above in the Render service before expecting authenticated gameplay to work.
+The Render Blueprint is `whos-the-spy/render.yaml`; its health check is `/api/health`. Set all four environment variables above in the Render service. The Agora browser SDK is loaded from Agora's CDN.
 
-## Room-state limitation
+## Voice and room limitations
 
-Room/player/game state currently lives in process memory (`Map` objects). Use exactly one running service instance. A server restart clears active rooms, and horizontal scaling is not supported until shared room storage and a Socket.IO adapter are implemented. No SQLite persistence is currently implemented.
+All connected players in the same game room join one Agora audio channel. Each participant can mute or leave voice independently. Agora tokens currently have a one-hour lifetime; a voice session must reconnect to obtain a fresh token after expiry.
+
+Room/player/game state currently lives in process memory (`Map` objects). Use exactly one running service instance. A server restart clears active rooms, and horizontal scaling is not supported until shared room state and a Socket.IO adapter are implemented.
 
 ## Verification boundary
 
-The server validation workflow runs the Node tests, browser JavaScript syntax check, and Docker image build. These checks do not replace a deployed, multi-account end-to-end test.
+The server validation workflow runs Node tests, browser JavaScript syntax checks, and a Docker image build. These checks do not replace a deployed, multi-account voice test on physical Android devices. Confirm Agora project credentials and microphone permission behavior after deployment.
 
 ## Current status
 
-- Android navigation, secure WebView hosting, Firebase identity handoff, and WebView cleanup are added on this feature branch.
-- The game URL is intentionally not hardcoded; deploy the companion web project and pass its HTTPS URL with `-PWHOS_SPY_URL=...` when building.
+- Android navigation, secure WebView hosting, Firebase identity handoff, and WebView cleanup are on this feature branch.
+- In-game Agora voice controls and authenticated server-side token issuance are added on this feature branch.
+- The game URL is not hardcoded; build with `-PWHOS_SPY_URL=...` after deploying the companion web service.
 - No changes have been made to Yuna's `main` branch, and no merge has been performed.
-- A production APK or live multiplayer test has not yet been produced.
+- A production APK or live multiplayer voice test has not yet been produced.
