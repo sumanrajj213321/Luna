@@ -26,9 +26,10 @@ jobs:
       - name: Install game server dependencies
         working-directory: whos-the-spy
         run: npm install --omit=dev --no-audit --no-fund
-      - name: Validate server and browser JavaScript
+      - name: Run server tests and validate browser JavaScript
+        working-directory: whos-the-spy
         run: |
-          node --check whos-the-spy/server.js
-          node --check whos-the-spy/public/app.js
+          npm test
+          node --check public/app.js
       - name: Build deployment container
         run: docker build -f whos-the-spy/Dockerfile whos-the-spy
