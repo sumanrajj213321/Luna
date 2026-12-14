@@ -167,9 +167,17 @@
     socket.on('clue:accepted', () => { hasClue=true; $('clueBox').classList.add('hidden'); $('clue').value=''; });
     socket.on('clue:posted', data => { const li=document.createElement('li'); const name=document.createElement('strong'); name.textContent=data.name; const clue=document.createElement('span'); clue.textContent=data.clue; li.append(name,clue); $('clues').append(li); });
     socket.on('clue:allSubmitted', () => { $('roleHelp').textContent='Everyone has submitted a clue. The host can start voting.'; });
-    socket.on('vote:received', () => { hasVoted=true; $('voteBox').innerHTML='<p>Your vote has been recorded. Waiting for everyone else…</p>'; });
+    socket.on('vote:received', () => {
+      hasVoted = true;
+      $('voteChoices').replaceChildren();
+      const message = document.createElement('p');
+      message.id = 'voteWait';
+      message.textContent = 'Your vote has been recorded. Waiting for everyone else…';
+      $('voteBox').append(message);
+    });
     socket.on('vote:reset', () => {
       hasVoted = false;
+      $('voteWait')?.remove();
       if (roomPhase === 'voting') $('voteBox').classList.remove('hidden');
     });
     socket.on('game:result', data => {
