@@ -718,7 +718,6 @@ private fun AuthenticatedVibePlayApp(
                                         onOpenEvent = { eventId -> navController.navigate("event/$eventId") },
                                         onOpenFamily = { navController.navigate("family") },
                                         onOpenRelationships = { navController.navigate("relationships") },
-                                        onOpenCoupleHome = { navController.navigate("couple-home") },
                                         onOpenTasks = { viewModel.showStatus("Tasks are coming soon") },
                                         onOpenVip = { navController.navigate("shop") },
                                         onOpenFriends = { switchTab(MainTab.Explore) }
@@ -908,6 +907,7 @@ private fun AuthenticatedVibePlayApp(
                                         onSignOut = signOutAction,
                                         onOpenShop = { navController.navigate("shop") },
                                         onOpenRelationships = { navController.navigate("relationships") },
+                                        onOpenCoupleHome = { navController.navigate("couple-home") },
                                         onOpenCharmLevels = { navController.navigate("charm-levels") },
                                         isOfficialAdmin = isOfficialAdmin,
                                         onOpenAdmin = { navController.navigate("admin-events") }

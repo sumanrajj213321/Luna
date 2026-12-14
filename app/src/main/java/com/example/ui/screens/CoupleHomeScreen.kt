@@ -41,6 +41,11 @@ fun CoupleHomeScreen(currentUserId: String, onBack: () -> Unit) {
 
     DisposableEffect(currentUserId) {
         var partnerListener: ListenerRegistration? = null
+        var giftListener: ListenerRegistration? = null
+        val myProfileListener = db.collection("users").document(currentUserId)
+            .addSnapshotListener { user, _ ->
+                myAvatar = user?.getString("avatarUrl").orEmpty()
+            }
         val pairListener = db.collection("relationship_pairs").whereArrayContains("userIds", currentUserId)
             .addSnapshotListener { snapshot, _ ->
                 val pair = snapshot?.documents.orEmpty().firstOrNull {
@@ -49,13 +54,33 @@ fun CoupleHomeScreen(currentUserId: String, onBack: () -> Unit) {
                 if (pair == null) {
                     partnerListener?.remove()
                     partnerListener = null
+                    giftListener?.remove()
+                    giftListener = null
+                    coupleGifts = emptyList()
                     partnerName = "Partner"; partnerAvatar = ""; intimacy = 0L; togetherSince = null
                 } else {
                     val ids = (pair.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
                     val partnerId = ids.firstOrNull { it != currentUserId }.orEmpty()
                     intimacy = (pair.getLong("intimacyPoints") ?: 0L).coerceAtLeast(0L)
                     ringName = pair.getString("ringName")?.ifBlank { "Your Couple Ring" } ?: "Your Couple Ring"
-                    togetherSince = (pair.getTimestamp("tagStartedAt") ?: pair.getTimestamp("tagCreatedAt") ?: pair.getTimestamp("createdAt"))?.toDate()?.time\n                    giftListener?.remove()\n                    giftListener = db.collection("relationship_pairs").document(pair.id)\n                        .collection("couple_gifts").orderBy("createdAt", Query.Direction.DESCENDING).limit(8)\n                        .addSnapshotListener { gifts, _ ->\n                            coupleGifts = gifts?.documents.orEmpty().map { doc ->\n                                CoupleBlessingGift(\n                                    id = doc.id, giftName = doc.getString("giftName") ?: "Gift",\n                                    senderName = doc.getString("senderName") ?: "User",\n                                    recipientName = doc.getString("recipientName") ?: "User",\n                                    coinCost = doc.getLong("coinCost") ?: 0L,\n                                    quantity = doc.getLong("quantity") ?: 1L\n                                )\n                            }\n                        }
+                    togetherSince = (pair.getTimestamp("tagStartedAt") ?: pair.getTimestamp("tagCreatedAt") ?: pair.getTimestamp("createdAt"))?.toDate()?.time
+                    giftListener?.remove()
+                    giftListener = db.collection("relationship_pairs").document(pair.id)
+                        .collection("couple_gifts")
+                        .orderBy("createdAt", Query.Direction.DESCENDING)
+                        .limit(8)
+                        .addSnapshotListener { gifts, _ ->
+                            coupleGifts = gifts?.documents.orEmpty().map { doc ->
+                                CoupleBlessingGift(
+                                    id = doc.id,
+                                    giftName = doc.getString("giftName") ?: "Gift",
+                                    senderName = doc.getString("senderName") ?: "User",
+                                    recipientName = doc.getString("recipientName") ?: "User",
+                                    coinCost = doc.getLong("coinCost") ?: 0L,
+                                    quantity = doc.getLong("quantity") ?: 1L
+                                )
+                            }
+                        }
                     partnerListener?.remove()
                     if (partnerId.isNotBlank()) partnerListener = db.collection("users").document(partnerId)
                         .addSnapshotListener { user, _ ->
