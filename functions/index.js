@@ -366,6 +366,57 @@ function levelFor(points) {
   return level;
 }
 
+// Keep a private, pair-scoped Blessings feed for gifts received by either Couple member.
+exports.recordCoupleBlessingGift = onDocumentCreated(
+  { document: "gift_transactions/{giftId}", region: "asia-south1", retry: true },
+  async (event) => {
+    const gift = event.data && event.data.data();
+    if (!gift) return;
+    const recipientId = gift.recipientId;
+    const senderId = gift.senderId;
+    const coinCost = Number(gift.coinCost);
+    const quantity = Number(gift.quantity || 1);
+    if (typeof recipientId !== "string" || !recipientId ||
+        typeof senderId !== "string" || !senderId ||
+        !Number.isSafeInteger(coinCost) || coinCost <= 0 ||
+        !Number.isSafeInteger(quantity) || quantity <= 0) return;
+
+    const linkRef = db.collection("relationship_links").doc(recipientId);
+    const processedRef = db.collection("couple_blessing_gift_events").doc(event.params.giftId);
+    await db.runTransaction(async (tx) => {
+      const [processed, link] = await Promise.all([tx.get(processedRef), tx.get(linkRef)]);
+      if (processed.exists || !link.exists || link.get("tagType") !== "COUPLE") return;
+      const partnerId = link.get("partnerId");
+      if (typeof partnerId !== "string" || !partnerId || partnerId === recipientId) return;
+      const pairId = pairKey(recipientId, partnerId);
+      const pairRef = db.collection("relationship_pairs").doc(pairId);
+      const pair = await tx.get(pairRef);
+      if (!pair.exists || pair.get("tagStatus") !== "ACTIVE" || pair.get("tagType") !== "COUPLE") return;
+      const members = pair.get("userIds");
+      if (!Array.isArray(members) || !members.includes(recipientId) || !members.includes(partnerId)) return;
+
+      const giftRef = pairRef.collection("couple_gifts").doc(event.params.giftId);
+      tx.create(giftRef, {
+        giftId: event.params.giftId,
+        senderId,
+        senderName: String(gift.senderName || "User").slice(0, 60),
+        recipientId,
+        recipientName: String(gift.recipientName || "User").slice(0, 60),
+        giftName: String(gift.giftName || "Gift").slice(0, 60),
+        coinCost,
+        quantity,
+        roomId: String(gift.roomId || ""),
+        createdAt: gift.createdAt || FieldValue.serverTimestamp()
+      });
+      tx.create(processedRef, {
+        giftId: event.params.giftId,
+        pairId,
+        processedAt: FieldValue.serverTimestamp()
+      });
+    });
+  }
+);
+
 exports.recordRelationshipFamiliarity = onDocumentCreated(
   {
     document: "gift_transactions/{giftId}",
