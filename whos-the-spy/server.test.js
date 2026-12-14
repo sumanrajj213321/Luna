@@ -7,7 +7,7 @@ process.env.YUNA_FIREBASE_PROJECT_ID = 'yuna-test-project';
 process.env.PORT = '10000';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
-const { server, rooms, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, ensureRoomSwitchAllowed } = require('./server');
+const { server, rooms, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, ensureRoomSwitchAllowed } = require('./server');
 const { RtcTokenBuilder } = require('agora-token');
 
 test('health endpoint responds without exposing credentials', async () => {
@@ -195,6 +195,17 @@ test('offline roster entries do not consume the twelve active player seats', () 
   room.players.set('online-1', { connected: true });
   room.players.set('online-2', { connected: true });
   assert.equal(activePlayerCount(room), 2);
+});
+
+test('room admission caps active players while allowing an already-connected socket replacement', () => {
+  const room = { players: new Map() };
+  for (let i = 0; i < 12; i += 1) room.players.set('online-' + i, { connected: true });
+  room.players.set('offline-returning', { connected: false });
+  assert.equal(canJoinRoom(room, 'new-player'), false);
+  assert.equal(canJoinRoom(room, 'offline-returning'), false);
+  assert.equal(canJoinRoom(room, 'online-0'), true);
+  room.players.get('online-0').connected = false;
+  assert.equal(canJoinRoom(room, 'online-0'), false);
 });
 
 test('public room snapshot never exposes the secret word or spy identity', () => {
