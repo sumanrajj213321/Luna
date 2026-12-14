@@ -1,0 +1,61 @@
+(() => {
+  const $ = id => document.getElementById(id);
+  const sections = ['signin','lobby','room','game'];
+  let socket = null, uid = null, room = null, isHost = false, myRole = null, hasClue = false, hasVoted = false;
+  const show = id => sections.forEach(name => $(name).classList.toggle('hidden', name !== id));
+  const error = message => { $('lobbyError').textContent = message || ''; };
+  const send = (event, payload) => { if (socket?.connected) socket.emit(event, payload || {}); };
+  function connect(token) {
+    if (socket) socket.disconnect();
+    socket = io({ auth: { firebaseToken: token }, transports: ['websocket','polling'] });
+    $('connection').textContent = 'Signing in…';
+    socket.on('connect', () => { $('connection').textContent = 'Connected'; show('lobby'); });
+    socket.on('connect_error', e => { $('connection').textContent = 'Sign-in needed'; show('signin'); $('signin').querySelector('p').textContent = e.message || 'Could not verify your Yuna account.'; });
+    socket.on('disconnect', () => { $('connection').textContent = 'Reconnecting…'; });
+    socket.on('game:error', e => error(e.message));
+    socket.on('room:created', e => { room = e.code; $('code').textContent = room; });
+    socket.on('room:joined', e => { room = e.code; $('code').textContent = room; });
+    socket.on('room:update', data => {
+      room = data.code; isHost = data.hostId === uid;
+      $('code').textContent = data.code; $('count').textContent = '(' + data.players.length + '/12)';
+      $('players').replaceChildren(...data.players.map(p => { const li=document.createElement('li'); const name=document.createElement('span'); name.textContent=p.name+(p.uid===data.hostId?' · Host':''); const state=document.createElement('span'); state.textContent=p.connected?'Online':'Offline'; state.className='muted'; li.append(name,state); return li; }));
+      $('start').classList.toggle('hidden', !isHost || data.phase !== 'lobby');
+      $('roomHint').textContent = data.phase === 'lobby' ? 'Waiting for the host to start… At least 3 players are needed.' : 'Game in progress';
+      if (data.phase === 'lobby') show('room');
+      if (data.phase === 'clues') { show('game'); $('phaseLabel').textContent='CLUE ROUND'; $('beginVoting').classList.toggle('hidden', !isHost); $('clueBox').classList.toggle('hidden', hasClue); }
+      if (data.phase === 'voting') { show('game'); $('phaseLabel').textContent='VOTING'; $('voteBox').classList.remove('hidden'); }
+    });
+    socket.on('game:role', data => {
+      myRole = data; hasClue=false; hasVoted=false;
+      $('roleTitle').textContent = data.role === 'spy' ? 'You are the Spy' : 'You are not the Spy';
+      $('secret').textContent = data.word || 'You have no secret word';
+      $('roleHelp').textContent = data.role === 'spy' ? 'Blend in. Listen carefully and try to work out the secret word.' : 'Give a clue that helps your team without saying the secret word.';
+      $('clueBox').classList.remove('hidden'); $('clues').replaceChildren();
+      $('beginVoting').classList.add('hidden'); $('voteBox').classList.add('hidden'); $('resultBox').classList.add('hidden'); $('nextRound').classList.add('hidden');
+      show('game');
+    });
+    socket.on('clue:posted', data => { const li=document.createElement('li'); const name=document.createElement('strong'); name.textContent=data.name; const clue=document.createElement('span'); clue.textContent=data.clue; li.append(name,clue); $('clues').append(li); });
+    socket.on('clue:allSubmitted', () => { $('roleHelp').textContent='Everyone has submitted a clue. The host can start voting.'; });
+    socket.on('vote:received', () => { hasVoted=true; $('voteBox').innerHTML='<p>Your vote has been recorded. Waiting for everyone else…</p>'; });
+    socket.on('game:result', data => {
+      $('voteBox').classList.add('hidden'); $('resultBox').classList.remove('hidden');
+      $('resultBox').innerHTML='';
+      const box=document.createElement('div'); box.className='result';
+      const title=document.createElement('h3'); title.textContent=data.tied?'The vote is tied':(data.caught?'Spy found!':'The spy escaped!');
+      const detail=document.createElement('p'); detail.textContent='The spy was '+data.spyName+'. Secret word: '+data.word+'.';
+      box.append(title,detail); $('resultBox').append(box);
+      $('nextRound').classList.toggle('hidden', !isHost);
+    });
+  }
+  window.yunaGameReady = true;
+  window.onYunaIdentityToken = token => { if (typeof token === 'string' && token.length > 40) connect(token); };
+  $('create').addEventListener('click', () => { error(''); send('room:create', {name: window.yunaDisplayName || 'Player'}); });
+  $('join').addEventListener('click', () => { error(''); send('room:join', {code:$('roomCode').value, name:window.yunaDisplayName || 'Player'}); });
+  $('roomCode').addEventListener('input', e => e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5));
+  $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(room); $('copy').textContent='Copied'; } catch (_) { $('copy').textContent=room; } });
+  $('start').addEventListener('click', () => send('game:start'));
+  $('sendClue').addEventListener('click', () => { send('clue:submit',{clue:$('clue').value}); hasClue=true; $('clueBox').classList.add('hidden'); $('clue').value=''; });
+  $('beginVoting').addEventListener('click', () => send('game:beginVoting'));
+  $('nextRound').addEventListener('click', () => { hasClue=false; hasVoted=false; send('game:nextRound'); });
+  // The Firebase token is supplied only through the trusted native bridge; never put it in a URL or local storage.
+})();
