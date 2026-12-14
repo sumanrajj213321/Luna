@@ -80,7 +80,7 @@ test('offline player round submissions are cleared before the round continues', 
   clearPlayerRoundState(room, 'offline');
   assert.equal(room.votes.has('offline'), false);
   assert.equal(room.clues.has('offline'), false);
-  assert.equal(room.votes.get('host'), 'offline');
+  assert.equal(room.votes.has('host'), false);
   assert.equal(room.clues.get('host'), 'host clue');
 });
 
