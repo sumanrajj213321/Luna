@@ -2,6 +2,7 @@ services:
   - type: web
     name: yuna-whos-the-spy
     runtime: docker
+    plan: free
     region: singapore
     dockerfilePath: ./whos-the-spy/Dockerfile
     dockerContext: ./whos-the-spy
