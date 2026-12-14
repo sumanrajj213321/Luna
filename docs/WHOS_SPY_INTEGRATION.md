@@ -12,7 +12,7 @@ Set the HTTPS game origin when building:
 ./gradlew :app:assembleDebug -PWHOS_SPY_URL=https://YOUR-GAME-HOST
 ```
 
-If `WHOS_SPY_URL` is not set, the screen displays a configuration message instead of loading an unsafe or guessed URL.
+If `WHOS_SPY_URL` is not set, the screen displays a configuration message instead of loading an unsafe or guessed URL. The WebView also blocks file-URL access, third-party cookies, and geolocation; enables Safe Browsing where Android supports it; and requires a user gesture for media playback.
 
 ## Game hosting requirements
 
