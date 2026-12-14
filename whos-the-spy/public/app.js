@@ -169,7 +169,10 @@
     socket.on('clue:allSubmitted', () => { $('roleHelp').textContent='Everyone has submitted a clue. The host can start voting.'; });
     socket.on('vote:received', () => {
       hasVoted = true;
-      $('voteChoices').replaceChildren();
+      // Keep the choices in the DOM so a server-side reset (for example,
+      // when the selected player exits) can let this voter choose again.
+      $('voteChoices').querySelectorAll('button').forEach(button => { button.disabled = true; });
+      $('voteWait')?.remove();
       const message = document.createElement('p');
       message.id = 'voteWait';
       message.textContent = 'Your vote has been recorded. Waiting for everyone else…';
@@ -178,7 +181,10 @@
     socket.on('vote:reset', () => {
       hasVoted = false;
       $('voteWait')?.remove();
-      if (roomPhase === 'voting') $('voteBox').classList.remove('hidden');
+      if (roomPhase === 'voting') {
+        $('voteBox').classList.remove('hidden');
+        $('voteChoices').querySelectorAll('button').forEach(button => { button.disabled = false; });
+      }
     });
     socket.on('game:result', data => {
       $('voteBox').classList.add('hidden'); $('resultBox').classList.remove('hidden');
