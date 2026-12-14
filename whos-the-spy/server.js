@@ -65,6 +65,10 @@ function cleanName(value, fallback) {
 function removePlayerFromRoom(room, uid) {
   if (!room.players.has(uid)) return { removed: false, empty: ![...room.players.values()].some(p => p.connected) };
   room.players.delete(uid);
+  // A departed player must not leave a stale clue or vote that can affect
+  // completion checks or the result for the remaining players.
+  room.votes?.delete(uid);
+  room.clues?.delete(uid);
   if (room.hostId === uid) {
     const next = [...room.players.values()].find(p => p.connected);
     if (next) room.hostId = next.uid;
@@ -347,6 +351,10 @@ io.on('connection', socket => {
     const player = room.players.get(socket.data.uid);
     if (player && player.socketId === socket.id) {
       player.connected = false;
+      // Disconnects are temporarily retained for rejoin, but their current
+      // round submissions are invalidated while they are offline.
+      room.votes.delete(socket.data.uid);
+      room.clues.delete(socket.data.uid);
       if (room.hostId === socket.data.uid) {
         const next = [...room.players.values()].find(p => p.connected);
         if (next) room.hostId = next.uid;
