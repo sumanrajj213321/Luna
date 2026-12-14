@@ -65,7 +65,9 @@ test('leaving player is removed and host is reassigned to an online player', () 
 test('room is empty when the last connected player exits', () => {
   const room = {
     hostId: 'host',
-    players: new Map([['host', { uid: 'host', connected: true }]])
+    players: new Map([['host', { uid: 'host', connected: true }]]),
+    votes: new Map(),
+    clues: new Map()
   };
   assert.deepEqual(removePlayerFromRoom(room, 'host'), { removed: true, empty: true });
 });
