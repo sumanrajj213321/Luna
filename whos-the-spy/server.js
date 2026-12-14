@@ -8,12 +8,16 @@ const admin = require('firebase-admin');
 
 const PORT = Number(process.env.PORT || 10000);
 const PROJECT_ID = process.env.YUNA_FIREBASE_PROJECT_ID;
-const SESSION_SECRET = process.env.YUNA_SESSION_SECRET;
 if (!PROJECT_ID) throw new Error('YUNA_FIREBASE_PROJECT_ID is required.');
-if (!SESSION_SECRET || SESSION_SECRET.length < 32) throw new Error('YUNA_SESSION_SECRET must contain at least 32 characters.');
 
-if (!admin.apps.length) admin.initializeApp({ projectId: PROJECT_ID });
-const db = admin.firestore();
+// Render can inject a service-account JSON secret; other GCP hosts can use ADC.
+if (!admin.apps.length) {
+  const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  const credential = serviceAccountJson
+    ? admin.credential.cert(JSON.parse(serviceAccountJson))
+    : admin.credential.applicationDefault();
+  admin.initializeApp({ credential, projectId: PROJECT_ID });
+}
 const app = express();
 app.disable('x-powered-by');
 app.use(express.static(path.join(__dirname, 'public'), { etag: true, maxAge: '1h' }));
