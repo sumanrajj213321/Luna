@@ -7,7 +7,7 @@ process.env.YUNA_FIREBASE_PROJECT_ID = 'yuna-test-project';
 process.env.PORT = '10000';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
-const { server, rooms, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, buildVotingResult } = require('./server');
+const { server, rooms, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, buildVotingResult, advanceRoomAfterPlayerRemoval } = require('./server');
 const { RtcTokenBuilder } = require('agora-token');
 
 test('health endpoint responds without exposing credentials', async () => {
@@ -117,6 +117,37 @@ test('voting result correctly identifies a spy majority', () => {
     caught: true, tied: false, spyName: 'Spy', word: 'Airport', category: 'Places',
     votes: [{ name: 'Spy', count: 2 }]
   });
+});
+
+test('explicit exit completes the clue phase when all online players submitted', () => {
+  const room = {
+    phase: 'clues',
+    players: new Map([
+      ['one', { connected: true }],
+      ['two', { connected: true }],
+      ['offline', { connected: false }]
+    ]),
+    clues: new Map([['one', 'clue one'], ['two', 'clue two']])
+  };
+  assert.deepEqual(advanceRoomAfterPlayerRemoval(room), { event: 'clue:allSubmitted' });
+  assert.equal(room.phase, 'clues');
+});
+
+test('explicit exit completes voting and creates the result when all online players voted', () => {
+  const room = {
+    phase: 'voting', spyId: 'spy', word: 'Airport', category: 'Places',
+    players: new Map([
+      ['spy', { name: 'Spy', connected: true }],
+      ['one', { name: 'One', connected: true }],
+      ['offline', { name: 'Offline', connected: false }]
+    ]),
+    votes: new Map([['one', 'spy'], ['spy', 'one']])
+  };
+  const advance = advanceRoomAfterPlayerRemoval(room);
+  assert.equal(room.phase, 'result');
+  assert.equal(advance.event, 'game:result');
+  assert.equal(advance.payload.caught, true);
+  assert.equal(advance.payload.votes.reduce((sum, vote) => sum + vote.count, 0), 2);
 });
 
 test('voice access requires the same connected socket to remain in the room', () => {
