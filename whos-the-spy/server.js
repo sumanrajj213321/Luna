@@ -305,6 +305,27 @@ io.on('connection', socket => {
     } catch (error) { emitError(socket, error); }
   });
 
+  socket.on('room:leave', () => {
+    try {
+      const code = socket.data.roomCode;
+      const room = code && rooms.get(code);
+      if (!room) return;
+      const player = room.players.get(socket.data.uid);
+      if (player && player.socketId === socket.id) room.players.delete(socket.data.uid);
+      socket.leave(code);
+      socket.data.roomCode = null;
+      if (room.players.size === 0) {
+        rooms.delete(code);
+        return;
+      }
+      if (room.hostId === socket.data.uid) {
+        const next = [...room.players.values()].find(p => p.connected);
+        if (next) room.hostId = next.uid;
+      }
+      sendRoom(room);
+    } catch (error) { emitError(socket, error); }
+  });
+
   socket.on('disconnect', () => {
     const room = socket.data.roomCode && rooms.get(socket.data.roomCode);
     if (!room) return;
