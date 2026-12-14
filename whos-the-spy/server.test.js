@@ -1,0 +1,45 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+process.env.YUNA_FIREBASE_PROJECT_ID = 'yuna-test-project';
+delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+
+const { server, rooms, makeCode, publicRoom } = require('./server');
+
+test('health endpoint responds without exposing credentials', async () => {
+  const response = await fetch('http://127.0.0.1:10000/api/health');
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, service: 'yuna-whos-the-spy' });
+});
+
+test('room codes are five URL-safe characters', () => {
+  const code = makeCode();
+  assert.match(code, /^[A-HJ-NP-Z2-9]{5}$/);
+  assert.equal(code.length, 5);
+});
+
+test('public room snapshot never exposes the secret word or spy identity', () => {
+  const room = {
+    code: 'ABCDE',
+    hostId: 'host-user',
+    phase: 'clues',
+    round: 1,
+    spyId: 'spy-user',
+    word: 'Airport',
+    players: new Map([
+      ['host-user', { uid: 'host-user', name: 'Host', connected: true }],
+      ['spy-user', { uid: 'spy-user', name: 'Spy', connected: true }]
+    ])
+  };
+  const snapshot = publicRoom(room);
+  assert.equal(snapshot.players.length, 2);
+  assert.equal(Object.hasOwn(snapshot, 'spyId'), false);
+  assert.equal(Object.hasOwn(snapshot, 'word'), false);
+});
+
+test.after(async () => {
+  rooms.clear();
+  if (server.listening) await new Promise(resolve => server.close(resolve));
+});
