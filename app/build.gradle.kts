@@ -27,7 +27,6 @@ android {
     buildConfigField("String", "LIVEKIT_TOKEN_ENDPOINT", "\"\"")
     val escapedWhosSpyUrl = whosSpyUrl.replace("\\", "\\\\").replace("\"", "\\\"")
     buildConfigField("String", "WHOS_SPY_URL", "\"${escapedWhosSpyUrl}\"")
-    buildConfigField("String", "WHOS_SPY_URL", "\"${whosSpyUrl.replace("\\\\", "\\\\\\\\").replace("\"", "\\\\\"")}\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
