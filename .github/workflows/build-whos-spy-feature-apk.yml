@@ -18,7 +18,6 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
       WHOS_SPY_URL: https://yuna-whos-the-spy.onrender.com
     steps:
       - name: Checkout feature branch
@@ -30,10 +29,6 @@ jobs:
           set -euo pipefail
           if [[ ! "$WHOS_SPY_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
             echo "::error::Set the repository variable WHOS_SPY_URL to the deployed HTTPS origin (no path or trailing slash)."
-            exit 1
-          fi
-          if [ -z "$DEBUG_KEYSTORE_BASE64" ]; then
-            echo "::error::Missing repository secret DEBUG_KEYSTORE_BASE64. The existing stable debug signing key is required for app updates."
             exit 1
           fi
 
@@ -65,12 +60,6 @@ jobs:
           gradle wrapper --gradle-version 9.3.1 --distribution-type bin
           chmod +x gradlew
           ./gradlew --version
-
-      - name: Restore existing debug signing identity
-        run: |
-          set -euo pipefail
-          echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
-          keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey >/dev/null
 
       - name: Build phone APKs with deployed game URL
         run: ./gradlew --no-daemon --stacktrace -PWHOS_SPY_URL="$WHOS_SPY_URL" :app:assembleDebug
