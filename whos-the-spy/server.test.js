@@ -187,6 +187,16 @@ test('a connected player cannot silently switch to a second room', () => {
   rooms.delete('ROOM1');
 });
 
+
+test('offline roster entries do not consume the twelve active player seats', () => {
+  const room = { players: new Map() };
+  for (let i = 0; i < 12; i += 1) room.players.set('offline-' + i, { connected: false });
+  assert.equal(activePlayerCount(room), 0);
+  room.players.set('online-1', { connected: true });
+  room.players.set('online-2', { connected: true });
+  assert.equal(activePlayerCount(room), 2);
+});
+
 test('public room snapshot never exposes the secret word or spy identity', () => {
   const room = {
     code: 'ABCDE',
