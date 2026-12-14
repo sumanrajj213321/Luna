@@ -3,7 +3,7 @@ services:
     name: yuna-whos-the-spy
     runtime: docker
     dockerfilePath: ./whos-the-spy/Dockerfile
-    dockerContext: .
+    dockerContext: ./whos-the-spy
     plan: starter
     healthCheckPath: /api/health
     envVars:
