@@ -7,7 +7,7 @@ process.env.YUNA_FIREBASE_PROJECT_ID = 'yuna-test-project';
 process.env.PORT = '10000';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
-const { server, rooms, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, ensureRoomSwitchAllowed } = require('./server');
+const { server, rooms, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, findActiveRoomForUid, ensureRoomSwitchAllowed } = require('./server');
 const { RtcTokenBuilder } = require('agora-token');
 
 test('health endpoint responds without exposing credentials', async () => {
@@ -174,6 +174,20 @@ test('stale sockets cannot act as the current room member', () => {
   assert.equal(requireRoom(activeSocket), room);
   assert.throws(() => requireRoom(staleSocket), /active room/);
   rooms.delete('SOCK1');
+});
+
+test('an active UID cannot open a second room from a stale or separate socket', () => {
+  const room = {
+    code: 'ROOMA',
+    players: new Map([['member', { uid: 'member', socketId: 'current-socket', connected: true }]])
+  };
+  rooms.set('ROOMA', room);
+  const otherSocket = { id: 'other-socket', data: { uid: 'member', roomCode: null } };
+  assert.equal(findActiveRoomForUid('member'), room);
+  assert.throws(() => ensureRoomSwitchAllowed(otherSocket, null), /Leave your current room/);
+  assert.throws(() => ensureRoomSwitchAllowed(otherSocket, 'ROOMB'), /Leave your current room/);
+  assert.doesNotThrow(() => ensureRoomSwitchAllowed(otherSocket, 'ROOMA'));
+  rooms.delete('ROOMA');
 });
 
 test('a connected player cannot silently switch to a second room', () => {
