@@ -109,7 +109,23 @@ fun CoupleHomeScreen(currentUserId: String, onBack: () -> Unit) {
             Surface(Modifier.fillMaxWidth().weight(1f, fill = false), shape = RoundedCornerShape(20.dp), color = Color(0xFFFFFAFD), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE9B8D2))) {
                 Column(Modifier.padding(14.dp)) {
                     Text("🎁  Couple Gifts", color = Color(0xFF70234F), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-                    if (coupleGifts.isEmpty()) {\n                        Text("No Blessings gifts yet.", color = Color(0xFF8B7487), style = MaterialTheme.typography.bodySmall)\n                    } else {\n                        LazyColumn(Modifier.heightIn(max = 190.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {\n                            items(coupleGifts, key = { it.id }) { gift ->\n                                Row(Modifier.fillMaxWidth().background(Color(0xFFFFEEF6), RoundedCornerShape(12.dp)).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {\n                                    Text("🎁", style = MaterialTheme.typography.titleLarge)\n                                    Spacer(Modifier.width(8.dp))\n                                    Column(Modifier.weight(1f)) {\n                                        Text(gift.giftName, color = Color(0xFF70234F), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)\n                                        Text("${gift.senderName} → ${gift.recipientName} · x${gift.quantity}", color = Color(0xFF8B7487), style = MaterialTheme.typography.bodySmall)\n                                    }\n                                    Text(String.format("%,d", gift.coinCost), color = Color(0xFFB52D83), fontWeight = FontWeight.Bold)\n                                }\n                            }\n                        }\n                    }
+                    if (coupleGifts.isEmpty()) {
+                        Text("No Blessings gifts yet.", color = Color(0xFF8B7487), style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        LazyColumn(Modifier.heightIn(max = 190.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            items(coupleGifts, key = { it.id }) { gift ->
+                                Row(Modifier.fillMaxWidth().background(Color(0xFFFFEEF6), RoundedCornerShape(12.dp)).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("🎁", style = MaterialTheme.typography.titleLarge)
+                                    Spacer(Modifier.width(8.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(gift.giftName, color = Color(0xFF70234F), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("${gift.senderName} → ${gift.recipientName} · x${gift.quantity}", color = Color(0xFF8B7487), style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    Text(String.format("%,d", gift.coinCost), color = Color(0xFFB52D83), fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
