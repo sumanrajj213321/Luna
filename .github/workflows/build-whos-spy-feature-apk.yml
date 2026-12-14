@@ -19,7 +19,7 @@ jobs:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
       DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
-      WHOS_SPY_URL: ${{ vars.WHOS_SPY_URL }}
+      WHOS_SPY_URL: https://yuna-whos-the-spy.onrender.com
     steps:
       - name: Checkout feature branch
         uses: actions/checkout@v4
