@@ -125,6 +125,29 @@ io.on('connection', socket => {
     } catch (error) { emitError(socket, error); }
   });
 
+  socket.on('room:rejoin', (payload = {}) => {
+    try {
+      const code = String(payload.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+      const room = rooms.get(code);
+      const player = room && room.players.get(socket.data.uid);
+      if (!room || !player) throw new Error('Your previous room is no longer available. Join again with its code.');
+      player.socketId = socket.id;
+      player.connected = true;
+      socket.join(code);
+      socket.data.roomCode = code;
+      socket.emit('room:rejoined', { code });
+      if (room.phase === 'clues' || room.phase === 'voting') {
+        socket.emit('game:role', {
+          role: player.uid === room.spyId ? 'spy' : 'player',
+          word: player.uid === room.spyId ? null : room.word,
+          category: room.category,
+          round: room.round
+        });
+      }
+      sendRoom(room);
+    } catch (error) { emitError(socket, error); }
+  });
+
   socket.on('room:join', (payload = {}) => {
     try {
       const code = String(payload.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
