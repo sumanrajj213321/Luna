@@ -10,6 +10,7 @@
     socket = io({ auth: { firebaseToken: token }, transports: ['websocket','polling'] });
     $('connection').textContent = 'Signing in…';
     socket.on('connect', () => { $('connection').textContent = 'Connected'; show('lobby'); });
+    socket.on('session:ready', data => { uid = data.uid; });
     socket.on('connect_error', e => { $('connection').textContent = 'Sign-in needed'; show('signin'); $('signin').querySelector('p').textContent = e.message || 'Could not verify your Yuna account.'; });
     socket.on('disconnect', () => { $('connection').textContent = 'Reconnecting…'; });
     socket.on('game:error', e => error(e.message));
@@ -23,7 +24,15 @@
       $('roomHint').textContent = data.phase === 'lobby' ? 'Waiting for the host to start… At least 3 players are needed.' : 'Game in progress';
       if (data.phase === 'lobby') show('room');
       if (data.phase === 'clues') { show('game'); $('phaseLabel').textContent='CLUE ROUND'; $('beginVoting').classList.toggle('hidden', !isHost); $('clueBox').classList.toggle('hidden', hasClue); }
-      if (data.phase === 'voting') { show('game'); $('phaseLabel').textContent='VOTING'; $('voteBox').classList.remove('hidden'); }
+      if (data.phase === 'voting') {
+        show('game'); $('phaseLabel').textContent='VOTING'; $('voteBox').classList.remove('hidden');
+        const choices = data.players.filter(p => p.uid !== uid && p.connected);
+        $('voteChoices').replaceChildren(...choices.map(p => {
+          const button = document.createElement('button'); button.textContent = p.name;
+          button.disabled = hasVoted; button.addEventListener('click', () => send('vote:submit', {target:p.uid}));
+          return button;
+        }));
+      }
     });
     socket.on('game:role', data => {
       myRole = data; hasClue=false; hasVoted=false;
