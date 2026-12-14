@@ -43,6 +43,7 @@
       $('beginVoting').classList.add('hidden'); $('voteBox').classList.add('hidden'); $('resultBox').classList.add('hidden'); $('nextRound').classList.add('hidden');
       show('game');
     });
+    socket.on('clue:accepted', () => { hasClue=true; $('clueBox').classList.add('hidden'); $('clue').value=''; });
     socket.on('clue:posted', data => { const li=document.createElement('li'); const name=document.createElement('strong'); name.textContent=data.name; const clue=document.createElement('span'); clue.textContent=data.clue; li.append(name,clue); $('clues').append(li); });
     socket.on('clue:allSubmitted', () => { $('roleHelp').textContent='Everyone has submitted a clue. The host can start voting.'; });
     socket.on('vote:received', () => { hasVoted=true; $('voteBox').innerHTML='<p>Your vote has been recorded. Waiting for everyone else…</p>'; });
@@ -63,7 +64,7 @@
   $('roomCode').addEventListener('input', e => e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5));
   $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(room); $('copy').textContent='Copied'; } catch (_) { $('copy').textContent=room; } });
   $('start').addEventListener('click', () => send('game:start'));
-  $('sendClue').addEventListener('click', () => { send('clue:submit',{clue:$('clue').value}); hasClue=true; $('clueBox').classList.add('hidden'); $('clue').value=''; });
+  $('sendClue').addEventListener('click', () => { const clue=$('clue').value.trim(); if (clue) send('clue:submit',{clue}); else error('Write a clue first.'); });
   $('beginVoting').addEventListener('click', () => send('game:beginVoting'));
   $('nextRound').addEventListener('click', () => { hasClue=false; hasVoted=false; send('game:nextRound'); });
   // The Firebase token is supplied only through the trusted native bridge; never put it in a URL or local storage.
