@@ -7,6 +7,11 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import android.webkit.CookieManager
+import android.webkit.ConsoleMessage
+import android.webkit.SslErrorHandler
+import android.net.http.SslError
+import android.os.Handler
+import android.os.Looper
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -74,6 +79,24 @@ fun WhoIsSpyScreen(
     var loading by remember { mutableStateOf(validUrl) }
     var pageError by remember { mutableStateOf<String?>(null) }
     var pendingAudioPermissionRequest by remember { mutableStateOf<PermissionRequest?>(null) }
+    val loadTimeoutHandler = remember { Handler(Looper.getMainLooper()) }
+    var loadTimeoutRunnable by remember { mutableStateOf<Runnable?>(null) }
+    fun armLoadTimeout() {
+        loadTimeoutRunnable?.let(loadTimeoutHandler::removeCallbacks)
+        val timeout = Runnable {
+            if (loading) {
+                loading = false
+                pageError = "The game server did not respond within 20 seconds. Check your connection and tap reload."
+                Log.e("WhoIsSpy", "Main-frame load timed out: $gameUrl")
+            }
+        }
+        loadTimeoutRunnable = timeout
+        loadTimeoutHandler.postDelayed(timeout, 20_000L)
+    }
+    fun clearLoadTimeout() {
+        loadTimeoutRunnable?.let(loadTimeoutHandler::removeCallbacks)
+        loadTimeoutRunnable = null
+    }
     val audioPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -98,6 +121,7 @@ fun WhoIsSpyScreen(
     DisposableEffect(webView) {
         val ownedWebView = webView
         onDispose {
+            clearLoadTimeout()
             pendingAudioPermissionRequest?.deny()
             pendingAudioPermissionRequest = null
             ownedWebView?.apply {
@@ -132,7 +156,7 @@ fun WhoIsSpyScreen(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium
                 )
-                IconButton(onClick = { pageError = null; loading = true; webView?.reload() }, enabled = validUrl) {
+                IconButton(onClick = { pageError = null; loading = true; armLoadTimeout(); webView?.reload() }, enabled = validUrl) {
                     Icon(Icons.Filled.Refresh, contentDescription = "Reload")
                 }
             }
@@ -170,6 +194,10 @@ fun WhoIsSpyScreen(
                             settings.setSupportMultipleWindows(false)
                             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
                             webChromeClient = object : WebChromeClient() {
+                                override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
+                                    Log.d("WhoIsSpyJS", "${consoleMessage.message()} -- ${consoleMessage.sourceId()}:${consoleMessage.lineNumber()}")
+                                    return true
+                                }
                                 override fun onPermissionRequest(request: PermissionRequest) {
                                     val origin = request.origin
                                     val audioOnly = request.resources.isNotEmpty() &&
@@ -202,14 +230,21 @@ fun WhoIsSpyScreen(
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                     loading = true
                                     pageError = null
+                                    armLoadTimeout()
+                                    Log.d("WhoIsSpy", "Page started: $url")
                                 }
 
                                 override fun onPageCommitVisible(view: WebView?, url: String?) {
+                                    clearLoadTimeout()
                                     loading = false
+                                    pageError = null
+                                    Log.d("WhoIsSpy", "Main frame committed: $url")
                                 }
 
                                 override fun onPageFinished(view: WebView?, url: String?) {
+                                    clearLoadTimeout()
                                     loading = false
+                                    Log.d("WhoIsSpy", "Page finished: $url")
                                     scope.launch {
                                         runCatching {
                                             val token = firebaseUser.getIdToken(false).await().token
@@ -255,11 +290,41 @@ fun WhoIsSpyScreen(
                                     error: android.webkit.WebResourceError?
                                 ) {
                                     if (request?.isForMainFrame == true) {
+                                        clearLoadTimeout()
                                         loading = false
-                                        pageError = "The game couldn't be loaded. Check your connection and try again."
+                                        val detail = error?.description?.toString().orEmpty()
+                                        Log.e("WhoIsSpy", "Main-frame WebView error ${error?.errorCode}: $detail; URL=${request.url}")
+                                        pageError = "The game page failed to load (${error?.errorCode ?: "unknown"}). $detail. Check your connection and tap reload."
                                     }
                                 }
+
+                                override fun onReceivedHttpError(
+                                    view: WebView?,
+                                    request: WebResourceRequest?,
+                                    errorResponse: android.webkit.WebResourceResponse?
+                                ) {
+                                    if (request?.isForMainFrame == true) {
+                                        clearLoadTimeout()
+                                        loading = false
+                                        val status = errorResponse?.statusCode
+                                        Log.e("WhoIsSpy", "Main-frame HTTP error $status for ${request.url}")
+                                        pageError = "The game server returned HTTP $status. Please tap reload or try again later."
+                                    }
+                                }
+
+                                override fun onReceivedSslError(
+                                    view: WebView?,
+                                    handler: SslErrorHandler?,
+                                    error: SslError?
+                                ) {
+                                    handler?.cancel()
+                                    clearLoadTimeout()
+                                    loading = false
+                                    Log.e("WhoIsSpy", "SSL error: ${error?.primaryError}; URL=${error?.url}")
+                                    pageError = "A secure connection to the game server could not be verified. Please try again later."
+                                }
                             }
+                            armLoadTimeout()
                             loadUrl(gameUrl)
                         }
                     },
