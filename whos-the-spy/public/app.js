@@ -102,7 +102,8 @@
     socket.on('room:created', e => { room = e.code; roomPhase = 'lobby'; voiceAutoAttempted = false; $('exitRoom').classList.remove('hidden'); $('code').textContent = room; });
     socket.on('room:joined', e => { room = e.code; roomPhase = 'lobby'; voiceAutoAttempted = false; $('exitRoom').classList.remove('hidden'); $('code').textContent = room; });
     socket.on('room:update', data => {
-      room = data.code; roomPhase = data.phase; isHost = data.hostId === uid;\n      $('exitRoom').classList.remove('hidden');
+      room = data.code; roomPhase = data.phase; isHost = data.hostId === uid;
+      $('exitRoom').classList.remove('hidden');
       requestVoiceConnection();
       syncMicForPhase();
       $('code').textContent = data.code; $('count').textContent = '(' + data.players.length + '/12)';
@@ -111,7 +112,8 @@
       $('roomHint').textContent = data.phase === 'lobby' ? 'Waiting for the host to start… At least 3 players are needed.' : 'Game in progress';
       if (data.phase === 'lobby') show('room');
       if (data.phase === 'clues') { show('game'); $('phaseLabel').textContent='CLUE ROUND'; $('beginVoting').classList.toggle('hidden', !isHost); $('clueBox').classList.toggle('hidden', hasClue); }
-      if (data.phase === 'result') { show('game'); $('phaseLabel').textContent='ROUND RESULT'; $('nextRound').classList.toggle('hidden', !isHost); }\n      if (data.phase === 'voting') {
+      if (data.phase === 'result') { show('game'); $('phaseLabel').textContent='ROUND RESULT'; $('nextRound').classList.toggle('hidden', !isHost); }
+      if (data.phase === 'voting') {
         show('game'); $('phaseLabel').textContent='VOTING'; $('voteBox').classList.remove('hidden');
         const choices = data.players.filter(p => p.uid !== uid && p.connected);
         $('voteChoices').replaceChildren(...choices.map(p => {
@@ -146,7 +148,8 @@
   }
   window.yunaGameReady = true;
   window.onYunaIdentityToken = token => { if (typeof token === 'string' && token.length > 40) connect(token); };
-  $('voiceJoin').addEventListener('click', toggleVoice);\n  $('exitRoom').addEventListener('click', exitRoom);
+  $('voiceJoin').addEventListener('click', toggleVoice);
+  $('exitRoom').addEventListener('click', exitRoom);
   $('voiceMute').addEventListener('click', async () => { if (!localAudioTrack || roomPhase === 'voting') return; userMuted = !userMuted; syncMicForPhase(); });
   $('create').addEventListener('click', () => { error(''); send('room:create', {name: window.yunaDisplayName || 'Player'}); });
   $('join').addEventListener('click', () => { error(''); send('room:join', {code:$('roomCode').value, name:window.yunaDisplayName || 'Player'}); });
