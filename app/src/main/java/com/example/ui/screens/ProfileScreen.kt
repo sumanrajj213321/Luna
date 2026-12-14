@@ -192,6 +192,7 @@ fun ProfileScreen(
     onSignOut: () -> Unit,
     onOpenShop: () -> Unit = {},
     onOpenRelationships: () -> Unit = {},
+    onOpenCoupleHome: () -> Unit = onOpenRelationships,
     onOpenCharmLevels: () -> Unit = {},
     isOfficialAdmin: Boolean = false,
     onOpenAdmin: () -> Unit = {}
@@ -822,7 +823,7 @@ fun ProfileScreen(
                             partnerName = linkedPartnerName,
                             partnerAvatarUrl = linkedPartnerAvatar,
                             icon = Icons.Filled.Favorite,
-                            onClick = onOpenRelationships
+                            onClick = onOpenCoupleHome
                         )
                     }
                 }

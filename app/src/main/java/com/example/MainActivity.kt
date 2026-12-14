@@ -141,6 +141,7 @@ import com.example.ui.screens.EventDetailsScreen
 import com.example.ui.screens.CharmLevelsScreen
 import com.example.ui.screens.ShopScreen
 import com.example.ui.screens.RelationshipScreen
+import com.example.ui.screens.CoupleHomeScreen
 import com.example.ui.screens.PublicProfileSheet
 import com.example.ui.screens.RoomQuickProfileDialog
 import com.example.ui.screens.RoomsHubScreen
@@ -717,6 +718,7 @@ private fun AuthenticatedVibePlayApp(
                                         onOpenEvent = { eventId -> navController.navigate("event/$eventId") },
                                         onOpenFamily = { navController.navigate("family") },
                                         onOpenRelationships = { navController.navigate("relationships") },
+                                        onOpenCoupleHome = { navController.navigate("couple-home") },
                                         onOpenTasks = { viewModel.showStatus("Tasks are coming soon") },
                                         onOpenVip = { navController.navigate("shop") },
                                         onOpenFriends = { switchTab(MainTab.Explore) }
@@ -927,6 +929,10 @@ private fun AuthenticatedVibePlayApp(
                                         onPurchase = { category, itemId -> viewModel.purchaseShopCosmetic(category, itemId) },
                                         onEquip = { category, itemId -> viewModel.equipShopCosmetic(category, itemId) }
                                     )
+                                }
+
+                                composable("couple-home") {
+                                    CoupleHomeScreen(currentUserId = uid, onBack = { navController.popBackStack() })
                                 }
 
                                 composable("relationships") {
