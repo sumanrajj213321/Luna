@@ -1,12 +1,31 @@
 (() => {
   const $ = id => document.getElementById(id);
   const sections = ['signin','lobby','room','game'];
-  let socket = null, uid = null, room = null, isHost = false, myRole = null, hasClue = false, hasVoted = false;
+  let socket = null, uid = null, room = null, isHost = false, myRole = null, hasClue = false, hasVoted = false, roomPhase = 'lobby', voiceAutoAttempted = false, userMuted = false;
   let agoraClient = null, localAudioTrack = null, voiceJoined = false, voiceMuted = false, voiceBusy = false;
   const show = id => sections.forEach(name => $(name).classList.toggle('hidden', name !== id));
   const error = message => { $('lobbyError').textContent = message || ''; };
   const send = (event, payload) => { if (socket?.connected) socket.emit(event, payload || {}); };
   function voiceStatus(message) { $('voiceStatus').textContent = message; }
+  function syncMicForPhase() {
+    if (!localAudioTrack) return;
+    const votingMuted = roomPhase === 'voting';
+    localAudioTrack.setEnabled(!userMuted && !votingMuted).catch(() => {
+      voiceStatus('Microphone state could not be updated. Check microphone permission.');
+    });
+    $('voiceMute').disabled = votingMuted;
+    $('voiceMute').textContent = votingMuted ? 'Muted during voting' : (userMuted ? 'Unmute mic' : 'Mute mic');
+    if (votingMuted) voiceStatus('Voice connected · Microphones muted during voting');
+    else if (voiceJoined) voiceStatus(userMuted ? 'Voice connected · Your mic is muted' : 'Voice connected · Discussion is open');
+  }
+  function requestVoiceConnection() {
+    if (voiceAutoAttempted || voiceJoined || voiceBusy || !room || !socket?.connected) return;
+    voiceAutoAttempted = true;
+    voiceBusy = true;
+    $('voiceJoin').disabled = true;
+    voiceStatus('Connecting room voice…');
+    socket.emit('voice:token');
+  }
   async function leaveVoice() {
     try {
       if (localAudioTrack) { localAudioTrack.stop(); localAudioTrack.close(); localAudioTrack = null; }
