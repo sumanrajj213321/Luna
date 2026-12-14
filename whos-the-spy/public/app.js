@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const sections = ['signin','lobby','room','game'];
   let socket = null, uid = null, room = null, isHost = false, myRole = null, hasClue = false, hasVoted = false, roomPhase = 'lobby', voiceAutoAttempted = false, userMuted = false, exitingRoom = false;
-  let agoraClient = null, localAudioTrack = null, voiceJoined = false, voiceMuted = false, voiceBusy = false;
+  let agoraClient = null, localAudioTrack = null, voiceJoined = false, voiceMuted = false, voiceBusy = false, wantsVoice = false;
   const show = id => sections.forEach(name => $(name).classList.toggle('hidden', name !== id));
   const error = message => { $('lobbyError').textContent = message || ''; };
   const send = (event, payload) => { if (socket?.connected) socket.emit(event, payload || {}); };
@@ -37,6 +37,7 @@
   }
   function requestVoiceConnection() {
     if (exitingRoom || voiceAutoAttempted || voiceJoined || voiceBusy || !room || !socket?.connected) return;
+    wantsVoice = true;
     voiceAutoAttempted = true;
     voiceBusy = true;
     $('voiceJoin').disabled = true;
@@ -44,6 +45,7 @@
     socket.emit('voice:token');
   }
   async function leaveVoice() {
+    wantsVoice = false;
     try {
       if (localAudioTrack) { localAudioTrack.stop(); localAudioTrack.close(); localAudioTrack = null; }
       if (agoraClient) { await agoraClient.leave(); agoraClient = null; }
@@ -53,6 +55,7 @@
     $('voiceMute').disabled = true; $('voiceMute').textContent = 'Mute mic';
   }
   async function joinVoiceWithToken(data) {
+    if (!wantsVoice || exitingRoom || !room || !socket?.connected) { voiceBusy = false; return; }
     if (!window.AgoraRTC) { voiceStatus('Voice SDK could not load. Check connection.'); voiceBusy = false; $('voiceJoin').disabled = false; return; }
     try {
       agoraClient = window.AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
@@ -78,6 +81,7 @@
     if (voiceJoined) { await leaveVoice(); voiceStatus('Voice disconnected'); return; }
     if (exitingRoom || !room || !socket?.connected) { voiceStatus('Join a game room first'); return; }
     if (!window.AgoraRTC) { voiceStatus('Voice SDK is still loading'); return; }
+    wantsVoice = true;
     voiceBusy = true; $('voiceJoin').disabled = true; voiceStatus('Requesting secure voice access…');
     socket.emit('voice:token');
   }
@@ -88,9 +92,9 @@
     socket.on('connect', () => { $('connection').textContent = 'Connected'; voiceAutoAttempted = false; if (room) send('room:rejoin', {code:room}); else show('lobby'); });
     socket.on('session:ready', data => { uid = data.uid; });
     socket.on('connect_error', e => { $('connection').textContent = 'Sign-in needed'; show('signin'); $('signin').querySelector('p').textContent = e.message || 'Could not verify your Yuna account.'; });
-    socket.on('disconnect', () => { $('connection').textContent = 'Reconnecting…'; if (voiceJoined) leaveVoice(); voiceAutoAttempted = false; });
+    socket.on('disconnect', () => { $('connection').textContent = 'Reconnecting…'; wantsVoice = false; if (voiceJoined || voiceBusy) leaveVoice(); voiceAutoAttempted = false; });
     socket.on('voice:token:ready', async data => {
-      if (exitingRoom || !room || !socket?.connected) { voiceBusy = false; return; }
+      if (!wantsVoice || exitingRoom || !room || !socket?.connected) { voiceBusy = false; return; }
       if (voiceJoined && agoraClient) {
         try { await agoraClient.renewToken(data.token); voiceStatus('Voice connection renewed'); }
         catch (e) { voiceStatus(e.message || 'Voice token renewal failed'); }
