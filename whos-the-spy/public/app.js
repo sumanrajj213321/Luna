@@ -168,6 +168,10 @@
     socket.on('clue:posted', data => { const li=document.createElement('li'); const name=document.createElement('strong'); name.textContent=data.name; const clue=document.createElement('span'); clue.textContent=data.clue; li.append(name,clue); $('clues').append(li); });
     socket.on('clue:allSubmitted', () => { $('roleHelp').textContent='Everyone has submitted a clue. The host can start voting.'; });
     socket.on('vote:received', () => { hasVoted=true; $('voteBox').innerHTML='<p>Your vote has been recorded. Waiting for everyone else…</p>'; });
+    socket.on('vote:reset', () => {
+      hasVoted = false;
+      if (roomPhase === 'voting') $('voteBox').classList.remove('hidden');
+    });
     socket.on('game:result', data => {
       $('voteBox').classList.add('hidden'); $('resultBox').classList.remove('hidden');
       $('resultBox').innerHTML='';
