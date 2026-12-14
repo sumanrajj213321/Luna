@@ -94,7 +94,10 @@ fun WhoIsSpyScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = {
+                    val currentWebView = webView
+                    if (currentWebView?.canGoBack() == true) currentWebView.goBack() else onBack()
+                }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
                 Text(
