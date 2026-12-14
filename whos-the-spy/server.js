@@ -143,10 +143,21 @@ function sendPrivateRoles(room) {
     });
   }
 }
+function ensureRoomSwitchAllowed(socket, targetCode = null) {
+  const currentCode = socket.data.roomCode;
+  if (!currentCode || currentCode === targetCode) return;
+  const currentRoom = rooms.get(currentCode);
+  if (currentRoom && isActiveRoomMember(currentRoom, socket.data.uid, socket.id)) {
+    throw new Error('Leave your current room before joining another one.');
+  }
+  socket.data.roomCode = null;
+}
 function requireRoom(socket) {
   const code = socket.data.roomCode;
   const room = code && rooms.get(code);
-  if (!room || !room.players.has(socket.data.uid)) throw new Error('You are not in an active room.');
+  if (!isActiveRoomMember(room, socket.data.uid, socket.id)) {
+    throw new Error('You are not in an active room.');
+  }
   return room;
 }
 function requireHost(socket, room) {
@@ -219,6 +230,7 @@ io.on('connection', socket => {
 
   socket.on('room:create', (payload = {}) => {
     try {
+      ensureRoomSwitchAllowed(socket);
       const code = makeCode();
       const room = {
         code, hostId: socket.data.uid, phase: 'lobby', round: 0,
@@ -244,6 +256,7 @@ io.on('connection', socket => {
       const room = rooms.get(code);
       const player = room && room.players.get(socket.data.uid);
       if (!room || !player) throw new Error('Your previous room is no longer available. Join again with its code.');
+      ensureRoomSwitchAllowed(socket, code);
       player.socketId = socket.id;
       player.connected = true;
       socket.join(code);
@@ -266,6 +279,7 @@ io.on('connection', socket => {
       const code = String(payload.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
       const room = rooms.get(code);
       if (!room) throw new Error('Room not found. Check the code and try again.');
+      ensureRoomSwitchAllowed(socket, code);
       if (room.phase !== 'lobby') throw new Error('This game has already started.');
       if (room.players.size >= 12) throw new Error('This room is full.');
       const existing = room.players.get(socket.data.uid);
