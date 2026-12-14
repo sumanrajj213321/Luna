@@ -1,6 +1,7 @@
 'use strict';
 
 const path = require('node:path');
+const crypto = require('node:crypto');
 const http = require('node:http');
 const express = require('express');
 const { Server } = require('socket.io');
@@ -44,6 +45,11 @@ const WORD_PAIRS = [
 const rooms = new Map();
 const NAME_LIMIT = 20;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function agoraRtcUid(firebaseUid) {
+  const digest = crypto.createHash('sha256').update(firebaseUid).digest();
+  return (digest.readUInt32BE(0) & 0x7fffffff) || 1;
+}
 
 function makeCode() {
   let code;
@@ -103,6 +109,44 @@ io.use(async (socket, next) => {
 
 io.on('connection', socket => {
   socket.emit('session:ready', { uid: socket.data.uid });
+
+  // Only authenticated members of the active game room can obtain an Agora token.
+  // The App Certificate stays server-side; clients never choose a UID or publish role.
+  socket.on('voice:token', async () => {
+    try {
+      const room = requireRoom(socket);
+      const player = room.players.get(socket.data.uid);
+      if (!player || !player.connected) throw new Error('Join the game room before enabling voice chat.');
+      if (!process.env.AGORA_APP_ID || !process.env.AGORA_APP_CERTIFICATE) {
+        throw new Error('Voice chat is not configured on the game server yet.');
+      }
+      const { RtcTokenBuilder } = await import('agora-token');
+      const rtcUid = agoraRtcUid(socket.data.uid);
+      const channelName = 'yuna_spy_' + room.code;
+      const ttl = 3600;
+      const token = RtcTokenBuilder.buildTokenWithUidAndPrivilege(
+        process.env.AGORA_APP_ID,
+        process.env.AGORA_APP_CERTIFICATE,
+        channelName,
+        rtcUid,
+        ttl,
+        ttl,
+        ttl,
+        0,
+        0
+      );
+      if (!token) throw new Error('Voice authorization could not be created.');
+      socket.emit('voice:token:ready', {
+        appId: process.env.AGORA_APP_ID,
+        channelName,
+        uid: rtcUid,
+        token,
+        expiresIn: ttl
+      });
+    } catch (error) {
+      socket.emit('voice:token:error', { message: error.message || 'Voice chat is unavailable.' });
+    }
+  });
 
   socket.on('room:create', (payload = {}) => {
     try {
