@@ -33,14 +33,35 @@ jobs:
       - name: Checkout feature branch
         uses: actions/checkout@v4
 
-      - name: Require deployment URL and stable signing key
+      - name: Validate deployment URL and stable signing secrets
         shell: bash
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          DEBUG_STORE_PASSWORD: ${{ secrets.DEBUG_STORE_PASSWORD }}
+          DEBUG_KEY_ALIAS: ${{ secrets.DEBUG_KEY_ALIAS }}
+          DEBUG_KEY_PASSWORD: ${{ secrets.DEBUG_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           if [[ ! "$WHOS_SPY_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
             echo "::error::Set the repository variable WHOS_SPY_URL to the deployed HTTPS origin (no path or trailing slash)."
             exit 1
           fi
+          for name in DEBUG_KEYSTORE_BASE64 DEBUG_STORE_PASSWORD DEBUG_KEY_ALIAS DEBUG_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+
+      - name: Restore permanent APK signing key
+        shell: bash
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 --decode > yuna-upload-key.jks
+          test -s yuna-upload-key.jks
+          chmod 600 yuna-upload-key.jks
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -71,13 +92,12 @@ jobs:
           chmod +x gradlew
           ./gradlew --version
 
-      - name: Generate temporary debug signing key
-        shell: bash
-        run: |
-          set -euo pipefail
-          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-
-      - name: Build phone APKs with deployed game URL
+      - name: Build phone APKs with permanent signing key
+        env:
+          DEBUG_KEYSTORE_PATH: ${{ github.workspace }}/yuna-upload-key.jks
+          DEBUG_STORE_PASSWORD: ${{ secrets.DEBUG_STORE_PASSWORD }}
+          DEBUG_KEY_ALIAS: ${{ secrets.DEBUG_KEY_ALIAS }}
+          DEBUG_KEY_PASSWORD: ${{ secrets.DEBUG_KEY_PASSWORD }}
         run: ./gradlew --no-daemon --stacktrace -PWHOS_SPY_URL="$WHOS_SPY_URL" :app:assembleDebug
 
       - name: Verify APK signatures and list outputs
