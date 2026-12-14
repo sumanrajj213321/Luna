@@ -7,7 +7,7 @@ process.env.YUNA_FIREBASE_PROJECT_ID = 'yuna-test-project';
 process.env.PORT = '10000';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
-const { server, rooms, makeCode, publicRoom, agoraRtcUid } = require('./server');
+const { server, rooms, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom } = require('./server');
 const { RtcTokenBuilder } = require('agora-token');
 
 test('health endpoint responds without exposing credentials', async () => {
@@ -41,6 +41,29 @@ test('Agora token builder can issue a publisher token for a room UID', () => {
   );
   assert.equal(typeof token, 'string');
   assert.ok(token.length > 20);
+});
+
+test('leaving player is removed and host is reassigned to an online player', () => {
+  const room = {
+    hostId: 'host',
+    players: new Map([
+      ['host', { uid: 'host', connected: true }],
+      ['next', { uid: 'next', connected: true }],
+      ['offline', { uid: 'offline', connected: false }]
+    ])
+  };
+  const result = removePlayerFromRoom(room, 'host');
+  assert.deepEqual(result, { removed: true, empty: false });
+  assert.equal(room.players.has('host'), false);
+  assert.equal(room.hostId, 'next');
+});
+
+test('room is empty when the last connected player exits', () => {
+  const room = {
+    hostId: 'host',
+    players: new Map([['host', { uid: 'host', connected: true }]])
+  };
+  assert.deepEqual(removePlayerFromRoom(room, 'host'), { removed: true, empty: true });
 });
 
 test('public room snapshot never exposes the secret word or spy identity', () => {
