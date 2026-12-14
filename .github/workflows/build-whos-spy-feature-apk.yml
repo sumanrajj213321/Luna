@@ -2,6 +2,16 @@ name: Build Who's the Spy Yuna APK (feature branch only)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/whos-spy-yuna-integration
+    paths:
+      - '.github/workflows/build-whos-spy-feature-apk.yml'
+      - 'app/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
 
 permissions:
   contents: read
