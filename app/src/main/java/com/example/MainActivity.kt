@@ -738,9 +738,9 @@ private fun AuthenticatedVibePlayApp(
                                 }
 
                                 composable("whos-spy") {
-                                    WhosSpyHubScreen(
-                                        onBack = { navController.popBackStack() },
-                                        onPlay = { navController.navigate("whos-spy/game") }
+                                    WhoIsSpyScreen(
+                                        firebaseUser = firebaseUser,
+                                        onBack = { navController.popBackStack() }
                                     )
                                 }
 
