@@ -1,0 +1,216 @@
+package com.example.ui.screens
+
+import android.graphics.Bitmap
+import android.net.Uri
+import android.util.Log
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.viewinterop.AndroidView
+import com.example.BuildConfig
+import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import org.json.JSONObject
+
+@Composable
+fun WhoIsSpyScreen(
+    firebaseUser: FirebaseUser,
+    onBack: () -> Unit
+) {
+    val gameUrl = remember { BuildConfig.WHOS_SPY_URL.trim() }
+    val gameUri = remember(gameUrl) { runCatching { Uri.parse(gameUrl) }.getOrNull() }
+    val validUrl = gameUri?.scheme == "https" && !gameUri.host.isNullOrBlank()
+    val trustedHost = gameUri?.host
+    val scope = rememberCoroutineScope()
+    var webView by remember { mutableStateOf<WebView?>(null) }
+    var loading by remember { mutableStateOf(validUrl) }
+    var pageError by remember { mutableStateOf<String?>(null) }
+
+    BackHandler(enabled = webView?.canGoBack() == true) {
+        webView?.goBack()
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            webView?.apply {
+                stopLoading()
+                loadUrl("about:blank")
+                clearHistory()
+                removeAllViews()
+                destroy()
+            }
+            webView = null
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF100B1D))
+    ) {
+        Surface(color = Color(0xFF1D1430), contentColor = Color.White) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                }
+                Text(
+                    text = "Who's the Spy",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                IconButton(onClick = { pageError = null; loading = true; webView?.reload() }, enabled = validUrl) {
+                    Icon(Icons.Filled.Refresh, contentDescription = "Reload")
+                }
+            }
+        }
+
+        if (!validUrl) {
+            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    "Who's the Spy is connected in this Yuna build, but its secure hosting URL still needs to be configured with -PWHOS_SPY_URL=https://your-game-domain.",
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        } else {
+            Box(Modifier.fillMaxSize()) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { context ->
+                        WebView(context).apply {
+                            webView = this
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            settings.allowFileAccess = false
+                            settings.allowContentAccess = false
+                            settings.javaScriptCanOpenWindowsAutomatically = false
+                            settings.setSupportMultipleWindows(false)
+                            settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                            webChromeClient = WebChromeClient()
+                            webViewClient = object : WebViewClient() {
+                                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                                    loading = true
+                                    pageError = null
+                                }
+
+                                override fun onPageFinished(view: WebView?, url: String?) {
+                                    loading = false
+                                    scope.launch {
+                                        runCatching {
+                                            val token = firebaseUser.getIdToken(false).await().token
+                                                ?: error("Firebase did not return an ID token.")
+                                            val quotedToken = JSONObject.quote(token)
+                                            val deliveryScript = """
+                                                (function(token) {
+                                                  var attempts = 0;
+                                                  function deliver() {
+                                                    if (window.yunaGameReady === true &&
+                                                        typeof window.onYunaIdentityToken === 'function') {
+                                                      window.onYunaIdentityToken(token);
+                                                      return;
+                                                    }
+                                                    attempts += 1;
+                                                    if (attempts < 100) window.setTimeout(deliver, 250);
+                                                  }
+                                                  deliver();
+                                                })($quotedToken);
+                                            """.trimIndent()
+                                            view?.evaluateJavascript(deliveryScript, null)
+                                        }.onFailure { error ->
+                                            Log.e("WhoIsSpy", "Could not pass Yuna identity to the game.", error)
+                                            pageError = "Unable to sign in to the game. Please reload and try again."
+                                        }
+                                    }
+                                }
+
+                                override fun shouldOverrideUrlLoading(
+                                    view: WebView?,
+                                    request: WebResourceRequest?
+                                ): Boolean {
+                                    val target = request?.url ?: return true
+                                    return target.scheme != "https" || target.host != trustedHost
+                                }
+
+                                override fun onReceivedError(
+                                    view: WebView?,
+                                    request: WebResourceRequest?,
+                                    error: android.webkit.WebResourceError?
+                                ) {
+                                    if (request?.isForMainFrame == true) {
+                                        loading = false
+                                        pageError = "The game couldn't be loaded. Check your connection and try again."
+                                    }
+                                }
+                            }
+                            loadUrl(gameUrl)
+                        }
+                    },
+                    update = { webView = it }
+                )
+
+                if (loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.Center),
+                        color = Color(0xFFE7B85C)
+                    )
+                }
+
+                pageError?.let { message ->
+                    Surface(
+                        modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                        color = Color(0xFF211832),
+                        contentColor = Color.White,
+                        shape = MaterialTheme.shapes.large
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(message, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "Tap reload to try again.",
+                                color = Color(0xFFE7B85C),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
