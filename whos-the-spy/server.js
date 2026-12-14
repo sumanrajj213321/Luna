@@ -147,7 +147,18 @@ function sendPrivateRoles(room) {
     });
   }
 }
+function findActiveRoomForUid(uid) {
+  for (const room of rooms.values()) {
+    const player = room.players.get(uid);
+    if (player && player.connected) return room;
+  }
+  return null;
+}
 function ensureRoomSwitchAllowed(socket, targetCode = null) {
+  const activeRoom = findActiveRoomForUid(socket.data.uid);
+  if (activeRoom && activeRoom.code !== targetCode) {
+    throw new Error('Leave your current room before joining another one.');
+  }
   const currentCode = socket.data.roomCode;
   if (!currentCode || currentCode === targetCode) return;
   const currentRoom = rooms.get(currentCode);
@@ -155,6 +166,19 @@ function ensureRoomSwitchAllowed(socket, targetCode = null) {
     throw new Error('Leave your current room before joining another one.');
   }
   socket.data.roomCode = null;
+}
+function replacePlayerSocket(room, player, socket) {
+  const previousSocketId = player.socketId;
+  if (previousSocketId && previousSocketId !== socket.id) {
+    const previousSocket = io.sockets.sockets.get(previousSocketId);
+    if (previousSocket) {
+      previousSocket.data.roomCode = null;
+      previousSocket.disconnect(true);
+    }
+  }
+  player.socketId = socket.id;
+  player.connected = true;
+  socket.data.roomCode = room.code;
 }
 function requireRoom(socket) {
   const code = socket.data.roomCode;
@@ -262,10 +286,8 @@ io.on('connection', socket => {
       if (!room || !player) throw new Error('Your previous room is no longer available. Join again with its code.');
       if (!canJoinRoom(room, socket.data.uid)) throw new Error('This room is full. Wait for a player to leave, then rejoin.');
       ensureRoomSwitchAllowed(socket, code);
-      player.socketId = socket.id;
-      player.connected = true;
+      replacePlayerSocket(room, player, socket);
       socket.join(code);
-      socket.data.roomCode = code;
       socket.emit('room:rejoined', { code });
       if (room.phase === 'clues' || room.phase === 'voting') {
         socket.emit('game:role', {
@@ -291,17 +313,16 @@ io.on('connection', socket => {
       // consume a live seat or prevent a new player from joining.
       if (!canJoinRoom(room, socket.data.uid)) throw new Error('This room is full.');
       if (existing) {
-        existing.socketId = socket.id;
-        existing.connected = true;
+        replacePlayerSocket(room, existing, socket);
       } else {
         room.players.set(socket.data.uid, {
           uid: socket.data.uid,
           name: cleanName(payload.name, socket.data.displayName),
           socketId: socket.id, connected: true
         });
+        socket.data.roomCode = code;
       }
       socket.join(code);
-      socket.data.roomCode = code;
       socket.emit('room:joined', { code });
       sendRoom(room);
     } catch (error) { emitError(socket, error); }
@@ -436,4 +457,4 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`Who's the Spy listening on ${PORT}`);
 });
 
-module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, ensureRoomSwitchAllowed };
+module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, findActiveRoomForUid, ensureRoomSwitchAllowed };
