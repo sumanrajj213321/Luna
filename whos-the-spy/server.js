@@ -179,6 +179,7 @@ io.on('connection', socket => {
       if (!clue) throw new Error('Write a short clue first.');
       if (room.clues.has(socket.data.uid)) throw new Error('You already submitted a clue this round.');
       room.clues.set(socket.data.uid, clue);
+      socket.emit('clue:accepted');
       io.to(room.code).emit('clue:posted', { name: room.players.get(socket.data.uid).name, clue });
       if (room.clues.size === [...room.players.values()].filter(p => p.connected).length) {
         io.to(room.code).emit('clue:allSubmitted');
