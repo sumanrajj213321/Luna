@@ -62,6 +62,15 @@ function cleanName(value, fallback) {
   const name = String(value || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, NAME_LIMIT);
   return name || fallback;
 }
+function removePlayerFromRoom(room, uid) {
+  if (!room.players.has(uid)) return { removed: false, empty: ![...room.players.values()].some(p => p.connected) };
+  room.players.delete(uid);
+  if (room.hostId === uid) {
+    const next = [...room.players.values()].find(p => p.connected);
+    if (next) room.hostId = next.uid;
+  }
+  return { removed: true, empty: ![...room.players.values()].some(p => p.connected) };
+}
 function publicRoom(room) {
   return {
     code: room.code, hostId: room.hostId, phase: room.phase, round: room.round,
@@ -311,18 +320,13 @@ io.on('connection', socket => {
       const room = code && rooms.get(code);
       if (!room) return;
       const player = room.players.get(socket.data.uid);
-      if (player && player.socketId === socket.id) room.players.delete(socket.data.uid);
+      if (player && player.socketId === socket.id) {
+        const result = removePlayerFromRoom(room, socket.data.uid);
+        if (result.empty) rooms.delete(code);
+        else sendRoom(room);
+      }
       socket.leave(code);
       socket.data.roomCode = null;
-      if (![...room.players.values()].some(p => p.connected)) {
-        rooms.delete(code);
-        return;
-      }
-      if (room.hostId === socket.data.uid) {
-        const next = [...room.players.values()].find(p => p.connected);
-        if (next) room.hostId = next.uid;
-      }
-      sendRoom(room);
     } catch (error) { emitError(socket, error); }
   });
 
@@ -346,4 +350,4 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`Who's the Spy listening on ${PORT}`);
 });
 
-module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom, agoraRtcUid };
+module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom };
