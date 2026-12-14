@@ -153,6 +153,7 @@ fun WhoIsSpyScreen(
                     factory = { context ->
                         WebView(context).apply {
                             webView = this
+                            setBackgroundColor(android.graphics.Color.rgb(16, 11, 29))
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.allowFileAccess = false
@@ -201,6 +202,10 @@ fun WhoIsSpyScreen(
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                     loading = true
                                     pageError = null
+                                }
+
+                                override fun onPageCommitVisible(view: WebView?, url: String?) {
+                                    loading = false
                                 }
 
                                 override fun onPageFinished(view: WebView?, url: String?) {
