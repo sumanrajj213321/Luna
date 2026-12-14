@@ -100,6 +100,10 @@ function notifyVoteResets(room, voterIds) {
 function activePlayerCount(room) {
   return [...room.players.values()].filter(player => player.connected).length;
 }
+function canJoinRoom(room, uid) {
+  const existing = room.players.get(uid);
+  return !!(existing && existing.connected) || activePlayerCount(room) < 12;
+}
 function buildVotingResult(room) {
   const counts = {};
   for (const id of room.votes.values()) counts[id] = (counts[id] || 0) + 1;
@@ -284,7 +288,7 @@ io.on('connection', socket => {
       const existing = room.players.get(socket.data.uid);
       // Offline members remain in the roster for reconnects, but must not
       // consume a live seat or prevent a new player from joining.
-      if (!existing && activePlayerCount(room) >= 12) throw new Error('This room is full.');
+      if (!canJoinRoom(room, socket.data.uid)) throw new Error('This room is full.');
       if (existing) {
         existing.socketId = socket.id;
         existing.connected = true;
@@ -431,4 +435,4 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`Who's the Spy listening on ${PORT}`);
 });
 
-module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, ensureRoomSwitchAllowed };
+module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, ensureRoomSwitchAllowed };
