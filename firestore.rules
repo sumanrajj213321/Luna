@@ -2223,6 +2223,12 @@ service cloud.firestore {
     // Relationship familiarity remains gift-trigger controlled. A recipient may only
     // activate a pair in the same atomic transaction that accepts its live invitation.
     match /relationship_pairs/{pairId} {
+      match /couple_gifts/{giftId} {
+        allow get, list: if isSignedIn() &&
+          exists(/databases/$(database)/documents/relationship_pairs/$(pairId)) &&
+          request.auth.uid in get(/databases/$(database)/documents/relationship_pairs/$(pairId)).data.userIds;
+        allow create, update, delete: if false;
+      }
       allow get, list: if isSignedIn() &&
         request.auth.uid in existing().userIds;
       allow create, delete: if false;

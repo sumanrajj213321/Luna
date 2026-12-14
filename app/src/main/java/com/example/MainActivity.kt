@@ -141,6 +141,7 @@ import com.example.ui.screens.EventDetailsScreen
 import com.example.ui.screens.CharmLevelsScreen
 import com.example.ui.screens.ShopScreen
 import com.example.ui.screens.RelationshipScreen
+import com.example.ui.screens.CoupleHomeScreen
 import com.example.ui.screens.PublicProfileSheet
 import com.example.ui.screens.RoomQuickProfileDialog
 import com.example.ui.screens.RoomsHubScreen
@@ -906,6 +907,7 @@ private fun AuthenticatedVibePlayApp(
                                         onSignOut = signOutAction,
                                         onOpenShop = { navController.navigate("shop") },
                                         onOpenRelationships = { navController.navigate("relationships") },
+                                        onOpenCoupleHome = { navController.navigate("couple-home") },
                                         onOpenCharmLevels = { navController.navigate("charm-levels") },
                                         isOfficialAdmin = isOfficialAdmin,
                                         onOpenAdmin = { navController.navigate("admin-events") }
@@ -927,6 +929,10 @@ private fun AuthenticatedVibePlayApp(
                                         onPurchase = { category, itemId -> viewModel.purchaseShopCosmetic(category, itemId) },
                                         onEquip = { category, itemId -> viewModel.equipShopCosmetic(category, itemId) }
                                     )
+                                }
+
+                                composable("couple-home") {
+                                    CoupleHomeScreen(currentUserId = uid, onBack = { navController.popBackStack() })
                                 }
 
                                 composable("relationships") {

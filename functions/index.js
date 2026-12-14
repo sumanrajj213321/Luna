@@ -366,6 +366,57 @@ function levelFor(points) {
   return level;
 }
 
+// Keep a private, pair-scoped Blessings feed for gifts received by either Couple member.
+exports.recordCoupleBlessingGift = onDocumentCreated(
+  { document: "gift_transactions/{giftId}", region: "asia-south1", retry: true },
+  async (event) => {
+    const gift = event.data && event.data.data();
+    if (!gift) return;
+    const recipientId = gift.recipientId;
+    const senderId = gift.senderId;
+    const coinCost = Number(gift.coinCost);
+    const quantity = Number(gift.quantity || 1);
+    if (typeof recipientId !== "string" || !recipientId ||
+        typeof senderId !== "string" || !senderId ||
+        !Number.isSafeInteger(coinCost) || coinCost <= 0 ||
+        !Number.isSafeInteger(quantity) || quantity <= 0) return;
+
+    const linkRef = db.collection("relationship_links").doc(recipientId);
+    const processedRef = db.collection("couple_blessing_gift_events").doc(event.params.giftId);
+    await db.runTransaction(async (tx) => {
+      const [processed, link] = await Promise.all([tx.get(processedRef), tx.get(linkRef)]);
+      if (processed.exists || !link.exists || link.get("tagType") !== "COUPLE") return;
+      const partnerId = link.get("partnerId");
+      if (typeof partnerId !== "string" || !partnerId || partnerId === recipientId) return;
+      const pairId = pairKey(recipientId, partnerId);
+      const pairRef = db.collection("relationship_pairs").doc(pairId);
+      const pair = await tx.get(pairRef);
+      if (!pair.exists || pair.get("tagStatus") !== "ACTIVE" || pair.get("tagType") !== "COUPLE") return;
+      const members = pair.get("userIds");
+      if (!Array.isArray(members) || !members.includes(recipientId) || !members.includes(partnerId)) return;
+
+      const giftRef = pairRef.collection("couple_gifts").doc(event.params.giftId);
+      tx.create(giftRef, {
+        giftId: event.params.giftId,
+        senderId,
+        senderName: String(gift.senderName || "User").slice(0, 60),
+        recipientId,
+        recipientName: String(gift.recipientName || "User").slice(0, 60),
+        giftName: String(gift.giftName || "Gift").slice(0, 60),
+        coinCost,
+        quantity,
+        roomId: String(gift.roomId || ""),
+        createdAt: gift.createdAt || FieldValue.serverTimestamp()
+      });
+      tx.create(processedRef, {
+        giftId: event.params.giftId,
+        pairId,
+        processedAt: FieldValue.serverTimestamp()
+      });
+    });
+  }
+);
+
 exports.recordRelationshipFamiliarity = onDocumentCreated(
   {
     document: "gift_transactions/{giftId}",
@@ -409,6 +460,20 @@ exports.recordRelationshipFamiliarity = onDocumentCreated(
         level: levelFor(familiarityPoints),
         updatedAt: FieldValue.serverTimestamp()
       };
+
+      // Couple Home intimacy is coin-for-point and only counts gifts exchanged
+      // directly between the two members of an already active Couple tag.
+      // The relationship_gift_events marker below makes retries idempotent.
+      if (pairData.tagStatus === "ACTIVE" && pairData.tagType === "COUPLE" &&
+          Array.isArray(pairData.userIds) &&
+          pairData.userIds.length === 2 &&
+          pairData.userIds.includes(senderId) &&
+          pairData.userIds.includes(recipientId)) {
+        const currentIntimacy = Number(pairData.intimacyPoints || 0);
+        if (Number.isSafeInteger(currentIntimacy) && currentIntimacy >= 0) {
+          pairUpdate.intimacyPoints = currentIntimacy + coinCost;
+        }
+      }
 
       // An accepted tag remains locked until the pair reaches 10,000 familiarity.
       const activatesTag = pairData.tagStatus === "WAITING_FAMILIARITY" &&
