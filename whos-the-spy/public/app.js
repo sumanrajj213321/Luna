@@ -7,6 +7,20 @@
   const error = message => { $('lobbyError').textContent = message || ''; };
   const send = (event, payload) => { if (socket?.connected) socket.emit(event, payload || {}); };
   function voiceStatus(message) { $('voiceStatus').textContent = message; }
+  let agoraSdkPromise = null;
+  function ensureAgoraSdk() {
+    if (window.AgoraRTC) return Promise.resolve(window.AgoraRTC);
+    if (agoraSdkPromise) return agoraSdkPromise;
+    agoraSdkPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://download.agora.io/sdk/release/AgoraRTC_N-4.23.4.js';
+      script.async = true;
+      script.onload = () => window.AgoraRTC ? resolve(window.AgoraRTC) : reject(new Error('Voice SDK did not initialize.'));
+      script.onerror = () => { agoraSdkPromise = null; reject(new Error('Voice SDK could not load. Check your connection.')); };
+      document.head.appendChild(script);
+    });
+    return agoraSdkPromise;
+  }
   function syncMicForPhase() {
     if (!localAudioTrack) return;
     const votingMuted = roomPhase === 'voting';
@@ -59,8 +73,17 @@
   }
   async function joinVoiceWithToken(data) {
     if (!wantsVoice || exitingRoom || !room || !socket?.connected) { voiceBusy = false; return; }
-    if (!window.AgoraRTC) { voiceStatus('Voice SDK could not load. Check connection.'); voiceBusy = false; $('voiceJoin').disabled = false; return; }
     const generation = voiceGeneration;
+    try { await ensureAgoraSdk(); }
+    catch (sdkError) {
+      if (generation === voiceGeneration) {
+        voiceStatus(sdkError.message || 'Voice SDK could not load. Check connection.');
+        voiceBusy = false;
+        $('voiceJoin').disabled = false;
+      }
+      return;
+    }
+    if (generation !== voiceGeneration || !wantsVoice || exitingRoom || !room || !socket?.connected) { voiceBusy = false; return; }
     let client = null, track = null;
     const isCurrent = () => generation === voiceGeneration && wantsVoice && !exitingRoom && !!room && !!socket?.connected;
     try {
