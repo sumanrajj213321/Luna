@@ -260,6 +260,7 @@ io.on('connection', socket => {
       const room = rooms.get(code);
       const player = room && room.players.get(socket.data.uid);
       if (!room || !player) throw new Error('Your previous room is no longer available. Join again with its code.');
+      if (!canJoinRoom(room, socket.data.uid)) throw new Error('This room is full. Wait for a player to leave, then rejoin.');
       ensureRoomSwitchAllowed(socket, code);
       player.socketId = socket.id;
       player.connected = true;
