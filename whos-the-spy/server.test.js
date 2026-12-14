@@ -139,9 +139,10 @@ test('explicit exit completes voting and creates the result when all online play
     players: new Map([
       ['spy', { name: 'Spy', connected: true }],
       ['one', { name: 'One', connected: true }],
+      ['two', { name: 'Two', connected: true }],
       ['offline', { name: 'Offline', connected: false }]
     ]),
-    votes: new Map([['one', 'spy'], ['spy', 'one']])
+    votes: new Map([['one', 'spy'], ['two', 'spy'], ['spy', 'one']])
   };
   const advance = advanceRoomAfterPlayerRemoval(room);
   assert.equal(room.phase, 'result');
