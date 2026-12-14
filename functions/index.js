@@ -410,6 +410,20 @@ exports.recordRelationshipFamiliarity = onDocumentCreated(
         updatedAt: FieldValue.serverTimestamp()
       };
 
+      // Couple Home intimacy is coin-for-point and only counts gifts exchanged
+      // directly between the two members of an already active Couple tag.
+      // The relationship_gift_events marker below makes retries idempotent.
+      if (pairData.tagStatus === "ACTIVE" && pairData.tagType === "COUPLE" &&
+          Array.isArray(pairData.userIds) &&
+          pairData.userIds.length === 2 &&
+          pairData.userIds.includes(senderId) &&
+          pairData.userIds.includes(recipientId)) {
+        const currentIntimacy = Number(pairData.intimacyPoints || 0);
+        if (Number.isSafeInteger(currentIntimacy) && currentIntimacy >= 0) {
+          pairUpdate.intimacyPoints = currentIntimacy + coinCost;
+        }
+      }
+
       // An accepted tag remains locked until the pair reaches 10,000 familiarity.
       const activatesTag = pairData.tagStatus === "WAITING_FAMILIARITY" &&
         familiarityPoints >= familiarityRequiredFor(pairData.acceptedTagType) &&
