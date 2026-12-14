@@ -7,7 +7,7 @@ process.env.YUNA_FIREBASE_PROJECT_ID = 'yuna-test-project';
 process.env.PORT = '10000';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
-const { server, rooms, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember } = require('./server');
+const { server, rooms, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState } = require('./server');
 const { RtcTokenBuilder } = require('agora-token');
 
 test('health endpoint responds without exposing credentials', async () => {
@@ -50,12 +50,16 @@ test('leaving player is removed and host is reassigned to an online player', () 
       ['host', { uid: 'host', connected: true }],
       ['next', { uid: 'next', connected: true }],
       ['offline', { uid: 'offline', connected: false }]
-    ])
+    ]),
+    votes: new Map([['host', 'next'], ['next', 'offline']]),
+    clues: new Map([['host', 'clue from host'], ['next', 'clue from next']])
   };
   const result = removePlayerFromRoom(room, 'host');
   assert.deepEqual(result, { removed: true, empty: false });
   assert.equal(room.players.has('host'), false);
   assert.equal(room.hostId, 'next');
+  assert.equal(room.votes.has('host'), false);
+  assert.equal(room.clues.has('host'), false);
 });
 
 test('room is empty when the last connected player exits', () => {
@@ -64,6 +68,18 @@ test('room is empty when the last connected player exits', () => {
     players: new Map([['host', { uid: 'host', connected: true }]])
   };
   assert.deepEqual(removePlayerFromRoom(room, 'host'), { removed: true, empty: true });
+});
+
+test('offline player round submissions are cleared before the round continues', () => {
+  const room = {
+    votes: new Map([['offline', 'host'], ['host', 'offline']]),
+    clues: new Map([['offline', 'late clue'], ['host', 'host clue']])
+  };
+  clearPlayerRoundState(room, 'offline');
+  assert.equal(room.votes.has('offline'), false);
+  assert.equal(room.clues.has('offline'), false);
+  assert.equal(room.votes.get('host'), 'offline');
+  assert.equal(room.clues.get('host'), 'host clue');
 });
 
 test('voice access requires the same connected socket to remain in the room', () => {
