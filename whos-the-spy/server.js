@@ -298,10 +298,20 @@ io.on('connection', socket => {
           round: room.round
         });
       }
+      sendRoom(room);
+      if (room.phase === 'clues' || room.phase === 'voting') {
+        socket.emit('game:restore', {
+          phase: room.phase,
+          hasClue: room.clues.has(player.uid),
+          hasVoted: room.votes.has(player.uid),
+          clues: [...room.clues.entries()].map(([uid, clue]) => ({
+            name: room.players.get(uid)?.name || 'Player', clue
+          }))
+        });
+      }
       if (room.phase === 'result' && room.lastResult) {
         socket.emit('game:result', room.lastResult);
       }
-      sendRoom(room);
     } catch (error) { emitError(socket, error); }
   });
 
