@@ -3,7 +3,7 @@ name: Android Compile Only
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'feature/whos-spy-yuna-integration']
 
 permissions:
   contents: read
