@@ -124,7 +124,8 @@ function advanceRoomAfterPlayerRemoval(room) {
   }
   if (room.phase === 'voting' && room.votes.size >= activePlayerCount(room)) {
     room.phase = 'result';
-    return { event: 'game:result', payload: buildVotingResult(room) };
+    room.lastResult = buildVotingResult(room);
+    return { event: 'game:result', payload: room.lastResult };
   }
   return null;
 }
@@ -262,7 +263,7 @@ io.on('connection', socket => {
       const code = makeCode();
       const room = {
         code, hostId: socket.data.uid, phase: 'lobby', round: 0,
-        players: new Map(), spyId: null, word: null, category: null,
+        players: new Map(), spyId: null, word: null, category: null, lastResult: null,
         votes: new Map(), clues: new Map(), createdAt: Date.now()
       };
       room.players.set(socket.data.uid, {
@@ -296,6 +297,9 @@ io.on('connection', socket => {
           category: room.category,
           round: room.round
         });
+      }
+      if (room.phase === 'result' && room.lastResult) {
+        socket.emit('game:result', room.lastResult);
       }
       sendRoom(room);
     } catch (error) { emitError(socket, error); }
@@ -344,6 +348,7 @@ io.on('connection', socket => {
       room.round += 1;
       room.votes.clear();
       room.clues.clear();
+      room.lastResult = null;
       sendPrivateRoles(room);
       sendRoom(room);
     } catch (error) { emitError(socket, error); }
@@ -388,7 +393,8 @@ io.on('connection', socket => {
       socket.emit('vote:received');
       if (room.votes.size >= activePlayerCount(room)) {
         room.phase = 'result';
-        io.to(room.code).emit('game:result', buildVotingResult(room));
+        room.lastResult = buildVotingResult(room);
+        io.to(room.code).emit('game:result', room.lastResult);
         sendRoom(room);
       }
     } catch (error) { emitError(socket, error); }
@@ -401,7 +407,7 @@ io.on('connection', socket => {
       if (room.phase !== 'result') throw new Error('Finish the current round first.');
       room.phase = 'lobby';
       room.spyId = null; room.word = null; room.category = null;
-      room.votes.clear(); room.clues.clear();
+      room.votes.clear(); room.clues.clear(); room.lastResult = null;
       sendRoom(room);
     } catch (error) { emitError(socket, error); }
   });
