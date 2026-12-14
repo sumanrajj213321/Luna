@@ -7,7 +7,7 @@ process.env.YUNA_FIREBASE_PROJECT_ID = 'yuna-test-project';
 process.env.PORT = '10000';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
-const { server, rooms, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, buildVotingResult, advanceRoomAfterPlayerRemoval } = require('./server');
+const { server, rooms, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, ensureRoomSwitchAllowed } = require('./server');
 const { RtcTokenBuilder } = require('agora-token');
 
 test('health endpoint responds without exposing credentials', async () => {
@@ -161,6 +161,29 @@ test('voice access requires the same connected socket to remain in the room', ()
   room.players.get('member').connected = false;
   assert.equal(isActiveRoomMember(room, 'member', 'socket-1'), false);
   assert.equal(isActiveRoomMember(null, 'member', 'socket-1'), false);
+});
+
+test('stale sockets cannot act as the current room member', () => {
+  const room = {
+    players: new Map([['member', { uid: 'member', socketId: 'new-socket', connected: true }]])
+  };
+  rooms.set('SOCK1', room);
+  const activeSocket = { id: 'new-socket', data: { uid: 'member', roomCode: 'SOCK1' } };
+  const staleSocket = { id: 'old-socket', data: { uid: 'member', roomCode: 'SOCK1' } };
+  assert.equal(requireRoom(activeSocket), room);
+  assert.throws(() => requireRoom(staleSocket), /active room/);
+  rooms.delete('SOCK1');
+});
+
+test('a connected player cannot silently switch to a second room', () => {
+  const room = {
+    players: new Map([['member', { uid: 'member', socketId: 'socket', connected: true }]])
+  };
+  rooms.set('ROOM1', room);
+  const socket = { id: 'socket', data: { uid: 'member', roomCode: 'ROOM1' } };
+  assert.throws(() => ensureRoomSwitchAllowed(socket, 'ROOM2'), /Leave your current room/);
+  assert.equal(socket.data.roomCode, 'ROOM1');
+  rooms.delete('ROOM1');
 });
 
 test('public room snapshot never exposes the secret word or spy identity', () => {
