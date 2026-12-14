@@ -163,7 +163,9 @@ fun WhoIsSpyScreen(
                                     request: WebResourceRequest?
                                 ): Boolean {
                                     val target = request?.url ?: return true
-                                    return target.scheme != "https" || target.host != trustedHost
+                                    return target.scheme != "https" ||
+                                        target.host != trustedHost ||
+                                        target.port != gameUri?.port
                                 }
 
                                 override fun onReceivedError(
