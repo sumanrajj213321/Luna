@@ -179,6 +179,8 @@ fun WhoIsSpyScreen(
                             webView = this
                             setBackgroundColor(android.graphics.Color.rgb(16, 11, 29))
                             settings.javaScriptEnabled = true
+                            // Always fetch the current game shell/scripts; avoid stale cached HTML after server updates.
+                            settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
                             settings.domStorageEnabled = true
                             settings.allowFileAccess = false
                             settings.allowContentAccess = false
