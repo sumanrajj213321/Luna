@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const sections = ['signin','lobby','room','game','rules'];
   let socket = null, uid = null, room = null, isHost = false, myRole = null, hasClue = false, hasVoted = false, roomPhase = 'lobby', voiceAutoAttempted = false, userMuted = false, exitingRoom = false;
-  let agoraClient = null, localAudioTrack = null, voiceJoined = false, voiceMuted = false, voiceBusy = false, wantsVoice = false, voiceGeneration = 0;
+  let agoraClient = null, localAudioTrack = null, voiceJoined = false, voiceMuted = false, voiceBusy = false, wantsVoice = false, voiceGeneration = 0, phaseEndsAt = null;
   const show = id => sections.forEach(name => $(name).classList.toggle('hidden', name !== id));
   const error = message => { $('lobbyError').textContent = message || ''; };
   const send = (event, payload) => { if (socket?.connected) socket.emit(event, payload || {}); };
@@ -39,6 +39,7 @@
     if (socket?.connected) socket.emit('room:leave');
     room = null;
     roomPhase = 'lobby';
+    phaseEndsAt = null;
     isHost = false;
     myRole = null;
     voiceAutoAttempted = false;
@@ -196,7 +197,7 @@
     socket.on('room:joined', e => { exitingRoom = false; room = e.code; roomPhase = 'lobby'; voiceAutoAttempted = false; $('exitRoom').classList.remove('hidden'); $('code').textContent = room; });
     socket.on('room:update', data => {
       if (exitingRoom) return;
-      room = data.code; roomPhase = data.phase; isHost = data.hostId === uid;
+      room = data.code; roomPhase = data.phase; phaseEndsAt = data.phaseEndsAt || null; isHost = data.hostId === uid;
       $('exitRoom').classList.remove('hidden');
       requestVoiceConnection();
       syncMicForPhase();
@@ -315,6 +316,13 @@
       $('nextRound').classList.toggle('hidden', !isHost);
     });
   }
+  setInterval(() => {
+    const el = $('phaseTimer');
+    if (!el) return;
+    if (!phaseEndsAt || !['clues','voting'].includes(roomPhase)) { el.textContent = ''; return; }
+    const seconds = Math.max(0, Math.ceil((phaseEndsAt - Date.now()) / 1000));
+    el.textContent = (roomPhase === 'clues' ? 'Discussion ' : 'Voting ') + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  }, 250);
   window.yunaGameReady = true;
   window.onYunaIdentityToken = token => { if (typeof token === 'string' && token.length > 40) connect(token); };
   $('rulesButton').addEventListener('click', () => show('rules'));
