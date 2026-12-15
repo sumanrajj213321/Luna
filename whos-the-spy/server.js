@@ -25,7 +25,7 @@ app.disable('x-powered-by');
 // receives a direct, lightweight HTTP 200 response.
 app.get('/api/health', (_req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.status(200).type('text/plain').send('ok');
+  res.status(200).json({ ok: true, service: 'yuna-whos-the-spy' });
 });
 app.use(express.static(path.join(__dirname, 'public'), { etag: true, maxAge: '1h' }));
 app.get('/api/config', (_req, res) => res.json({ game: "Who's the Spy", minPlayers: 3, maxPlayers: 12 }));
