@@ -426,6 +426,7 @@ io.on('connection', socket => {
         room.players.set(socket.data.uid, {
           uid: socket.data.uid,
           name: cleanName(payload.name, socket.data.displayName),
+          photoURL: socket.data.photoURL,
           socketId: socket.id, connected: true
         });
         socket.data.roomCode = code;
