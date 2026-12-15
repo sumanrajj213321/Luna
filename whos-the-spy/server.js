@@ -9,15 +9,33 @@ const admin = require('firebase-admin');
 
 const PORT = Number(process.env.PORT || 10000);
 const PROJECT_ID = process.env.YUNA_FIREBASE_PROJECT_ID;
-if (!PROJECT_ID) throw new Error('YUNA_FIREBASE_PROJECT_ID is required.');
+let firebaseReady = false;
+let firebaseInitError = null;
+let firebaseInitPromise;
 
-// Render can inject a service-account JSON secret; other GCP hosts can use ADC.
-if (!admin.apps.length) {
-  const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  const credential = serviceAccountJson
-    ? admin.credential.cert(JSON.parse(serviceAccountJson))
-    : admin.credential.applicationDefault();
-  admin.initializeApp({ credential, projectId: PROJECT_ID });
+// Firebase initialization is deliberately separated from the HTTP listener.
+// Render can reach /api/health immediately; the endpoint reports 503 until
+// Firebase credentials have actually initialized, rather than timing out.
+function initializeFirebase() {
+  if (firebaseInitPromise) return firebaseInitPromise;
+  firebaseInitPromise = Promise.resolve().then(() => {
+    if (!PROJECT_ID) throw new Error('YUNA_FIREBASE_PROJECT_ID is required.');
+    if (!admin.apps.length) {
+      const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+      const credential = serviceAccountJson
+        ? admin.credential.cert(JSON.parse(serviceAccountJson))
+        : admin.credential.applicationDefault();
+      admin.initializeApp({ credential, projectId: PROJECT_ID });
+    }
+    firebaseReady = true;
+    console.log('Firebase Admin initialized for project:', PROJECT_ID);
+    return true;
+  }).catch(error => {
+    firebaseInitError = error;
+    console.error('Firebase Admin initialization failed:', error.message);
+    throw error;
+  });
+  return firebaseInitPromise;
 }
 const app = express();
 app.disable('x-powered-by');
@@ -25,7 +43,13 @@ app.disable('x-powered-by');
 // receives a direct, lightweight HTTP 200 response.
 app.get('/api/health', (_req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.status(200).json({ ok: true, service: 'yuna-whos-the-spy' });
+  const ready = firebaseReady;
+  res.status(ready ? 200 : 503).json({
+    ok: ready,
+    service: 'yuna-whos-the-spy',
+    firebase: ready ? 'ready' : 'initializing',
+    ...(firebaseInitError ? { error: 'Firebase Admin initialization failed' } : {})
+  });
 });
 app.use(express.static(path.join(__dirname, 'public'), { etag: true, maxAge: '1h' }));
 app.get('/api/config', (_req, res) => res.json({ game: "Who's the Spy", minPlayers: 3, maxPlayers: 12 }));
@@ -203,6 +227,7 @@ function emitError(socket, error) {
 
 io.use(async (socket, next) => {
   try {
+    await initializeFirebase();
     const token = socket.handshake.auth && socket.handshake.auth.firebaseToken;
     if (typeof token !== 'string' || token.length < 40 || token.length > 10000) throw new Error('Sign in to Yuna before playing.');
     const decoded = await admin.auth().verifyIdToken(token, true);
@@ -520,7 +545,11 @@ io.on('connection', socket => {
 
 server.listen(PORT, '0.0.0.0', () => {
   const address = server.address();
-  console.log(`Who's the Spy listening on ${typeof address === 'object' && address ? address.address : 'unknown'}:${typeof address === 'object' && address ? address.port : PORT}`);
+  console.log(`Who's the Spy HTTP listener ready on ${typeof address === 'object' && address ? address.address : 'unknown'}:${typeof address === 'object' && address ? address.port : PORT}`);
+  initializeFirebase().catch(() => {
+    // Keep the HTTP process alive so health/logs expose the exact readiness
+    // failure. Socket authentication remains blocked until Firebase is ready.
+  });
 });
 
 module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, findActiveRoomForUid, ensureRoomSwitchAllowed };
