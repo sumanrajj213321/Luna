@@ -137,7 +137,19 @@
     if (socket) socket.disconnect();
     socket = io({ auth: { firebaseToken: token }, transports: ['websocket','polling'] });
     $('connection').textContent = 'Signing in…';
-    socket.on('connect', () => { $('connection').textContent = 'Connected'; voiceAutoAttempted = false; if (room) send('room:rejoin', {code:room}); else { show('room'); $('roomHint').textContent = 'Finding players and assigning your seat automatically…'; send('room:quickMatch', {name: window.yunaDisplayName || 'Player'}); } });
+    socket.on('connect', () => {
+      $('connection').textContent = 'Connected';
+      voiceAutoAttempted = false;
+      if (room) {
+        send('room:rejoin', {code:room});
+      } else {
+        // Keep the lobby visible so players can deliberately create or join
+        // a room. Do not silently place every newly signed-in player into
+        // an unrelated quick-match room.
+        error('');
+        show('lobby');
+      }
+    });
     socket.on('session:ready', data => { uid = data.uid; });
     socket.on('connect_error', e => { $('connection').textContent = 'Sign-in needed'; show('signin'); $('signin').querySelector('p').textContent = e.message || 'Could not verify your Yuna account.'; });
     socket.on('disconnect', () => { $('connection').textContent = 'Reconnecting…'; wantsVoice = false; if (voiceJoined || voiceBusy) leaveVoice(); voiceAutoAttempted = false; });
