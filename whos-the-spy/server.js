@@ -99,7 +99,7 @@ function cleanName(value, fallback) {
   return name || fallback;
 }
 function cleanChatMessage(value) {
-  return String(value || '').replace(/[<>\\u0000-\\u001f]/g, '').trim().slice(0, 200);
+  return String(value || '').replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
 }
 function removePlayerFromRoom(room, uid) {
   if (!room.players.has(uid)) return { removed: false, empty: ![...room.players.values()].some(p => p.connected), resetVoters: [] };
