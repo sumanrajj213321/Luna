@@ -7,7 +7,7 @@ process.env.YUNA_FIREBASE_PROJECT_ID = 'yuna-test-project';
 process.env.PORT = '10000';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
-const { server, rooms, makeCode, cleanChatMessage, cleanPhotoUrl, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, findActiveRoomForUid, ensureRoomSwitchAllowed } = require('./server');
+const { server, rooms, makeCode, cleanChatMessage, cleanPhotoUrl, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, clearPhaseTimer, setPhaseTimer, requireRoom, findActiveRoomForUid, ensureRoomSwitchAllowed } = require('./server');
 const { RtcTokenBuilder } = require('agora-token');
 
 test('health endpoint reports process liveness while readiness is separate', async () => {
@@ -272,6 +272,64 @@ test('public room snapshot never exposes the secret word or spy identity', () =>
   assert.equal(snapshot.players.length, 2);
   assert.equal(Object.hasOwn(snapshot, 'spyId'), false);
   assert.equal(Object.hasOwn(snapshot, 'word'), false);
+});
+
+
+test('server phase timers move discussion to voting and voting to results', async () => {
+  const room = {
+    code: 'TIMER1', phase: 'clues', phaseEndsAt: null, phaseTimer: null,
+    spyId: 'spy', word: 'Airport', category: 'Places',
+    players: new Map([
+      ['spy', { name: 'Spy', connected: true }],
+      ['one', { name: 'One', connected: true }],
+      ['two', { name: 'Two', connected: true }]
+    ]),
+    votes: new Map(), clues: new Map()
+  };
+  rooms.set(room.code, room);
+  try {
+    setPhaseTimer(room, 'clues', 10);
+    await new Promise(resolve => setTimeout(resolve, 30));
+    assert.equal(room.phase, 'voting');
+    assert.equal(typeof room.phaseEndsAt, 'number');
+    assert.ok(room.phaseTimer);
+
+    room.votes.set('one', 'spy');
+    setPhaseTimer(room, 'voting', 10);
+    await new Promise(resolve => setTimeout(resolve, 30));
+    assert.equal(room.phase, 'result');
+    assert.equal(room.lastResult.caught, false);
+    assert.equal(room.phaseEndsAt, null);
+    assert.equal(room.phaseTimer, null);
+  } finally {
+    clearPhaseTimer(room);
+    rooms.delete(room.code);
+  }
+});
+
+test('player-removal completion cancels the active voting deadline', () => {
+  const room = {
+    code: 'TIMER2', phase: 'voting', phaseEndsAt: null, phaseTimer: null,
+    spyId: 'spy', word: 'Airport', category: 'Places',
+    players: new Map([
+      ['spy', { name: 'Spy', connected: true }],
+      ['one', { name: 'One', connected: true }]
+    ]),
+    votes: new Map([['spy', 'one'], ['one', 'spy']]), clues: new Map()
+  };
+  rooms.set(room.code, room);
+  try {
+    setPhaseTimer(room, 'voting', 10_000);
+    assert.ok(room.phaseTimer);
+    const advance = advanceRoomAfterPlayerRemoval(room);
+    assert.equal(advance.event, 'game:result');
+    assert.equal(room.phase, 'result');
+    assert.equal(room.phaseEndsAt, null);
+    assert.equal(room.phaseTimer, null);
+  } finally {
+    clearPhaseTimer(room);
+    rooms.delete(room.code);
+  }
 });
 
 test.after(async () => {
