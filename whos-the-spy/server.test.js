@@ -10,11 +10,19 @@ delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 const { server, rooms, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, findActiveRoomForUid, ensureRoomSwitchAllowed } = require('./server');
 const { RtcTokenBuilder } = require('agora-token');
 
-test('health endpoint responds without exposing credentials', async () => {
+test('health endpoint reports process liveness while readiness is separate', async () => {
   if (!server.listening) await new Promise(resolve => server.once('listening', resolve));
-  const response = await fetch('http://127.0.0.1:10000/api/health');
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true, service: 'yuna-whos-the-spy', firebase: 'ready' });
+  const base = 'http://127.0.0.1:10000';
+  const health = await fetch(base + '/api/health');
+  assert.equal(health.status, 200);
+  assert.deepEqual(await health.json(), {
+    ok: true, service: 'yuna-whos-the-spy', firebase: 'ready'
+  });
+  const ready = await fetch(base + '/api/ready');
+  assert.equal(ready.status, 200);
+  assert.deepEqual(await ready.json(), {
+    ok: true, service: 'yuna-whos-the-spy', firebase: 'ready'
+  });
 });
 
 test('room codes are five URL-safe characters', () => {
