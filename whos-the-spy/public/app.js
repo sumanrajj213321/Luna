@@ -163,6 +163,16 @@
       }
     });
     socket.on('voice:token:error', data => { voiceBusy = false; $('voiceJoin').disabled = false; voiceStatus(data.message || 'Voice chat is unavailable'); });
+    socket.on('chat:message', data => {
+      const row = document.createElement('p');
+      const name = document.createElement('strong');
+      name.textContent = (data.name || 'Player') + ': ';
+      const message = document.createElement('span');
+      message.textContent = data.message || '';
+      row.append(name, message);
+      $('roomMessages').append(row);
+      $('room-chat').scrollTop = $('room-chat').scrollHeight;
+    });
     socket.on('game:error', e => {
       error(e.message);
       // If the server restarted or expired this in-memory room, don't leave
@@ -296,7 +306,13 @@
       else if (navigator.clipboard) { await navigator.clipboard.writeText(inviteText); $('inviteButton').textContent='Copied!'; }
     } catch (_) {}
   });
-  $('chatButton').addEventListener('click', () => $('room-chat')?.scrollIntoView({behavior:'smooth',block:'center'}));
+  $('chatForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const message = $('chatInput').value.trim();
+    if (!message) return;
+    send('chat:send', {message});
+    $('chatInput').value = '';
+  });
   $('voiceJoin').addEventListener('click', toggleVoice);
   $('exitRoom').addEventListener('click', exitRoom);
   $('voiceMute').addEventListener('click', async () => { if (!localAudioTrack || roomPhase === 'voting') return; userMuted = !userMuted; syncMicForPhase(); });
