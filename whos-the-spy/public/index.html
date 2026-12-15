@@ -51,7 +51,7 @@
         <div><strong>Room voice</strong><p id="voiceStatus">Voice connects when you enter the room.</p></div>
         <div class="voice-actions"><button id="voiceJoin" class="primary">Join voice</button><button id="voiceMute" class="quiet" disabled>Mute mic</button></div>
       </div>
-      <div class="room-chat" id="room-chat" aria-label="Room messages"><div id="roomMessages" class="room-messages"><p><span class="chat-system">Yuna:</span> Welcome to Who's the Spy!</p><p><span class="chat-system">System:</span> Waiting for players to join…</p></div></div><div class="room-bottom-controls"><button id="chatButton" class="round-control" aria-label="Scroll to room messages">Chat</button></div>
+      <div class="room-chat" id="room-chat" aria-label="Room messages" aria-live="polite"><div id="roomMessages" class="room-messages"><p><span class="chat-system">Yuna:</span> Welcome to Who's the Spy!</p></div></div><form id="chatForm" class="join" autocomplete="off"><input id="chatInput" maxlength="200" placeholder="Message your room…" aria-label="Room message"><button type="submit">Send</button></form>
     </section>
 
     <section id="game" class="panel hidden">
