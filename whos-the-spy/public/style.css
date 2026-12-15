@@ -100,3 +100,6 @@ body{background:linear-gradient(180deg,#2f83d0 0%,#1e5ca4 48%,#1b5597 100%);colo
 .rules-screen li{padding:0 0 12px;line-height:1.5}
 .rules-note{font-weight:700;color:#268dc8!important}
 @media(max-width:480px){.rules-screen{padding:18px}.character-row{grid-template-columns:76px 1fr;gap:12px}.character-icon{width:72px;height:72px}.character-row p{font-size:15px}.seat-grid{min-height:300px}}
+
+.seat-grid .seat-avatar{position:relative;overflow:hidden;display:grid;place-items:center}
+.seat-grid .seat-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
