@@ -2,65 +2,78 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-  <meta name="theme-color" content="#100b1d">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#11152b">
+  <meta name="description" content="Play Who's the Spy with your Yuna friends.">
   <title>Who's the Spy · Yuna</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <main class="shell">
-    <header><div class="mark">Y</div><div><p class="eyebrow">YUNA PARTY GAME</p><h1>Who's the Spy?</h1></div><span id="connection" class="status">Connecting…</span></header>
-    <section id="voiceBar" class="voice-panel">
-      <div><strong>Room voice chat</strong><p id="voiceStatus" class="muted">Voice connects automatically when you enter a game room.</p></div>
-      <div class="voice-actions"><button id="voiceJoin" class="primary">Join voice</button><button id="voiceMute" class="quiet" disabled>Mute mic</button><button id="exitRoom" class="quiet hidden">Exit room</button></div>
-    </section>
+    <header>
+      <div class="mark" aria-hidden="true">Y</div>
+      <div><p class="eyebrow">YUNA ORIGINAL GAME</p><h1>Who's the Spy?</h1></div>
+      <span id="connection" class="status">Connecting…</span>
+    </header>
+
     <section id="signin" class="panel">
-      <h2>Sign in through Yuna</h2><p>This game uses your Yuna account. Open it from the Games shortcut inside Yuna to join a room.</p>
+      <p class="eyebrow">WELCOME TO THE TABLE</p>
+      <h2>Read the room. Find the spy.</h2>
+      <p>Sign in with your Yuna account, join your friends and keep your secret word hidden.</p>
+      <div class="result"><h3>How to play</h3><p>Everyone gets a secret role. Give a clue, listen closely, then vote for who you think is the spy.</p></div>
     </section>
+
     <section id="lobby" class="panel hidden">
-      <h2>Let's play</h2><p class="muted">Create a room or enter a friend's 5-character code.</p>
-      <div class="actions"><button id="create" class="primary">Create room</button></div>
-      <div class="join"><input id="roomCode" maxlength="5" placeholder="ROOM CODE" autocomplete="off"><button id="join">Join</button></div>
-      <p id="lobbyError" class="error"></p>
+      <p class="eyebrow">YOUR NEXT ROUND STARTS HERE</p>
+      <h2>Gather your crew</h2>
+      <p>Create a private room or join a friend with their room code.</p>
+      <button id="create" class="primary full">＋ Create a room</button>
+      <div class="join"><input id="roomCode" maxlength="5" placeholder="ENTER 5-LETTER CODE" autocomplete="off" aria-label="Room code"><button id="join">Join</button></div>
+      <p id="lobbyError" class="error" role="status"></p>
     </section>
+
     <section id="room" class="room-screen hidden">
       <div class="game-topbar">
-        <button id="menuButton" class="round-icon" aria-label="Menu">☰</button>
-        <div class="room-plaque"><span>ID: <strong id="code">-----</strong></span><strong>Who's the Spy</strong></div>
-        <button id="helpButton" class="round-icon" aria-label="Help">?</button>
-        <button id="copy" class="round-icon" aria-label="Copy room code">♧</button>
+        <div class="room-plaque"><span>PRIVATE ROOM</span><strong id="code">-----</strong></div>
+        <button id="copy" class="round-icon" aria-label="Copy room code" title="Copy room code">⧉</button>
+        <button id="exitRoom" class="round-icon hidden" aria-label="Leave room" title="Leave room">×</button>
       </div>
-      <div class="room-clock">◷ <span id="count">Finding players…</span></div>
-      <ul id="players" class="players seat-grid"></ul>
+      <div class="room-clock"><span aria-hidden="true">●</span><span id="count">Finding players…</span></div>
+      <h2>Players <span class="muted">· take your seat</span></h2>
+      <ul id="players" class="seat-grid" aria-live="polite"></ul>
       <div class="room-center-actions">
-        <button id="inviteButton" class="invite-button">Invite</button>
-        <button id="start" class="ready-button hidden">Get Ready</button>
+        <button id="inviteButton" class="invite-button">Invite friends</button>
+        <button id="start" class="ready-button hidden">Start game</button>
       </div>
-      <p id="roomHint" class="room-hint">Your seat is reserved. Waiting for at least 3 players; the round starts automatically.</p>
-      <div class="room-chat" aria-label="Room messages">
-        <div id="roomMessages" class="room-messages">
-          <p><span class="chat-system">Yuna:</span> Welcome to Who's the Spy!</p>
-          <p><span class="chat-system">System:</span> Waiting for players to join…</p>
-        </div>
+      <p id="roomHint" class="room-hint">Waiting for players… At least 3 players are needed.</p>
+      <div class="voice-panel">
+        <div><strong>Room voice</strong><p id="voiceStatus">Voice connects when you enter the room.</p></div>
+        <div class="voice-actions"><button id="voiceJoin" class="primary">Join voice</button><button id="voiceMute" class="quiet" disabled>Mute mic</button></div>
       </div>
-      <div class="room-bottom-controls">
-        <button id="emojiButton" class="round-control" aria-label="Emoji">☺</button>
-        <button id="chatButton" class="round-control" aria-label="Chat">▤</button>
-      </div>
-      <p id="lobbyError" class="error room-error"></p>
+      <p id="lobbyError" class="error room-error" role="status"></p>
     </section>
+
     <section id="game" class="panel hidden">
-      <p class="eyebrow" id="phaseLabel">YOUR SECRET</p><h2 id="roleTitle">Your role</h2>
+      <p class="eyebrow" id="phaseLabel">YOUR SECRET</p>
+      <h2 id="roleTitle">Your role</h2>
       <div id="secret" class="secret">Waiting…</div>
       <p id="roleHelp" class="muted"></p>
-      <div id="clueBox" class="hidden"><label for="clue">Give a one-word clue</label><div class="join"><input id="clue" maxlength="60" placeholder="Your clue"><button id="sendClue">Send</button></div></div>
+      <div id="clueBox" class="hidden">
+        <label for="clue">Your clue</label>
+        <div class="join"><input id="clue" maxlength="60" placeholder="Keep it short…" autocomplete="off"><button id="sendClue" class="primary">Send clue</button></div>
+      </div>
+      <h3>Clues from the room</h3>
       <ul id="clues" class="clues"></ul>
       <button id="beginVoting" class="primary full hidden">Start voting</button>
-      <div id="voteBox" class="hidden"><h3>Who do you think is the spy?</h3><div id="voteChoices" class="vote-list"></div></div>
+      <div id="voteBox" class="hidden"><h3>Who is the spy?</h3><p class="muted">Choose one player. Your vote stays private.</p><div id="voteChoices" class="vote-list"></div></div>
       <div id="resultBox" class="hidden"></div>
       <button id="nextRound" class="primary full hidden">Play another round</button>
     </section>
-    <footer>Play fair · Keep your secret word private</footer>
+
+    <footer>YUNA · THINK SMART · KEEP YOUR WORD SECRET</footer>
   </main>
-  <script src="/socket.io/socket.io.js"></script><script src="/app.js"></script>
-</body></html>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
