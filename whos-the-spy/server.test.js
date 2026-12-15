@@ -294,7 +294,7 @@ test('server phase timers move discussion to voting and voting to results', asyn
     assert.equal(typeof room.phaseEndsAt, 'number');
     assert.ok(room.phaseTimer);
 
-    room.votes.set('one', 'spy');
+    room.votes.set('one', 'two');
     setPhaseTimer(room, 'voting', 10);
     await new Promise(resolve => setTimeout(resolve, 30));
     assert.equal(room.phase, 'result');
