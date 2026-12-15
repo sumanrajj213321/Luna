@@ -78,6 +78,7 @@ fun WhoIsSpyScreen(
     var webView by remember { mutableStateOf<WebView?>(null) }
     var loading by remember { mutableStateOf(validUrl) }
     var pageError by remember { mutableStateOf<String?>(null) }
+    var identityDeliveryStarted by remember { mutableStateOf(false) }
     var pendingAudioPermissionRequest by remember { mutableStateOf<PermissionRequest?>(null) }
     val loadTimeoutHandler = remember { Handler(Looper.getMainLooper()) }
     var loadTimeoutRunnable by remember { mutableStateOf<Runnable?>(null) }
@@ -97,6 +98,36 @@ fun WhoIsSpyScreen(
     fun clearLoadTimeout() {
         loadTimeoutRunnable?.let(loadTimeoutHandler::removeCallbacks)
         loadTimeoutRunnable = null
+    }
+    fun deliverIdentityToken(targetView: WebView?) {
+        if (identityDeliveryStarted || targetView == null) return
+        identityDeliveryStarted = true
+        scope.launch {
+            runCatching {
+                val token = firebaseUser.getIdToken(false).await().token
+                    ?: error("Firebase did not return an ID token.")
+                val quotedToken = JSONObject.quote(token)
+                val deliveryScript = """
+                    (function(token) {
+                      var attempts = 0;
+                      function deliver() {
+                        if (window.yunaGameReady === true &&
+                            typeof window.onYunaIdentityToken === 'function') {
+                          window.onYunaIdentityToken(token);
+                          return;
+                        }
+                        attempts += 1;
+                        if (attempts < 120) window.setTimeout(deliver, 250);
+                      }
+                      deliver();
+                    })($quotedToken);
+                """.trimIndent()
+                targetView.evaluateJavascript(deliveryScript, null)
+            }.onFailure { error ->
+                Log.e("WhoIsSpy", "Could not pass Yuna identity to the game.", error)
+                pageError = "Unable to sign in to the game. Please reload and try again."
+            }
+        }
     }
     val audioPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -232,49 +263,28 @@ fun WhoIsSpyScreen(
                             webViewClient = object : WebViewClient() {
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                     loading = true
+                                    identityDeliveryStarted = false
                                     pageError = null
                                     armLoadTimeout()
                                     Log.d("WhoIsSpy", "Page started: $url")
                                 }
 
                                 override fun onPageCommitVisible(view: WebView?, url: String?) {
-                                    // Keep the startup timeout armed until onPageFinished.
-                                    // Render can commit a blank first frame while the
-                                    // page's scripts are still stalled; clearing here
-                                    // leaves the user with an endless loading screen.
-                                    Log.d("WhoIsSpy", "Main frame committed; waiting for page finish: $url")
+                                    // Show the committed game shell immediately. Waiting for every
+                                    // subresource can leave users staring at a spinner even after
+                                    // the main document is already visible.
+                                    clearLoadTimeout()
+                                    loading = false
+                                    Log.d("WhoIsSpy", "Main game document committed: $url")
+                                    deliverIdentityToken(view)
                                 }
 
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     clearLoadTimeout()
                                     loading = false
                                     Log.d("WhoIsSpy", "Page finished: $url")
-                                    scope.launch {
-                                        runCatching {
-                                            val token = firebaseUser.getIdToken(false).await().token
-                                                ?: error("Firebase did not return an ID token.")
-                                            val quotedToken = JSONObject.quote(token)
-                                            val deliveryScript = """
-                                                (function(token) {
-                                                  var attempts = 0;
-                                                  function deliver() {
-                                                    if (window.yunaGameReady === true &&
-                                                        typeof window.onYunaIdentityToken === 'function') {
-                                                      window.onYunaIdentityToken(token);
-                                                      return;
-                                                    }
-                                                    attempts += 1;
-                                                    if (attempts < 100) window.setTimeout(deliver, 250);
-                                                  }
-                                                  deliver();
-                                                })($quotedToken);
-                                            """.trimIndent()
-                                            view?.evaluateJavascript(deliveryScript, null)
-                                        }.onFailure { error ->
-                                            Log.e("WhoIsSpy", "Could not pass Yuna identity to the game.", error)
-                                            pageError = "Unable to sign in to the game. Please reload and try again."
-                                        }
-                                    }
+                                    // Fallback for WebView versions that don't report commit-visible.
+                                    deliverIdentityToken(view)
                                 }
 
                                 override fun shouldOverrideUrlLoading(
