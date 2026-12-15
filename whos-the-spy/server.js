@@ -39,15 +39,22 @@ function initializeFirebase() {
 }
 const app = express();
 app.disable('x-powered-by');
-// Keep the platform health probe ahead of static-file middleware so it always
-// receives a direct, lightweight HTTP 200 response.
+// Liveness stays HTTP 200 so Render can confirm the process is alive even
+// while Firebase credentials are initializing. Readiness is checked separately.
 app.get('/api/health', (_req, res) => {
   res.set('Cache-Control', 'no-store');
-  const ready = firebaseReady;
-  res.status(ready ? 200 : 503).json({
-    ok: ready,
+  res.status(200).json({
+    ok: true,
     service: 'yuna-whos-the-spy',
-    firebase: ready ? 'ready' : 'initializing',
+    firebase: firebaseReady ? 'ready' : 'initializing'
+  });
+});
+app.get('/api/ready', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.status(firebaseReady ? 200 : 503).json({
+    ok: firebaseReady,
+    service: 'yuna-whos-the-spy',
+    firebase: firebaseReady ? 'ready' : 'initializing',
     ...(firebaseInitError ? { error: 'Firebase Admin initialization failed' } : {})
   });
 });
