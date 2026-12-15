@@ -224,6 +224,7 @@ function replacePlayerSocket(room, player, socket) {
   }
   player.socketId = socket.id;
   player.connected = true;
+  player.photoURL = socket.data.photoURL || player.photoURL || null;
   socket.data.roomCode = room.code;
 }
 function requireRoom(socket) {
