@@ -119,7 +119,7 @@ fun WhoIsSpyScreen(
                           return;
                         }
                         attempts += 1;
-                        if (attempts < 120) window.setTimeout(deliver, 250);
+                        if (attempts < 360) window.setTimeout(deliver, 250);
                       }
                       deliver();
                     })($quotedToken);
