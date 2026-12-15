@@ -7,7 +7,7 @@ process.env.YUNA_FIREBASE_PROJECT_ID = 'yuna-test-project';
 process.env.PORT = '10000';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
-const { server, rooms, makeCode, cleanChatMessage, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, findActiveRoomForUid, ensureRoomSwitchAllowed } = require('./server');
+const { server, rooms, makeCode, cleanChatMessage, cleanPhotoUrl, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, findActiveRoomForUid, ensureRoomSwitchAllowed } = require('./server');
 const { RtcTokenBuilder } = require('agora-token');
 
 test('health endpoint reports process liveness while readiness is separate', async () => {
@@ -31,6 +31,13 @@ test('room chat messages are trimmed, bounded, and stripped of markup/control ch
   assert.equal(cleanChatMessage('line\nnext'), 'line next');
   assert.equal(cleanChatMessage('x'.repeat(240)).length, 200);
   assert.equal(cleanChatMessage('   '), '');
+});
+
+test('Yuna profile photos accept HTTPS URLs only', () => {
+  assert.equal(cleanPhotoUrl('https://cdn.example.com/avatar.jpg'), 'https://cdn.example.com/avatar.jpg');
+  assert.equal(cleanPhotoUrl('http://cdn.example.com/avatar.jpg'), null);
+  assert.equal(cleanPhotoUrl('javascript:alert(1)'), null);
+  assert.equal(cleanPhotoUrl('not a url'), null);
 });
 
 test('room codes are five URL-safe characters', () => {
