@@ -39,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 
@@ -129,6 +131,20 @@ fun WhoIsSpyScreen(
             }
         }
     }
+    // Independent Compose timeout: some WebView/network failures do not reliably
+    // deliver a main-frame callback on every Android System WebView version.
+    // Never leave the user with an endless spinner.
+    LaunchedEffect(loading, gameUrl) {
+        if (loading && validUrl) {
+            delay(20_000L)
+            if (loading) {
+                loading = false
+                pageError = "The Who's the Spy server did not respond within 20 seconds. The game hosting may be offline or not deployed yet. Please try again later."
+                Log.e("WhoIsSpy", "Compose load watchdog timed out: $gameUrl")
+            }
+        }
+    }
+
     val audioPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
