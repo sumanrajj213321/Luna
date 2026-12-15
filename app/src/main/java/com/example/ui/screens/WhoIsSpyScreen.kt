@@ -244,6 +244,19 @@ fun WhoIsSpyScreen(
                             settings.setSupportMultipleWindows(false)
                             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
                             webChromeClient = object : WebChromeClient() {
+                                // Some Android System WebView builds do not reliably deliver
+                                // onPageCommitVisible/onPageFinished for this page. Use the
+                                // browser's own progress signal as an additional completion path
+                                // so the native 90-second watchdog cannot cover a loaded page.
+                                override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                                    if (newProgress >= 50 && loading) {
+                                        clearLoadTimeout()
+                                        loading = false
+                                        Log.d("WhoIsSpy", "WebView progress reached $newProgress%; delivering Yuna identity.")
+                                        deliverIdentityToken(view)
+                                    }
+                                }
+
                                 override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
                                     Log.d("WhoIsSpyJS", "${consoleMessage.message()} -- ${consoleMessage.sourceId()}:${consoleMessage.lineNumber()}")
                                     return true
