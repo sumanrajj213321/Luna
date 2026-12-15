@@ -344,6 +344,7 @@ io.on('connection', socket => {
         room.votes.clear();
         room.clues.clear();
         room.lastResult = null;
+        room.spyGuessUsed = false;
         sendPrivateRoles(room);
       }
       sendRoom(room);
@@ -472,6 +473,7 @@ io.on('connection', socket => {
       room.votes.clear();
       room.clues.clear();
       room.lastResult = null;
+      room.spyGuessUsed = false;
       sendPrivateRoles(room);
       sendRoom(room);
     } catch (error) { emitError(socket, error); }
@@ -489,6 +491,31 @@ io.on('connection', socket => {
       io.to(room.code).emit('clue:posted', { name: room.players.get(socket.data.uid).name, clue });
       if (room.clues.size >= activePlayerCount(room)) {
         io.to(room.code).emit('clue:allSubmitted');
+      }
+    } catch (error) { emitError(socket, error); }
+  });
+
+  socket.on('spy:guess', (payload = {}) => {
+    try {
+      const room = requireRoom(socket);
+      if (room.phase !== 'clues') throw new Error('The Spy can only guess during the clue round.');
+      if (socket.data.uid !== room.spyId) throw new Error('Only the Spy can make a secret-word guess.');
+      if (room.spyGuessUsed) throw new Error('You already used your word guess this round.');
+      const guess = String(payload.word || '').trim().toLocaleLowerCase();
+      if (!guess || guess.length > 60) throw new Error('Enter a valid word guess.');
+      room.spyGuessUsed = true;
+      const correct = guess === String(room.word || '').trim().toLocaleLowerCase();
+      if (correct) {
+        room.phase = 'result';
+        room.lastResult = {
+          caught: false, tied: false, spyGuessed: true,
+          spyName: room.players.get(room.spyId)?.name || 'Spy',
+          word: room.word, category: room.category, votes: []
+        };
+        io.to(room.code).emit('game:result', room.lastResult);
+        sendRoom(room);
+      } else {
+        socket.emit('spy:guess:result', { correct: false, message: 'Not quite. Keep your identity hidden and continue listening.' });
       }
     } catch (error) { emitError(socket, error); }
   });
@@ -531,6 +558,7 @@ io.on('connection', socket => {
       room.phase = 'lobby';
       room.spyId = null; room.word = null; room.category = null;
       room.votes.clear(); room.clues.clear(); room.lastResult = null;
+      room.spyGuessUsed = false;
       sendRoom(room);
     } catch (error) { emitError(socket, error); }
   });
