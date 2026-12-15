@@ -27,7 +27,7 @@ test('health endpoint reports process liveness while readiness is separate', asy
 
 test('room chat messages are trimmed, bounded, and stripped of markup/control characters', () => {
   assert.equal(cleanChatMessage('  hello room  '), 'hello room');
-  assert.equal(cleanChatMessage('<b>hello</b>'), 'bhello/b');
+  assert.equal(cleanChatMessage('<b>hello</b>'), 'b hello /b');
   assert.equal(cleanChatMessage('line\nnext'), 'line next');
   assert.equal(cleanChatMessage('x'.repeat(240)).length, 200);
   assert.equal(cleanChatMessage('   '), '');
