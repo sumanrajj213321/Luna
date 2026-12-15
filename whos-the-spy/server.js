@@ -11,15 +11,6 @@ const PORT = Number(process.env.PORT || 10000);
 const PROJECT_ID = process.env.YUNA_FIREBASE_PROJECT_ID;
 if (!PROJECT_ID) throw new Error('YUNA_FIREBASE_PROJECT_ID is required.');
 
-// Render's health probe must be answered by a lightweight route before any
-// static-file or realtime middleware is allowed to handle the request.
-const app = express();
-app.disable('x-powered-by');
-app.get('/api/health', (_req, res) => {
-  res.set('Cache-Control', 'no-store');
-  res.status(200).type('text/plain').send('ok');
-});
-
 // Render can inject a service-account JSON secret; other GCP hosts can use ADC.
 if (!admin.apps.length) {
   const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
@@ -28,7 +19,14 @@ if (!admin.apps.length) {
     : admin.credential.applicationDefault();
   admin.initializeApp({ credential, projectId: PROJECT_ID });
 }
-
+const app = express();
+app.disable('x-powered-by');
+// Keep the platform health probe ahead of static-file middleware so it always
+// receives a direct, lightweight HTTP 200 response.
+app.get('/api/health', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.status(200).type('text/plain').send('ok');
+});
 app.use(express.static(path.join(__dirname, 'public'), { etag: true, maxAge: '1h' }));
 app.get('/api/config', (_req, res) => res.json({ game: "Who's the Spy", minPlayers: 3, maxPlayers: 12 }));
 
@@ -66,12 +64,14 @@ function makeCode() {
   return code;
 }
 function cleanName(value, fallback) {
-  const name = String(value || '').replace(/[<>\\u0000-\\u001f]/g, '').trim().slice(0, NAME_LIMIT);
+  const name = String(value || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, NAME_LIMIT);
   return name || fallback;
 }
 function removePlayerFromRoom(room, uid) {
   if (!room.players.has(uid)) return { removed: false, empty: ![...room.players.values()].some(p => p.connected), resetVoters: [] };
   room.players.delete(uid);
+  // A departed player must not leave a stale clue or vote that can affect
+  // completion checks or the result for the remaining players.
   const resetVoters = clearPlayerRoundState(room, uid);
   if (room.hostId === uid) {
     const next = [...room.players.values()].find(p => p.connected);
@@ -124,7 +124,9 @@ function buildVotingResult(room) {
   };
 }
 function advanceRoomAfterPlayerRemoval(room) {
-  if (room.phase === 'clues' && room.clues.size >= activePlayerCount(room)) return { event: 'clue:allSubmitted' };
+  if (room.phase === 'clues' && room.clues.size >= activePlayerCount(room)) {
+    return { event: 'clue:allSubmitted' };
+  }
   if (room.phase === 'voting' && room.votes.size >= activePlayerCount(room)) {
     room.phase = 'result';
     room.lastResult = buildVotingResult(room);
@@ -160,11 +162,15 @@ function findActiveRoomForUid(uid) {
 }
 function ensureRoomSwitchAllowed(socket, targetCode = null) {
   const activeRoom = findActiveRoomForUid(socket.data.uid);
-  if (activeRoom && activeRoom.code !== targetCode) throw new Error('Leave your current room before joining another one.');
+  if (activeRoom && activeRoom.code !== targetCode) {
+    throw new Error('Leave your current room before joining another one.');
+  }
   const currentCode = socket.data.roomCode;
   if (!currentCode || currentCode === targetCode) return;
   const currentRoom = rooms.get(currentCode);
-  if (currentRoom && isActiveRoomMember(currentRoom, socket.data.uid, socket.id)) throw new Error('Leave your current room before joining another one.');
+  if (currentRoom && isActiveRoomMember(currentRoom, socket.data.uid, socket.id)) {
+    throw new Error('Leave your current room before joining another one.');
+  }
   socket.data.roomCode = null;
 }
 function replacePlayerSocket(room, player, socket) {
@@ -183,7 +189,9 @@ function replacePlayerSocket(room, player, socket) {
 function requireRoom(socket) {
   const code = socket.data.roomCode;
   const room = code && rooms.get(code);
-  if (!isActiveRoomMember(room, socket.data.uid, socket.id)) throw new Error('You are not in an active room.');
+  if (!isActiveRoomMember(room, socket.data.uid, socket.id)) {
+    throw new Error('You are not in an active room.');
+  }
   return room;
 }
 function requireHost(socket, room) {
@@ -209,22 +217,46 @@ io.use(async (socket, next) => {
 io.on('connection', socket => {
   socket.emit('session:ready', { uid: socket.data.uid });
 
+  // Only authenticated members of the active game room can obtain an Agora token.
+  // The App Certificate stays server-side; clients never choose a UID or publish role.
   socket.on('voice:token', async () => {
     try {
       const room = requireRoom(socket);
       const player = room.players.get(socket.data.uid);
       if (!player || !player.connected) throw new Error('Join the game room before enabling voice chat.');
-      if (!process.env.AGORA_APP_ID || !process.env.AGORA_APP_CERTIFICATE) throw new Error('Voice chat is not configured on the game server yet.');
+      if (!process.env.AGORA_APP_ID || !process.env.AGORA_APP_CERTIFICATE) {
+        throw new Error('Voice chat is not configured on the game server yet.');
+      }
       const { RtcTokenBuilder } = await import('agora-token');
-      if (!socket.connected || socket.data.roomCode !== room.code || rooms.get(room.code) !== room || !isActiveRoomMember(room, socket.data.uid, socket.id)) {
+      // A player may leave while the async Agora module is loading. Re-check
+      // membership before minting a token so an exited socket gets no access.
+      if (!socket.connected || socket.data.roomCode !== room.code ||
+          rooms.get(room.code) !== room ||
+          !isActiveRoomMember(room, socket.data.uid, socket.id)) {
         throw new Error('You left the game room before voice access was ready.');
       }
       const rtcUid = agoraRtcUid(socket.data.uid);
       const channelName = 'yuna_spy_' + room.code;
       const ttl = 3600;
-      const token = RtcTokenBuilder.buildTokenWithUidAndPrivilege(process.env.AGORA_APP_ID, process.env.AGORA_APP_CERTIFICATE, channelName, rtcUid, ttl, ttl, ttl, 0, 0);
+      const token = RtcTokenBuilder.buildTokenWithUidAndPrivilege(
+        process.env.AGORA_APP_ID,
+        process.env.AGORA_APP_CERTIFICATE,
+        channelName,
+        rtcUid,
+        ttl,
+        ttl,
+        ttl,
+        0,
+        0
+      );
       if (!token) throw new Error('Voice authorization could not be created.');
-      socket.emit('voice:token:ready', { appId: process.env.AGORA_APP_ID, channelName, uid: rtcUid, token, expiresIn: ttl });
+      socket.emit('voice:token:ready', {
+        appId: process.env.AGORA_APP_ID,
+        channelName,
+        uid: rtcUid,
+        token,
+        expiresIn: ttl
+      });
     } catch (error) {
       socket.emit('voice:token:error', { message: error.message || 'Voice chat is unavailable.' });
     }
@@ -233,16 +265,26 @@ io.on('connection', socket => {
   socket.on('room:quickMatch', (payload = {}) => {
     try {
       ensureRoomSwitchAllowed(socket);
-      let room = [...rooms.values()].filter(candidate => candidate.phase === 'lobby' && activePlayerCount(candidate) < 12).sort((a, b) => a.createdAt - b.createdAt)[0];
+      let room = [...rooms.values()]
+        .filter(candidate => candidate.phase === 'lobby' && activePlayerCount(candidate) < 12)
+        .sort((a, b) => a.createdAt - b.createdAt)[0];
       if (!room) {
         const code = makeCode();
-        room = { code, hostId: socket.data.uid, phase: 'lobby', round: 0, players: new Map(), spyId: null, word: null, category: null, lastResult: null, votes: new Map(), clues: new Map(), createdAt: Date.now() };
+        room = {
+          code, hostId: socket.data.uid, phase: 'lobby', round: 0,
+          players: new Map(), spyId: null, word: null, category: null, lastResult: null,
+          votes: new Map(), clues: new Map(), createdAt: Date.now()
+        };
         rooms.set(code, room);
       }
       const existing = room.players.get(socket.data.uid);
       if (existing) replacePlayerSocket(room, existing, socket);
       else {
-        room.players.set(socket.data.uid, { uid: socket.data.uid, name: cleanName(payload.name, socket.data.displayName), socketId: socket.id, connected: true });
+        room.players.set(socket.data.uid, {
+          uid: socket.data.uid,
+          name: cleanName(payload.name, socket.data.displayName),
+          socketId: socket.id, connected: true
+        });
         socket.data.roomCode = room.code;
       }
       socket.join(room.code);
@@ -251,8 +293,13 @@ io.on('connection', socket => {
         const players = [...room.players.values()].filter(player => player.connected);
         const pair = WORD_PAIRS[Math.floor(Math.random() * WORD_PAIRS.length)];
         room.spyId = players[Math.floor(Math.random() * players.length)].uid;
-        room.word = pair[0]; room.category = pair[2]; room.phase = 'clues'; room.round += 1;
-        room.votes.clear(); room.clues.clear(); room.lastResult = null;
+        room.word = pair[0];
+        room.category = pair[2];
+        room.phase = 'clues';
+        room.round += 1;
+        room.votes.clear();
+        room.clues.clear();
+        room.lastResult = null;
         sendPrivateRoles(room);
       }
       sendRoom(room);
@@ -263,25 +310,57 @@ io.on('connection', socket => {
     try {
       ensureRoomSwitchAllowed(socket);
       const code = makeCode();
-      const room = { code, hostId: socket.data.uid, phase: 'lobby', round: 0, players: new Map(), spyId: null, word: null, category: null, lastResult: null, votes: new Map(), clues: new Map(), createdAt: Date.now() };
-      room.players.set(socket.data.uid, { uid: socket.data.uid, name: cleanName(payload.name, socket.data.displayName), socketId: socket.id, connected: true });
-      rooms.set(code, room); socket.join(code); socket.data.roomCode = code;
-      socket.emit('room:created', { code }); sendRoom(room);
+      const room = {
+        code, hostId: socket.data.uid, phase: 'lobby', round: 0,
+        players: new Map(), spyId: null, word: null, category: null, lastResult: null,
+        votes: new Map(), clues: new Map(), createdAt: Date.now()
+      };
+      room.players.set(socket.data.uid, {
+        uid: socket.data.uid,
+        name: cleanName(payload.name, socket.data.displayName),
+        socketId: socket.id, connected: true
+      });
+      rooms.set(code, room);
+      socket.join(code);
+      socket.data.roomCode = code;
+      socket.emit('room:created', { code });
+      sendRoom(room);
     } catch (error) { emitError(socket, error); }
   });
 
   socket.on('room:rejoin', (payload = {}) => {
     try {
       const code = String(payload.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-      const room = rooms.get(code); const player = room && room.players.get(socket.data.uid);
+      const room = rooms.get(code);
+      const player = room && room.players.get(socket.data.uid);
       if (!room || !player) throw new Error('Your previous room is no longer available. Join again with its code.');
       if (!canJoinRoom(room, socket.data.uid)) throw new Error('This room is full. Wait for a player to leave, then rejoin.');
-      ensureRoomSwitchAllowed(socket, code); replacePlayerSocket(room, player, socket); socket.join(code);
+      ensureRoomSwitchAllowed(socket, code);
+      replacePlayerSocket(room, player, socket);
+      socket.join(code);
       socket.emit('room:rejoined', { code });
-      if (room.phase === 'clues' || room.phase === 'voting') socket.emit('game:role', { role: player.uid === room.spyId ? 'spy' : 'player', word: player.uid === room.spyId ? null : room.word, category: room.category, round: room.round });
+      if (room.phase === 'clues' || room.phase === 'voting') {
+        socket.emit('game:role', {
+          role: player.uid === room.spyId ? 'spy' : 'player',
+          word: player.uid === room.spyId ? null : room.word,
+          category: room.category,
+          round: room.round
+        });
+      }
       sendRoom(room);
-      if (room.phase === 'clues' || room.phase === 'voting') socket.emit('game:restore', { phase: room.phase, hasClue: room.clues.has(player.uid), hasVoted: room.votes.has(player.uid), clues: [...room.clues.entries()].map(([uid, clue]) => ({ name: room.players.get(uid)?.name || 'Player', clue })) });
-      if (room.phase === 'result' && room.lastResult) socket.emit('game:result', room.lastResult);
+      if (room.phase === 'clues' || room.phase === 'voting') {
+        socket.emit('game:restore', {
+          phase: room.phase,
+          hasClue: room.clues.has(player.uid),
+          hasVoted: room.votes.has(player.uid),
+          clues: [...room.clues.entries()].map(([uid, clue]) => ({
+            name: room.players.get(uid)?.name || 'Player', clue
+          }))
+        });
+      }
+      if (room.phase === 'result' && room.lastResult) {
+        socket.emit('game:result', room.lastResult);
+      }
     } catch (error) { emitError(socket, error); }
   });
 
@@ -293,24 +372,44 @@ io.on('connection', socket => {
       ensureRoomSwitchAllowed(socket, code);
       if (room.phase !== 'lobby') throw new Error('This game has already started.');
       const existing = room.players.get(socket.data.uid);
+      // Offline members remain in the roster for reconnects, but must not
+      // consume a live seat or prevent a new player from joining.
       if (!canJoinRoom(room, socket.data.uid)) throw new Error('This room is full.');
-      if (existing) replacePlayerSocket(room, existing, socket);
-      else { room.players.set(socket.data.uid, { uid: socket.data.uid, name: cleanName(payload.name, socket.data.displayName), socketId: socket.id, connected: true }); socket.data.roomCode = code; }
-      socket.join(code); socket.emit('room:joined', { code }); sendRoom(room);
+      if (existing) {
+        replacePlayerSocket(room, existing, socket);
+      } else {
+        room.players.set(socket.data.uid, {
+          uid: socket.data.uid,
+          name: cleanName(payload.name, socket.data.displayName),
+          socketId: socket.id, connected: true
+        });
+        socket.data.roomCode = code;
+      }
+      socket.join(code);
+      socket.emit('room:joined', { code });
+      sendRoom(room);
     } catch (error) { emitError(socket, error); }
   });
 
   socket.on('game:start', () => {
     try {
-      const room = requireRoom(socket); requireHost(socket, room);
+      const room = requireRoom(socket);
+      requireHost(socket, room);
       if (room.phase !== 'lobby') throw new Error('The game is already running.');
       const players = [...room.players.values()].filter(p => p.connected);
       if (players.length < 3) throw new Error('At least 3 players are needed.');
       if (players.length > 12) throw new Error('A game can have up to 12 players.');
       const pair = WORD_PAIRS[Math.floor(Math.random() * WORD_PAIRS.length)];
-      room.spyId = players[Math.floor(Math.random() * players.length)].uid; room.word = pair[0]; room.category = pair[2];
-      room.phase = 'clues'; room.round += 1; room.votes.clear(); room.clues.clear(); room.lastResult = null;
-      sendPrivateRoles(room); sendRoom(room);
+      room.spyId = players[Math.floor(Math.random() * players.length)].uid;
+      room.word = pair[0];
+      room.category = pair[2];
+      room.phase = 'clues';
+      room.round += 1;
+      room.votes.clear();
+      room.clues.clear();
+      room.lastResult = null;
+      sendPrivateRoles(room);
+      sendRoom(room);
     } catch (error) { emitError(socket, error); }
   });
 
@@ -318,20 +417,26 @@ io.on('connection', socket => {
     try {
       const room = requireRoom(socket);
       if (room.phase !== 'clues') throw new Error('Clues are not being collected now.');
-      const clue = String(payload.clue || '').replace(/[<>\\u0000-\\u001f]/g, '').trim().slice(0, 60);
+      const clue = String(payload.clue || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 60);
       if (!clue) throw new Error('Write a short clue first.');
       if (room.clues.has(socket.data.uid)) throw new Error('You already submitted a clue this round.');
-      room.clues.set(socket.data.uid, clue); socket.emit('clue:accepted');
+      room.clues.set(socket.data.uid, clue);
+      socket.emit('clue:accepted');
       io.to(room.code).emit('clue:posted', { name: room.players.get(socket.data.uid).name, clue });
-      if (room.clues.size >= activePlayerCount(room)) io.to(room.code).emit('clue:allSubmitted');
+      if (room.clues.size >= activePlayerCount(room)) {
+        io.to(room.code).emit('clue:allSubmitted');
+      }
     } catch (error) { emitError(socket, error); }
   });
 
   socket.on('game:beginVoting', () => {
     try {
-      const room = requireRoom(socket); requireHost(socket, room);
+      const room = requireRoom(socket);
+      requireHost(socket, room);
       if (room.phase !== 'clues') throw new Error('The game is not in the clue phase.');
-      room.phase = 'voting'; room.votes.clear(); sendRoom(room);
+      room.phase = 'voting';
+      room.votes.clear();
+      sendRoom(room);
     } catch (error) { emitError(socket, error); }
   });
 
@@ -339,29 +444,37 @@ io.on('connection', socket => {
     try {
       const room = requireRoom(socket);
       if (room.phase !== 'voting') throw new Error('Voting is not open.');
-      const target = String(payload.target || ''); const targetPlayer = room.players.get(target);
+      const target = String(payload.target || '');
+      const targetPlayer = room.players.get(target);
       if (!targetPlayer || !targetPlayer.connected || target === socket.data.uid) throw new Error('Choose another online player.');
       if (room.votes.has(socket.data.uid)) throw new Error('You have already voted.');
-      room.votes.set(socket.data.uid, target); socket.emit('vote:received');
+      room.votes.set(socket.data.uid, target);
+      socket.emit('vote:received');
       if (room.votes.size >= activePlayerCount(room)) {
-        room.phase = 'result'; room.lastResult = buildVotingResult(room);
-        io.to(room.code).emit('game:result', room.lastResult); sendRoom(room);
+        room.phase = 'result';
+        room.lastResult = buildVotingResult(room);
+        io.to(room.code).emit('game:result', room.lastResult);
+        sendRoom(room);
       }
     } catch (error) { emitError(socket, error); }
   });
 
   socket.on('game:nextRound', () => {
     try {
-      const room = requireRoom(socket); requireHost(socket, room);
+      const room = requireRoom(socket);
+      requireHost(socket, room);
       if (room.phase !== 'result') throw new Error('Finish the current round first.');
-      room.phase = 'lobby'; room.spyId = null; room.word = null; room.category = null;
-      room.votes.clear(); room.clues.clear(); room.lastResult = null; sendRoom(room);
+      room.phase = 'lobby';
+      room.spyId = null; room.word = null; room.category = null;
+      room.votes.clear(); room.clues.clear(); room.lastResult = null;
+      sendRoom(room);
     } catch (error) { emitError(socket, error); }
   });
 
   socket.on('room:leave', () => {
     try {
-      const code = socket.data.roomCode; const room = code && rooms.get(code);
+      const code = socket.data.roomCode;
+      const room = code && rooms.get(code);
       if (!room) return;
       const player = room.players.get(socket.data.uid);
       if (player && player.socketId === socket.id) {
@@ -374,7 +487,8 @@ io.on('connection', socket => {
           sendRoom(room);
         }
       }
-      socket.leave(code); socket.data.roomCode = null;
+      socket.leave(code);
+      socket.data.roomCode = null;
     } catch (error) { emitError(socket, error); }
   });
 
@@ -384,14 +498,18 @@ io.on('connection', socket => {
     const player = room.players.get(socket.data.uid);
     if (player && player.socketId === socket.id) {
       player.connected = false;
+      // Disconnects are temporarily retained for rejoin, but their current
+      // round submissions are invalidated while they are offline.
       const resetVoters = clearPlayerRoundState(room, socket.data.uid);
       if (room.hostId === socket.data.uid) {
         const next = [...room.players.values()].find(p => p.connected);
         if (next) room.hostId = next.uid;
       }
-      if (activePlayerCount(room) === 0) rooms.delete(room.code);
-      else {
+      if (activePlayerCount(room) === 0) {
+        rooms.delete(room.code);
+      } else {
         notifyVoteResets(room, resetVoters);
+        // A disconnect can make the remaining submissions complete.
         const advance = advanceRoomAfterPlayerRemoval(room);
         if (advance) io.to(room.code).emit(advance.event, advance.payload);
         sendRoom(room);
@@ -404,6 +522,5 @@ server.listen(PORT, '0.0.0.0', () => {
   const address = server.address();
   console.log(`Who's the Spy listening on ${typeof address === 'object' && address ? address.address : 'unknown'}:${typeof address === 'object' && address ? address.port : PORT}`);
 });
-server.on('error', error => console.error('HTTP server error:', error));
 
 module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, findActiveRoomForUid, ensureRoomSwitchAllowed };
