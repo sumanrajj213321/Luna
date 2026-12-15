@@ -206,7 +206,17 @@
         const li = document.createElement('li');
         li.dataset.seat = String(index + 1);
         const avatar = document.createElement('span'); avatar.className = 'seat-avatar';
-        avatar.textContent = p ? (p.name || 'P').trim().slice(0,1).toUpperCase() : '+';
+        if (p && typeof p.photoURL === 'string' && /^https:\/\//i.test(p.photoURL)) {
+          const photo = document.createElement('img');
+          photo.src = p.photoURL;
+          photo.alt = '';
+          photo.referrerPolicy = 'no-referrer';
+          photo.loading = 'lazy';
+          photo.onerror = () => { photo.remove(); avatar.textContent = (p.name || 'P').trim().slice(0,1).toUpperCase(); };
+          avatar.append(photo);
+        } else {
+          avatar.textContent = p ? (p.name || 'P').trim().slice(0,1).toUpperCase() : '+';
+        }
         const name = document.createElement('span'); name.className = 'seat-name';
         name.textContent = p ? p.name + (p.uid === data.hostId ? ' ★' : '') : 'Empty seat';
         li.append(avatar,name);
