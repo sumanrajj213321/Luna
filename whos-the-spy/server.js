@@ -169,6 +169,8 @@ function advanceRoomAfterPlayerRemoval(room) {
   }
   if (room.phase === 'voting' && room.votes.size >= activePlayerCount(room)) {
     room.phase = 'result';
+    clearPhaseTimer(room);
+    room.phaseEndsAt = null;
     room.lastResult = buildVotingResult(room);
     return { event: 'game:result', payload: room.lastResult };
   }
@@ -605,8 +607,11 @@ io.on('connection', socket => {
       const player = room.players.get(socket.data.uid);
       if (player && player.socketId === socket.id) {
         const result = removePlayerFromRoom(room, socket.data.uid);
-        if (result.empty) rooms.delete(code);
-        else {
+        if (result.empty) {
+          clearPhaseTimer(room);
+          room.phaseEndsAt = null;
+          rooms.delete(code);
+        } else {
           notifyVoteResets(room, result.resetVoters);
           const advance = advanceRoomAfterPlayerRemoval(room);
           if (advance) io.to(room.code).emit(advance.event, advance.payload);
@@ -632,6 +637,8 @@ io.on('connection', socket => {
         if (next) room.hostId = next.uid;
       }
       if (activePlayerCount(room) === 0) {
+        clearPhaseTimer(room);
+        room.phaseEndsAt = null;
         rooms.delete(room.code);
       } else {
         notifyVoteResets(room, resetVoters);
