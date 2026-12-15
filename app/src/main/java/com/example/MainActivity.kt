@@ -62,7 +62,6 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -167,11 +166,11 @@ private sealed class MainTab(
     val label: String,
     val icon: ImageVector
 ) {
-    data object Home : MainTab("home", "WePlay", Icons.Filled.SportsEsports)
-    data object Explore : MainTab("explore", "Discover", Icons.Filled.Explore)
-    data object Rooms : MainTab("rooms", "Voice Room", Icons.Filled.GraphicEq)
-    data object Inbox : MainTab("inbox", "Chats", Icons.Filled.ChatBubble)
-    data object Profile : MainTab("profile", "Me", Icons.Filled.Person)
+    data object Home : MainTab("home", "Home", Icons.Filled.Home)
+    data object Explore : MainTab("explore", "Explore", Icons.Filled.Explore)
+    data object Rooms : MainTab("rooms", "Rooms", Icons.Filled.GraphicEq)
+    data object Inbox : MainTab("inbox", "Inbox", Icons.Filled.ChatBubble)
+    data object Profile : MainTab("profile", "Profile", Icons.Filled.Person)
 }
 
 private const val ROUTE_VOICE_ROOM = "room/{roomId}"
@@ -453,7 +452,7 @@ private fun AuthenticatedVibePlayApp(
                 listOf(MainTab.Home, MainTab.Explore, MainTab.Rooms, MainTab.Inbox, MainTab.Profile) +
                     if (isOfficialAdmin) emptyList() else emptyList()
             }
-            val showTopLevelNav = (currentRoute ?: "games") in mainTabs.map { it.route } || currentRoute == "games" || activeRoomId != null
+            val showTopLevelNav = (currentRoute ?: MainTab.Home.route) in mainTabs.map { it.route } || activeRoomId != null
             val isVoiceRoomScreen = currentRoute == ROUTE_VOICE_ROOM || currentRoute?.startsWith("room/") == true
 
             var todayIst by remember(uid) { mutableStateOf(currentIstDateKey()) }
@@ -523,7 +522,7 @@ private fun AuthenticatedVibePlayApp(
                 if (tab != MainTab.Inbox) {
                     selectedConversationId = null
                 }
-                navController.navigate(if (tab == MainTab.Home) "games" else tab.route) {
+                navController.navigate(tab.route) {
                     // Always return to the root tab graph before switching tabs.
                     // This avoids a stale active-room route intercepting Home navigation.
                     popUpTo(navController.graph.findStartDestination().id) {
@@ -535,10 +534,10 @@ private fun AuthenticatedVibePlayApp(
             }
 
             BackHandler(enabled = true) {
-                val tabRoutes = setOf("games", MainTab.Home.route, MainTab.Explore.route, MainTab.Rooms.route, MainTab.Inbox.route, MainTab.Profile.route)
+                val tabRoutes = setOf(MainTab.Home.route, MainTab.Explore.route, MainTab.Rooms.route, MainTab.Inbox.route, MainTab.Profile.route)
                 when {
                     currentRoute?.startsWith("room/") == true -> navController.popBackStack()
-                    currentRoute in tabRoutes && currentRoute != "games" -> switchTab(MainTab.Home)
+                    currentRoute in tabRoutes && currentRoute != MainTab.Home.route -> switchTab(MainTab.Home)
                     currentRoute != null && currentRoute !in tabRoutes && navController.previousBackStackEntry != null -> navController.popBackStack()
                     else -> {
                         var activityContext: android.content.Context = context
@@ -626,7 +625,7 @@ private fun AuthenticatedVibePlayApp(
                                 tonalElevation = 0.dp
                             ) {
                                 mainTabs.forEach { tab ->
-                                    val selected = currentRoute == tab.route || (tab == MainTab.Home && currentRoute == "games")
+                                    val selected = currentRoute == tab.route
                                     NavigationBarItem(
                                         selected = selected,
                                         onClick = { switchTab(tab) },
@@ -693,7 +692,7 @@ private fun AuthenticatedVibePlayApp(
                         ) {
                             NavHost(
                                 navController = navController,
-                                startDestination = "games",
+                                startDestination = MainTab.Home.route,
                                 modifier = Modifier.fillMaxSize()
                             ) {
                                 composable(MainTab.Home.route) {
@@ -728,7 +727,18 @@ private fun AuthenticatedVibePlayApp(
                                     )
                                 }
 
-                                composable("games") {\n                                    GamesScreen(\n                                        currentUser = currentUser,\n                                        onOpenSpy = { navController.navigate("whos-spy") },\n                                        onOpenGameRoom = { switchTab(MainTab.Rooms) },\n                                        onOpenRanking = { navController.navigate("gift_rankings") },\n                                        onOpenTasks = { viewModel.showStatus("Tasks are coming soon") },\n                                        onOpenFriends = { switchTab(MainTab.Explore) }\n                                    )\n                                }\n\n                                composable("family") {
+                                composable("games") {
+                                    GamesScreen(
+                                        currentUser = currentUser,
+                                        onOpenSpy = { navController.navigate("whos-spy") },
+                                        onOpenGameRoom = { switchTab(MainTab.Rooms) },
+                                        onOpenRanking = { navController.navigate("gift_rankings") },
+                                        onOpenTasks = { viewModel.showStatus("Tasks are coming soon") },
+                                        onOpenFriends = { switchTab(MainTab.Explore) }
+                                    )
+                                }
+
+                                composable("family") {
                                     FamilyScreen(currentUser = currentUser, onBack = { navController.popBackStack() })
                                 }
 
