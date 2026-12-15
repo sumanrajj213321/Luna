@@ -7,7 +7,7 @@ process.env.YUNA_FIREBASE_PROJECT_ID = 'yuna-test-project';
 process.env.PORT = '10000';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
-const { server, rooms, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, findActiveRoomForUid, ensureRoomSwitchAllowed } = require('./server');
+const { server, rooms, makeCode, cleanChatMessage, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, findActiveRoomForUid, ensureRoomSwitchAllowed } = require('./server');
 const { RtcTokenBuilder } = require('agora-token');
 
 test('health endpoint reports process liveness while readiness is separate', async () => {
@@ -23,6 +23,14 @@ test('health endpoint reports process liveness while readiness is separate', asy
   assert.deepEqual(await ready.json(), {
     ok: true, service: 'yuna-whos-the-spy', firebase: 'ready'
   });
+});
+
+test('room chat messages are trimmed, bounded, and stripped of markup/control characters', () => {
+  assert.equal(cleanChatMessage('  hello room  '), 'hello room');
+  assert.equal(cleanChatMessage('<b>hello</b>'), 'bhello/b');
+  assert.equal(cleanChatMessage('line\\nnext'), 'linenext');
+  assert.equal(cleanChatMessage('x'.repeat(240)).length, 200);
+  assert.equal(cleanChatMessage('   '), '');
 });
 
 test('room codes are five URL-safe characters', () => {
