@@ -177,9 +177,9 @@
         voiceAutoAttempted = false;
         leaveVoice();
         $('exitRoom').classList.add('hidden');
-        voiceStatus('Previous room expired. Finding a new game…');
-        show('room');
-        send('room:quickMatch', {name: window.yunaDisplayName || 'Player'});
+        voiceStatus('Previous room expired. Create a new room or join a friend with a room code.');
+        error('Your previous room is no longer available. Create a new room or enter a friend’s code.');
+        show('lobby');
       }
     });
     socket.on('room:created', e => { exitingRoom = false; room = e.code; roomPhase = 'lobby'; voiceAutoAttempted = false; $('exitRoom').classList.remove('hidden'); $('code').textContent = room; });
@@ -205,7 +205,7 @@
       $('players').replaceChildren(...seats);
       $('start').classList.toggle('hidden', !isHost || data.phase !== 'lobby');
       $('roomHint').textContent = data.phase === 'lobby' ? 'Waiting for the host to start… At least 3 players are needed.' : 'Game in progress';
-      if (data.phase === 'lobby') { show('room'); $('roomHint').textContent = 'Your seat is reserved. Waiting for at least 3 players; the round starts automatically.'; }
+      if (data.phase === 'lobby') { show('room'); $('roomHint').textContent = isHost ? 'Invite friends. You can start when at least 3 players are online.' : 'Waiting for the host to start. At least 3 players are needed.'; }
       if (data.phase === 'clues') { show('game'); $('phaseLabel').textContent='CLUE ROUND'; $('beginVoting').classList.toggle('hidden', !isHost); $('clueBox').classList.toggle('hidden', hasClue); }
       if (data.phase === 'result') { show('game'); $('phaseLabel').textContent='ROUND RESULT'; $('nextRound').classList.toggle('hidden', !isHost); }
       if (data.phase === 'voting') {
