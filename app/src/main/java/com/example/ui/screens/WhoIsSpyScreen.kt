@@ -84,11 +84,12 @@ fun WhoIsSpyScreen(
     fun armLoadTimeout() {
         loadTimeoutRunnable?.let(loadTimeoutHandler::removeCallbacks)
         val timeout = Runnable {
-            if (loading) {
-                loading = false
-                pageError = "The game server did not respond within 20 seconds. Check your connection and tap reload."
-                Log.e("WhoIsSpy", "Main-frame load timed out: $gameUrl")
-            }
+            // Do not depend on a captured Compose state value here: this callback
+            // can outlive the composition that scheduled it. A visible first frame
+            // is not proof that the document and its scripts finished loading.
+            loading = false
+            pageError = "The game page did not finish starting. Check your connection and tap reload."
+            Log.e("WhoIsSpy", "Main-frame load timed out: $gameUrl")
         }
         loadTimeoutRunnable = timeout
         loadTimeoutHandler.postDelayed(timeout, 20_000L)
@@ -237,10 +238,11 @@ fun WhoIsSpyScreen(
                                 }
 
                                 override fun onPageCommitVisible(view: WebView?, url: String?) {
-                                    clearLoadTimeout()
-                                    loading = false
-                                    pageError = null
-                                    Log.d("WhoIsSpy", "Main frame committed: $url")
+                                    // Keep the startup timeout armed until onPageFinished.
+                                    // Render can commit a blank first frame while the
+                                    // page's scripts are still stalled; clearing here
+                                    // leaves the user with an endless loading screen.
+                                    Log.d("WhoIsSpy", "Main frame committed; waiting for page finish: $url")
                                 }
 
                                 override fun onPageFinished(view: WebView?, url: String?) {
