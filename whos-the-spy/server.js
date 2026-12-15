@@ -176,12 +176,37 @@ function advanceRoomAfterPlayerRemoval(room) {
 }
 function publicRoom(room) {
   return {
-    code: room.code, hostId: room.hostId, phase: room.phase, round: room.round,
+    code: room.code, hostId: room.hostId, phase: room.phase, round: room.round, phaseEndsAt: room.phaseEndsAt || null,
     players: [...room.players.values()].map(p => ({ uid: p.uid, name: p.name, photoURL: p.photoURL || null, connected: p.connected })),
     minPlayers: 3, maxPlayers: 12
   };
 }
 function sendRoom(room) { io.to(room.code).emit('room:update', publicRoom(room)); }
+function clearPhaseTimer(room) {
+  if (room.phaseTimer) clearTimeout(room.phaseTimer);
+  room.phaseTimer = null;
+}
+function setPhaseTimer(room, phase, durationMs) {
+  clearPhaseTimer(room);
+  room.phaseEndsAt = Date.now() + durationMs;
+  room.phaseTimer = setTimeout(() => {
+    if (rooms.get(room.code) !== room || room.phase !== phase) return;
+    if (phase === 'clues') {
+      room.phase = 'voting';
+      room.votes.clear();
+      setPhaseTimer(room, 'voting', 30_000);
+      sendRoom(room);
+    } else if (phase === 'voting') {
+      room.phase = 'result';
+      room.lastResult = buildVotingResult(room);
+      room.phaseEndsAt = null;
+      room.phaseTimer = null;
+      io.to(room.code).emit('game:result', room.lastResult);
+      sendRoom(room);
+    }
+  }, durationMs);
+  room.phaseTimer.unref?.();
+}
 function sendPrivateRoles(room) {
   for (const player of room.players.values()) {
     const socket = io.sockets.sockets.get(player.socketId);
@@ -341,6 +366,7 @@ io.on('connection', socket => {
         room.category = pair[2];
         room.phase = 'clues';
         room.round += 1;
+        setPhaseTimer(room, 'clues', 90_000);
         room.votes.clear();
         room.clues.clear();
         room.lastResult = null;
@@ -470,6 +496,7 @@ io.on('connection', socket => {
       room.category = pair[2];
       room.phase = 'clues';
       room.round += 1;
+      setPhaseTimer(room, 'clues', 90_000);
       room.votes.clear();
       room.clues.clear();
       room.lastResult = null;
@@ -507,6 +534,8 @@ io.on('connection', socket => {
       const correct = guess === String(room.word || '').trim().toLocaleLowerCase();
       if (correct) {
         room.phase = 'result';
+        clearPhaseTimer(room);
+        room.phaseEndsAt = null;
         room.lastResult = {
           caught: false, tied: false, spyGuessed: true,
           spyName: room.players.get(room.spyId)?.name || 'Spy',
@@ -527,6 +556,7 @@ io.on('connection', socket => {
       if (room.phase !== 'clues') throw new Error('The game is not in the clue phase.');
       room.phase = 'voting';
       room.votes.clear();
+      setPhaseTimer(room, 'voting', 30_000);
       sendRoom(room);
     } catch (error) { emitError(socket, error); }
   });
@@ -543,6 +573,8 @@ io.on('connection', socket => {
       socket.emit('vote:received');
       if (room.votes.size >= activePlayerCount(room)) {
         room.phase = 'result';
+        clearPhaseTimer(room);
+        room.phaseEndsAt = null;
         room.lastResult = buildVotingResult(room);
         io.to(room.code).emit('game:result', room.lastResult);
         sendRoom(room);
@@ -555,6 +587,8 @@ io.on('connection', socket => {
       const room = requireRoom(socket);
       requireHost(socket, room);
       if (room.phase !== 'result') throw new Error('Finish the current round first.');
+      clearPhaseTimer(room);
+      room.phaseEndsAt = null;
       room.phase = 'lobby';
       room.spyId = null; room.word = null; room.category = null;
       room.votes.clear(); room.clues.clear(); room.lastResult = null;
