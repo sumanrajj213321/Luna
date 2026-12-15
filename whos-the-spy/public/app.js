@@ -242,7 +242,10 @@
       myRole = data; hasClue=false; hasVoted=false;
       $('roleTitle').textContent = data.role === 'spy' ? 'You are the Spy' : 'You are not the Spy';
       $('secret').textContent = data.word || 'You have no secret word';
-      $('roleHelp').textContent = data.role === 'spy' ? 'Blend in. Listen carefully and try to work out the secret word.' : 'Give a clue that helps your team without saying the secret word.';
+      $('roleHelp').textContent = data.role === 'spy' ? 'Blend in, listen carefully and use your one secret-word guess if you are confident.' : 'Give a clue that helps your team without saying the secret word.';
+      $('spyGuessBox').classList.toggle('hidden', data.role !== 'spy');
+      $('spyGuessStatus').textContent = '';
+      $('spyGuess').value = '';
       $('clueBox').classList.remove('hidden'); $('clues').replaceChildren();
       $('beginVoting').classList.add('hidden'); $('voteBox').classList.add('hidden'); $('resultBox').classList.add('hidden'); $('nextRound').classList.add('hidden');
       show('game');
@@ -275,6 +278,10 @@
         }
       }
     });
+    socket.on('spy:guess:result', data => {
+      $('spyGuessStatus').textContent = data.message || (data.correct ? 'Correct!' : 'Try again later.');
+      if (!data.correct) { $('spyGuess').value = ''; $('sendSpyGuess').disabled = true; $('spyGuessStatus').textContent += ' Your one guess has been used.'; }
+    });
     socket.on('clue:accepted', () => { hasClue=true; $('clueBox').classList.add('hidden'); $('clue').value=''; });
     socket.on('clue:posted', data => { const li=document.createElement('li'); const name=document.createElement('strong'); name.textContent=data.name; const clue=document.createElement('span'); clue.textContent=data.clue; li.append(name,clue); $('clues').append(li); });
     socket.on('clue:allSubmitted', () => { $('roleHelp').textContent='Everyone has submitted a clue. The host can start voting.'; });
@@ -301,7 +308,7 @@
       $('voteBox').classList.add('hidden'); $('resultBox').classList.remove('hidden');
       $('resultBox').innerHTML='';
       const box=document.createElement('div'); box.className='result';
-      const title=document.createElement('h3'); title.textContent=data.tied?'The vote is tied':(data.caught?'Spy found!':'The spy escaped!');
+      const title=document.createElement('h3'); title.textContent=data.spyGuessed?'Spy guessed the word!':(data.tied?'The vote is tied':(data.caught?'Spy found!':'The spy escaped!'));
       const detail=document.createElement('p'); detail.textContent='The spy was '+data.spyName+'. Secret word: '+data.word+'.';
       box.append(title,detail); $('resultBox').append(box);
       $('nextRound').classList.toggle('hidden', !isHost);
@@ -346,6 +353,11 @@
   $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(room); $('copy').textContent='Copied'; } catch (_) { $('copy').textContent=room; } });
   $('start').addEventListener('click', () => send('game:start'));
   $('sendClue').addEventListener('click', () => { const clue=$('clue').value.trim(); if (clue) send('clue:submit',{clue}); else error('Write a clue first.'); });
+  $('sendSpyGuess').addEventListener('click', () => {
+    const word = $('spyGuess').value.trim();
+    if (!word) { $('spyGuessStatus').textContent = 'Enter your guess first.'; return; }
+    send('spy:guess', {word});
+  });
   $('beginVoting').addEventListener('click', () => send('game:beginVoting'));
   $('nextRound').addEventListener('click', () => { hasClue=false; hasVoted=false; send('game:nextRound'); });
   window.addEventListener('pagehide', () => { if (localAudioTrack) localAudioTrack.close(); if (agoraClient) agoraClient.leave(); });
