@@ -660,4 +660,4 @@ server.listen(PORT, '0.0.0.0', () => {
   });
 });
 
-module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, cleanChatMessage, cleanPhotoUrl, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, findActiveRoomForUid, ensureRoomSwitchAllowed };
+module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, cleanChatMessage, cleanPhotoUrl, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, clearPhaseTimer, setPhaseTimer, requireRoom, findActiveRoomForUid, ensureRoomSwitchAllowed };
