@@ -54,6 +54,10 @@ import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
@@ -95,7 +99,7 @@ fun WhoIsSpyScreen(
             Log.e("WhoIsSpy", "Main-frame load timed out: $gameUrl")
         }
         loadTimeoutRunnable = timeout
-        loadTimeoutHandler.postDelayed(timeout, 90_000L)
+        loadTimeoutHandler.postDelayed(timeout, 210_000L)
     }
     fun clearLoadTimeout() {
         loadTimeoutRunnable?.let(loadTimeoutHandler::removeCallbacks)
@@ -136,12 +140,50 @@ fun WhoIsSpyScreen(
     // Never leave the user with an endless spinner.
     LaunchedEffect(loading, gameUrl) {
         if (loading && validUrl) {
-            delay(90_000L)
+            delay(210_000L)
             if (loading) {
                 loading = false
                 pageError = "The Who's the Spy server did not respond within 90 seconds. The game hosting may be offline or not deployed yet. Please try again later."
                 Log.e("WhoIsSpy", "Compose load watchdog timed out: $gameUrl")
             }
+        }
+    }
+
+    // Wake and verify a sleeping game host before opening its page in WebView.
+    LaunchedEffect(webView, gameUrl) {
+        val target = webView ?: return@LaunchedEffect
+        if (!validUrl) return@LaunchedEffect
+        loading = true
+        pageError = null
+        val preflight = runCatching {
+            withContext(Dispatchers.IO) {
+                val connection = (URL(gameUrl).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 180_000
+                    readTimeout = 180_000
+                    instanceFollowRedirects = true
+                    setRequestProperty("Cache-Control", "no-cache")
+                    setRequestProperty("User-Agent", "Yuna-Android-Game/1.0")
+                }
+                try {
+                    val status = connection.responseCode
+                    if (status !in 200..399) error("Game host returned HTTP $status")
+                    status
+                } finally {
+                    connection.disconnect()
+                }
+            }
+        }
+        preflight.onSuccess { status ->
+            Log.d("WhoIsSpy", "Native game-host preflight succeeded: HTTP $status; opening WebView.")
+            if (webView === target) {
+                armLoadTimeout()
+                target.loadUrl(gameUrl)
+            }
+        }.onFailure { error ->
+            Log.e("WhoIsSpy", "Native game-host preflight failed: $gameUrl", error)
+            loading = false
+            pageError = "Unable to reach the game host: ${error.message ?: error.javaClass.simpleName}. Check your connection and tap reload."
         }
     }
 
@@ -228,7 +270,7 @@ fun WhoIsSpyScreen(
                             setBackgroundColor(android.graphics.Color.rgb(16, 11, 29))
                             settings.javaScriptEnabled = true
                             // Always fetch the current game shell/scripts; avoid stale cached HTML after server updates.
-                            settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
+                            settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
                             settings.domStorageEnabled = true
                             settings.allowFileAccess = false
                             settings.allowContentAccess = false
@@ -239,7 +281,8 @@ fun WhoIsSpyScreen(
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                                 settings.safeBrowsingEnabled = true
                             }
-                            CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+                            CookieManager.getInstance().setAcceptCookie(true)
+                            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                             settings.javaScriptCanOpenWindowsAutomatically = false
                             settings.setSupportMultipleWindows(false)
                             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -367,8 +410,6 @@ fun WhoIsSpyScreen(
                                     pageError = "A secure connection to the game server could not be verified. Please try again later."
                                 }
                             }
-                            armLoadTimeout()
-                            loadUrl(gameUrl)
                         }
                     },
                     update = { webView = it }
