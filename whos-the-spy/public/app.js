@@ -246,6 +246,7 @@
       $('spyGuessBox').classList.toggle('hidden', data.role !== 'spy');
       $('spyGuessStatus').textContent = '';
       $('spyGuess').value = '';
+      $('sendSpyGuess').disabled = false;
       $('clueBox').classList.remove('hidden'); $('clues').replaceChildren();
       $('beginVoting').classList.add('hidden'); $('voteBox').classList.add('hidden'); $('resultBox').classList.add('hidden'); $('nextRound').classList.add('hidden');
       show('game');
