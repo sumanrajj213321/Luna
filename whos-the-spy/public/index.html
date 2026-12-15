@@ -75,6 +75,11 @@
       <h2 id="roleTitle">Your role</h2>
       <div id="secret" class="secret">Waiting…</div>
       <p id="roleHelp" class="muted"></p>
+      <div id="spyGuessBox" class="hidden">
+        <label for="spyGuess">Guess the secret word</label>
+        <div class="join"><input id="spyGuess" maxlength="60" placeholder="Your one secret guess…" autocomplete="off"><button id="sendSpyGuess" class="primary">Guess</button></div>
+        <p id="spyGuessStatus" class="muted" role="status"></p>
+      </div>
       <div id="clueBox" class="hidden">
         <label for="clue">Your clue</label>
         <div class="join"><input id="clue" maxlength="60" placeholder="Keep it short…" autocomplete="off"><button id="sendClue" class="primary">Send clue</button></div>
