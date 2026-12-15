@@ -14,7 +14,7 @@ test('health endpoint responds without exposing credentials', async () => {
   if (!server.listening) await new Promise(resolve => server.once('listening', resolve));
   const response = await fetch('http://127.0.0.1:10000/api/health');
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true, service: 'yuna-whos-the-spy' });
+  assert.deepEqual(await response.json(), { ok: true, service: 'yuna-whos-the-spy', firebase: 'ready' });
 });
 
 test('room codes are five URL-safe characters', () => {
