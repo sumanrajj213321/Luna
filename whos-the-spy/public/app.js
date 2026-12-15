@@ -191,7 +191,7 @@
       requestVoiceConnection();
       syncMicForPhase();
       $('code').textContent = data.code; $('count').textContent = '(' + data.players.filter(p => p.connected).length + '/12 online)';
-      const seats = Array.from({length:8}, (_, index) => {
+      const seats = Array.from({length:12}, (_, index) => {
         const p = data.players.filter(player => player.connected)[index];
         const li = document.createElement('li');
         li.dataset.seat = String(index + 1);
