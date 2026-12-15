@@ -98,6 +98,9 @@ function cleanName(value, fallback) {
   const name = String(value || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, NAME_LIMIT);
   return name || fallback;
 }
+function cleanChatMessage(value) {
+  return String(value || '').replace(/[<>\\u0000-\\u001f]/g, '').trim().slice(0, 200);
+}
 function removePlayerFromRoom(room, uid) {
   if (!room.players.has(uid)) return { removed: false, empty: ![...room.players.values()].some(p => p.connected), resetVoters: [] };
   room.players.delete(uid);
@@ -423,6 +426,24 @@ io.on('connection', socket => {
     } catch (error) { emitError(socket, error); }
   });
 
+  socket.on('chat:send', (payload = {}) => {
+    try {
+      const room = requireRoom(socket);
+      const message = cleanChatMessage(payload.message);
+      if (!message) throw new Error('Write a message first.');
+      socket.to(room.code).emit('chat:message', {
+        name: room.players.get(socket.data.uid)?.name || 'Player',
+        message,
+        sentAt: Date.now()
+      });
+      socket.emit('chat:message', {
+        name: room.players.get(socket.data.uid)?.name || 'Player',
+        message,
+        sentAt: Date.now()
+      });
+    } catch (error) { emitError(socket, error); }
+  });
+
   socket.on('game:start', () => {
     try {
       const room = requireRoom(socket);
@@ -559,4 +580,4 @@ server.listen(PORT, '0.0.0.0', () => {
   });
 });
 
-module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, findActiveRoomForUid, ensureRoomSwitchAllowed };
+module.exports = { app, server, io, rooms, WORD_PAIRS, makeCode, cleanChatMessage, publicRoom, agoraRtcUid, removePlayerFromRoom, isActiveRoomMember, clearPlayerRoundState, activePlayerCount, canJoinRoom, buildVotingResult, advanceRoomAfterPlayerRemoval, requireRoom, findActiveRoomForUid, ensureRoomSwitchAllowed };
