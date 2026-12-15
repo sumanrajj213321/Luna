@@ -98,6 +98,12 @@ function cleanName(value, fallback) {
   const name = String(value || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, NAME_LIMIT);
   return name || fallback;
 }
+function cleanPhotoUrl(value) {
+  try {
+    const url = new URL(String(value || ''));
+    return url.protocol === 'https:' ? url.href.slice(0, 2048) : null;
+  } catch (_) { return null; }
+}
 function cleanChatMessage(value) {
   return String(value || '').replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
 }
@@ -171,7 +177,7 @@ function advanceRoomAfterPlayerRemoval(room) {
 function publicRoom(room) {
   return {
     code: room.code, hostId: room.hostId, phase: room.phase, round: room.round,
-    players: [...room.players.values()].map(p => ({ uid: p.uid, name: p.name, connected: p.connected })),
+    players: [...room.players.values()].map(p => ({ uid: p.uid, name: p.name, photoURL: p.photoURL || null, connected: p.connected })),
     minPlayers: 3, maxPlayers: 12
   };
 }
@@ -243,6 +249,7 @@ io.use(async (socket, next) => {
     const decoded = await admin.auth().verifyIdToken(token, true);
     socket.data.uid = decoded.uid;
     socket.data.displayName = cleanName(decoded.name, 'Player');
+    socket.data.photoURL = cleanPhotoUrl(decoded.picture);
     next();
   } catch (_error) {
     next(new Error('Yuna sign-in could not be verified. Please sign in again.'));
@@ -318,6 +325,7 @@ io.on('connection', socket => {
         room.players.set(socket.data.uid, {
           uid: socket.data.uid,
           name: cleanName(payload.name, socket.data.displayName),
+          photoURL: socket.data.photoURL,
           socketId: socket.id, connected: true
         });
         socket.data.roomCode = room.code;
@@ -353,6 +361,7 @@ io.on('connection', socket => {
       room.players.set(socket.data.uid, {
         uid: socket.data.uid,
         name: cleanName(payload.name, socket.data.displayName),
+        photoURL: socket.data.photoURL,
         socketId: socket.id, connected: true
       });
       rooms.set(code, room);
