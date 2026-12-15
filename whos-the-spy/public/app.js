@@ -1,6 +1,6 @@
 (() => {
   const $ = id => document.getElementById(id);
-  const sections = ['signin','lobby','room','game'];
+  const sections = ['signin','lobby','room','game','rules'];
   let socket = null, uid = null, room = null, isHost = false, myRole = null, hasClue = false, hasVoted = false, roomPhase = 'lobby', voiceAutoAttempted = false, userMuted = false, exitingRoom = false;
   let agoraClient = null, localAudioTrack = null, voiceJoined = false, voiceMuted = false, voiceBusy = false, wantsVoice = false, voiceGeneration = 0;
   const show = id => sections.forEach(name => $(name).classList.toggle('hidden', name !== id));
@@ -299,6 +299,20 @@
   }
   window.yunaGameReady = true;
   window.onYunaIdentityToken = token => { if (typeof token === 'string' && token.length > 40) connect(token); };
+  $('rulesButton').addEventListener('click', () => show('rules'));
+  $('rulesBack').addEventListener('click', () => show(room ? 'room' : 'lobby'));
+  $('charactersTab').addEventListener('click', () => {
+    $('charactersRules').classList.remove('hidden');
+    $('wordlessRules').classList.add('hidden');
+    $('charactersTab').classList.add('active');
+    $('wordlessTab').classList.remove('active');
+  });
+  $('wordlessTab').addEventListener('click', () => {
+    $('charactersRules').classList.add('hidden');
+    $('wordlessRules').classList.remove('hidden');
+    $('wordlessTab').classList.add('active');
+    $('charactersTab').classList.remove('active');
+  });
   $('inviteButton').addEventListener('click', async () => {
     const inviteText = 'Join my Who\'s the Spy room on Yuna: ' + (room || '');
     try {
