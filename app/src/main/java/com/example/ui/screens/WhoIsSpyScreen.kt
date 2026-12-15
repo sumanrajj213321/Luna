@@ -95,7 +95,7 @@ fun WhoIsSpyScreen(
             Log.e("WhoIsSpy", "Main-frame load timed out: $gameUrl")
         }
         loadTimeoutRunnable = timeout
-        loadTimeoutHandler.postDelayed(timeout, 20_000L)
+        loadTimeoutHandler.postDelayed(timeout, 90_000L)
     }
     fun clearLoadTimeout() {
         loadTimeoutRunnable?.let(loadTimeoutHandler::removeCallbacks)
@@ -136,10 +136,10 @@ fun WhoIsSpyScreen(
     // Never leave the user with an endless spinner.
     LaunchedEffect(loading, gameUrl) {
         if (loading && validUrl) {
-            delay(20_000L)
+            delay(90_000L)
             if (loading) {
                 loading = false
-                pageError = "The Who's the Spy server did not respond within 20 seconds. The game hosting may be offline or not deployed yet. Please try again later."
+                pageError = "The Who's the Spy server did not respond within 90 seconds. The game hosting may be offline or not deployed yet. Please try again later."
                 Log.e("WhoIsSpy", "Compose load watchdog timed out: $gameUrl")
             }
         }
