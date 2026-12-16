@@ -44,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.Alignment
@@ -180,7 +181,7 @@ fun WhoIsSpyScreen(
                 }
             }
             Log.d("WhoIsSpy", "Native game-host preflight succeeded: HTTP $status.")
-            val target = kotlinx.coroutines.flow.snapshotFlow { webView }.filterNotNull().first()
+            val target = snapshotFlow { webView }.filterNotNull().first()
             armLoadTimeout()
             target.loadUrl(gameUrl)
         } catch (cancelled: CancellationException) {
