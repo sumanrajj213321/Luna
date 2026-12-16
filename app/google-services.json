@@ -23,6 +23,14 @@
           }
         },
         {
+          "client_id": "540286759542-b7i0dmdpvr3r76pljdo2e1c5h729ke2l.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.vibeplay.vqrmkx",
+            "certificate_hash": "9275e485db852e3971a77fb368ec2b5a0353eea5"
+          }
+        },
+        {
           "client_id": "540286759542-eajl8akejpp1vk9msj6rs4bn78mv84gg.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -44,6 +52,14 @@
           "android_info": {
             "package_name": "com.aistudio.vibeplay.vqrmkx",
             "certificate_hash": "118e795e83bbc192f4efccef83647a454c044b93"
+          }
+        },
+        {
+          "client_id": "540286759542-len2uimrl4j82l330jg2f9s5vs77gp1v.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.vibeplay.vqrmkx",
+            "certificate_hash": "6d30ca761869c0b217affb7bf7b3e14f2b72defe"
           }
         },
         {
