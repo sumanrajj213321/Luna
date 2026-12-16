@@ -139,32 +139,19 @@ jobs:
           test -s gradlew
           chmod +x gradlew
           ./gradlew --version
-      - name: Restore or generate debug signing key
+      - name: Restore stable debug signing key
         run: |
           set -euo pipefail
-          RESTORED=false
-          if [ -n "${DEBUG_KEYSTORE_BASE64:-}" ]; then
-            echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
-            if keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey >/dev/null 2>&1; then
-              RESTORED=true
-              echo "Using the existing stable debug signing key."
-            else
-              rm -f debug.keystore
-              echo "::warning::Stored debug keystore is not compatible with the configured Android debug credentials; generating a fresh debug key."
-            fi
+          if [ -z "${DEBUG_KEYSTORE_BASE64:-}" ]; then
+            echo "::error::DEBUG_KEYSTORE_BASE64 is missing. A stable signing key is required; refusing to generate a new key that would break Google Sign-In."
+            exit 1
           fi
-          if [ "$RESTORED" != "true" ]; then
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+          printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
+          if ! keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey >/dev/null 2>&1; then
+            echo "::error::DEBUG_KEYSTORE_BASE64 cannot be opened with store password 'android' and alias 'androiddebugkey'. Restore the original debug keystore; do not replace it with a newly generated key."
+            exit 1
           fi
-          keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey >/dev/null
+          echo "Stable debug signing key restored successfully."
       - name: Build debug APK
         run: ./gradlew --no-daemon --stacktrace -PMUSIC_API_BASE_URL="$MUSIC_API_BASE_URL" :app:assembleDebug
       - name: Verify Google Sign-In signing fingerprints
