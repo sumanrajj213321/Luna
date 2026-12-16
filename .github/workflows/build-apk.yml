@@ -3,7 +3,7 @@ name: Build Yuna APK # Rebuild for Day 7 reward animation and claim sound # Rebu
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'fix/frame-purchase-rule-short-circuit']
+    branches: [main, 'fix/frame-purchase-rule-short-circuit', 'feature/whos-spy-yuna-integration']
   pull_request:
     branches: [main]
 
@@ -76,7 +76,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
       - name: Apply uploaded Yuna launcher resource pack
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           set -euo pipefail
           PACK="Yuna-Launcher-Replace-Pack.zip"
