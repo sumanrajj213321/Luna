@@ -1,12 +1,17 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -219,6 +224,24 @@ fun CharmEmblem(
                 val p = Offset(w * x, h * y)
                 drawLine(Color.White.copy(alpha = .95f), Offset(p.x - unit * r, p.y), Offset(p.x + unit * r, p.y), unit * .009f)
                 drawLine(Color.White.copy(alpha = .95f), Offset(p.x, p.y - unit * r), Offset(p.x, p.y + unit * r), unit * .009f)
+            }
+        }
+
+
+        // Uploaded artwork replaces the generated badge for Charm Levels 1–12.
+        if (rank <= 12) {
+            val context = LocalContext.current
+            val artworkName = if (rank == 12) "charm_level_12" else "charm$rank"
+            val artworkId = remember(rank) {
+                context.resources.getIdentifier(artworkName, "drawable", context.packageName)
+            }
+            if (artworkId != 0) {
+                Image(
+                    painter = painterResource(artworkId),
+                    contentDescription = "Charm Level $rank badge",
+                    modifier = Modifier.size(size * 1.38f),
+                    contentScale = ContentScale.Fit
+                )
             }
         }
 
