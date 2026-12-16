@@ -632,7 +632,7 @@ fun ProfileScreen(
                         "vip_member" to (R.drawable.vip_member to "VIP Member"),
                         "voice_host" to (R.drawable.voice_host to "Voice Host")
                     )
-                    val equippedTitleArtworks = profile.equippedTitleIds.distinct().take(3).mapNotNull { titleArtworks[it] }
+                    val equippedTitleArtworks = profile.equippedTitleIds.distinct().take(6).mapNotNull { titleArtworks[it] }
                     if (equippedTitleArtworks.isNotEmpty()) {
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(top = 4.dp, start = 2.dp, end = 2.dp),
