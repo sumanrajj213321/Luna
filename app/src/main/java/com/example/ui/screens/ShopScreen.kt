@@ -4,6 +4,7 @@ import com.example.ui.util.formatCoinBalance
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.width
@@ -69,18 +70,7 @@ fun ShopScreen(
     val effectiveVipLevel = if (profile.isVipActive) profile.vipLevel.coerceIn(1L, 14L) else 0L
     // Show only the Golden Banner matching this user's active VIP tier.
     // Do not expose other VIP tiers in this user's Shop.
-    val visibleFrames = VibeShopCatalog.frames
-        .filter { item ->
-            when {
-                item.id.startsWith("vip_dragon_") -> false
-                item.id.startsWith("vip_gold_banner_") -> {
-                    val requiredVipLevel = item.id.substringAfterLast('_').toLongOrNull()
-                    requiredVipLevel != null && profile.isVipActive && effectiveVipLevel == requiredVipLevel
-                }
-                item.id.startsWith("vip_elite_frame_") -> profile.isVipActive && effectiveVipLevel == 14L
-                else -> item.id == "purple_music" || item.id == "newcomer_frame"
-            }
-        }
+    val visibleFrames = VibeShopCatalog.frames.filter { it.id.startsWith("uploaded_frame_") }
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
@@ -269,7 +259,7 @@ fun ShopScreen(
                                 },
                                 avatarUrl = profile.avatarUrl,
                                 frameColorArgb = item.colorArgb,
-                                newcomerFramePreview = item.id == "newcomer_frame"
+                                frameArtworkName = item.id.replace("uploaded_frame_", "yuna_frame_")
                             )
                         }
                         repeat(4 - frameRow.size) { Spacer(modifier = Modifier.weight(1f)) }
@@ -461,6 +451,7 @@ private fun FrameGridCard(
     onClick: () -> Unit,
     avatarUrl: String,
     frameColorArgb: Long,
+    frameArtworkName: String? = null,
     officialFramePreview: Boolean = false,
     newcomerFramePreview: Boolean = false
 ) {
@@ -475,13 +466,30 @@ private fun FrameGridCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            VibeAvatar(
-                avatarUrl = avatarUrl,
-                username = "Preview",
-                size = 48.dp,
-                frameColorArgb = frameColorArgb,
-                newcomerFrame = newcomerFramePreview
-            )
+            Box(
+                modifier = Modifier.size(78.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val frameResId = frameArtworkName?.let {
+                    context.resources.getIdentifier(it, "drawable", context.packageName)
+                } ?: 0
+                if (frameResId != 0) {
+                    Image(
+                        painter = painterResource(frameResId),
+                        contentDescription = "$title artwork",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+                VibeAvatar(
+                    avatarUrl = avatarUrl,
+                    username = "Preview",
+                    size = 48.dp,
+                    frameColorArgb = frameColorArgb,
+                    newcomerFrame = newcomerFramePreview
+                )
+            }
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
