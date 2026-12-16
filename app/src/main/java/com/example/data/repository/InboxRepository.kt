@@ -280,6 +280,7 @@ class InboxRepository(
                 "senderGender" to sender.gender,
                 "type" to if (isImage) "IMAGE" else "TEXT",
                 "text" to cleanText,
+                "chatBubbleId" to if (!isImage) sender.activeChatBubbleId.takeIf { it.isNotBlank() }.orEmpty() else "",
                 "read" to false,
                 "createdAt" to FieldValue.serverTimestamp()
             )
