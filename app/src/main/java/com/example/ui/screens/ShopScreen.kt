@@ -190,7 +190,7 @@ fun ShopScreen(
                                 title = "Official Frame",
                                 price = 0L,
                                 accent = Color(0xFF8B2BFF),
-                                status = if (equipped) "Unequip" else "Equip",
+                                status = if (equipped) "Remove" else "Wear",
                                 enabled = true,
                                 onClick = {
                                     onEquip("FRAME", if (equipped) "__unequip_super_admin_frame" else "super_admin_frame")
@@ -255,7 +255,7 @@ fun ShopScreen(
             if (selectedTab == 2) {
                 item(key = "title_equipped_count") {
                     Text(
-                        "Equipped: ${profile.equippedTitleIds.size.coerceAtMost(3)}/3",
+                        "Equipped: ${profile.equippedTitleIds.size.coerceAtMost(6)}/6",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(bottom = 2.dp)
@@ -352,7 +352,7 @@ fun ShopScreen(
             if (selectedTab == 1 && profile.isFrameActive(profile.activeFrameId)) {
                 item {
                     Button(onClick = { onEquip("FRAME", null) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = VibeViolet)) {
-                        Text("Remove equipped frame")
+                        Text("Remove")
                     }
                 }
             }
@@ -433,7 +433,7 @@ private fun BadgeGridCard(
             Text("${badge.coinPrice}", style = MaterialTheme.typography.labelSmall, color = VibeGold, fontWeight = FontWeight.Bold)
         } else Text("FREE", style = MaterialTheme.typography.labelSmall, color = VibeGold, fontWeight = FontWeight.Bold)
         Button(onClick = onClick, enabled = if (owned) canEquip else canAfford, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 5.dp), shape = RoundedCornerShape(9.dp), colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black)) {
-            Text(when { equipped -> "Remove"; owned && !canEquip -> "6/6 Full"; owned -> "Equip"; canAfford -> "Buy"; else -> "Need coins" }, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(when { equipped -> "Remove"; owned && !canEquip -> "6/6 Full"; owned -> "Wear"; canAfford -> "Buy"; else -> "Need coins" }, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
