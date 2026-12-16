@@ -300,7 +300,7 @@ fun ShopScreen(
                         titleRow.forEach { title ->
                             val owned = profile.isTitleActive(title.id)
                             val equipped = title.id in profile.equippedTitleIds
-                            val titleSlotsFull = profile.equippedTitleIds.size >= 3 && !equipped
+                            val titleSlotsFull = profile.equippedTitleIds.size >= 6 && !equipped
                             val artwork = when (title.id) {
                                 "pure_love" -> R.drawable.pure_love
                                 "verified_host" -> R.drawable.verified_host
