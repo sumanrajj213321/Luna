@@ -171,9 +171,15 @@ jobs:
         run: |
           set -euo pipefail
           echo "=== Restored debug keystore SHA-1 ==="
-          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E 'SHA1:|SHA-1:'
+          APK_SHA1="$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | awk -F': ' '/SHA1:/{print $2}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          echo "APK signing SHA-1: $APK_SHA1"
           echo "=== Android OAuth SHA-1 stored in google-services.json ==="
           jq -r '.client[].oauth_client[] | select(.client_type == 1) | .android_info.certificate_hash' app/google-services.json
+          if ! jq -e --arg sha "$APK_SHA1" '[.client[].oauth_client[] | select(.client_type == 1) | .android_info.certificate_hash | ascii_downcase] | index($sha)' app/google-services.json >/dev/null; then
+            echo "::error::APK signing SHA-1 is not registered in google-services.json. Refusing to publish an APK with broken Google Sign-In. Register this SHA-1 in Firebase Project Settings > Your Android app, download the updated google-services.json, and restore the matching stable keystore."
+            exit 1
+          fi
+          echo "Google Sign-In certificate fingerprint matches google-services.json."
           echo "=== APK signing certificate ==="
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           mapfile -d '' APKS < <(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print0)
