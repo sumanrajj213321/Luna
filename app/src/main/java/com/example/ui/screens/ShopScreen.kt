@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -64,7 +66,35 @@ fun ShopScreen(
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var selectedDecorationTab by remember { mutableIntStateOf(0) }
+    var showPurchaseSuccess by remember { mutableStateOf(false) }
+    var previousOwnedFrames by remember { mutableStateOf(profile.ownedFrameIds) }
+    var previousOwnedTitles by remember { mutableStateOf(profile.ownedTitleIds) }
+    LaunchedEffect(profile.ownedFrameIds, profile.ownedTitleIds) {
+        val newFramePurchased = profile.ownedFrameIds.any { it !in previousOwnedFrames }
+        val newTitlePurchased = profile.ownedTitleIds.any { it !in previousOwnedTitles }
+        if (newFramePurchased || newTitlePurchased) showPurchaseSuccess = true
+        previousOwnedFrames = profile.ownedFrameIds
+        previousOwnedTitles = profile.ownedTitleIds
+    }
     val visibleFrames = VibeShopCatalog.frames
+    if (showPurchaseSuccess) {
+        AlertDialog(
+            onDismissRequest = { showPurchaseSuccess = false },
+            title = { Text("Successfully purchased!") },
+            text = { Text("Check your bagpack.") },
+            confirmButton = {
+                Button(onClick = {
+                    showPurchaseSuccess = false
+                    selectedTab = 3
+                }) { Text("Check your bagpack") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { showPurchaseSuccess = false }) {
+                    Text("Close")
+                }
+            }
+        )
+    }
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
