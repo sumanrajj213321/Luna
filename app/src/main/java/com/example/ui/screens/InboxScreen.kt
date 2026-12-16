@@ -1660,11 +1660,29 @@ private fun ChatDetailScreen(
                                 }
                             }
                             if (msg.text.isNotBlank()) {
-                                Text(
-                                    text = msg.text,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface
-                                )
+                                if (msg.type == "TEXT" && msg.chatBubbleId.isNotBlank()) {
+                                    val bubbleDrawableName = when (msg.chatBubbleId) {
+                                        "star_witch" -> "asset_01_star_witch_transparent"
+                                        "fire_dragon" -> "asset_02_fire_dragon_transparent"
+                                        "neon_diamonds" -> "asset_04_neon_diamonds_transparent"
+                                        "cute_chick_kitty" -> "asset_05_cute_chick_kitty_transparent"
+                                        "cyber_mecha" -> "asset_06_cyber_mecha_transparent"
+                                        "steampunk_brass" -> "asset_08_steampunk_brass_transparent"
+                                        else -> ""
+                                    }
+                                    val bubbleContext = androidx.compose.ui.platform.LocalContext.current
+                                    val bubbleRes = if (bubbleDrawableName.isBlank()) 0 else bubbleContext.resources.getIdentifier(bubbleDrawableName, "drawable", bubbleContext.packageName)
+                                    if (bubbleRes != 0) {
+                                        Box(Modifier.fillMaxWidth().heightIn(min = 42.dp, max = 110.dp), contentAlignment = Alignment.Center) {
+                                            Image(painter = painterResource(bubbleRes), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                                            Text(msg.text, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyLarge, color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface)
+                                        }
+                                    } else {
+                                        Text(msg.text, style = MaterialTheme.typography.bodyLarge, color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface)
+                                    }
+                                } else {
+                                    Text(msg.text, style = MaterialTheme.typography.bodyLarge, color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface)
+                                }
                             }
                             if (timeText.isNotEmpty()) {
                                 Text(
