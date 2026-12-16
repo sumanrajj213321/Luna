@@ -217,14 +217,13 @@ exports.equipShopFrame = onCall({ region: "asia-south1" }, async (request) => {
 
 
 const SHOP_TITLE_PRICES = Object.freeze({
-  diamond_soul: 1000,
-  heart_keeper: 1000,
-  meowians: 1000,
-  power_speaker: 1000,
-  royal_elite: 1000,
-  star_voyager: 1000,
-  vibe_icon: 1000,
-  voice_legend: 1000
+  pure_love: 1000,
+  verified_host: 1000,
+  verified_singer: 1000,
+  vibe_king: 1000,
+  vibe_master: 1000,
+  vip_member: 1000,
+  voice_host: 1000
 });
 
 exports.purchaseShopTitle = onCall({ region: "asia-south1" }, async (request) => {
