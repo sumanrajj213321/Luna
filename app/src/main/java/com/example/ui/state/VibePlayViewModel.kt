@@ -445,7 +445,7 @@ class VibePlayViewModel(
     fun purchaseShopCosmetic(category: String, itemId: String) {
         viewModelScope.launch {
             userRepository.purchaseShopCosmetic(category, itemId)
-                .onSuccess { _statusMessage.value = "Purchase successful!" }
+                .onSuccess { _statusMessage.value = "Successfully purchased! Check your bagpack." }
                 .onFailure { error ->
                     val firestoreError = generateSequence<Throwable>(error) { it.cause }
                         .filterIsInstance<com.google.firebase.firestore.FirebaseFirestoreException>()
