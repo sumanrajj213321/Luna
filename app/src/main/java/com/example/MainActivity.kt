@@ -296,6 +296,8 @@ private fun AuthenticatedVibePlayApp(
                 // The reward confirmation dialog is the success feedback; avoid
                 // showing a second snackbar over it.
                 playRewardClaimSound(context)
+            } else if (msg.contains("Successfully purchased!", ignoreCase = true)) {
+                // ShopScreen displays the purchase dialog with a direct Bagpack shortcut.
             } else {
                 snackbarHostState.showSnackbar(msg)
             }
