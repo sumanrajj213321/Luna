@@ -624,14 +624,13 @@ fun ProfileScreen(
                     }
 
                     val titleArtworks = mapOf(
-                        "diamond_soul" to (R.drawable.diamond_soul to "Diamond Soul"),
-                        "heart_keeper" to (R.drawable.heart_keeper to "Heart Keeper"),
-                        "meowians" to (R.drawable.meowians to "Meowians"),
-                        "power_speaker" to (R.drawable.power_speaker_transparent to "Power Speaker"),
-                        "royal_elite" to (R.drawable.royal_elite_transparent to "Royal Elite"),
-                        "star_voyager" to (R.drawable.star_voyager to "Star Voyager"),
-                        "vibe_icon" to (R.drawable.vibe_icon to "Vibe Icon"),
-                        "voice_legend" to (R.drawable.voice_legend to "Voice Legend")
+                        "pure_love" to (R.drawable.pure_love to "Pure Love"),
+                        "verified_host" to (R.drawable.verified_host to "Verified Host"),
+                        "verified_singer" to (R.drawable.verified_singer to "Verified Singer"),
+                        "vibe_king" to (R.drawable.vibe_king to "Vibe King"),
+                        "vibe_master" to (R.drawable.vibe_master to "Vibe Master"),
+                        "vip_member" to (R.drawable.vip_member to "VIP Member"),
+                        "voice_host" to (R.drawable.voice_host to "Voice Host")
                     )
                     val equippedTitleArtworks = profile.equippedTitleIds.distinct().take(3).mapNotNull { titleArtworks[it] }
                     if (equippedTitleArtworks.isNotEmpty()) {
