@@ -3034,6 +3034,7 @@ fun FamilyInboxChatScreen(
             "senderAvatarUrl" to currentUser.avatarUrl, "text" to clean,
             "type" to "TEXT", "createdAt" to FieldValue.serverTimestamp()
         )
+        currentUser.activeChatBubbleId.takeIf { it.isNotBlank() }?.let { payload["chatBubbleId"] = it }
         if (target != null) {
             payload["replyToId"] = target["messageId"] as? String ?: ""
             payload["replyToSenderId"] = target["senderId"] as? String ?: ""
@@ -3093,13 +3094,27 @@ fun FamilyInboxChatScreen(
                         if (!mine) Text(item["senderName"] as? String ?: "Family member",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val bubbleId = item["chatBubbleId"] as? String ?: ""
+                        val bubbleDrawableName = when (bubbleId) {
+                            "star_witch" -> "asset_01_star_witch_transparent"
+                            "fire_dragon" -> "asset_02_fire_dragon_transparent"
+                            "neon_diamonds" -> "asset_04_neon_diamonds_transparent"
+                            "cute_chick_kitty" -> "asset_05_cute_chick_kitty_transparent"
+                            "cyber_mecha" -> "asset_06_cyber_mecha_transparent"
+                            "steampunk_brass" -> "asset_08_steampunk_brass_transparent"
+                            else -> ""
+                        }
+                        val bubbleContext = androidx.compose.ui.platform.LocalContext.current
+                        val bubbleDrawableId = if (item["type"] == "TEXT" && bubbleDrawableName.isNotBlank()) bubbleContext.resources.getIdentifier(bubbleDrawableName, "drawable", bubbleContext.packageName) else 0
                         Box {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = if (mine) VibeViolet else MaterialTheme.colorScheme.surfaceVariant,
+                            color = if (bubbleDrawableId != 0) Color.Transparent else if (mine) VibeViolet else MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { activeMenuId = id })
                         ) {
-                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Box {
+                                if (bubbleDrawableId != 0) Image(painter = painterResource(bubbleDrawableId), contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
+                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 val replyText = item["replyToText"] as? String ?: ""
                                 if (replyText.isNotBlank()) Text("↪ ${item["replyToSenderName"] ?: "Member"}: $replyText",
                                     style = MaterialTheme.typography.labelSmall, color = if (mine) Color.White.copy(alpha = .8f) else Color.Gray)
