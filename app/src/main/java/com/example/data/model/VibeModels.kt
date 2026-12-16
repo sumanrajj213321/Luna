@@ -540,7 +540,8 @@ data class RoomMessage(
     val createdAt: Timestamp? = null,
     val giftQuantity: Long = 1L,
     val targetSeatUserId: String = "",
-    val emojiId: String = ""
+    val emojiId: String = "",
+    val chatBubbleId: String = ""
 )
 
 @Keep
@@ -619,6 +620,7 @@ data class DirectMessage(
     val replyToText: String = "",
     val voiceData: String = "",
     val voiceDurationMs: Long = 0L,
+    val chatBubbleId: String = "",
     val createdAt: Timestamp? = null
 )
 
