@@ -342,7 +342,7 @@ fun ShopScreen(
                         Text("Your bagpack is empty. Purchased frames and titles will appear here.", modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                items(ownedFrames, key = { "bag_frame_\${it.id}" }) { frame ->
+                items(ownedFrames, key = { "bag_frame_${it.id}" }) { frame ->
                     val equipped = profile.activeFrameId == frame.id
                     Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = Color(frame.colorArgb).copy(alpha = 0.08f), border = BorderStroke(1.dp, Color(frame.colorArgb).copy(alpha = 0.55f))) {
                         Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -355,7 +355,7 @@ fun ShopScreen(
                         }
                     }
                 }
-                items(ownedTitles, key = { "bag_title_\${it.id}" }) { title ->
+                items(ownedTitles, key = { "bag_title_${it.id}" }) { title ->
                     val equipped = title.id in profile.equippedTitleIds
                     val artwork = when (title.id) {
                         "pure_love" -> R.drawable.pure_love
