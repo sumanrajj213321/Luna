@@ -80,7 +80,7 @@ fun ShopScreen(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { VibeCoinIcon(modifier = Modifier.size(20.dp)); Text("${formatCoinBalance(profile.coinBalance)} Coins", color = VibeGold, fontWeight = FontWeight.Bold) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf("VIP", "Decoration", "Titles").forEachIndexed { index, label ->
+            listOf("VIP", "Decoration", "Titles", "Bagpack").forEachIndexed { index, label ->
                 FilterChip(
                     selected = selectedTab == index,
                     onClick = { selectedTab = index },
@@ -110,7 +110,8 @@ fun ShopScreen(
                     1 -> "Chat bubble decorations"
                     else -> "Entrance decorations"
                 }
-                else -> "Profile titles · equip up to 3 at once"
+                2 -> "Profile titles · manage your purchased titles"
+                else -> "Your purchased frames and titles"
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -224,8 +225,8 @@ fun ShopScreen(
                                 price = item.coinPrice,
                                 accent = Color(item.colorArgb),
                                 status = when {
-                                    equipped -> "Unequip"
-                                    owned -> "Equip"
+                                    equipped -> "Remove"
+                                    owned -> "Wear"
                                     else -> "Buy"
                                 },
                                 enabled = equipped || owned || profile.coinBalance >= item.coinPrice,
@@ -286,7 +287,7 @@ fun ShopScreen(
                                 artworkRes = artwork,
                                 price = title.coinPrice,
                                 accent = Color(title.colorArgb),
-                                status = if (equipped) "Unequip" else if (titleSlotsFull) "3/3 Full" else if (owned) "Equip" else "Buy",
+                                status = if (equipped) "Remove" else if (titleSlotsFull) "6/6 Full" else if (owned) "Wear" else "Buy",
                                 enabled = equipped || (owned && !titleSlotsFull) || (!owned && profile.coinBalance >= title.coinPrice),
                                 onClick = {
                                     if (owned) onEquip("TITLE", title.id)
@@ -295,6 +296,56 @@ fun ShopScreen(
                             )
                         }
                         repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+
+            if (selectedTab == 3) {
+                item(key = "bagpack_header") {
+                    Text("MY BAGPACK", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
+                    Text("Purchased items stay here after you remove them from your profile.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                val ownedFrames = VibeShopCatalog.frames.filter { profile.isFrameActive(it.id) }
+                val ownedTitles = VibeShopCatalog.titles.filter { profile.isTitleActive(it.id) }
+                if (ownedFrames.isEmpty() && ownedTitles.isEmpty()) {
+                    item(key = "bagpack_empty") {
+                        Text("Your bagpack is empty. Purchased frames and titles will appear here.", modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                items(ownedFrames, key = { "bag_frame_\${it.id}" }) { frame ->
+                    val equipped = profile.activeFrameId == frame.id
+                    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = Color(frame.colorArgb).copy(alpha = 0.08f), border = BorderStroke(1.dp, Color(frame.colorArgb).copy(alpha = 0.55f))) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Image(painter = painterResource(listOf(R.drawable.profile_frame_01, R.drawable.profile_frame_02, R.drawable.profile_frame_03, R.drawable.profile_frame_04, R.drawable.profile_frame_05, R.drawable.profile_frame_06, R.drawable.profile_frame_07, R.drawable.profile_frame_08, R.drawable.profile_frame_09, R.drawable.profile_frame_10, R.drawable.profile_frame_11, R.drawable.profile_frame_12, R.drawable.profile_frame_13)[VibeShopCatalog.frames.indexOf(frame)], contentDescription = frame.title, modifier = Modifier.size(64.dp), contentScale = ContentScale.Fit)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(frame.title, fontWeight = FontWeight.Bold)
+                                Text("Profile Frame", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Button(onClick = { onEquip("FRAME", if (equipped) null else frame.id) }, colors = ButtonDefaults.buttonColors(containerColor = Color(frame.colorArgb))) { Text(if (equipped) "Remove" else "Wear") }
+                        }
+                    }
+                }
+                items(ownedTitles, key = { "bag_title_\${it.id}" }) { title ->
+                    val equipped = title.id in profile.equippedTitleIds
+                    val artwork = when (title.id) {
+                        "pure_love" -> R.drawable.pure_love
+                        "verified_host" -> R.drawable.verified_host
+                        "verified_singer" -> R.drawable.verified_singer
+                        "vibe_king" -> R.drawable.vibe_king
+                        "vibe_master" -> R.drawable.vibe_master
+                        "vip_member" -> R.drawable.vip_member
+                        "voice_host" -> R.drawable.voice_host
+                        else -> R.drawable.pure_love
+                    }
+                    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = Color(title.colorArgb).copy(alpha = 0.08f), border = BorderStroke(1.dp, Color(title.colorArgb).copy(alpha = 0.55f))) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Image(painter = painterResource(artwork), contentDescription = title.title, modifier = Modifier.size(64.dp), contentScale = ContentScale.Fit)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(title.title, fontWeight = FontWeight.Bold)
+                                Text("Profile Title", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Button(onClick = { onEquip("TITLE", title.id) }, colors = ButtonDefaults.buttonColors(containerColor = Color(title.colorArgb))) { Text(if (equipped) "Remove" else "Wear") }
+                        }
                     }
                 }
             }
