@@ -1707,21 +1707,29 @@ internal fun VoiceRoomStageContent(
                                         }
                                         // Keep the message on its own line beneath the sender name
                                         // and badges, matching the original room-chat layout.
-                                        Text(
-                                            text = msg.text,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(top = 1.dp)
-                                                .testTag("room_chat_message_text"),
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                fontSize = 14.sp,
-                                                lineHeight = 18.sp,
-                                                fontWeight = FontWeight.Medium
-                                            ),
-                                            color = Color.White,
-                                            maxLines = 3,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                        if (msg.type == "TEXT" && msg.chatBubbleId.isNotBlank()) {
+                                            val bubbleDrawableName = when (msg.chatBubbleId) {
+                                                "star_witch" -> "asset_01_star_witch_transparent"
+                                                "fire_dragon" -> "asset_02_fire_dragon_transparent"
+                                                "neon_diamonds" -> "asset_04_neon_diamonds_transparent"
+                                                "cute_chick_kitty" -> "asset_05_cute_chick_kitty_transparent"
+                                                "cyber_mecha" -> "asset_06_cyber_mecha_transparent"
+                                                "steampunk_brass" -> "asset_08_steampunk_brass_transparent"
+                                                else -> ""
+                                            }
+                                            val bubbleContext = androidx.compose.ui.platform.LocalContext.current
+                                            val bubbleRes = if (bubbleDrawableName.isBlank()) 0 else bubbleContext.resources.getIdentifier(bubbleDrawableName, "drawable", bubbleContext.packageName)
+                                            if (bubbleRes != 0) {
+                                                Box(Modifier.fillMaxWidth().padding(top = 1.dp), contentAlignment = Alignment.CenterStart) {
+                                                    Image(painter = painterResource(bubbleRes), contentDescription = null, modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp, max = 86.dp), contentScale = ContentScale.FillBounds)
+                                                    Text(msg.text, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).testTag("room_chat_message_text"), style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                                }
+                                            } else {
+                                                Text(msg.text, modifier = Modifier.fillMaxWidth().padding(top = 1.dp).testTag("room_chat_message_text"), style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                            }
+                                        } else {
+                                            Text(msg.text, modifier = Modifier.fillMaxWidth().padding(top = 1.dp).testTag("room_chat_message_text"), style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                        }
                                         if (msg.type == "GIFT") {
                                             Text(
                                                 text = "Get Charms +${CharmProgression.fromReceivedGiftCoins(msg.giftCoins)}",
