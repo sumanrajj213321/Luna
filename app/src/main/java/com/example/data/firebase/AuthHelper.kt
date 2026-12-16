@@ -11,6 +11,7 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
@@ -109,10 +110,20 @@ object AuthHelper {
                     .addCredentialOption(googleIdOption)
                     .build()
 
-                val cred = credentialManager.getCredential(
-                    activity,
-                    signInRequest
-                ).credential
+                // Credential Manager can return NoCredentialException for the
+                // standard Google ID option on devices where no authorized
+                // credential is cached. Fall back to the dedicated Google
+                // sign-in option, which explicitly opens Google's account flow.
+                val cred = try {
+                    credentialManager.getCredential(activity, signInRequest).credential
+                } catch (e: NoCredentialException) {
+                    Log.w(TAG, "No saved Google ID credential; opening Google sign-in fallback", e)
+                    val fallbackOption = GetSignInWithGoogleOption.Builder(clientId).build()
+                    val fallbackRequest = GetCredentialRequest.Builder()
+                        .addCredentialOption(fallbackOption)
+                        .build()
+                    credentialManager.getCredential(activity, fallbackRequest).credential
+                }
 
                 if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                     val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
