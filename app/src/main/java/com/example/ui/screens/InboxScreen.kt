@@ -3223,6 +3223,7 @@ fun FamilyInboxChatScreen(
                         }
                         }
                     }
+                    }
                     if (mine) {
                         Spacer(Modifier.width(7.dp))
                         VibeAvatar(
