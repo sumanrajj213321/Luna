@@ -58,3 +58,12 @@ test("unknown and malformed VIP frame IDs are rejected", () => {
     assert.throws(() => validateShopFramePurchase(frameId, {}, NOW), /Invalid frame item/);
   }
 });
+
+test("all 38 uploaded Yuna frames use their catalogue price and expire after three days", () => {
+  for (let level = 1; level <= 38; level += 1) {
+    const frameId = `uploaded_frame_${String(level).padStart(2, "0")}`;
+    const result = validateShopFramePurchase(frameId, {}, NOW);
+    assert.equal(result.price, 1000 + level * 100, frameId);
+    assert.equal(result.expiresAtMillis, NOW + 3 * 24 * 60 * 60 * 1000, frameId);
+  }
+});
