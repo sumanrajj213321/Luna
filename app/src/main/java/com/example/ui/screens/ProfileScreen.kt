@@ -555,6 +555,13 @@ fun ProfileScreen(
                             maxLines = 1
                         )
                         BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
+                        CharmEmblem(
+                            level = CharmProgression.levelFor(
+                                CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
+                            ).toInt().coerceAtLeast(1),
+                            size = 16.dp,
+                            modifier = Modifier.clickable(onClick = onOpenCharmLevels)
+                        )
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
                         if (linkedTagType.isNotBlank() && !linkedTagType.equals("COUPLE", ignoreCase = true)) {
                             val relationshipLabel = when (linkedTagType.uppercase()) {
