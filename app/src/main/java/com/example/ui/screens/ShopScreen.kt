@@ -276,8 +276,34 @@ fun ShopScreen(
                     }
                 }
                 } else if (selectedDecorationTab == 1) {
-                    item {
-                        Text("Chat Bubble decorations will appear here.", modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    items(VibeShopCatalog.chatBubbles.chunked(2), key = { row -> row.first().id }) { bubbleRow ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            bubbleRow.forEach { bubble ->
+                                val owned = bubble.id in profile.ownedChatBubbleIds
+                                val equipped = profile.activeChatBubbleId == bubble.id
+                                val drawableName = when (bubble.id) {
+                                    "star_witch" -> "asset_01_star_witch_transparent"
+                                    "fire_dragon" -> "asset_02_fire_dragon_transparent"
+                                    "neon_diamonds" -> "asset_04_neon_diamonds_transparent"
+                                    "cute_chick_kitty" -> "asset_05_cute_chick_kitty_transparent"
+                                    "cyber_mecha" -> "asset_06_cyber_mecha_transparent"
+                                    else -> "asset_08_steampunk_brass_transparent"
+                                }
+                                val context = androidx.compose.ui.platform.LocalContext.current
+                                val drawableId = context.resources.getIdentifier(drawableName, "drawable", context.packageName)
+                                Surface(Modifier.weight(1f), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), border = BorderStroke(1.dp, Color(bubble.colorArgb).copy(alpha = 0.45f))) {
+                                    Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        if (drawableId != 0) Image(painterResource(drawableId), contentDescription = bubble.title, modifier = Modifier.fillMaxWidth().height(92.dp), contentScale = ContentScale.Fit)
+                                        Text(bubble.title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(if (owned) "Owned" else "${bubble.coinPrice} Coins", color = VibeGold, style = MaterialTheme.typography.bodySmall)
+                                        Button(onClick = { if (owned) onEquip("CHAT_BUBBLE", if (equipped) null else bubble.id) else onPurchase("CHAT_BUBBLE", bubble.id) }, modifier = Modifier.fillMaxWidth(), enabled = owned || profile.coinBalance >= bubble.coinPrice) {
+                                            Text(when { equipped -> "Remove"; owned -> "Wear"; else -> "Buy" })
+                                        }
+                                    }
+                                }
+                            }
+                            repeat(2 - bubbleRow.size) { Spacer(Modifier.weight(1f)) }
+                        }
                     }
                 } else {
                     item {
