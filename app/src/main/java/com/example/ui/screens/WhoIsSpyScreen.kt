@@ -143,7 +143,7 @@ fun WhoIsSpyScreen(
             delay(210_000L)
             if (loading) {
                 loading = false
-                pageError = "The Who's the Spy server did not respond within 90 seconds. The game hosting may be offline or not deployed yet. Please try again later."
+                pageError = "The game page did not finish loading within 210 seconds. The game host may be waking up or your connection may be unstable. Please tap reload to retry."
                 Log.e("WhoIsSpy", "Compose load watchdog timed out: $gameUrl")
             }
         }
