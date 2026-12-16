@@ -682,8 +682,6 @@ fun ProfileScreen(
                                     }
                                 }
                             }
-                            // 6dp gap between the profile tags and the charms/stats card.
-                            Spacer(modifier = Modifier.height(6.dp))
                         }
                     val titleArtworks = mapOf(
                         "pure_love" to (R.drawable.pure_love to "Pure Love"),
@@ -747,6 +745,7 @@ fun ProfileScreen(
                         )
                     }
 
+                        Spacer(modifier = Modifier.height(4.dp))
                         run {
                             val charms = CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
                             val charmLevel = CharmProgression.levelFor(charms)
