@@ -2531,6 +2531,7 @@ class RoomRepository(
                     "senderSuperAdminFrame" to (sender.vibeId.trim().uppercase().removePrefix("VP-") == "102033" && sender.officialFrameEquipped),
                     "text" to cleanText,
                     "type" to "TEXT",
+                    "chatBubbleId" to sender.activeChatBubbleId.takeIf { it.isNotBlank() }.orEmpty(),
                     "createdAt" to FieldValue.serverTimestamp()
                 )
             ).await()
