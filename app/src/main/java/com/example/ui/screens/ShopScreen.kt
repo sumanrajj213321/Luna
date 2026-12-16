@@ -86,7 +86,7 @@ fun ShopScreen(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { VibeCoinIcon(modifier = Modifier.size(20.dp)); Text("${formatCoinBalance(profile.coinBalance)} Coins", color = VibeGold, fontWeight = FontWeight.Bold) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf("VIP", "Decoration", "Titles").forEachIndexed { index, label ->
+            listOf("VIP", "Decoration", "Titles", "Bagpack").forEachIndexed { index, label ->
                 FilterChip(
                     selected = selectedTab == index,
                     onClick = { selectedTab = index },
@@ -116,7 +116,8 @@ fun ShopScreen(
                     1 -> "Chat bubble decorations"
                     else -> "Entrance decorations"
                 }
-                else -> "Profile titles · equip up to 3 at once"
+                2 -> "Profile titles · equip up to 3 at once"
+                else -> "Your purchased cosmetics · Wear or Remove"
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -346,6 +347,81 @@ fun ShopScreen(
                             )
                         }
                         repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+            if (selectedTab == 3) {
+                item(key = "bagpack_header") {
+                    Text("MY BAGPACK", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
+                    Text("Your purchased frames, titles and chat bubbles stay here. Remove only unequips an item.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                val ownedFrames = VibeShopCatalog.frames.filter { profile.isFrameActive(it.id) }
+                val ownedTitles = VibeShopCatalog.titles.filter { profile.isTitleActive(it.id) }
+                val ownedBubbles = VibeShopCatalog.chatBubbles.filter { it.id in profile.ownedChatBubbleIds }
+                if (ownedFrames.isEmpty() && ownedTitles.isEmpty() && ownedBubbles.isEmpty()) {
+                    item(key = "bagpack_empty") {
+                        Text("Your Bagpack is empty. Items you purchase will appear here.", modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                items(ownedFrames, key = { "bag_frame_${it.id}" }) { frame ->
+                    val equipped = profile.activeFrameId == frame.id
+                    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = Color(frame.colorArgb).copy(alpha = 0.08f), border = BorderStroke(1.dp, Color(frame.colorArgb).copy(alpha = 0.55f))) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            val context = LocalContext.current
+                            val artworkName = frame.id.replace("uploaded_frame_", "yuna_frame_")
+                            val drawableId = context.resources.getIdentifier(artworkName, "drawable", context.packageName)
+                            if (drawableId != 0) Image(painter = painterResource(drawableId), contentDescription = frame.title, modifier = Modifier.size(64.dp), contentScale = ContentScale.Fit)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(frame.title, fontWeight = FontWeight.Bold)
+                                Text("Profile Frame", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Button(onClick = { onEquip("FRAME", if (equipped) null else frame.id) }, colors = ButtonDefaults.buttonColors(containerColor = Color(frame.colorArgb))) { Text(if (equipped) "Remove" else "Wear") }
+                        }
+                    }
+                }
+                items(ownedTitles, key = { "bag_title_${it.id}" }) { title ->
+                    val equipped = title.id in profile.equippedTitleIds
+                    val artworkId = when (title.id) {
+                        "pure_love" -> R.drawable.pure_love
+                        "verified_host" -> R.drawable.verified_host
+                        "verified_singer" -> R.drawable.verified_singer
+                        "vibe_king" -> R.drawable.vibe_king
+                        "vibe_master" -> R.drawable.vibe_master
+                        "vip_member" -> R.drawable.vip_member
+                        else -> R.drawable.voice_host
+                    }
+                    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = Color(title.colorArgb).copy(alpha = 0.08f), border = BorderStroke(1.dp, Color(title.colorArgb).copy(alpha = 0.55f))) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Image(painter = painterResource(artworkId), contentDescription = title.title, modifier = Modifier.size(64.dp), contentScale = ContentScale.Fit)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(title.title, fontWeight = FontWeight.Bold)
+                                Text("Profile Title · 3 days", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Button(onClick = { onEquip("TITLE", title.id) }, colors = ButtonDefaults.buttonColors(containerColor = Color(title.colorArgb))) { Text(if (equipped) "Remove" else "Wear") }
+                        }
+                    }
+                }
+                items(ownedBubbles, key = { "bag_bubble_${it.id}" }) { bubble ->
+                    val equipped = profile.activeChatBubbleId == bubble.id
+                    val context = LocalContext.current
+                    val drawableName = when (bubble.id) {
+                        "star_witch" -> "asset_01_star_witch_transparent"
+                        "fire_dragon" -> "asset_02_fire_dragon_transparent"
+                        "neon_diamonds" -> "asset_04_neon_diamonds_transparent"
+                        "cute_chick_kitty" -> "asset_05_cute_chick_kitty_transparent"
+                        "cyber_mecha" -> "asset_06_cyber_mecha_transparent"
+                        else -> "asset_08_steampunk_brass_transparent"
+                    }
+                    val drawableId = context.resources.getIdentifier(drawableName, "drawable", context.packageName)
+                    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = Color(0xFF8B5CF6).copy(alpha = 0.08f)) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (drawableId != 0) Image(painter = painterResource(drawableId), contentDescription = bubble.title, modifier = Modifier.size(64.dp), contentScale = ContentScale.Fit)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(bubble.title, fontWeight = FontWeight.Bold)
+                                Text("Chat Bubble", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Button(onClick = { onEquip("CHAT_BUBBLE", if (equipped) null else bubble.id) }) { Text(if (equipped) "Remove" else "Wear") }
+                        }
                     }
                 }
             }
