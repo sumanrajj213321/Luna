@@ -595,68 +595,6 @@ fun ProfileScreen(
                             )
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            "ID: " + profile.vibeId.removePrefix("VP-"),
-                            modifier = Modifier.weight(1f).clickable {
-                                clipboardManager.setText(AnnotatedString(profile.vibeId))
-                                onCopyVibeId?.invoke(profile.vibeId)
-                            },
-                            color = Color(0xFF171717),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
-                    }
-                    if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
-                        AsyncImage(
-                            model = R.drawable.officially_verified_tag_fixed,
-                            contentDescription = "Officially Verified",
-                            modifier = Modifier
-                                .offset(x = (-42).dp)
-                                .width(238.dp)
-                                .height(34.dp)
-                                .premiumShimmer(),
-                            contentScale = ContentScale.Fit
-                        )
-                    }
-
-                    val titleArtworks = mapOf(
-                        "pure_love" to (R.drawable.pure_love to "Pure Love"),
-                        "verified_host" to (R.drawable.verified_host to "Verified Host"),
-                        "verified_singer" to (R.drawable.verified_singer to "Verified Singer"),
-                        "vibe_king" to (R.drawable.vibe_king to "Vibe King"),
-                        "vibe_master" to (R.drawable.vibe_master to "Vibe Master"),
-                        "vip_member" to (R.drawable.vip_member to "VIP Member"),
-                        "voice_host" to (R.drawable.voice_host to "Voice Host")
-                    )
-                    val equippedTitleArtworks = profile.equippedTitleIds.distinct().take(3).mapNotNull { titleArtworks[it] }
-                    if (equippedTitleArtworks.isNotEmpty()) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, start = 2.dp, end = 2.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            equippedTitleArtworks.chunked(3).forEach { titleRow ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceEvenly,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    titleRow.forEach { (artwork, titleName) ->
-                                        AsyncImage(
-                                            model = artwork,
-                                            contentDescription = titleName,
-                                            modifier = Modifier.weight(1f).height(42.dp).padding(horizontal = 2.dp),
-                                            contentScale = ContentScale.Fit
-                                        )
-                                    }
-                                    repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
-                                }
-                            }
-                        }
-                    }
                 }
 
                 if (isOwnProfile) {
@@ -701,8 +639,6 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
-                        // 6dp gap between the Verified Singer tag and the first profile tag.
-                        Spacer(modifier = Modifier.height(6.dp))
                         if (profile.profileTags.isNotEmpty()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -749,6 +685,68 @@ fun ProfileScreen(
                             // 6dp gap between the profile tags and the charms/stats card.
                             Spacer(modifier = Modifier.height(6.dp))
                         }
+                    val titleArtworks = mapOf(
+                        "pure_love" to (R.drawable.pure_love to "Pure Love"),
+                        "verified_host" to (R.drawable.verified_host to "Verified Host"),
+                        "verified_singer" to (R.drawable.verified_singer to "Verified Singer"),
+                        "vibe_king" to (R.drawable.vibe_king to "Vibe King"),
+                        "vibe_master" to (R.drawable.vibe_master to "Vibe Master"),
+                        "vip_member" to (R.drawable.vip_member to "VIP Member"),
+                        "voice_host" to (R.drawable.voice_host to "Voice Host")
+                    )
+                    val equippedTitleArtworks = profile.equippedTitleIds.distinct().take(3).mapNotNull { titleArtworks[it] }
+                    if (equippedTitleArtworks.isNotEmpty()) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, start = 2.dp, end = 2.dp),
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                        ) {
+                            equippedTitleArtworks.chunked(3).forEach { titleRow ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    titleRow.forEach { (artwork, titleName) ->
+                                        AsyncImage(
+                                            model = artwork,
+                                            contentDescription = titleName,
+                                            modifier = Modifier.weight(1f).height(38.dp).padding(horizontal = 2.dp),
+                                            contentScale = ContentScale.Fit
+                                        )
+                                    }
+                                    repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
+                                }
+                            }
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "ID: " + profile.vibeId.removePrefix("VP-"),
+                            modifier = Modifier.weight(1f).clickable {
+                                clipboardManager.setText(AnnotatedString(profile.vibeId))
+                                onCopyVibeId?.invoke(profile.vibeId)
+                            },
+                            color = Color(0xFF171717),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
+                    }
+                    if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
+                        AsyncImage(
+                            model = R.drawable.officially_verified_tag_fixed,
+                            contentDescription = "Officially Verified",
+                            modifier = Modifier
+                                .offset(x = (-42).dp)
+                                .width(238.dp)
+                                .height(34.dp)
+                                .premiumShimmer(),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
+
                         run {
                             val charms = CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
                             val charmLevel = CharmProgression.levelFor(charms)
