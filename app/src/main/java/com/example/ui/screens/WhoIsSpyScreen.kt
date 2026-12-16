@@ -59,6 +59,9 @@ import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 
@@ -85,6 +88,7 @@ fun WhoIsSpyScreen(
     var loading by remember { mutableStateOf(validUrl) }
     var pageError by remember { mutableStateOf<String?>(null) }
     var identityDeliveryStarted by remember { mutableStateOf(false) }
+    var loadAttempt by remember { mutableStateOf(0) }
     var pendingAudioPermissionRequest by remember { mutableStateOf<PermissionRequest?>(null) }
     val loadTimeoutHandler = remember { Handler(Looper.getMainLooper()) }
     var loadTimeoutRunnable by remember { mutableStateOf<Runnable?>(null) }
@@ -149,14 +153,16 @@ fun WhoIsSpyScreen(
         }
     }
 
-    // Wake and verify a sleeping game host before opening its page in WebView.
-    LaunchedEffect(webView, gameUrl) {
-        val target = webView ?: return@LaunchedEffect
+    // Wake the Render host once per load attempt, then wait for the WebView.
+    // Keep this effect keyed to the URL/explicit retry only: keying it to webView
+    // cancels the preflight during AndroidView creation and surfaces a false
+    // "coroutine scope left composition" error.
+    LaunchedEffect(gameUrl, loadAttempt) {
         if (!validUrl) return@LaunchedEffect
         loading = true
         pageError = null
-        val preflight = runCatching {
-            withContext(Dispatchers.IO) {
+        try {
+            val status = withContext(Dispatchers.IO) {
                 val connection = (URL(gameUrl).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     connectTimeout = 180_000
@@ -166,21 +172,20 @@ fun WhoIsSpyScreen(
                     setRequestProperty("User-Agent", "Yuna-Android-Game/1.0")
                 }
                 try {
-                    val status = connection.responseCode
-                    if (status !in 200..399) error("Game host returned HTTP $status")
-                    status
+                    val response = connection.responseCode
+                    if (response !in 200..399) error("Game host returned HTTP $response")
+                    response
                 } finally {
                     connection.disconnect()
                 }
             }
-        }
-        preflight.onSuccess { status ->
-            Log.d("WhoIsSpy", "Native game-host preflight succeeded: HTTP $status; opening WebView.")
-            if (webView === target) {
-                armLoadTimeout()
-                target.loadUrl(gameUrl)
-            }
-        }.onFailure { error ->
+            Log.d("WhoIsSpy", "Native game-host preflight succeeded: HTTP $status.")
+            val target = kotlinx.coroutines.flow.snapshotFlow { webView }.filterNotNull().first()
+            armLoadTimeout()
+            target.loadUrl(gameUrl)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
             Log.e("WhoIsSpy", "Native game-host preflight failed: $gameUrl", error)
             loading = false
             pageError = "Unable to reach the game host: ${error.message ?: error.javaClass.simpleName}. Check your connection and tap reload."
@@ -246,7 +251,7 @@ fun WhoIsSpyScreen(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium
                 )
-                IconButton(onClick = { pageError = null; loading = true; armLoadTimeout(); webView?.reload() }, enabled = validUrl) {
+                IconButton(onClick = { clearLoadTimeout(); identityDeliveryStarted = false; loadAttempt += 1 }, enabled = validUrl) {
                     Icon(Icons.Filled.Refresh, contentDescription = "Reload")
                 }
             }
