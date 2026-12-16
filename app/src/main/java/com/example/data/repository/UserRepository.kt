@@ -640,23 +640,6 @@ class UserRepository(
                 }.await()
                 return Result.success(Unit)
             }
-            if (category == "CHAT_BUBBLE") {
-                db.runTransaction { transaction ->
-                    val snapshot = transaction.get(profileRef)
-                    require(snapshot.exists()) { "Profile not found." }
-                    val owned = (snapshot.get("ownedChatBubbleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-                    val bubbleId = itemId?.takeIf { it.isNotBlank() }.orEmpty()
-                    if (bubbleId.isNotEmpty()) {
-                        require(com.example.data.model.VibeShopCatalog.chatBubbles.any { it.id == bubbleId }) { "Invalid chat bubble." }
-                        require(bubbleId in owned) { "Purchase this chat bubble before wearing it." }
-                    }
-                    transaction.update(profileRef, mapOf(
-                        "activeChatBubbleId" to bubbleId,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    ))
-                }.await()
-                return Result.success(Unit)
-            }
             if (category == "BADGE") {
                 val badge = com.example.data.model.VibeShopCatalog.badges.firstOrNull { it.id == itemId }
                     ?: throw IllegalArgumentException("Invalid badge item.")
@@ -723,6 +706,23 @@ class UserRepository(
         val docPath = "users/$uid"
         return try {
             val profileRef = db.collection("users").document(uid)
+            if (category == "CHAT_BUBBLE") {
+                db.runTransaction { transaction ->
+                    val snapshot = transaction.get(profileRef)
+                    require(snapshot.exists()) { "Profile not found." }
+                    val owned = (snapshot.get("ownedChatBubbleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                    val bubbleId = itemId?.takeIf { it.isNotBlank() }.orEmpty()
+                    if (bubbleId.isNotEmpty()) {
+                        require(com.example.data.model.VibeShopCatalog.chatBubbles.any { it.id == bubbleId }) { "Invalid chat bubble." }
+                        require(bubbleId in owned) { "Purchase this chat bubble before wearing it." }
+                    }
+                    transaction.update(profileRef, mapOf(
+                        "activeChatBubbleId" to bubbleId,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                }.await()
+                return Result.success(Unit)
+            }
             if (category == "TITLE") {
                 db.runTransaction { transaction ->
                     val snapshot = transaction.get(profileRef)
