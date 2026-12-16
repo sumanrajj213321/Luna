@@ -32,7 +32,7 @@ jobs:
             base="$(basename "$file")"
             mv "$file" "$dir/resource_$base"
             echo "Renamed invalid Android resource: $base"
-          done < <(find app/src/main/res -type f -regextype posix-extended -regex '.*/[0-9][A-Za-z0-9_]*\\.[A-Za-z0-9]+' -print0)
+          done < <(find app/src/main/res -type f -regextype posix-extended -regex '.*/[0-9][A-Za-z0-9_]*\.[A-Za-z0-9]+' -print0)
           
       - name: Set up JDK 17
         uses: actions/setup-java@v4
