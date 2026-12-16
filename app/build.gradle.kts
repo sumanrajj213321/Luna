@@ -25,9 +25,6 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     buildConfigField("String", "LIVEKIT_URL", "\"\"")
     buildConfigField("String", "LIVEKIT_TOKEN_ENDPOINT", "\"\"")
-    val whosSpyUrl = providers.gradleProperty("WHOS_SPY_URL").orElse("").get()
-    val escapedWhosSpyUrl = whosSpyUrl.replace("\\", "\\\\").replace("\"", "\\\"")
-    buildConfigField("String", "WHOS_SPY_URL", "\"${escapedWhosSpyUrl}\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
