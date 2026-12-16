@@ -70,7 +70,10 @@ jobs:
     needs: [firestore-rules-tests, functions-validation, music-worker-validation]
     runs-on: ubuntu-latest
     env:
-      DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+      DEBUG_KEYSTORE_BASE64: ${{ secrets.YUNA_KEYSTORE_BASE64 || secrets.DEBUG_KEYSTORE_BASE64 }}
+      DEBUG_KEY_ALIAS: ${{ secrets.YUNA_KEY_ALIAS }}
+      DEBUG_STORE_PASSWORD: ${{ secrets.YUNA_KEYSTORE_PASSWORD }}
+      DEBUG_KEY_PASSWORD: ${{ secrets.YUNA_KEY_PASSWORD }}
       MUSIC_API_BASE_URL: ${{ secrets.MUSIC_API_BASE_URL }}
     steps:
       - name: Checkout source
@@ -100,8 +103,6 @@ jobs:
             test -s "$DEST/$file"
             install -D "$DEST/$file" "$file"
           done
-          # Preserve the uploaded Yuna foreground PNG exactly; do not crop it into a dark/black tile.
-          # Legacy launcher mipmaps use the pack's white-backed variants.
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           test -s app/src/main/res/drawable/ic_launcher_foreground.png
@@ -139,31 +140,31 @@ jobs:
           test -s gradlew
           chmod +x gradlew
           ./gradlew --version
-      - name: Restore stable debug signing key
-        if: env.DEBUG_KEYSTORE_BASE64 != ''
-        run: echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
-      - name: Require stable debug signing key
-        if: env.DEBUG_KEYSTORE_BASE64 == ''
-        run: |
-          echo "Missing DEBUG_KEYSTORE_BASE64 repository secret."
-          exit 1
-      - name: Build debug APK
-        run: ./gradlew --no-daemon --stacktrace -PMUSIC_API_BASE_URL="$MUSIC_API_BASE_URL" :app:assembleDebug
-      - name: Verify Google Sign-In signing fingerprints
+      - name: Restore preserved Yuna signing key
         run: |
           set -euo pipefail
-          echo "=== Restored debug keystore SHA-1 ==="
-          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E 'SHA1:|SHA-1:'
-          echo "=== Android OAuth SHA-1 stored in google-services.json ==="
-          jq -r '.client[].oauth_client[] | select(.client_type == 1) | .android_info.certificate_hash' app/google-services.json
-          echo "=== APK signing certificate ==="
+          test -n "$DEBUG_KEYSTORE_BASE64" || { echo "::error::Add YUNA_KEYSTORE_BASE64 (or retain DEBUG_KEYSTORE_BASE64) in GitHub Actions secrets."; exit 1; }
+          test -n "$DEBUG_KEY_ALIAS" || { echo "::error::Add YUNA_KEY_ALIAS in GitHub Actions secrets."; exit 1; }
+          test -n "$DEBUG_STORE_PASSWORD" || { echo "::error::Add YUNA_KEYSTORE_PASSWORD in GitHub Actions secrets."; exit 1; }
+          test -n "$DEBUG_KEY_PASSWORD" || { echo "::error::Add YUNA_KEY_PASSWORD in GitHub Actions secrets."; exit 1; }
+          echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/yuna-signing-key.jks"
+          test -s "$RUNNER_TEMP/yuna-signing-key.jks"
+          echo "DEBUG_KEYSTORE_PATH=$RUNNER_TEMP/yuna-signing-key.jks" >> "$GITHUB_ENV"
+      - name: Verify preserved signing key
+        run: |
+          set -euo pipefail
+          keytool -list -v -keystore "$DEBUG_KEYSTORE_PATH" -storepass "$DEBUG_STORE_PASSWORD" -alias "$DEBUG_KEY_ALIAS" | grep -E 'Alias name:|SHA1:|SHA-1:|SHA256:|SHA-256:'
+      - name: Build debug APK
+        run: ./gradlew --no-daemon --stacktrace -PMUSIC_API_BASE_URL="$MUSIC_API_BASE_URL" :app:assembleDebug
+      - name: Verify APK signing certificate
+        run: |
+          set -euo pipefail
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           mapfile -d '' APKS < <(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print0)
           if [ "${#APKS[@]}" -eq 0 ]; then
             echo "::error::No debug APKs were produced."
             exit 1
           fi
-          echo "Found ${#APKS[@]} ABI-specific APK(s)."
           for APK in "${APKS[@]}"; do
             echo "=== APK: $APK ==="
             du -h "$APK"
@@ -178,7 +179,5 @@ jobs:
           retention-days: 14
 
 # Rebuild against the committed launcher icon resource variants.
-
 # Rebuild APK after the latest Super Admin animated frame asset update.
-
 # Rebuild APK for restored room seat heartbeat wires.
