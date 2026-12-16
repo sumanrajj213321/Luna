@@ -803,9 +803,19 @@ object VibeShopCatalog {
         ShopCosmeticItem("voice_host", "Voice Host", 1_000L, 0xFFB9E8FF, "3 days · Profile title")
     )
     val frames = listOf(
-        ShopCosmeticItem("newcomer_frame", "Newcomer", 0L, 0xFF37B8A4, "FREE · 7 days for every account"),
-        ShopCosmeticItem("purple_music", "Purple Music", 1_000L, 0xFF8B2BFF, "Purple Music frame · 3 days"),
-        ShopCosmeticItem("new_year_2027", "New Year 2027", 500_000L, 0xFF87CEFA, "Sky-blue glitter frame with a shining silver 2027 banner · 30 days")
+        ShopCosmeticItem("profile_frame_01", "Celestial Bloom", 1500L, 0xFFB58CF5, "Premium profile frame · 30 days"),
+        ShopCosmeticItem("profile_frame_02", "Royal Ember", 1800L, 0xFFFF9B80, "Premium profile frame · 30 days"),
+        ShopCosmeticItem("profile_frame_03", "Ocean Dream", 2000L, 0xFF63C7E8, "Premium profile frame · 30 days"),
+        ShopCosmeticItem("profile_frame_04", "Moonlight Grace", 2200L, 0xFF9A9BFF, "Premium profile frame · 30 days"),
+        ShopCosmeticItem("profile_frame_05", "Crystal Aura", 2500L, 0xFF72D6C4, "Premium profile frame · 30 days"),
+        ShopCosmeticItem("profile_frame_06", "Sakura Elegance", 2800L, 0xFFFF8FAF, "Premium profile frame · 30 days"),
+        ShopCosmeticItem("profile_frame_07", "Golden Starlight", 3000L, 0xFFFFC76A, "Premium profile frame · 30 days"),
+        ShopCosmeticItem("profile_frame_08", "Midnight Jewel", 3200L, 0xFF8E83D8, "Premium profile frame · 30 days"),
+        ShopCosmeticItem("profile_frame_09", "Aurora Heart", 3500L, 0xFF70C9D5, "Premium profile frame · 30 days"),
+        ShopCosmeticItem("profile_frame_10", "Eternal Rose", 3800L, 0xFFEB91A9, "Premium profile frame · 30 days"),
+        ShopCosmeticItem("profile_frame_11", "Mystic Feather", 4000L, 0xFFB89BEA, "Premium profile frame · 30 days"),
+        ShopCosmeticItem("profile_frame_12", "Royal Radiance", 4500L, 0xFFFFC45D, "Premium profile frame · 30 days"),
+        ShopCosmeticItem("profile_frame_13", "Dreamcatcher", 5000L, 0xFF89B9F5, "Premium profile frame · 30 days")
     )
     val badges = listOf(
         ShopCosmeticItem("lucky_star", "Lucky Star", 0L, 0xFF34D399, "A free bright start"),

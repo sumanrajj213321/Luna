@@ -200,7 +200,7 @@ fun ShopScreen(
                             )
                         }
                     }
-                    items(visibleFrames.chunked(4)) { frameRow ->
+                    items(visibleFrames.chunked(3)) { frameRow ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -209,35 +209,36 @@ fun ShopScreen(
                         frameRow.forEach { item ->
                             val owned = profile.isFrameActive(item.id)
                             val equipped = profile.activeFrameId == item.id && owned
-                            FrameGridCard(
+                            FrameArtworkGridCard(
                                 modifier = Modifier.weight(1f),
-                                title = if (item.id == "purple_music") "Purple Music" else if (item.id == "newcomer_frame") "NEWCOMER" else item.title,
+                                title = item.title,
+                                imageRes = listOf(
+                                    R.drawable.profile_frame_01, R.drawable.profile_frame_02,
+                                    R.drawable.profile_frame_03, R.drawable.profile_frame_04,
+                                    R.drawable.profile_frame_05, R.drawable.profile_frame_06,
+                                    R.drawable.profile_frame_07, R.drawable.profile_frame_08,
+                                    R.drawable.profile_frame_09, R.drawable.profile_frame_10,
+                                    R.drawable.profile_frame_11, R.drawable.profile_frame_12,
+                                    R.drawable.profile_frame_13
+                                )[visibleFrames.indexOf(item)],
                                 price = item.coinPrice,
-                                showPrice = item.id != "newcomer_frame",
-                                subtitle = if (item.id == "newcomer_frame") "FREE • 7 DAYS • NO COINS" else null,
                                 accent = Color(item.colorArgb),
                                 status = when {
-                                    equipped -> if (item.id == "newcomer_frame") "Unequip" else "Equipped"
-                                    item.id == "newcomer_frame" && !owned -> "FREE"
+                                    equipped -> "Unequip"
                                     owned -> "Equip"
                                     else -> "Buy"
                                 },
-                                enabled = if (item.id == "newcomer_frame") owned else
-                                    (equipped || owned || profile.coinBalance >= item.coinPrice),
+                                enabled = equipped || owned || profile.coinBalance >= item.coinPrice,
                                 onClick = {
                                     when {
-                                        item.id == "newcomer_frame" && !owned -> Unit
                                         equipped -> onEquip("FRAME", null)
                                         owned -> onEquip("FRAME", item.id)
                                         else -> onPurchase("FRAME", item.id)
                                     }
-                                },
-                                avatarUrl = profile.avatarUrl,
-                                frameColorArgb = item.colorArgb,
-                                newcomerFramePreview = item.id == "newcomer_frame"
+                                }
                             )
                         }
-                        repeat(4 - frameRow.size) { Spacer(modifier = Modifier.weight(1f)) }
+                        repeat(3 - frameRow.size) { Spacer(modifier = Modifier.weight(1f)) }
                     }
                 }
                 } else if (selectedDecorationTab == 1) {
@@ -503,6 +504,33 @@ private fun ShopCard(
             ) {
                 Text(status, fontWeight = FontWeight.Bold)
             }
+        }
+    }
+}
+
+
+@Composable
+private fun FrameArtworkGridCard(
+    modifier: Modifier,
+    title: String,
+    imageRes: Int,
+    price: Long,
+    accent: Color,
+    status: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Column(modifier = modifier.padding(horizontal = 4.dp, vertical = 8.dp), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Surface(shape = RoundedCornerShape(14.dp), color = accent.copy(alpha = 0.12f), modifier = Modifier.fillMaxWidth()) {
+            Image(painter = painterResource(imageRes), contentDescription = title, modifier = Modifier.fillMaxWidth().height(132.dp).padding(5.dp), contentScale = ContentScale.Fit)
+        }
+        Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            VibeCoinIcon(modifier = Modifier.size(16.dp))
+            Text(price.toString(), style = MaterialTheme.typography.titleSmall, color = VibeGold, fontWeight = FontWeight.Bold)
+        }
+        Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp), shape = RoundedCornerShape(8.dp)) {
+            Text(status, style = MaterialTheme.typography.labelSmall, maxLines = 1)
         }
     }
 }
