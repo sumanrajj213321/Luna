@@ -124,6 +124,8 @@ data class UserProfile(
     val titleExpiresAt: Map<String, Timestamp> = emptyMap(),
     val ownedFrameIds: List<String> = emptyList(),
     val activeFrameId: String = "",
+    val ownedChatBubbleIds: List<String> = emptyList(),
+    val activeChatBubbleId: String = "",
     val officialFrameEquipped: Boolean = false,
     val frameExpiresAt: Map<String, Timestamp> = emptyMap(),
     val newcomerFrameGrantedAt: Timestamp? = null,
@@ -826,6 +828,14 @@ object VibeShopCatalog {
         ShopCosmeticItem("vip_gold_banner_8", "VIP 8 · Golden Banner", 275_000L, 0xFF967117, "Golden VIP frame with crown and VIP banner"),
         ShopCosmeticItem("vip_elite_frame_14", "VIP ELITE · Animated Royal Frame", 0L, 0xFFEF4A25, "Exclusive animated lion-and-fire frame · VIP Elite only"),
         ShopCosmeticItem("new_year_2027", "New Year 2027", 500_000L, 0xFF87CEFA, "Sky-blue glitter frame with a shining silver 2027 banner · 30 days")
+    )
+    val chatBubbles = listOf(
+        ShopCosmeticItem("star_witch", "Star Witch", 1_500L, 0xFFB98BFF, "3 days · Chat bubble"),
+        ShopCosmeticItem("fire_dragon", "Fire Dragon", 2_000L, 0xFFFF7043, "3 days · Chat bubble"),
+        ShopCosmeticItem("neon_diamonds", "Neon Diamonds", 2_500L, 0xFF39D5FF, "3 days · Chat bubble"),
+        ShopCosmeticItem("cute_chick_kitty", "Cute Chick / Kitty", 1_500L, 0xFFFFA6CE, "3 days · Chat bubble"),
+        ShopCosmeticItem("cyber_mecha", "Cyber Mecha", 2_500L, 0xFF7D9EFF, "3 days · Chat bubble"),
+        ShopCosmeticItem("steampunk_brass", "Steampunk Brass", 2_000L, 0xFFD6A15D, "3 days · Chat bubble")
     )
     val badges = listOf(
         ShopCosmeticItem("lucky_star", "Lucky Star", 0L, 0xFF34D399, "A free bright start"),
