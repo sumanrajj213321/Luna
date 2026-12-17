@@ -740,16 +740,28 @@ class UserRepository(
                         ?.filterIsInstance<String>()?.distinct()
                         ?: listOfNotNull(snapshot.getString("activeTitleId")?.takeIf { it.isNotBlank() })
                     val active = storedActive.filter { activeId ->
-                        activeId in owned &&
-                            (expiryMap[activeId] as? Timestamp)?.toDate()?.time?.let { it > now } == true
+                        val expiryValue = expiryMap[activeId]
+                        val expiryTime = when (expiryValue) {
+                            is Timestamp -> expiryValue.toDate().time
+                            is Date -> expiryValue.time
+                            is Number -> expiryValue.toLong()
+                            else -> null
+                        }
+                        activeId in owned && (expiryTime == null || expiryTime > now)
                     }.toMutableList()
                     val titleId = itemId?.takeIf { it.isNotBlank() }
                     if (titleId == null) {
                         active.clear()
                     } else {
                         require(com.example.data.model.VibeShopCatalog.titles.any { it.id == titleId }) { "Invalid title." }
-                        val expiry = expiryMap[titleId] as? Timestamp
-                        require(titleId in owned && expiry != null && expiry.toDate().time > System.currentTimeMillis()) {
+                        val expiryValue = expiryMap[titleId]
+                        val expiryTime = when (expiryValue) {
+                            is Timestamp -> expiryValue.toDate().time
+                            is Date -> expiryValue.time
+                            is Number -> expiryValue.toLong()
+                            else -> null
+                        }
+                        require(titleId in owned && (expiryTime == null || expiryTime > System.currentTimeMillis())) {
                             "Purchase this title before equipping it."
                         }
                         if (titleId in active) active.remove(titleId) else {
