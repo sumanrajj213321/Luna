@@ -698,39 +698,39 @@ service cloud.firestore {
               : (
 
         incoming().diff(existing()).affectedKeys().hasAny([
-          'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt',
-          'officialFrameEquipped', 'ownedBadgeIds', 'activeBadgeIds',
-          'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId', 'ownedChatBubbleIds', 'activeChatBubbleId'
+          'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt', 'officialFrameEquipped'
         ])
         ? (
-            (isValidId(userId) &&
-             request.auth.uid == userId &&
-             isValidTitlePurchase(incoming(), existing())) ||
-            (isValidId(userId) &&
-             request.auth.uid == userId &&
-             incoming().role == existing().role &&
-             incoming().accountStatus == existing().accountStatus &&
-             incoming().vipLevel == existing().vipLevel &&
-             incoming().updatedAt == request.time &&
-             ('lastFramePurchaseAt' in incoming()) &&
-             incoming().lastFramePurchaseAt == request.time &&
-             isValidFramePurchase(incoming(), existing())) ||
-            (isValidId(userId) &&
-             request.auth.uid == userId &&
-             incoming().role == existing().role &&
-             incoming().accountStatus == existing().accountStatus &&
-             incoming().updatedAt == request.time &&
-             isValidFrameEquip(incoming(), existing())) ||
-            (isValidId(userId) &&
-             request.auth.uid == userId &&
-             isValidTitleEquip(incoming(), existing())) ||
-            (isValidId(userId) &&
-             request.auth.uid == userId &&
-             isValidBadgePurchase(incoming(), existing())) ||
-            (isValidId(userId) && request.auth.uid == userId && isValidBadgeEquip(incoming(), existing())) ||
-            (isValidId(userId) && request.auth.uid == userId && isValidChatBubblePurchase(incoming(), existing())) ||
-            (isValidId(userId) && request.auth.uid == userId && isValidChatBubbleEquip(incoming(), existing()))
+            isValidId(userId) && request.auth.uid == userId &&
+            (
+              (('lastFramePurchaseAt' in incoming()) &&
+               incoming().lastFramePurchaseAt == request.time &&
+               incoming().updatedAt == request.time &&
+               isValidFramePurchase(incoming(), existing())) ||
+              (incoming().updatedAt == request.time &&
+               incoming().role == existing().role &&
+               incoming().accountStatus == existing().accountStatus &&
+               isValidFrameEquip(incoming(), existing()))
+            )
           )
+        : (
+          incoming().diff(existing()).affectedKeys().hasAny([
+            'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId'
+          ])
+          ? (isValidId(userId) && request.auth.uid == userId &&
+             (isValidTitlePurchase(incoming(), existing()) || isValidTitleEquip(incoming(), existing())))
+          : (
+            incoming().diff(existing()).affectedKeys().hasAny(['ownedBadgeIds', 'activeBadgeIds'])
+            ? (isValidId(userId) && request.auth.uid == userId &&
+               (isValidBadgePurchase(incoming(), existing()) || isValidBadgeEquip(incoming(), existing())))
+            : (
+              incoming().diff(existing()).affectedKeys().hasAny(['ownedChatBubbleIds', 'activeChatBubbleId'])
+              ? (isValidId(userId) && request.auth.uid == userId &&
+                 (isValidChatBubblePurchase(incoming(), existing()) || isValidChatBubbleEquip(incoming(), existing())))
+              : false
+            )
+          )
+        )
         : (
                 (isSignedIn() && isValidId(userId) &&
                                        request.auth.uid == userId &&
