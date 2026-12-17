@@ -149,7 +149,8 @@ fun HomeScreen(
     onOpenRelationships: () -> Unit = {},
     onOpenTasks: () -> Unit = {},
     onOpenVip: () -> Unit = {},
-    onOpenFriends: () -> Unit = {}
+    onOpenFriends: () -> Unit = {},
+    onOpenBackpack: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
     var activeHomeBanner by remember { mutableStateOf(0) }
@@ -394,8 +395,8 @@ fun HomeScreen(
                 ) {
                     HomeQuickActionTile("Friends", Icons.Filled.People, Color(0xFF3998A8), Modifier.weight(1f), onOpenFriends)
                     HomeQuickActionTile("Games", Icons.Filled.SportsEsports, Color(0xFFDA9A35), Modifier.weight(1f), onOpenGame)
-                    HomeQuickActionPlaceholder(Modifier.weight(1f))
-                    HomeQuickActionPlaceholder(Modifier.weight(1f))
+                    HomeQuickActionTile("Invite", Icons.Filled.People, Color(0xFF3998A8), Modifier.weight(1f), onOpenFriends)
+                    HomeQuickActionTile("Backpack", Icons.Filled.CardGiftcard, Color(0xFFDA9A35), Modifier.weight(1f), onOpenBackpack)
                 }
             }
         }
