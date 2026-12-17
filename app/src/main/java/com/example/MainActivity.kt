@@ -126,6 +126,7 @@ import com.example.data.repository.NotificationRepository
 import com.example.data.repository.RoomRepository
 import com.example.data.repository.UserRepository
 import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.BackpackScreen
 import com.example.ui.screens.AdminEventsScreen
 import com.example.ui.components.DailyLoginRewardDialog
 import com.example.ui.components.DailyRewardClaimedDialog
