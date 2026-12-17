@@ -130,8 +130,8 @@ fun ShopScreen(
                     1 -> "Chat bubble decorations"
                     else -> "Entrance decorations"
                 }
-                2 -> "Profile titles · equip up to 3 at once"
-                else -> "Profile titles · equip up to 3 at once"
+                2 -> "Profile titles · equip up to 6 at once"
+                else -> "Profile titles · equip up to 6 at once"
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
