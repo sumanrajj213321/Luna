@@ -278,6 +278,55 @@ exports.purchaseShopTitle = onCall({ region: "asia-south1" }, async (request) =>
 });
 
 
+
+const SHOP_CHAT_BUBBLE_PRICES = Object.freeze({
+  star_witch: 1500,
+  fire_dragon: 2000,
+  neon_diamonds: 2500,
+  cute_chick_kitty: 1500,
+  cyber_mecha: 2500,
+  steampunk_brass: 2000
+});
+
+exports.purchaseShopChatBubble = onCall({ region: "asia-south1" }, async (request) => {
+  if (!request.auth || !request.auth.uid) {
+    throw new HttpsError("unauthenticated", "Please sign in before purchasing a chat bubble.");
+  }
+  const bubbleId = request.data && request.data.bubbleId;
+  if (typeof bubbleId !== "string" ||
+      !Object.prototype.hasOwnProperty.call(SHOP_CHAT_BUBBLE_PRICES, bubbleId)) {
+    throw new HttpsError("invalid-argument", "Invalid chat bubble item.");
+  }
+
+  const uid = request.auth.uid;
+  const userRef = db.collection("users").doc(uid);
+  const price = SHOP_CHAT_BUBBLE_PRICES[bubbleId];
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(userRef);
+    if (!snap.exists) throw new HttpsError("not-found", "Profile not found.");
+    const profile = snap.data();
+    const coins = profile.coinBalance;
+    if (!Number.isSafeInteger(coins) || coins < 0) {
+      throw new HttpsError("failed-precondition", "Coin balance is invalid.");
+    }
+    const owned = Array.isArray(profile.ownedChatBubbleIds) ? profile.ownedChatBubbleIds : [];
+    if (owned.includes(bubbleId)) {
+      throw new HttpsError("already-exists", "You already own this chat bubble.");
+    }
+    if (coins < price) {
+      throw new HttpsError("failed-precondition", `Not enough coins. Need ${price} coins.`);
+    }
+    tx.update(userRef, {
+      coinBalance: coins - price,
+      ownedChatBubbleIds: [...owned, bubbleId],
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  });
+
+  logger.info("Chat bubble purchase completed", { uid, bubbleId, price });
+  return { success: true, bubbleId, price };
+});
+
 exports.purchaseShopFrame = onCall({ region: "asia-south1" }, async (request) => {
   if (!request.auth || !request.auth.uid) {
     throw new HttpsError("unauthenticated", "Please sign in before purchasing a frame.");
