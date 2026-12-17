@@ -170,7 +170,7 @@ data class UserProfile(
     // checks happen when a title is purchased/equipped; filtering this list again here
     // silently hid valid equipped titles when Firestore expiry metadata was incomplete.
     val equippedTitleIds: List<String>
-        get() = (activeTitleIds.ifEmpty { listOf(activeTitleId).filter { it.isNotBlank() } })
+        get() = (activeTitleIds + activeTitleId)
             .asSequence()
             .filter { it.isNotBlank() }
             .distinct()
