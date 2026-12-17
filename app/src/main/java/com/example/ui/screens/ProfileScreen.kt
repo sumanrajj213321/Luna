@@ -635,27 +635,60 @@ fun ProfileScreen(
                         "vip_member" to (R.drawable.vip_member to "VIP Member"),
                         "voice_host" to (R.drawable.voice_host to "Voice Host")
                     )
-                    val equippedTitleArtworks = profile.equippedTitleIds.distinct().take(6).mapNotNull { titleArtworks[it] }
-                    if (equippedTitleArtworks.isNotEmpty()) {
+                    // Keep every equipped slot visible, even when a newly uploaded title ID
+                    // has no local artwork mapping yet. Never silently drop it with mapNotNull.
+                    val equippedTitles = profile.equippedTitleIds.distinct().take(6).map { titleId ->
+                        titleArtworks[titleId] ?: (null to titleId
+                            .replace('_', ' ')
+                            .split(' ')
+                            .joinToString(" ") { word -> word.replaceFirstChar { ch -> ch.uppercase() } })
+                    }
+                    if (equippedTitles.isNotEmpty()) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, start = 2.dp, end = 2.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, start = 2.dp, end = 2.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            equippedTitleArtworks.chunked(2).forEach { titleRow ->
+                            equippedTitles.chunked(3).forEach { titleRow ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     titleRow.forEach { (artwork, titleName) ->
-                                        AsyncImage(
-                                            model = artwork,
-                                            contentDescription = titleName,
-                                            modifier = Modifier.weight(1f).height(82.dp),
-                                            contentScale = ContentScale.Fit
-                                        )
+                                        Box(
+                                            modifier = Modifier.weight(1f).height(96.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (artwork != null) {
+                                                AsyncImage(
+                                                    model = artwork,
+                                                    contentDescription = titleName,
+                                                    modifier = Modifier.fillMaxWidth().height(96.dp),
+                                                    contentScale = ContentScale.Fit
+                                                )
+                                            } else {
+                                                Surface(
+                                                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                                                    shape = RoundedCornerShape(12.dp),
+                                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                                                ) {
+                                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                                                        Text(
+                                                            titleName,
+                                                            fontSize = 14.sp,
+                                                            lineHeight = 16.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            maxLines = 2,
+                                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
-                                    repeat(2 - titleRow.size) { Spacer(Modifier.weight(1f)) }
+                                    repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
                                 }
                             }
                         }
