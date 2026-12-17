@@ -266,7 +266,7 @@ fun ShopScreen(
                                     else -> "asset_08_steampunk_brass_transparent"
                                 }
                                 val context = androidx.compose.ui.platform.LocalContext.current
-                                val drawableId = context.resources.getIdentifier(drawableName, "drawable", context.packageName)
+                                val drawableId = context.resources.getIdentifier(drawableName, "drawable", R::class.java.packageName)
                                 Surface(Modifier.weight(1f), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), border = BorderStroke(1.dp, Color(bubble.colorArgb).copy(alpha = 0.45f))) {
                                     Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                         if (drawableId != 0) Image(painterResource(drawableId), contentDescription = bubble.title, modifier = Modifier.fillMaxWidth().height(92.dp), contentScale = ContentScale.Fit)
@@ -457,7 +457,7 @@ private fun FrameGridCard(
             ) {
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val frameResId = frameArtworkName?.let {
-                    context.resources.getIdentifier(it, "drawable", context.packageName)
+                    context.resources.getIdentifier(it, "drawable", R::class.java.packageName)
                 } ?: 0
                 VibeAvatar(
                     avatarUrl = avatarUrl,
