@@ -649,7 +649,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     ) {
                         Box(
                             Modifier.fillMaxWidth().height(184.dp)
-                                .background(Brush.linearGradient(listOf(Color(0xFF210044), Color(0xFF3A0875), Color(0xFF16002F))))
+                                .background(Brush.linearGradient(listOf(Color(0xFF17002F), Color(0xFF31005F), Color(0xFF19002F))))
                         ) {
                             val cover = (f["coverUrl"] as? String).orEmpty()
                             if (cover.isNotBlank()) {
@@ -731,7 +731,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                                 modifier = Modifier.size(48.dp),
                                                 contentScale = ContentScale.Fit
                                             )
-                                            Text(familyLevel.toString(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 10.sp)
+                                            Text("Lv.$familyLevel", color = Color.White, fontWeight = FontWeight.Black, fontSize = 10.sp, modifier = Modifier.offset(x = (-48).dp, y = 5.dp))
                                         }
                                     }
                                     Box(
@@ -937,7 +937,7 @@ private fun FamilyDailyContent(
                     }
                     listOf(18000, 30000, 48000, 75000).forEach { target ->
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(when (target) { 18000 -> "🎁"; 30000 -> "💎"; 48000 -> "💿"; else -> "🎧" }, fontSize = 34.sp)
+                            Text(when (target) { 18000 -> "🎁"; 30000 -> "🎼"; 48000 -> "💿"; else -> "🎧" }, fontSize = 34.sp, modifier = Modifier.padding(bottom = 2.dp))
                             Text(target.toString(), color = Color(0xFFFFE7A6), style = MaterialTheme.typography.labelMedium)
                         }
                     }
@@ -950,12 +950,12 @@ private fun FamilyDailyContent(
                 ) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("🫙", fontSize = 66.sp)
+                        Text("✨🫙", fontSize = 58.sp)
                         Spacer(Modifier.width(18.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("🧴", fontSize = 26.sp)
+                            Text("🧴", fontSize = 24.sp)
                             Text("Gifts sent", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-                            Text("0/2000", color = Color(0xFFFF70D9), style = MaterialTheme.typography.titleMedium)
+                            Text("${(f["weeklyGiftsSent"] as? Number)?.toLong() ?: 0L}/2000", color = Color(0xFFFF70D9), style = MaterialTheme.typography.titleMedium)
                         }
                     }
                     }
@@ -970,7 +970,7 @@ private fun FamilyDailyContent(
                         Text("✨", fontSize = 34.sp)
                         Spacer(Modifier.width(12.dp))
                         Text("Free draw chance rewards", color = Color(0xFFFF9DEB), fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                        Text("🎵  🎁", fontSize = 23.sp)
+                        Text("▥  🎁", fontSize = 23.sp)
                         Text("›", color = Color(0xFFFF9DEB), style = MaterialTheme.typography.headlineSmall)
                     }
                 }
@@ -1006,7 +1006,7 @@ private fun FamilyDailyContent(
                             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(when (index) { 0 -> "🗓️"; 1 -> "💬"; 2 -> "🎁"; 3 -> "🎙️"; else -> "💖" }, fontSize = 34.sp)
+                            Text(when (index) { 0 -> "🗓️"; 1 -> "💬"; 2 -> "🎁"; 3 -> "🎙️"; else -> "💖" }, fontSize = 36.sp, modifier = Modifier.padding(vertical = 2.dp))
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(task.title, color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyLarge)
