@@ -454,7 +454,7 @@ class VibePlayViewModel(
                     val detail = firestoreError?.localizedMessage
                         ?: error.localizedMessage
                         ?: "No error details returned"
-                    val itemLabel = when (category) { "BADGE" -> "Badge"; "TITLE" -> "Title"; else -> "Frame" }
+                    val itemLabel = when (category) { "BADGE" -> "Badge"; "TITLE" -> "Title"; "CHAT_BUBBLE" -> "Chat Bubble"; else -> "Profile Frame" }
                     _statusMessage.value = "$itemLabel purchase failed [$code] · $itemId: $detail"
                     Log.e(TAG, "$itemLabel purchase failed: category=$category itemId=$itemId code=$code", error)
                 }
