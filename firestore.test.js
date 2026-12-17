@@ -2520,6 +2520,42 @@ test("Title purchase accepts the exact Android transaction shape and rejects inv
 
 
 
+test("Free-plan shop purchases validate uploaded frames, current titles, and chat bubbles", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const userRef = aliceDb.collection("users").doc(ALICE_UID);
+  await assertSucceeds(userRef.set(makeUserPayload(ALICE_UID, "Alice", "VP-100001")));
+
+  const frameExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+  await assertSucceeds(userRef.update({
+    coinBalance: 1000500 - 1100,
+    ownedFrameIds: ["uploaded_frame_01"],
+    activeFrameId: "uploaded_frame_01",
+    frameExpiresAt: { uploaded_frame_01: frameExpiry },
+    lastFramePurchaseAt: firebase.firestore.FieldValue.serverTimestamp(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+
+  const titleExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+  await assertSucceeds(userRef.update({
+    coinBalance: 1000500 - 1100 - 1000,
+    ownedTitleIds: ["pure_love"],
+    titleExpiresAt: { pure_love: titleExpiry },
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+
+  await assertSucceeds(userRef.update({
+    coinBalance: 1000500 - 1100 - 1000 - 1500,
+    ownedChatBubbleIds: ["star_witch"],
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+
+  await assertFails(userRef.update({
+    coinBalance: 1000500 - 1100 - 1000 - 1500 - 1,
+    ownedChatBubbleIds: ["star_witch", "fire_dragon"],
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+});
+
 async function attemptPricedGiftTransaction({
   db,
   senderId,
