@@ -581,9 +581,8 @@ service cloud.firestore {
             'vibe_master', 'vip_member', 'voice_host', 'diamond_soul', 'heart_keeper', 'meowians',
             'power_speaker', 'royal_elite', 'star_voyager', 'vibe_icon', 'voice_legend'].toSet()).size() == 0 &&
           (active.size() == 0 || (active[0] == data.activeTitleId)) &&
-          (active.size() == 0 ||
-            !(active[0] in expiryMap) ||
-            (expiryMap[active[0]] is timestamp && expiryMap[active[0]] > request.time)) &&
+          (active.size() == 0 || (active[0] in expiryMap &&
+            expiryMap[active[0]] is timestamp && expiryMap[active[0]] > request.time)) &&
           data.updatedAt == request.time &&
           data.diff(oldData).affectedKeys().hasOnly(['activeTitleIds', 'activeTitleId', 'updatedAt']);
       }
