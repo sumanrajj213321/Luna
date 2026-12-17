@@ -60,44 +60,44 @@ service cloud.firestore {
     // --- Validation Helpers ---
 
     function shopFramePrice(itemId) {
-      return itemId == 'uploaded_frame_01' ? 1200 :
-             itemId == 'uploaded_frame_02' ? 1300 :
-             itemId == 'uploaded_frame_03' ? 1400 :
-             itemId == 'uploaded_frame_04' ? 1500 :
-             itemId == 'uploaded_frame_05' ? 1600 :
-             itemId == 'uploaded_frame_06' ? 1700 :
-             itemId == 'uploaded_frame_07' ? 1800 :
-             itemId == 'uploaded_frame_08' ? 1900 :
-             itemId == 'uploaded_frame_09' ? 2000 :
-             itemId == 'uploaded_frame_10' ? 2100 :
-             itemId == 'uploaded_frame_11' ? 2200 :
-             itemId == 'uploaded_frame_12' ? 2300 :
-             itemId == 'uploaded_frame_13' ? 2400 :
-             itemId == 'uploaded_frame_14' ? 2500 :
-             itemId == 'uploaded_frame_15' ? 2600 :
-             itemId == 'uploaded_frame_16' ? 2700 :
-             itemId == 'uploaded_frame_17' ? 2800 :
-             itemId == 'uploaded_frame_18' ? 2900 :
-             itemId == 'uploaded_frame_19' ? 3000 :
-             itemId == 'uploaded_frame_20' ? 3100 :
-             itemId == 'uploaded_frame_21' ? 3200 :
-             itemId == 'uploaded_frame_22' ? 3300 :
-             itemId == 'uploaded_frame_23' ? 3400 :
-             itemId == 'uploaded_frame_24' ? 3500 :
-             itemId == 'uploaded_frame_25' ? 3600 :
-             itemId == 'uploaded_frame_26' ? 3700 :
-             itemId == 'uploaded_frame_27' ? 3800 :
-             itemId == 'uploaded_frame_28' ? 3900 :
-             itemId == 'uploaded_frame_29' ? 4000 :
-             itemId == 'uploaded_frame_30' ? 4100 :
-             itemId == 'uploaded_frame_31' ? 4200 :
-             itemId == 'uploaded_frame_32' ? 4300 :
-             itemId == 'uploaded_frame_33' ? 4400 :
-             itemId == 'uploaded_frame_34' ? 4500 :
-             itemId == 'uploaded_frame_35' ? 4600 :
-             itemId == 'uploaded_frame_36' ? 4700 :
-             itemId == 'uploaded_frame_37' ? 4800 :
-             itemId == 'uploaded_frame_38' ? 4900 :
+      return itemId == 'uploaded_frame_01' ? 1100 :
+             itemId == 'uploaded_frame_02' ? 1200 :
+             itemId == 'uploaded_frame_03' ? 1300 :
+             itemId == 'uploaded_frame_04' ? 1400 :
+             itemId == 'uploaded_frame_05' ? 1500 :
+             itemId == 'uploaded_frame_06' ? 1600 :
+             itemId == 'uploaded_frame_07' ? 1700 :
+             itemId == 'uploaded_frame_08' ? 1800 :
+             itemId == 'uploaded_frame_09' ? 1900 :
+             itemId == 'uploaded_frame_10' ? 2000 :
+             itemId == 'uploaded_frame_11' ? 2100 :
+             itemId == 'uploaded_frame_12' ? 2200 :
+             itemId == 'uploaded_frame_13' ? 2300 :
+             itemId == 'uploaded_frame_14' ? 2400 :
+             itemId == 'uploaded_frame_15' ? 2500 :
+             itemId == 'uploaded_frame_16' ? 2600 :
+             itemId == 'uploaded_frame_17' ? 2700 :
+             itemId == 'uploaded_frame_18' ? 2800 :
+             itemId == 'uploaded_frame_19' ? 2900 :
+             itemId == 'uploaded_frame_20' ? 3000 :
+             itemId == 'uploaded_frame_21' ? 3100 :
+             itemId == 'uploaded_frame_22' ? 3200 :
+             itemId == 'uploaded_frame_23' ? 3300 :
+             itemId == 'uploaded_frame_24' ? 3400 :
+             itemId == 'uploaded_frame_25' ? 3500 :
+             itemId == 'uploaded_frame_26' ? 3600 :
+             itemId == 'uploaded_frame_27' ? 3700 :
+             itemId == 'uploaded_frame_28' ? 3800 :
+             itemId == 'uploaded_frame_29' ? 3900 :
+             itemId == 'uploaded_frame_30' ? 4000 :
+             itemId == 'uploaded_frame_31' ? 4100 :
+             itemId == 'uploaded_frame_32' ? 4200 :
+             itemId == 'uploaded_frame_33' ? 4300 :
+             itemId == 'uploaded_frame_34' ? 4400 :
+             itemId == 'uploaded_frame_35' ? 4500 :
+             itemId == 'uploaded_frame_36' ? 4600 :
+             itemId == 'uploaded_frame_37' ? 4700 :
+             itemId == 'uploaded_frame_38' ? 4800 :
              itemId == 'purple_music' ? 1000 :
              itemId == 'neon_cyan' ? 15000 :
              itemId == 'rose_gold' ? 25000 :
@@ -523,6 +523,18 @@ service cloud.firestore {
           data.diff(oldData).affectedKeys().hasOnly(['coinBalance', 'ownedTitleIds', 'titleExpiresAt', 'updatedAt']);
       }
 
+      function isValidChatBubbleEquip(data, oldData) {
+        let owned = ('ownedChatBubbleIds' in oldData && oldData.ownedChatBubbleIds is list) ? oldData.ownedChatBubbleIds : [];
+        let active = ('activeChatBubbleId' in data && data.activeChatBubbleId is string) ? data.activeChatBubbleId : '';
+        return data.coinBalance == oldData.coinBalance &&
+          data.vipLevel == oldData.vipLevel && data.role == oldData.role &&
+          data.accountStatus == oldData.accountStatus &&
+          (active == '' || (active in owned &&
+            active in ['star_witch', 'fire_dragon', 'neon_diamonds', 'cute_chick_kitty', 'cyber_mecha', 'steampunk_brass'])) &&
+          data.updatedAt == request.time &&
+          data.diff(oldData).affectedKeys().hasOnly(['activeChatBubbleId', 'updatedAt']);
+      }
+
       function isValidChatBubblePurchase(data, oldData) {
         let oldOwned = ('ownedChatBubbleIds' in oldData && oldData.ownedChatBubbleIds is list) ? oldData.ownedChatBubbleIds : [];
         let newOwned = ('ownedChatBubbleIds' in data && data.ownedChatBubbleIds is list) ? data.ownedChatBubbleIds : [];
@@ -679,7 +691,7 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasAny([
           'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt',
           'officialFrameEquipped', 'ownedBadgeIds', 'activeBadgeIds',
-          'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId', 'ownedChatBubbleIds'
+          'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId', 'ownedChatBubbleIds', 'activeChatBubbleId'
         ])
         ? (
             (isValidId(userId) &&
@@ -707,7 +719,8 @@ service cloud.firestore {
              request.auth.uid == userId &&
              isValidBadgePurchase(incoming(), existing())) ||
             (isValidId(userId) && request.auth.uid == userId && isValidBadgeEquip(incoming(), existing())) ||
-            (isValidId(userId) && request.auth.uid == userId && isValidChatBubblePurchase(incoming(), existing()))
+            (isValidId(userId) && request.auth.uid == userId && isValidChatBubblePurchase(incoming(), existing())) ||
+            (isValidId(userId) && request.auth.uid == userId && isValidChatBubbleEquip(incoming(), existing()))
           )
         : (
                 (isSignedIn() && isValidId(userId) &&
