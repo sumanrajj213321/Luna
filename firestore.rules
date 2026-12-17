@@ -185,8 +185,8 @@ service cloud.firestore {
           : data.ownedFrameIds.size() == oldOwned.size() + 1) &&
         data.frameExpiresAt is map &&
         data.frameExpiresAt[data.activeFrameId] is timestamp &&
-        data.frameExpiresAt[data.activeFrameId] > expectedExpiry - duration.value(1, 'm') &&
-        data.frameExpiresAt[data.activeFrameId] <= expectedExpiry + duration.value(1, 'm') &&
+        data.frameExpiresAt[data.activeFrameId] > expectedExpiry - duration.value(10, 'm') &&
+        data.frameExpiresAt[data.activeFrameId] <= expectedExpiry + duration.value(10, 'm') &&
         (('frameExpiresAt' in oldData && oldData.frameExpiresAt is map)
           ? data.frameExpiresAt.diff(oldData.frameExpiresAt).affectedKeys().hasOnly([data.activeFrameId])
           : data.frameExpiresAt.keys().hasOnly([data.activeFrameId])) &&
