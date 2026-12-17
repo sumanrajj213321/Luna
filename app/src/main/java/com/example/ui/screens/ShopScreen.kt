@@ -528,7 +528,7 @@ private fun FrameGridCard(
                         imageLoader = frameGifImageLoader,
                         contentDescription = "Profile frame preview",
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit
+                        contentScale = ContentScale.FillBounds
                     )
                 }
             }
