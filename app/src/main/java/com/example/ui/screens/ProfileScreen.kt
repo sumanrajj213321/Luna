@@ -651,7 +651,7 @@ fun ProfileScreen(
                                         AsyncImage(
                                             model = artwork,
                                             contentDescription = titleName,
-                                            modifier = Modifier.weight(1f).height(42.dp).padding(horizontal = 2.dp),
+                                            modifier = Modifier.weight(1f).height(56.dp).padding(horizontal = 1.dp),
                                             contentScale = ContentScale.Fit
                                         )
                                     }
@@ -704,8 +704,7 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
-                        // 6dp gap between the Verified Singer tag and the first profile tag.
-                        Spacer(modifier = Modifier.height(6.dp))
+                        // Keep profile tags directly below the ID/title area when no title is equipped.
                         if (profile.profileTags.isNotEmpty()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
