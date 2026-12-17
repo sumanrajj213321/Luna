@@ -7,6 +7,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -692,6 +693,7 @@ private fun AuthenticatedVibePlayApp(
                                 modifier = Modifier.fillMaxSize()
                             ) {
                                 composable(MainTab.Home.route) {
+                                    val inviteContext = androidx.compose.ui.platform.LocalContext.current
                                     HomeScreen(
                                         currentUser = currentUser,
                                         roomsState = roomsState,
@@ -719,7 +721,14 @@ private fun AuthenticatedVibePlayApp(
                                         onOpenRelationships = { navController.navigate("relationships") },
                                         onOpenTasks = { viewModel.showStatus("Tasks are coming soon") },
                                         onOpenVip = { navController.navigate("shop") },
-                                        onOpenFriends = { switchTab(MainTab.Explore) },
+                                        onOpenFriends = {
+                                            val inviteText = "Join me on Yuna! Download the app: https://play.google.com/store/apps/details?id=${inviteContext.packageName}"
+                                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(Intent.EXTRA_TEXT, inviteText)
+                                            }
+                                            inviteContext.startActivity(Intent.createChooser(sendIntent, "Invite friends to Yuna"))
+                                        },
                                         onOpenBackpack = { navController.navigate("backpack") }
                                     )
                                 }
