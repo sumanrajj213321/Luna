@@ -622,22 +622,13 @@ class UserRepository(
                 return Result.success(Unit)
             }
             if (category == "CHAT_BUBBLE") {
-                val bubble = com.example.data.model.VibeShopCatalog.chatBubbles.firstOrNull { it.id == itemId }
-                    ?: throw IllegalArgumentException("Invalid chat bubble item.")
-                val profileRef = db.collection("users").document(uid)
-                db.runTransaction { transaction ->
-                    val snapshot = transaction.get(profileRef)
-                    require(snapshot.exists()) { "Profile not found." }
-                    val owned = (snapshot.get("ownedChatBubbleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-                    require(itemId !in owned) { "You already own this chat bubble." }
-                    val coins = snapshot.getLong("coinBalance") ?: 0L
-                    require(coins >= bubble.coinPrice) { "Insufficient coins. Need ${bubble.coinPrice} coins." }
-                    transaction.update(profileRef, mapOf(
-                        "coinBalance" to (coins - bubble.coinPrice),
-                        "ownedChatBubbleIds" to (owned + itemId).distinct(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    ))
-                }.await()
+                require(com.example.data.model.VibeShopCatalog.chatBubbles.any { it.id == itemId }) {
+                    "Invalid chat bubble item."
+                }
+                FirebaseFunctions.getInstance("asia-south1")
+                    .getHttpsCallable("purchaseShopChatBubble")
+                    .call(mapOf("bubbleId" to itemId))
+                    .await()
                 return Result.success(Unit)
             }
             if (category == "BADGE") {
@@ -663,35 +654,10 @@ class UserRepository(
             require(com.example.data.model.VibeShopCatalog.frames.any { it.id == itemId }) {
                 "Invalid frame item."
             }
-            require(itemId != "vip_elite_frame_14") {
-                "VIP Elite frame is included free with an active VIP Elite membership. Equip it instead."
-            }
-            val frame = com.example.data.model.VibeShopCatalog.frames.first { it.id == itemId }
-            val profileRef = db.collection("users").document(uid)
-            db.runTransaction { transaction ->
-                val snapshot = transaction.get(profileRef)
-                require(snapshot.exists()) { "Profile not found." }
-                val owned = (snapshot.get("ownedFrameIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-                val expiryMap = (snapshot.get("frameExpiresAt") as? Map<*, *>)?.entries
-                    ?.mapNotNull { (key, value) -> (key as? String)?.let { it to value } }?.toMap()?.toMutableMap()
-                    ?: mutableMapOf()
-                val oldExpiry = expiryMap[itemId] as? Timestamp
-                require(oldExpiry == null || oldExpiry.toDate().time <= System.currentTimeMillis()) {
-                    "You already own this frame."
-                }
-                val coins = snapshot.getLong("coinBalance") ?: 0L
-                require(coins >= frame.coinPrice) { "Insufficient coins. Need ${frame.coinPrice} coins." }
-                val expiry = Timestamp(java.util.Date(System.currentTimeMillis() + 3L * 24L * 60L * 60L * 1000L))
-                expiryMap[itemId] = expiry
-                transaction.update(profileRef, mapOf(
-                    "coinBalance" to (coins - frame.coinPrice),
-                    "ownedFrameIds" to (owned + itemId).distinct(),
-                    "activeFrameId" to itemId,
-                    "frameExpiresAt" to expiryMap,
-                    "lastFramePurchaseAt" to FieldValue.serverTimestamp(),
-                    "updatedAt" to FieldValue.serverTimestamp()
-                ))
-            }.await()
+            FirebaseFunctions.getInstance("asia-south1")
+                .getHttpsCallable("purchaseShopFrame")
+                .call(mapOf("frameId" to itemId))
+                .await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
