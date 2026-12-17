@@ -164,9 +164,16 @@ data class UserProfile(
         itemId.isNotBlank() && itemId in ownedTitleIds &&
             titleExpiresAt[itemId]?.toDate()?.after(java.util.Date()) == true
 
+    // The equipped list is the source of truth for profile display. Expiry/ownership
+    // checks happen when a title is purchased/equipped; filtering this list again here
+    // silently hid valid equipped titles when Firestore expiry metadata was incomplete.
     val equippedTitleIds: List<String>
         get() = (activeTitleIds.ifEmpty { listOf(activeTitleId).filter { it.isNotBlank() } })
-            .distinct().filter { isTitleActive(it) }.take(6)
+            .asSequence()
+            .filter { it.isNotBlank() }
+            .distinct()
+            .take(6)
+            .toList()
 
     fun isFrameActive(itemId: String): Boolean =
         if (itemId == "vip_elite_frame_14") {
