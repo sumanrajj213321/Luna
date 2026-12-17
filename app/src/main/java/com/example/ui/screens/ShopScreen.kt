@@ -509,8 +509,8 @@ private fun FrameGridCard(
                 // Draw the uploaded frame artwork over the avatar so its transparent
                 // center reveals the photo while the frame itself remains visible.
                 if (frameResId != 0) {
-                    AsyncImage(
-                        model = frameResId,
+                    Image(
+                        painter = painterResource(id = frameResId),
                         contentDescription = "Profile frame preview",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit
