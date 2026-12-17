@@ -67,7 +67,7 @@ jobs:
         run: npx --yes wrangler@4 deploy --dry-run
 
   build-debug-apk:
-    needs: [firestore-rules-tests, functions-validation, music-worker-validation]
+    needs: [firestore-rules-tests, functions-validation]
     runs-on: ubuntu-latest
     env:
       DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
