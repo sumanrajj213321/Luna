@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import coil.compose.AsyncImage
+
 import com.example.ui.util.formatCoinBalance
 
 import androidx.compose.foundation.BorderStroke
@@ -371,7 +373,7 @@ fun ShopScreen(
                             val context = LocalContext.current
                             val artworkName = frame.id.replace("uploaded_frame_", "yuna_frame_")
                             val drawableId = context.resources.getIdentifier(artworkName, "drawable", context.packageName)
-                            if (drawableId != 0) Image(painter = painterResource(drawableId), contentDescription = frame.title, modifier = Modifier.size(64.dp), contentScale = ContentScale.Fit)
+                            if (drawableId != 0) AsyncImage(model = drawableId, contentDescription = "Profile frame", modifier = Modifier.size(64.dp), contentScale = ContentScale.Fit)
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(frame.title, fontWeight = FontWeight.Bold)
                                 Text("Profile Frame", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -561,8 +563,8 @@ private fun FrameGridCard(
                 // Draw the uploaded frame artwork over the avatar so its transparent
                 // center reveals the photo while the frame itself remains visible.
                 if (frameResId != 0) {
-                    Image(
-                        painter = painterResource(frameResId),
+                    AsyncImage(
+                        model = frameResId,
                         contentDescription = "Profile frame preview",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit
