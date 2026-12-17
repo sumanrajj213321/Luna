@@ -1708,17 +1708,15 @@ internal fun VoiceRoomStageContent(
                                         // Keep the message on its own line beneath the sender name
                                         // and badges, matching the original room-chat layout.
                                         if (msg.type == "TEXT" && msg.chatBubbleId.isNotBlank()) {
-                                            val bubbleDrawableName = when (msg.chatBubbleId) {
-                                                "star_witch" -> "asset_01_star_witch_transparent"
-                                                "fire_dragon" -> "asset_02_fire_dragon_transparent"
-                                                "neon_diamonds" -> "asset_04_neon_diamonds_transparent"
-                                                "cute_chick_kitty" -> "asset_05_cute_chick_kitty_transparent"
-                                                "cyber_mecha" -> "asset_06_cyber_mecha_transparent"
-                                                "steampunk_brass" -> "asset_08_steampunk_brass_transparent"
-                                                else -> ""
+                                            val bubbleRes = when (msg.chatBubbleId) {
+                                                "star_witch" -> R.drawable.asset_01_star_witch_transparent
+                                                "fire_dragon" -> R.drawable.asset_02_fire_dragon_transparent
+                                                "neon_diamonds" -> R.drawable.asset_04_neon_diamonds_transparent
+                                                "cute_chick_kitty" -> R.drawable.asset_05_cute_chick_kitty_transparent
+                                                "cyber_mecha" -> R.drawable.asset_06_cyber_mecha_transparent
+                                                "steampunk_brass" -> R.drawable.asset_08_steampunk_brass_transparent
+                                                else -> 0
                                             }
-                                            val bubbleContext = androidx.compose.ui.platform.LocalContext.current
-                                            val bubbleRes = if (bubbleDrawableName.isBlank()) 0 else bubbleContext.resources.getIdentifier(bubbleDrawableName, "drawable", bubbleContext.packageName)
                                             if (bubbleRes != 0) {
                                                 Box(Modifier.fillMaxWidth().padding(top = 1.dp), contentAlignment = Alignment.CenterStart) {
                                                     Image(painter = painterResource(bubbleRes), contentDescription = null, modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp, max = 86.dp), contentScale = ContentScale.FillBounds)
