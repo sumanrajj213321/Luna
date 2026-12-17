@@ -649,7 +649,8 @@ fun ProfileScreen(
                             verticalArrangement = Arrangement.spacedBy(0.dp)
                         ) {
                             // Match the reference profile: three prominent title badges per row.
-                            // Keep the 96dp title slot and preserve artwork proportions with Fit.
+                            // Give each title a compact, prominent badge slot; FillBounds prevents wide artwork
+                            // from shrinking to a thin strip inside the tall slot.
                             equippedTitles.chunked(3).forEach { titleRow ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -658,19 +659,19 @@ fun ProfileScreen(
                                 ) {
                                     titleRow.forEach { (artwork, titleName) ->
                                         Box(
-                                            modifier = Modifier.weight(1f).height(96.dp),
+                                            modifier = Modifier.weight(1f).height(56.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             if (artwork != null) {
                                                 AsyncImage(
                                                     model = artwork,
                                                     contentDescription = titleName,
-                                                    modifier = Modifier.fillMaxWidth().height(96.dp),
-                                                    contentScale = ContentScale.Fit
+                                                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                                                    contentScale = ContentScale.FillBounds
                                                 )
                                             } else {
                                                 Surface(
-                                                    modifier = Modifier.fillMaxWidth().height(96.dp),
+                                                    modifier = Modifier.fillMaxWidth().height(56.dp),
                                                     shape = RoundedCornerShape(12.dp),
                                                     color = MaterialTheme.colorScheme.surfaceVariant,
                                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
