@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
+import coil.ImageLoader
+import coil.decode.GifDecoder
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 
 import com.example.ui.util.formatCoinBalance
 
@@ -70,6 +73,12 @@ fun ShopScreen(
     // Open the Shop directly on Frames so VIP users immediately see their matching Golden Banner.
     var selectedTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
     var selectedDecorationTab by remember { mutableIntStateOf(0) }
+    // One GIF-capable loader is shared by every frame card on this Shop screen.
+    val frameGifImageLoader = remember {
+        ImageLoader.Builder(androidx.compose.ui.platform.LocalContext.current.applicationContext)
+            .components { add(GifDecoder.Factory()) }
+            .build()
+    }
     // Normalize legacy VIP values to the same 1–8 range used by Profile.
     val effectiveVipLevel = if (profile.isVipActive) profile.vipLevel.coerceIn(1L, 14L) else 0L
     // Show only the Golden Banner matching this user's active VIP tier.
@@ -245,7 +254,8 @@ fun ShopScreen(
                                 },
                                 avatarUrl = profile.avatarUrl,
                                 frameColorArgb = item.colorArgb,
-                                frameArtworkName = item.id.replace("uploaded_frame_", "yuna_frame_")
+                                frameArtworkName = item.id.replace("uploaded_frame_", "yuna_frame_"),
+                                frameGifImageLoader = frameGifImageLoader
                             )
                         }
                         repeat(4 - frameRow.size) { Spacer(modifier = Modifier.weight(1f)) }
@@ -437,6 +447,7 @@ private fun FrameGridCard(
     avatarUrl: String,
     frameColorArgb: Long,
     frameArtworkName: String? = null,
+    frameGifImageLoader: ImageLoader,
     officialFramePreview: Boolean = false,
     newcomerFramePreview: Boolean = false
 ) {
@@ -509,8 +520,12 @@ private fun FrameGridCard(
                 // Draw the uploaded frame artwork over the avatar so its transparent
                 // center reveals the photo while the frame itself remains visible.
                 if (frameResId != 0) {
-                    Image(
-                        painter = painterResource(id = frameResId),
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(frameResId)
+                            .crossfade(false)
+                            .build(),
+                        imageLoader = frameGifImageLoader,
                         contentDescription = "Profile frame preview",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit
