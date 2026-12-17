@@ -722,7 +722,8 @@ private fun AuthenticatedVibePlayApp(
                                         onOpenRelationships = { navController.navigate("relationships") },
                                         onOpenTasks = { viewModel.showStatus("Tasks are coming soon") },
                                         onOpenVip = { navController.navigate("shop") },
-                                        onOpenFriends = {
+                                        onOpenFriends = { switchTab(MainTab.Explore) },
+                                        onOpenInvite = {
                                             val inviteText = "Join me on Yuna! Download the app: https://play.google.com/store/apps/details?id=${inviteContext.packageName}"
                                             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                                                 type = "text/plain"
