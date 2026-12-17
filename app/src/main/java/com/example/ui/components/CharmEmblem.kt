@@ -231,9 +231,11 @@ fun CharmEmblem(
         // Uploaded artwork replaces the generated badge for Charm Levels 1–12.
         if (rank <= 12) {
             val context = LocalContext.current
-            val artworkName = if (rank == 12) "chrm12" else "charm$rank"
             val artworkId = remember(rank) {
-                context.resources.getIdentifier(artworkName, "drawable", context.packageName)
+                val primaryName = if (rank == 12) "chrm12" else "charm$rank"
+                val primaryId = context.resources.getIdentifier(primaryName, "drawable", context.packageName)
+                if (primaryId != 0 || rank != 12) primaryId
+                else context.resources.getIdentifier("charm_level_12", "drawable", context.packageName)
             }
             if (artworkId != 0) {
                 Image(
