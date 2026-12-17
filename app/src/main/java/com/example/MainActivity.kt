@@ -940,13 +940,10 @@ private fun AuthenticatedVibePlayApp(
                                 }
 
                                 composable("backpack") {
-                                    ShopScreen(
+                                    BackpackScreen(
                                         profile = currentUser,
                                         onBack = { navController.popBackStack() },
-                                        onUpgradeVip = { tier -> viewModel.upgradeVip(currentUser, tier) },
-                                        onPurchase = { category, itemId -> viewModel.purchaseShopCosmetic(category, itemId) },
-                                        onEquip = { category, itemId -> viewModel.equipShopCosmetic(category, itemId) },
-                                        initialTab = 3
+                                        onEquip = { category, itemId -> viewModel.equipShopCosmetic(category, itemId) }
                                     )
                                 }
 
