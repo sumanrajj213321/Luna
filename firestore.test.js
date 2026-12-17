@@ -2586,6 +2586,53 @@ test("Free-plan shop purchases validate uploaded frames, current titles, and cha
   }));
 });
 
+test("Android shop purchase transactions pass rules for frame, title, and chat bubble", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const userRef = aliceDb.collection("users").doc(ALICE_UID);
+  await assertSucceeds(userRef.set(makeUserPayload(ALICE_UID, "Alice", "VP-100001")));
+
+  await assertSucceeds(aliceDb.runTransaction(async (tx) => {
+    const snap = await tx.get(userRef);
+    const now = Date.now();
+    const expiry = new Date(now + 3 * 24 * 60 * 60 * 1000);
+    const owned = snap.get("ownedFrameIds") || [];
+    const expiries = snap.get("frameExpiresAt") || {};
+    expiries.uploaded_frame_01 = expiry;
+    tx.update(userRef, {
+      coinBalance: snap.get("coinBalance") - 1100,
+      ownedFrameIds: [...owned, "uploaded_frame_01"],
+      activeFrameId: "uploaded_frame_01",
+      frameExpiresAt: expiries,
+      lastFramePurchaseAt: firebase.firestore.FieldValue.serverTimestamp(),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    });
+  }));
+
+  await assertSucceeds(aliceDb.runTransaction(async (tx) => {
+    const snap = await tx.get(userRef);
+    const expiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    const owned = snap.get("ownedTitleIds") || [];
+    const expiries = snap.get("titleExpiresAt") || {};
+    expiries.pure_love = expiry;
+    tx.update(userRef, {
+      coinBalance: snap.get("coinBalance") - 1000,
+      ownedTitleIds: [...owned, "pure_love"],
+      titleExpiresAt: expiries,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    });
+  }));
+
+  await assertSucceeds(aliceDb.runTransaction(async (tx) => {
+    const snap = await tx.get(userRef);
+    const owned = snap.get("ownedChatBubbleIds") || [];
+    tx.update(userRef, {
+      coinBalance: snap.get("coinBalance") - 1500,
+      ownedChatBubbleIds: [...owned, "star_witch"],
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    });
+  }));
+});
+
 async function attemptPricedGiftTransaction({
   db,
   senderId,
