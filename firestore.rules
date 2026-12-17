@@ -731,7 +731,7 @@ service cloud.firestore {
             )
           )
         )
-        : (
+        || (
                 (isSignedIn() && isValidId(userId) &&
                                        request.auth.uid == userId &&
                                        (!('hasCreatedRoom' in existing()) || existing().hasCreatedRoom == false) &&
