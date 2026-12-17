@@ -2,9 +2,11 @@ name: Deploy VibePlay Firestore Rules
 
 on:
   push:
-    branches: [main]
+    branches: [main, work/yuna-isolated-features]
     paths:
       - 'firestore.rules'
+      - 'firestore.test.js'
+      - 'firebase.json'
       - '.github/workflows/deploy-firestore-rules.yml'
   workflow_dispatch:
 
@@ -19,6 +21,7 @@ concurrency:
 jobs:
   deploy-firestore-rules:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -27,6 +30,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+
+      - name: Set up Java for Firestore Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Firestore rules test dependencies
+        run: npm install --no-save firebase@^11 @firebase/rules-unit-testing@^4 firebase-tools@^14
+
+      - name: Run Firestore rules tests before deployment
+        env:
+          FIRESTORE_EMULATOR_HOST: 127.0.0.1:8085
+          GCP_PROJECT: demo-no-project
+        run: |
+          npx firebase emulators:exec --config "$GITHUB_WORKSPACE/firebase.json" --only firestore --project demo-no-project "cd \"$GITHUB_WORKSPACE\" && node --test \"$GITHUB_WORKSPACE/firestore.test.js\""
 
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
