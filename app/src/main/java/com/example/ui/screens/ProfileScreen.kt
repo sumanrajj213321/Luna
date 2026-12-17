@@ -648,10 +648,12 @@ fun ProfileScreen(
                             modifier = Modifier.fillMaxWidth().padding(top = 2.dp, start = 2.dp, end = 2.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            equippedTitles.chunked(3).forEach { titleRow ->
+                            // Two columns give each horizontal title badge more width so
+                            // its aspect-preserving artwork renders visibly larger.
+                            equippedTitles.chunked(2).forEach { titleRow ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     titleRow.forEach { (artwork, titleName) ->
@@ -668,16 +670,16 @@ fun ProfileScreen(
                                                 )
                                             } else {
                                                 Surface(
-                                                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                                                    modifier = Modifier.fillMaxWidth().height(96.dp),
                                                     shape = RoundedCornerShape(12.dp),
                                                     color = MaterialTheme.colorScheme.surfaceVariant,
                                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                                                 ) {
-                                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
                                                         Text(
                                                             titleName,
-                                                            fontSize = 14.sp,
-                                                            lineHeight = 16.sp,
+                                                            fontSize = 16.sp,
+                                                            lineHeight = 18.sp,
                                                             fontWeight = FontWeight.Bold,
                                                             maxLines = 2,
                                                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -688,7 +690,7 @@ fun ProfileScreen(
                                             }
                                         }
                                     }
-                                    repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
+                                    if (titleRow.size == 1) Spacer(Modifier.weight(1f))
                                 }
                             }
                         }
