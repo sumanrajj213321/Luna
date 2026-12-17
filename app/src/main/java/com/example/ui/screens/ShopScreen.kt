@@ -231,7 +231,7 @@ fun ShopScreen(
                                 (profile.isVipActive && effectiveVipLevel == requiredVipLevel)
                             FrameGridCard(
                                 modifier = Modifier.weight(1f),
-                                title = if (item.id == "purple_music") "Purple Music" else if (item.id == "newcomer_frame") "NEWCOMER" else if (isVipEliteFrame) "VIP ELITE" else item.title,
+                                title = if (item.id.startsWith("uploaded_frame_")) "" else if (item.id == "purple_music") "Purple Music" else if (item.id == "newcomer_frame") "NEWCOMER" else if (isVipEliteFrame) "VIP ELITE" else item.title,
                                 price = item.coinPrice,
                                 showPrice = !isVipEliteFrame && item.id != "newcomer_frame",
                                 subtitle = when (item.id) {
@@ -550,14 +550,6 @@ private fun FrameGridCard(
                 val frameResId = frameArtworkName?.let {
                     context.resources.getIdentifier(it, "drawable", context.packageName)
                 } ?: 0
-                if (frameResId != 0) {
-                    Image(
-                        painter = painterResource(frameResId),
-                        contentDescription = "$title artwork",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
-                }
                 VibeAvatar(
                     avatarUrl = avatarUrl,
                     username = "Preview",
@@ -565,15 +557,27 @@ private fun FrameGridCard(
                     frameColorArgb = frameColorArgb,
                     newcomerFrame = newcomerFramePreview
                 )
+                // Draw the uploaded frame artwork over the avatar so its transparent
+                // center reveals the photo while the frame itself remains visible.
+                if (frameResId != 0) {
+                    Image(
+                        painter = painterResource(frameResId),
+                        contentDescription = "Profile frame preview",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
+                    )
+                }
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = accent,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                minLines = 2
-            )
+            if (title.isNotBlank()) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = accent,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    minLines = 2
+                )
+            }
             if (title == "Purple Music") {
                 Text("3D", style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.ExtraBold)
             }
