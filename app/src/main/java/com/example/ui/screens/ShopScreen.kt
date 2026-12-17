@@ -74,8 +74,9 @@ fun ShopScreen(
     var selectedTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
     var selectedDecorationTab by remember { mutableIntStateOf(0) }
     // One GIF-capable loader is shared by every frame card on this Shop screen.
-    val frameGifImageLoader = remember {
-        ImageLoader.Builder(androidx.compose.ui.platform.LocalContext.current.applicationContext)
+    val appContext = LocalContext.current.applicationContext
+    val frameGifImageLoader = remember(appContext) {
+        ImageLoader.Builder(appContext)
             .components { add(GifDecoder.Factory()) }
             .build()
     }
