@@ -504,8 +504,16 @@ service cloud.firestore {
           added.hasAny(['vibe_king']) || changedExpiry.hasAny(['vibe_king']) ? 'vibe_king' :
           added.hasAny(['vibe_master']) || changedExpiry.hasAny(['vibe_master']) ? 'vibe_master' :
           added.hasAny(['vip_member']) || changedExpiry.hasAny(['vip_member']) ? 'vip_member' :
-          added.hasAny(['voice_host']) || changedExpiry.hasAny(['voice_host']) ? 'voice_host' : '';
-        let allowed = ['pure_love', 'verified_host', 'verified_singer', 'vibe_king', 'vibe_master', 'vip_member', 'voice_host'];
+          added.hasAny(['voice_host']) || changedExpiry.hasAny(['voice_host']) ? 'voice_host' :
+          added.hasAny(['diamond_soul']) || changedExpiry.hasAny(['diamond_soul']) ? 'diamond_soul' :
+          added.hasAny(['heart_keeper']) || changedExpiry.hasAny(['heart_keeper']) ? 'heart_keeper' :
+          added.hasAny(['meowians']) || changedExpiry.hasAny(['meowians']) ? 'meowians' :
+          added.hasAny(['power_speaker']) || changedExpiry.hasAny(['power_speaker']) ? 'power_speaker' :
+          added.hasAny(['royal_elite']) || changedExpiry.hasAny(['royal_elite']) ? 'royal_elite' :
+          added.hasAny(['star_voyager']) || changedExpiry.hasAny(['star_voyager']) ? 'star_voyager' :
+          added.hasAny(['vibe_icon']) || changedExpiry.hasAny(['vibe_icon']) ? 'vibe_icon' :
+          added.hasAny(['voice_legend']) || changedExpiry.hasAny(['voice_legend']) ? 'voice_legend' : '';
+        let allowed = ['pure_love', 'verified_host', 'verified_singer', 'vibe_king', 'vibe_master', 'vip_member', 'voice_host', 'diamond_soul', 'heart_keeper', 'meowians', 'power_speaker', 'royal_elite', 'star_voyager', 'vibe_icon', 'voice_legend'];
         let oldExpiry = titleId in oldExpiryMap ? oldExpiryMap[titleId] : null;
         let expectedExpiry = request.time + duration.value(3, 'd');
         return titleId in allowed && (added.size() == 1 || changedExpiry.size() == 1) &&
