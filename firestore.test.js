@@ -2533,6 +2533,23 @@ test("Title purchase accepts the exact Android transaction shape and rejects inv
 
 
 
+test("Uploaded frame purchase tolerates small device clock drift", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const userRef = aliceDb.collection("users").doc(ALICE_UID);
+  await assertSucceeds(userRef.set(makeUserPayload(ALICE_UID, "Alice", "VP-100001")));
+
+  // A device clock five minutes ahead must not block a valid 3-day frame purchase.
+  const frameExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000 + 5 * 60 * 1000);
+  await assertSucceeds(userRef.update({
+    coinBalance: 1000500 - 1100,
+    ownedFrameIds: ["uploaded_frame_01"],
+    activeFrameId: "uploaded_frame_01",
+    frameExpiresAt: { uploaded_frame_01: frameExpiry },
+    lastFramePurchaseAt: firebase.firestore.FieldValue.serverTimestamp(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+});
+
 test("Free-plan shop purchases validate uploaded frames, current titles, and chat bubbles", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const userRef = aliceDb.collection("users").doc(ALICE_UID);
