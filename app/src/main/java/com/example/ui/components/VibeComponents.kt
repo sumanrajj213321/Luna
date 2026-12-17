@@ -317,6 +317,49 @@ fun VibeAvatar(
             "uploaded_frame_38", "yuna_frame_38" -> R.drawable.yuna_frame_38
         else -> 0
     }
+    // Uploaded frame assets have different transparent margins and opening sizes.
+    // Keep the avatar circle unchanged and calibrate artwork scale per frame.
+    val uploadedFrameScale = when (frameArtworkId) {
+        "uploaded_frame_01", "yuna_frame_01" -> 1.52f
+        "uploaded_frame_02", "yuna_frame_02" -> 1.48f
+        "uploaded_frame_03", "yuna_frame_03" -> 1.54f
+        "uploaded_frame_04", "yuna_frame_04" -> 1.50f
+        "uploaded_frame_05", "yuna_frame_05" -> 1.52f
+        "uploaded_frame_06", "yuna_frame_06" -> 1.50f
+        "uploaded_frame_07", "yuna_frame_07" -> 1.50f
+        "uploaded_frame_08", "yuna_frame_08" -> 1.52f
+        "uploaded_frame_09", "yuna_frame_09" -> 1.50f
+        "uploaded_frame_10", "yuna_frame_10" -> 1.48f
+        "uploaded_frame_11", "yuna_frame_11" -> 1.50f
+        "uploaded_frame_12", "yuna_frame_12" -> 1.50f
+        "uploaded_frame_13", "yuna_frame_13" -> 1.52f
+        "uploaded_frame_14", "yuna_frame_14" -> 1.50f
+        "uploaded_frame_15", "yuna_frame_15" -> 1.48f
+        "uploaded_frame_16", "yuna_frame_16" -> 1.52f
+        "uploaded_frame_17", "yuna_frame_17" -> 1.48f
+        "uploaded_frame_18", "yuna_frame_18" -> 1.50f
+        "uploaded_frame_19", "yuna_frame_19" -> 1.52f
+        "uploaded_frame_20", "yuna_frame_20" -> 1.50f
+        "uploaded_frame_21", "yuna_frame_21" -> 1.48f
+        "uploaded_frame_22", "yuna_frame_22" -> 1.50f
+        "uploaded_frame_23", "yuna_frame_23" -> 1.52f
+        "uploaded_frame_24", "yuna_frame_24" -> 1.50f
+        "uploaded_frame_25", "yuna_frame_25" -> 1.48f
+        "uploaded_frame_26", "yuna_frame_26" -> 1.50f
+        "uploaded_frame_27", "yuna_frame_27" -> 1.48f
+        "uploaded_frame_28", "yuna_frame_28" -> 1.50f
+        "uploaded_frame_29", "yuna_frame_29" -> 1.52f
+        "uploaded_frame_30", "yuna_frame_30" -> 1.48f
+        "uploaded_frame_31", "yuna_frame_31" -> 1.50f
+        "uploaded_frame_32", "yuna_frame_32" -> 1.48f
+        "uploaded_frame_33", "yuna_frame_33" -> 1.52f
+        "uploaded_frame_34", "yuna_frame_34" -> 1.48f
+        "uploaded_frame_35", "yuna_frame_35" -> 1.50f
+        "uploaded_frame_36", "yuna_frame_36" -> 1.48f
+        "uploaded_frame_37", "yuna_frame_37" -> 1.50f
+        "uploaded_frame_38", "yuna_frame_38" -> 1.48f
+        else -> 1.50f
+    }
     val uploadedFrameLoader = remember(avatarContext) {
         ImageLoader.Builder(avatarContext)
             .components { add(GifDecoder.Factory()) }
@@ -574,7 +617,7 @@ fun VibeAvatar(
                     .build(),
                 imageLoader = uploadedFrameLoader,
                 contentDescription = "Equipped profile frame",
-                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.625f),
+                modifier = Modifier.align(Alignment.Center).requiredSize(size * uploadedFrameScale),
                 contentScale = ContentScale.Fit
             )
         }
