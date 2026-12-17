@@ -60,7 +60,45 @@ service cloud.firestore {
     // --- Validation Helpers ---
 
     function shopFramePrice(itemId) {
-      return itemId == 'purple_music' ? 1000 :
+      return itemId == 'uploaded_frame_01' ? 1200 :
+             itemId == 'uploaded_frame_02' ? 1300 :
+             itemId == 'uploaded_frame_03' ? 1400 :
+             itemId == 'uploaded_frame_04' ? 1500 :
+             itemId == 'uploaded_frame_05' ? 1600 :
+             itemId == 'uploaded_frame_06' ? 1700 :
+             itemId == 'uploaded_frame_07' ? 1800 :
+             itemId == 'uploaded_frame_08' ? 1900 :
+             itemId == 'uploaded_frame_09' ? 2000 :
+             itemId == 'uploaded_frame_10' ? 2100 :
+             itemId == 'uploaded_frame_11' ? 2200 :
+             itemId == 'uploaded_frame_12' ? 2300 :
+             itemId == 'uploaded_frame_13' ? 2400 :
+             itemId == 'uploaded_frame_14' ? 2500 :
+             itemId == 'uploaded_frame_15' ? 2600 :
+             itemId == 'uploaded_frame_16' ? 2700 :
+             itemId == 'uploaded_frame_17' ? 2800 :
+             itemId == 'uploaded_frame_18' ? 2900 :
+             itemId == 'uploaded_frame_19' ? 3000 :
+             itemId == 'uploaded_frame_20' ? 3100 :
+             itemId == 'uploaded_frame_21' ? 3200 :
+             itemId == 'uploaded_frame_22' ? 3300 :
+             itemId == 'uploaded_frame_23' ? 3400 :
+             itemId == 'uploaded_frame_24' ? 3500 :
+             itemId == 'uploaded_frame_25' ? 3600 :
+             itemId == 'uploaded_frame_26' ? 3700 :
+             itemId == 'uploaded_frame_27' ? 3800 :
+             itemId == 'uploaded_frame_28' ? 3900 :
+             itemId == 'uploaded_frame_29' ? 4000 :
+             itemId == 'uploaded_frame_30' ? 4100 :
+             itemId == 'uploaded_frame_31' ? 4200 :
+             itemId == 'uploaded_frame_32' ? 4300 :
+             itemId == 'uploaded_frame_33' ? 4400 :
+             itemId == 'uploaded_frame_34' ? 4500 :
+             itemId == 'uploaded_frame_35' ? 4600 :
+             itemId == 'uploaded_frame_36' ? 4700 :
+             itemId == 'uploaded_frame_37' ? 4800 :
+             itemId == 'uploaded_frame_38' ? 4900 :
+             itemId == 'purple_music' ? 1000 :
              itemId == 'neon_cyan' ? 15000 :
              itemId == 'rose_gold' ? 25000 :
              itemId == 'royal_gold' ? 40000 :
@@ -130,7 +168,7 @@ service cloud.firestore {
       let oldExpiry = alreadyOwned && data.activeFrameId in oldExpiryMap
         ? oldExpiryMap[data.activeFrameId] : null;
       let durationDays = data.activeFrameId == 'new_year_2027' ? 30 :
-                         data.activeFrameId == 'purple_music' ? 3 : 7;
+                         (data.activeFrameId.matches('uploaded_frame_[0-9]{2}') || data.activeFrameId == 'purple_music') ? 3 : 7;
       let expectedExpiry = request.time + duration.value(durationDays, 'd');
       return data.activeFrameId is string &&
         price >= 0 &&
@@ -459,25 +497,20 @@ service cloud.firestore {
         let added = newOwned.toSet().difference(oldOwned.toSet());
         let oldExpiryMap = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
         let changedExpiry = data.titleExpiresAt.diff(oldExpiryMap).affectedKeys();
-        // Resolve the single changed title using supported Set membership checks.
-        // Firestore Rules Set does not provide toList().
         let titleId =
-          added.hasAny(['diamond_soul']) || changedExpiry.hasAny(['diamond_soul']) ? 'diamond_soul' :
-          added.hasAny(['heart_keeper']) || changedExpiry.hasAny(['heart_keeper']) ? 'heart_keeper' :
-          added.hasAny(['meowians']) || changedExpiry.hasAny(['meowians']) ? 'meowians' :
-          added.hasAny(['power_speaker']) || changedExpiry.hasAny(['power_speaker']) ? 'power_speaker' :
-          added.hasAny(['royal_elite']) || changedExpiry.hasAny(['royal_elite']) ? 'royal_elite' :
-          added.hasAny(['star_voyager']) || changedExpiry.hasAny(['star_voyager']) ? 'star_voyager' :
-          added.hasAny(['vibe_icon']) || changedExpiry.hasAny(['vibe_icon']) ? 'vibe_icon' :
-          added.hasAny(['voice_legend']) || changedExpiry.hasAny(['voice_legend']) ? 'voice_legend' : '';
-        let allowed = ['diamond_soul', 'heart_keeper', 'meowians', 'power_speaker',
-                       'royal_elite', 'star_voyager', 'vibe_icon', 'voice_legend'];
+          added.hasAny(['pure_love']) || changedExpiry.hasAny(['pure_love']) ? 'pure_love' :
+          added.hasAny(['verified_host']) || changedExpiry.hasAny(['verified_host']) ? 'verified_host' :
+          added.hasAny(['verified_singer']) || changedExpiry.hasAny(['verified_singer']) ? 'verified_singer' :
+          added.hasAny(['vibe_king']) || changedExpiry.hasAny(['vibe_king']) ? 'vibe_king' :
+          added.hasAny(['vibe_master']) || changedExpiry.hasAny(['vibe_master']) ? 'vibe_master' :
+          added.hasAny(['vip_member']) || changedExpiry.hasAny(['vip_member']) ? 'vip_member' :
+          added.hasAny(['voice_host']) || changedExpiry.hasAny(['voice_host']) ? 'voice_host' : '';
+        let allowed = ['pure_love', 'verified_host', 'verified_singer', 'vibe_king', 'vibe_master', 'vip_member', 'voice_host'];
         let oldExpiry = titleId in oldExpiryMap ? oldExpiryMap[titleId] : null;
         let expectedExpiry = request.time + duration.value(3, 'd');
         return titleId in allowed && (added.size() == 1 || changedExpiry.size() == 1) &&
           oldData.coinBalance is int && data.coinBalance is int &&
           data.coinBalance == oldData.coinBalance - 1000 && data.coinBalance >= 0 &&
-          // Compare unique IDs so legacy duplicate entries cannot block a valid purchase.
           newOwned.toSet().size() == oldOwned.toSet().size() + (titleId in oldOwned.toSet() ? 0 : 1) &&
           newOwned.hasAll(oldOwned) &&
           (titleId in oldOwned ? (oldExpiry == null || (oldExpiry is timestamp && oldExpiry <= request.time)) : true) &&
@@ -488,6 +521,29 @@ service cloud.firestore {
           data.role == oldData.role && data.accountStatus == oldData.accountStatus &&
           data.vipLevel == oldData.vipLevel && data.updatedAt == request.time &&
           data.diff(oldData).affectedKeys().hasOnly(['coinBalance', 'ownedTitleIds', 'titleExpiresAt', 'updatedAt']);
+      }
+
+      function isValidChatBubblePurchase(data, oldData) {
+        let oldOwned = ('ownedChatBubbleIds' in oldData && oldData.ownedChatBubbleIds is list) ? oldData.ownedChatBubbleIds : [];
+        let newOwned = ('ownedChatBubbleIds' in data && data.ownedChatBubbleIds is list) ? data.ownedChatBubbleIds : [];
+        let added = newOwned.toSet().difference(oldOwned.toSet());
+        let bubbleId =
+          added.hasAny(['star_witch']) ? 'star_witch' :
+          added.hasAny(['fire_dragon']) ? 'fire_dragon' :
+          added.hasAny(['neon_diamonds']) ? 'neon_diamonds' :
+          added.hasAny(['cute_chick_kitty']) ? 'cute_chick_kitty' :
+          added.hasAny(['cyber_mecha']) ? 'cyber_mecha' :
+          added.hasAny(['steampunk_brass']) ? 'steampunk_brass' : '';
+        let price = bubbleId == 'star_witch' || bubbleId == 'cute_chick_kitty' ? 1500 :
+                    bubbleId == 'fire_dragon' || bubbleId == 'steampunk_brass' ? 2000 :
+                    bubbleId == 'neon_diamonds' || bubbleId == 'cyber_mecha' ? 2500 : -1;
+        return bubbleId != '' && added.size() == 1 && price >= 0 &&
+          oldData.coinBalance is int && data.coinBalance is int &&
+          data.coinBalance == oldData.coinBalance - price && data.coinBalance >= 0 &&
+          newOwned.size() == oldOwned.size() + 1 && newOwned.hasAll(oldOwned) &&
+          data.role == oldData.role && data.accountStatus == oldData.accountStatus &&
+          data.vipLevel == oldData.vipLevel && data.updatedAt == request.time &&
+          data.diff(oldData).affectedKeys().hasOnly(['coinBalance', 'ownedChatBubbleIds', 'updatedAt']);
       }
 
       function isValidTitleEquip(data, oldData) {
@@ -623,7 +679,7 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasAny([
           'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt',
           'officialFrameEquipped', 'ownedBadgeIds', 'activeBadgeIds',
-          'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId'
+          'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId', 'ownedChatBubbleIds'
         ])
         ? (
             (isValidId(userId) &&
@@ -650,9 +706,8 @@ service cloud.firestore {
             (isValidId(userId) &&
              request.auth.uid == userId &&
              isValidBadgePurchase(incoming(), existing())) ||
-            (isValidId(userId) &&
-             request.auth.uid == userId &&
-             isValidBadgeEquip(incoming(), existing()))
+            (isValidId(userId) && request.auth.uid == userId && isValidBadgeEquip(incoming(), existing())) ||
+            (isValidId(userId) && request.auth.uid == userId && isValidChatBubblePurchase(incoming(), existing()))
           )
         : (
                 (isSignedIn() && isValidId(userId) &&
