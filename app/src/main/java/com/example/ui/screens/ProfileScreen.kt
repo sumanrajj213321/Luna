@@ -645,44 +645,43 @@ fun ProfileScreen(
                     }
                     if (equippedTitles.isNotEmpty()) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, start = 2.dp, end = 2.dp),
-                            verticalArrangement = Arrangement.spacedBy(0.dp)
+                            modifier = Modifier.fillMaxWidth().padding(top = 1.dp, start = 2.dp, end = 2.dp),
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
                         ) {
-                            // Match the reference profile: three prominent title badges per row.
-                            // Give each title a compact, prominent badge slot; FillBounds prevents wide artwork
-                            // from shrinking to a thin strip inside the tall slot.
+                            // Compact Zoom-style title badges: preserve artwork proportions instead of
+                            // stretching each badge into a tall, oversized card.
                             equippedTitles.chunked(3).forEach { titleRow ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     titleRow.forEach { (artwork, titleName) ->
                                         Box(
-                                            modifier = Modifier.weight(1f).height(56.dp),
-                                            contentAlignment = Alignment.Center
+                                            modifier = Modifier.weight(1f).height(38.dp),
+                                            contentAlignment = Alignment.CenterStart
                                         ) {
                                             if (artwork != null) {
                                                 AsyncImage(
                                                     model = artwork,
                                                     contentDescription = titleName,
-                                                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                                                    contentScale = ContentScale.FillBounds
+                                                    modifier = Modifier.fillMaxWidth().height(38.dp),
+                                                    contentScale = ContentScale.Fit
                                                 )
                                             } else {
                                                 Surface(
-                                                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                                                    shape = RoundedCornerShape(12.dp),
+                                                    modifier = Modifier.fillMaxWidth().height(34.dp),
+                                                    shape = RoundedCornerShape(50),
                                                     color = MaterialTheme.colorScheme.surfaceVariant,
                                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                                                 ) {
-                                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 7.dp)) {
                                                         Text(
                                                             titleName,
-                                                            fontSize = 16.sp,
-                                                            lineHeight = 18.sp,
+                                                            fontSize = 12.sp,
+                                                            lineHeight = 14.sp,
                                                             fontWeight = FontWeight.Bold,
-                                                            maxLines = 2,
+                                                            maxLines = 1,
                                                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                                             overflow = TextOverflow.Ellipsis
                                                         )
