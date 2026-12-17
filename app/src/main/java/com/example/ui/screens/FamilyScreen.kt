@@ -696,25 +696,12 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Image(painter = painterResource(R.drawable.meowians), contentDescription = "Meow Family mascot", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(50)), contentScale = ContentScale.Crop)
-                                        if (ownerAvatar.isNotBlank()) {
-                                            AsyncImage(
-                                                model = ownerAvatar,
-                                                contentDescription = "Family owner",
-                                                modifier = Modifier.fillMaxSize().clip(CutCornerShape(19.dp)),
-                                                contentScale = ContentScale.Crop
-                                            )
-                                        } else {
-                                            Box(
-                                                Modifier.fillMaxSize().clip(CutCornerShape(19.dp))
-                                                    .background(Color(0xFF3A126B)),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    (f["ownerName"] as? String ?: f["name"] as? String ?: "F").take(1).uppercase(),
-                                                    color = Color(0xFFFFE58A), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold
-                                                )
-                                            }
-                                        }
+                                        Image(
+                                            painter = painterResource(R.drawable.family_badge),
+                                            contentDescription = "Meow Family emblem",
+                                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(50)),
+                                            contentScale = ContentScale.Fit
+                                        )
                                     }
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -947,7 +934,7 @@ private fun FamilyDailyContent(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Weekly EXP", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                    Text("Rankings ›", color = mint, fontWeight = FontWeight.Bold)
+                    Text("Rankings ›", color = Color(0xFF55BFFF), fontWeight = FontWeight.Bold, modifier = Modifier.clickable { rewardPopup = -1 })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.width(76.dp)) {
@@ -965,14 +952,14 @@ private fun FamilyDailyContent(
                     color = Color(0xFF3B0870),
                     contentColor = Color.White,
                     shape = RoundedCornerShape(22.dp),
-                    modifier = Modifier.fillMaxWidth().border(1.5.dp, mint.copy(alpha = 0.8f), RoundedCornerShape(22.dp))
+                    modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFF5CD8), Color(0xFF4EDFFF))), RoundedCornerShape(22.dp))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("🫙", fontSize = 54.sp)
+                        Text("🫙", fontSize = 66.sp)
                         Spacer(Modifier.width(18.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("🧴", fontSize = 22.sp)
+                            Text("🧴", fontSize = 26.sp)
                             Text("Gifts sent", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
                             Text("0/2000", color = Color(0xFFFF70D9), style = MaterialTheme.typography.titleMedium)
                         }
@@ -983,10 +970,10 @@ private fun FamilyDailyContent(
                     color = Color(0xFF26004F),
                     contentColor = gold,
                     shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.fillMaxWidth().border(1.5.dp, gold, RoundedCornerShape(20.dp))
+                    modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFF5CD8), Color(0xFF4EDFFF))), RoundedCornerShape(20.dp))
                 ) {
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.AutoAwesome, contentDescription = "Free draw rewards", tint = gold, modifier = Modifier.size(30.dp))
+                        Text("✨", fontSize = 34.sp)
                         Spacer(Modifier.width(12.dp))
                         Text("Free draw chance rewards", color = Color(0xFFFF9DEB), fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                         Text("🎵  🎁", fontSize = 23.sp)
@@ -1034,9 +1021,9 @@ private fun FamilyDailyContent(
                             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(if (index == 3) "0/5 min" else "0/1", color = Color(0xFFD7E7E1), style = MaterialTheme.typography.labelSmall)
                                 Surface(
-                                    color = Color(0xFF4B087A),
+                                    color = if (index == 1) Color(0xFFB72A9A) else if (index == 0) Color(0xFF9A16B9) else Color(0xFF1264A8),
                                     shape = RoundedCornerShape(22.dp),
-                                    modifier = Modifier.border(1.5.dp, gold, RoundedCornerShape(22.dp))
+                                    modifier = Modifier.border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFF5CD8), Color(0xFF4EDFFF))), RoundedCornerShape(22.dp))
                                         .clickable {
                                             when (index) {
                                                 1 -> onOpenChat()
@@ -1049,7 +1036,7 @@ private fun FamilyDailyContent(
                                         }
                                 ) {
                                     Text(task.action, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                        color = gold, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
+                                        color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
                                 }
                             }
                         }
