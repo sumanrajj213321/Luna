@@ -719,7 +719,8 @@ private fun AuthenticatedVibePlayApp(
                                         onOpenRelationships = { navController.navigate("relationships") },
                                         onOpenTasks = { viewModel.showStatus("Tasks are coming soon") },
                                         onOpenVip = { navController.navigate("shop") },
-                                        onOpenFriends = { switchTab(MainTab.Explore) }
+                                        onOpenFriends = { switchTab(MainTab.Explore) },
+                                        onOpenBackpack = { navController.navigate("backpack") }
                                     )
                                 }
 
@@ -926,6 +927,17 @@ private fun AuthenticatedVibePlayApp(
                                         onUpgradeVip = { tier -> viewModel.upgradeVip(currentUser, tier) },
                                         onPurchase = { category, itemId -> viewModel.purchaseShopCosmetic(category, itemId) },
                                         onEquip = { category, itemId -> viewModel.equipShopCosmetic(category, itemId) }
+                                    )
+                                }
+
+                                composable("backpack") {
+                                    ShopScreen(
+                                        profile = currentUser,
+                                        onBack = { navController.popBackStack() },
+                                        onUpgradeVip = { tier -> viewModel.upgradeVip(currentUser, tier) },
+                                        onPurchase = { category, itemId -> viewModel.purchaseShopCosmetic(category, itemId) },
+                                        onEquip = { category, itemId -> viewModel.equipShopCosmetic(category, itemId) },
+                                        initialTab = 3
                                     )
                                 }
 
