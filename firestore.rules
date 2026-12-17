@@ -526,8 +526,10 @@ service cloud.firestore {
           data.titleExpiresAt[titleId] is timestamp &&
           data.titleExpiresAt[titleId] > expectedExpiry - duration.value(10, 'm') &&
           data.titleExpiresAt[titleId] <= expectedExpiry + duration.value(10, 'm') &&
-          data.role == oldData.role && data.accountStatus == oldData.accountStatus &&
-          data.vipLevel == oldData.vipLevel && data.updatedAt == request.time &&
+          (!('role' in oldData) || ('role' in data && data.role == oldData.role)) &&
+          (!('accountStatus' in oldData) || ('accountStatus' in data && data.accountStatus == oldData.accountStatus)) &&
+          (!('vipLevel' in oldData) || ('vipLevel' in data && data.vipLevel == oldData.vipLevel)) &&
+          data.updatedAt == request.time &&
           data.diff(oldData).affectedKeys().hasOnly(['coinBalance', 'ownedTitleIds', 'titleExpiresAt', 'updatedAt']);
       }
 
