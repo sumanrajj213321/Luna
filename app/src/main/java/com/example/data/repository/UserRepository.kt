@@ -736,9 +736,12 @@ class UserRepository(
                     val now = System.currentTimeMillis()
                     // Drop expired/invalid legacy entries before toggling. Otherwise an
                     // expired first title can make Firestore reject a valid new equip.
-                    val storedActive = (snapshot.get("activeTitleIds") as? List<*>)
-                        ?.filterIsInstance<String>()?.distinct()
-                        ?: listOfNotNull(snapshot.getString("activeTitleId")?.takeIf { it.isNotBlank() })
+                    // Merge the legacy primary field with the multi-equip list.
+                    // Some older profile documents have both fields but an incomplete list.
+                    val storedActive = (
+                        (snapshot.get("activeTitleIds") as? List<*>)?.filterIsInstance<String>().orEmpty() +
+                            listOfNotNull(snapshot.getString("activeTitleId")?.takeIf { it.isNotBlank() })
+                        ).filter { it.isNotBlank() }.distinct()
                     val active = storedActive.filter { activeId ->
                         val expiryValue = expiryMap[activeId]
                         val expiryTime = when (expiryValue) {
