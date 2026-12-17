@@ -266,7 +266,8 @@ fun VibeAvatar(
     modifier: Modifier = Modifier,
     frameColorArgb: Long? = null,
     newcomerFrame: Boolean = false,
-    userId: String? = null
+    userId: String? = null,
+    frameArtworkId: String? = null
 ) {
     val firestoreAvatar = avatarUrl.startsWith("firestore-avatar://")
     val firestoreAvatarUid = if (firestoreAvatar) avatarUrl.removePrefix("firestore-avatar://").substringBefore("?") else ""
@@ -275,6 +276,52 @@ fun VibeAvatar(
     var avatarLoadFailed by remember(avatarUrl) { mutableStateOf(false) }
     var avatarRetryCount by remember(avatarUrl) { mutableStateOf(0) }
     val avatarContext = LocalContext.current
+    val uploadedFrameRes = when (frameArtworkId) {
+            "uploaded_frame_01", "yuna_frame_01" -> R.drawable.yuna_frame_01
+            "uploaded_frame_02", "yuna_frame_02" -> R.drawable.yuna_frame_02
+            "uploaded_frame_03", "yuna_frame_03" -> R.drawable.yuna_frame_03
+            "uploaded_frame_04", "yuna_frame_04" -> R.drawable.yuna_frame_04
+            "uploaded_frame_05", "yuna_frame_05" -> R.drawable.yuna_frame_05
+            "uploaded_frame_06", "yuna_frame_06" -> R.drawable.yuna_frame_06
+            "uploaded_frame_07", "yuna_frame_07" -> R.drawable.yuna_frame_07
+            "uploaded_frame_08", "yuna_frame_08" -> R.drawable.yuna_frame_08
+            "uploaded_frame_09", "yuna_frame_09" -> R.drawable.yuna_frame_09
+            "uploaded_frame_10", "yuna_frame_10" -> R.drawable.yuna_frame_10
+            "uploaded_frame_11", "yuna_frame_11" -> R.drawable.yuna_frame_11
+            "uploaded_frame_12", "yuna_frame_12" -> R.drawable.yuna_frame_12
+            "uploaded_frame_13", "yuna_frame_13" -> R.drawable.yuna_frame_13
+            "uploaded_frame_14", "yuna_frame_14" -> R.drawable.yuna_frame_14
+            "uploaded_frame_15", "yuna_frame_15" -> R.drawable.yuna_frame_15
+            "uploaded_frame_16", "yuna_frame_16" -> R.drawable.yuna_frame_16
+            "uploaded_frame_17", "yuna_frame_17" -> R.drawable.yuna_frame_17
+            "uploaded_frame_18", "yuna_frame_18" -> R.drawable.yuna_frame_18
+            "uploaded_frame_19", "yuna_frame_19" -> R.drawable.yuna_frame_19
+            "uploaded_frame_20", "yuna_frame_20" -> R.drawable.yuna_frame_20
+            "uploaded_frame_21", "yuna_frame_21" -> R.drawable.yuna_frame_21
+            "uploaded_frame_22", "yuna_frame_22" -> R.drawable.yuna_frame_22
+            "uploaded_frame_23", "yuna_frame_23" -> R.drawable.yuna_frame_23
+            "uploaded_frame_24", "yuna_frame_24" -> R.drawable.yuna_frame_24
+            "uploaded_frame_25", "yuna_frame_25" -> R.drawable.yuna_frame_25
+            "uploaded_frame_26", "yuna_frame_26" -> R.drawable.yuna_frame_26
+            "uploaded_frame_27", "yuna_frame_27" -> R.drawable.yuna_frame_27
+            "uploaded_frame_28", "yuna_frame_28" -> R.drawable.yuna_frame_28
+            "uploaded_frame_29", "yuna_frame_29" -> R.drawable.yuna_frame_29
+            "uploaded_frame_30", "yuna_frame_30" -> R.drawable.yuna_frame_30
+            "uploaded_frame_31", "yuna_frame_31" -> R.drawable.yuna_frame_31
+            "uploaded_frame_32", "yuna_frame_32" -> R.drawable.yuna_frame_32
+            "uploaded_frame_33", "yuna_frame_33" -> R.drawable.yuna_frame_33
+            "uploaded_frame_34", "yuna_frame_34" -> R.drawable.yuna_frame_34
+            "uploaded_frame_35", "yuna_frame_35" -> R.drawable.yuna_frame_35
+            "uploaded_frame_36", "yuna_frame_36" -> R.drawable.yuna_frame_36
+            "uploaded_frame_37", "yuna_frame_37" -> R.drawable.yuna_frame_37
+            "uploaded_frame_38", "yuna_frame_38" -> R.drawable.yuna_frame_38
+        else -> 0
+    }
+    val uploadedFrameLoader = remember(avatarContext) {
+        ImageLoader.Builder(avatarContext)
+            .components { add(GifDecoder.Factory()) }
+            .build()
+    }
 
     LaunchedEffect(avatarUrl) {
         if (firestoreAvatar && firestoreAvatarUid.isNotBlank()) {
@@ -518,6 +565,18 @@ fun VibeAvatar(
                     )
                 }
             }
+        }
+        if (uploadedFrameRes != 0) {
+            AsyncImage(
+                model = ImageRequest.Builder(avatarContext)
+                    .data(uploadedFrameRes)
+                    .crossfade(false)
+                    .build(),
+                imageLoader = uploadedFrameLoader,
+                contentDescription = "Equipped profile frame",
+                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.625f),
+                contentScale = ContentScale.Fit
+            )
         }
         if (newcomerFrame) {
             val newcomerFrameLoader = remember(avatarContext) {
