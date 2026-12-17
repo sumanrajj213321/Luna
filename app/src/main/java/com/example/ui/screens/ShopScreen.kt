@@ -62,10 +62,11 @@ fun ShopScreen(
     onBack: () -> Unit,
     onUpgradeVip: (Int) -> Unit,
     onPurchase: (String, String) -> Unit,
-    onEquip: (String, String?) -> Unit
+    onEquip: (String, String?) -> Unit,
+    initialTab: Int = 0
 ) {
     // Open the Shop directly on Frames so VIP users immediately see their matching Golden Banner.
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 3)) }
     var selectedDecorationTab by remember { mutableIntStateOf(0) }
     // Normalize legacy VIP values to the same 1–8 range used by Profile.
     val effectiveVipLevel = if (profile.isVipActive) profile.vipLevel.coerceIn(1L, 14L) else 0L
