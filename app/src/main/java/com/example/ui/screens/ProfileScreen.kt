@@ -641,21 +641,21 @@ fun ProfileScreen(
                             modifier = Modifier.fillMaxWidth().padding(top = 4.dp, start = 2.dp, end = 2.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            equippedTitleArtworks.chunked(3).forEach { titleRow ->
+                            equippedTitleArtworks.chunked(2).forEach { titleRow ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     titleRow.forEach { (artwork, titleName) ->
                                         AsyncImage(
                                             model = artwork,
                                             contentDescription = titleName,
-                                            modifier = Modifier.weight(1f).height(56.dp).padding(horizontal = 1.dp),
+                                            modifier = Modifier.weight(1f).height(82.dp),
                                             contentScale = ContentScale.Fit
                                         )
                                     }
-                                    repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
+                                    repeat(2 - titleRow.size) { Spacer(Modifier.weight(1f)) }
                                 }
                             }
                         }
