@@ -501,7 +501,7 @@ fun VibeAvatar(
         modifier = modifier
             .size(size)
             .drawBehind {
-                if (frameColorArgb != null && !isNeonCyanFrame && !isLuxuryVipFrame) {
+                if (frameColorArgb != null && uploadedFrameRes == 0 && !isNeonCyanFrame && !isLuxuryVipFrame) {
                     val frameColor = Color(frameColorArgb)
                     val centerX = this.size.width / 2f
                     val centerY = this.size.height / 2f
@@ -538,11 +538,11 @@ fun VibeAvatar(
                 .fillMaxSize()
                 .clip(CircleShape)
                 .border(
-                    width = if (isNeonCyanFrame || isLuxuryVipFrame) 0.dp else if (frameColorArgb != null || speaking || vipLevel > 0) 3.5.dp else 1.5.dp,
+                    width = if (uploadedFrameRes != 0 || isNeonCyanFrame || isLuxuryVipFrame) 0.dp else if (frameColorArgb != null || speaking || vipLevel > 0) 3.5.dp else 1.5.dp,
                     brush = borderBrush,
                     shape = CircleShape
                 )
-                .padding(if (isNeonCyanFrame) 0.dp else 2.5.dp)
+                .padding(if (uploadedFrameRes != 0 || isNeonCyanFrame) 0.dp else 2.5.dp)
                 .clip(CircleShape)
                 .background(
                     Brush.linearGradient(
