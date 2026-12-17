@@ -538,6 +538,9 @@ fun ProfileScreen(
                     online = profile.online && profile.showOnlineStatus,
                     frameColorArgb = null,
                     newcomerFrame = profile.activeFrameId == "newcomer_frame" && profile.isFrameActive("newcomer_frame"),
+                    frameArtworkId = profile.activeFrameId.takeIf {
+                        it.matches(Regex("uploaded_frame_[0-9]{2}")) && profile.isFrameActive(it)
+                    },
                     modifier = Modifier.align(Alignment.TopStart).padding(start = 15.dp, top = 96.dp)
                 )
 
