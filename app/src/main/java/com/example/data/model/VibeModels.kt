@@ -160,9 +160,11 @@ data class UserProfile(
     val isVipActive: Boolean
         get() = vipLevel > 0L && (vipExpiresAt?.toDate()?.after(java.util.Date()) == true)
 
+    // Legacy title purchases may have no expiry entry. Treat a missing expiry as
+    // legacy-owned; only an explicit expiry timestamp in the past makes it inactive.
     fun isTitleActive(itemId: String): Boolean =
         itemId.isNotBlank() && itemId in ownedTitleIds &&
-            titleExpiresAt[itemId]?.toDate()?.after(java.util.Date()) == true
+            (titleExpiresAt[itemId]?.toDate()?.after(java.util.Date()) ?: true)
 
     // The equipped list is the source of truth for profile display. Expiry/ownership
     // checks happen when a title is purchased/equipped; filtering this list again here
