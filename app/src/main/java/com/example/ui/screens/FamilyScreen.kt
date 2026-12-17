@@ -573,7 +573,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         topBar = {
             Row(Modifier.fillMaxWidth().height(56.dp).background(Color(0xFF100020)), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = Color.White) }
-                Text("Family", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.weight(1f))
+                Text("Family", style = MaterialTheme.typography.titleLarge.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), fontWeight = FontWeight.ExtraBold, color = Color(0xFFFF73E1), modifier = Modifier.weight(1f))
                 TextButton(onClick = { showFamilyInfoDialog = true }) { Text("Info", color = Color(0xFFFFD978)) }
                 if (familyId != null) TextButton(onClick = {
                     val inviteId = family?.get("familyId") as? String ?: familyId.orEmpty()
@@ -645,7 +645,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         color = Color.Transparent,
                         shape = familyHeaderShape,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-                            .border(2.dp, Brush.linearGradient(listOf(Color(0xFFFFE58A), Color(0xFFD99A32), Color(0xFFFFE58A))), familyHeaderShape)
+                            .border(2.dp, Brush.linearGradient(listOf(Color(0xFFFF65D8), Color(0xFF8B43FF), Color(0xFF45DFFF), Color(0xFFFF65D8))), familyHeaderShape)
                     ) {
                         Box(
                             Modifier.fillMaxWidth().height(224.dp)
@@ -684,14 +684,14 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 }
                             }
                             Column(
-                                Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 28.dp, bottom = 10.dp),
+                                Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 18.dp, bottom = 10.dp),
                                 verticalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Box(
-                                        Modifier.size(82.dp).background(
-                                            Brush.linearGradient(listOf(Color(0xFFFFE58A), Color(0xFFD28A20), Color(0xFFFFD978))),
-                                            CutCornerShape(22.dp)
+                                        Modifier.size(92.dp).background(
+                                            Brush.linearGradient(listOf(Color(0xFFFF70DC), Color(0xFF8C4BFF), Color(0xFF52DFFF))),
+                                            RoundedCornerShape(50)
                                         ).padding(4.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -720,7 +720,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                             Text(
                                                 text = f["name"] as? String ?: "Family",
                                                 color = Color(0xFFFFE9A8),
-                                                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, lineHeight = 25.sp),
+                                                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 27.sp, lineHeight = 30.sp),
                                                 fontWeight = FontWeight.ExtraBold,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
@@ -740,20 +740,20 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 val expNow = (f["familyLevelExp"] as? Number)?.toLong() ?: 0L
                                 val expMax = ((f["familyLevelRequiredExp"] as? Number)?.toLong() ?: 40000L).coerceAtLeast(1L)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.width(82.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Column(Modifier.width(124.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                         Text("Today's EXP", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Image(
                                                 painter = painterResource(R.drawable.family_level_badge),
                                                 contentDescription = "Family level $familyLevel",
-                                                modifier = Modifier.size(34.dp),
+                                                modifier = Modifier.size(48.dp),
                                                 contentScale = ContentScale.Fit
                                             )
                                             Text(familyLevel.toString(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 10.sp)
                                         }
                                     }
                                     Box(
-                                        Modifier.weight(1f).padding(horizontal = 7.dp).height(16.dp)
+                                        Modifier.weight(1f).padding(horizontal = 7.dp).height(22.dp)
                                             .clip(RoundedCornerShape(20.dp))
                                             .background(Color(0xFF27004E))
                                             .border(1.5.dp, Color(0xFFFFD45C), RoundedCornerShape(20.dp))
@@ -967,9 +967,15 @@ private fun FamilyDailyContent(
                     modifier = Modifier.fillMaxWidth().border(1.5.dp, mint.copy(alpha = 0.8f), RoundedCornerShape(22.dp))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("🫙", fontSize = 30.sp)
-                        Text("Gifts sent", fontWeight = FontWeight.SemiBold)
-                        Text("0/2000", color = mint, style = MaterialTheme.typography.titleMedium)
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("🫙", fontSize = 54.sp)
+                        Spacer(Modifier.width(18.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("🧴", fontSize = 22.sp)
+                            Text("Gifts sent", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                            Text("0/2000", color = Color(0xFFFF70D9), style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
                     }
                 }
                 Surface(
@@ -1011,16 +1017,16 @@ private fun FamilyDailyContent(
                     Surface(
                         color = Color(0xFF31005D),
                         shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFB94BEB), RoundedCornerShape(18.dp))
+                        modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFF5CD8), Color(0xFF4EDFFF))), RoundedCornerShape(18.dp))
                     ) {
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(task.icon, contentDescription = null, tint = gold, modifier = Modifier.size(26.dp))
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(task.title, color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                                Text(task.title, color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyLarge)
                                 Text(task.reward, color = gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             }
                             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
