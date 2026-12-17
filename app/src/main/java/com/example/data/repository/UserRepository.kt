@@ -612,52 +612,90 @@ class UserRepository(
         val uid = requireUserId()
         val docPath = "users/$uid"
         return try {
-            if (category == "TITLE") {
-                val title = com.example.data.model.VibeShopCatalog.titles.firstOrNull { it.id == itemId }
-                    ?: throw IllegalArgumentException("Invalid title item.")
-                FirebaseFunctions.getInstance("asia-south1")
-                    .getHttpsCallable("purchaseShopTitle")
-                    .call(mapOf("titleId" to itemId))
-                    .await()
-                return Result.success(Unit)
-            }
-            if (category == "CHAT_BUBBLE") {
-                require(com.example.data.model.VibeShopCatalog.chatBubbles.any { it.id == itemId }) {
-                    "Invalid chat bubble item."
+            val profileRef = db.collection("users").document(uid)
+            val now = System.currentTimeMillis()
+            val expiry = Timestamp(Date(now + 3L * 24L * 60L * 60L * 1000L))
+            when (category) {
+                "TITLE" -> {
+                    val item = com.example.data.model.VibeShopCatalog.titles.firstOrNull { it.id == itemId }
+                        ?: throw IllegalArgumentException("Invalid title item.")
+                    db.runTransaction { tx ->
+                        val snap = tx.get(profileRef)
+                        require(snap.exists()) { "Profile not found." }
+                        val owned = (snap.get("ownedTitleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                        val expiries = (snap.get("titleExpiresAt") as? Map<*, *>)?.toMutableMap() ?: mutableMapOf()
+                        val oldExpiry = expiries[itemId] as? Timestamp
+                        require(itemId !in owned || oldExpiry == null || oldExpiry.toDate().time <= now) { "You already own this title." }
+                        val coins = snap.getLong("coinBalance") ?: 0L
+                        require(coins >= item.coinPrice) { "Not enough coins. Need ${item.coinPrice} coins." }
+                        expiries[itemId] = expiry
+                        tx.update(profileRef, mapOf(
+                            "coinBalance" to (coins - item.coinPrice),
+                            "ownedTitleIds" to (owned + itemId).distinct(),
+                            "titleExpiresAt" to expiries,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        ))
+                    }.await()
                 }
-                FirebaseFunctions.getInstance("asia-south1")
-                    .getHttpsCallable("purchaseShopChatBubble")
-                    .call(mapOf("bubbleId" to itemId))
-                    .await()
-                return Result.success(Unit)
+                "CHAT_BUBBLE" -> {
+                    val item = com.example.data.model.VibeShopCatalog.chatBubbles.firstOrNull { it.id == itemId }
+                        ?: throw IllegalArgumentException("Invalid chat bubble item.")
+                    db.runTransaction { tx ->
+                        val snap = tx.get(profileRef)
+                        require(snap.exists()) { "Profile not found." }
+                        val owned = (snap.get("ownedChatBubbleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                        require(itemId !in owned) { "You already own this chat bubble." }
+                        val coins = snap.getLong("coinBalance") ?: 0L
+                        require(coins >= item.coinPrice) { "Not enough coins. Need ${item.coinPrice} coins." }
+                        tx.update(profileRef, mapOf(
+                            "coinBalance" to (coins - item.coinPrice),
+                            "ownedChatBubbleIds" to (owned + itemId),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        ))
+                    }.await()
+                }
+                "FRAME" -> {
+                    val item = com.example.data.model.VibeShopCatalog.frames.firstOrNull { it.id == itemId }
+                        ?: throw IllegalArgumentException("Invalid frame item.")
+                    db.runTransaction { tx ->
+                        val snap = tx.get(profileRef)
+                        require(snap.exists()) { "Profile not found." }
+                        val owned = (snap.get("ownedFrameIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                        val expiries = (snap.get("frameExpiresAt") as? Map<*, *>)?.toMutableMap() ?: mutableMapOf()
+                        val oldExpiry = expiries[itemId] as? Timestamp
+                        require(itemId !in owned || oldExpiry == null || oldExpiry.toDate().time <= now) { "You already own this frame." }
+                        val coins = snap.getLong("coinBalance") ?: 0L
+                        require(coins >= item.coinPrice) { "Not enough coins. Need ${item.coinPrice} coins." }
+                        expiries[itemId] = expiry
+                        tx.update(profileRef, mapOf(
+                            "coinBalance" to (coins - item.coinPrice),
+                            "ownedFrameIds" to (owned + itemId).distinct(),
+                            "activeFrameId" to itemId,
+                            "frameExpiresAt" to expiries,
+                            "lastFramePurchaseAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        ))
+                    }.await()
+                }
+                "BADGE" -> {
+                    val item = com.example.data.model.VibeShopCatalog.badges.firstOrNull { it.id == itemId }
+                        ?: throw IllegalArgumentException("Invalid badge item.")
+                    db.runTransaction { tx ->
+                        val snap = tx.get(profileRef)
+                        require(snap.exists()) { "Profile not found." }
+                        val owned = (snap.get("ownedBadgeIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                        require(itemId !in owned) { "You already own this badge." }
+                        val coins = snap.getLong("coinBalance") ?: 0L
+                        require(coins >= item.coinPrice) { "Not enough coins. Need ${item.coinPrice} coins." }
+                        tx.update(profileRef, mapOf(
+                            "coinBalance" to (coins - item.coinPrice),
+                            "ownedBadgeIds" to (owned + itemId).distinct(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        ))
+                    }.await()
+                }
+                else -> throw IllegalArgumentException("Unsupported shop category.")
             }
-            if (category == "BADGE") {
-                val badge = com.example.data.model.VibeShopCatalog.badges.firstOrNull { it.id == itemId }
-                    ?: throw IllegalArgumentException("Invalid badge item.")
-                val profileRef = db.collection("users").document(uid)
-                db.runTransaction { transaction ->
-                    val snapshot = transaction.get(profileRef)
-                    require(snapshot.exists()) { "Profile not found." }
-                    val owned = (snapshot.get("ownedBadgeIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-                    require(itemId !in owned) { "You already own this badge." }
-                    val coins = snapshot.getLong("coinBalance") ?: 0L
-                    require(coins >= badge.coinPrice) { "Insufficient coins. Need ${badge.coinPrice} coins." }
-                    transaction.update(profileRef, mapOf(
-                        "coinBalance" to (coins - badge.coinPrice),
-                        "ownedBadgeIds" to (owned + itemId).distinct(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    ))
-                }.await()
-                return Result.success(Unit)
-            }
-            require(category == "FRAME") { "Unsupported shop category." }
-            require(com.example.data.model.VibeShopCatalog.frames.any { it.id == itemId }) {
-                "Invalid frame item."
-            }
-            FirebaseFunctions.getInstance("asia-south1")
-                .getHttpsCallable("purchaseShopFrame")
-                .call(mapOf("frameId" to itemId))
-                .await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
