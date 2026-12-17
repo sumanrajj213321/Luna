@@ -648,7 +648,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             .border(2.dp, Brush.linearGradient(listOf(Color(0xFFFF65D8), Color(0xFF8B43FF), Color(0xFF45DFFF), Color(0xFFFF65D8))), familyHeaderShape)
                     ) {
                         Box(
-                            Modifier.fillMaxWidth().height(184.dp)
+                            Modifier.fillMaxWidth().height(270.dp)
                                 .background(Brush.linearGradient(listOf(Color(0xFF17002F), Color(0xFF31005F), Color(0xFF19002F))))
                         ) {
                             val cover = (f["coverUrl"] as? String).orEmpty()
