@@ -646,14 +646,14 @@ fun ProfileScreen(
                     if (equippedTitles.isNotEmpty()) {
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(top = 2.dp, start = 2.dp, end = 2.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                            verticalArrangement = Arrangement.spacedBy(0.dp)
                         ) {
-                            // Two columns give each horizontal title badge more width so
-                            // its aspect-preserving artwork renders visibly larger.
-                            equippedTitles.chunked(2).forEach { titleRow ->
+                            // Match the reference profile: three prominent title badges per row.
+                            // Keep the 96dp title slot and preserve artwork proportions with Fit.
+                            equippedTitles.chunked(3).forEach { titleRow ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     titleRow.forEach { (artwork, titleName) ->
@@ -675,7 +675,7 @@ fun ProfileScreen(
                                                     color = MaterialTheme.colorScheme.surfaceVariant,
                                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                                                 ) {
-                                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
+                                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
                                                         Text(
                                                             titleName,
                                                             fontSize = 16.sp,
@@ -690,7 +690,7 @@ fun ProfileScreen(
                                             }
                                         }
                                     }
-                                    if (titleRow.size == 1) Spacer(Modifier.weight(1f))
+                                    repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
                                 }
                             }
                         }
