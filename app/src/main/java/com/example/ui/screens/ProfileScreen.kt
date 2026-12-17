@@ -658,14 +658,14 @@ fun ProfileScreen(
                                 ) {
                                     titleRow.forEach { (artwork, titleName) ->
                                         Box(
-                                            modifier = Modifier.weight(1f).height(38.dp),
+                                            modifier = Modifier.weight(1f).height(46.dp),
                                             contentAlignment = Alignment.CenterStart
                                         ) {
                                             if (artwork != null) {
                                                 AsyncImage(
                                                     model = artwork,
                                                     contentDescription = titleName,
-                                                    modifier = Modifier.fillMaxWidth().height(38.dp),
+                                                    modifier = Modifier.fillMaxWidth().height(46.dp),
                                                     contentScale = ContentScale.Fit
                                                 )
                                             } else {
