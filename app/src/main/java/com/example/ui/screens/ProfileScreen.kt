@@ -1974,9 +1974,9 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
         7 -> R.drawable.charm7new
         8 -> R.drawable.charm8new
         9 -> R.drawable.charm9new
-        10 -> R.drawable.charm1new0
-        11 -> R.drawable.charm1new1
-        else -> R.drawable.charm1new2
+        10 -> R.drawable.charm10new
+        11 -> R.drawable.charm11new
+        else -> R.drawable.charm12new
     }
     key(rank) {
         Image(
