@@ -2732,9 +2732,9 @@ class RoomRepository(
                         mapOf(
                             "giftTransactionId" to giftTransactionRef.id,
                             "senderId" to uid,
-                            "senderName" to sender.username.take(60),
+                            "senderName" to safeSenderName,
                             "recipientId" to recipientId,
-                            "recipientName" to recipientName.take(60),
+                            "recipientName" to safeRecipientName,
                             "roomId" to roomId,
                             "giftName" to gift.name.take(60),
                             "totalCoins" to totalCost,
@@ -2749,10 +2749,10 @@ class RoomRepository(
                         mapOf(
                             "recipientId" to recipientId,
                             "senderId" to uid,
-                            "senderName" to sender.username,
+                            "senderName" to safeSenderName,
                             "type" to "GIFT",
                             "title" to "Gift Received",
-                            "body" to "${sender.username} sent you $qtyLabel${gift.name} ($totalCost coins).",
+                            "body" to "$safeSenderName sent you $qtyLabel${gift.name.take(60)} ($totalCost coins).".take(240),
                             "targetId" to roomId,
                             "read" to false,
                             "createdAt" to FieldValue.serverTimestamp()
