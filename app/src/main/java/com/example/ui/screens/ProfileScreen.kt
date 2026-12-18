@@ -1965,18 +1965,18 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
     // Use generated resource IDs directly: dynamic getIdentifier() can return 0
     // for drawable-nodpi assets on some packaged builds.
     val artwork = when (rank) {
-        1 -> R.drawable.charm1
-        2 -> R.drawable.charm2
-        3 -> R.drawable.charm3
-        4 -> R.drawable.charm4
-        5 -> R.drawable.charm5
-        6 -> R.drawable.charm6
-        7 -> R.drawable.charm7
-        8 -> R.drawable.charm8
-        9 -> R.drawable.charm9
-        10 -> R.drawable.charm10
-        11 -> R.drawable.charm11
-        else -> R.drawable.charm12
+        1 -> R.drawable.charm1new
+        2 -> R.drawable.charm2new
+        3 -> R.drawable.charm3new
+        4 -> R.drawable.charm4new
+        5 -> R.drawable.charm5new
+        6 -> R.drawable.charm6new
+        7 -> R.drawable.charm7new
+        8 -> R.drawable.charm8new
+        9 -> R.drawable.charm9new
+        10 -> R.drawable.charm1new0
+        11 -> R.drawable.charm1new1
+        else -> R.drawable.charm1new2
     }
     key(rank) {
         Image(
