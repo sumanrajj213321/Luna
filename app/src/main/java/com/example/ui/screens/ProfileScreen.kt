@@ -437,7 +437,7 @@ fun ProfileScreen(
 
         // Header grows only for equipped title rows; with no titles it collapses
         // so the profile tags/stats do not sit below a reserved empty title area.
-        val equippedTitleCount = profile.equippedTitleIds.distinct().take(6).size
+        val equippedTitleCount = profile.equippedTitleIds.map { it.trim().lowercase() }.distinct().count { it in setOf("boss", "diamond_duchess", "elite_ruler", "pk_king", "pk_queen", "pure_love", "royal_phantom", "singer", "super_rich", "vibe_master", "vip_member") }.coerceAtMost(if (isMusicPurgeAdmin) 5 else 6) + if (isMusicPurgeAdmin) 1 else 0
         val equippedTitleRows = (equippedTitleCount + 2) / 3
         val profileHeaderHeight = 330.dp + (equippedTitleRows * 39).dp
 
@@ -635,19 +635,8 @@ fun ProfileScreen(
                             CharmProfileBanner(level = profileCharmLevel)
                         }
                     }
-                    if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
-                        AsyncImage(
-                            model = R.drawable.official_admin,
-                            contentDescription = "Official Admin",
-                            modifier = Modifier
-                                .padding(top = 2.dp)
-                                .width(360.dp)
-                                .height(56.dp)
-                                .premiumShimmer(),
-                            contentScale = ContentScale.Fit
-                        )
-                    }
-
+                    // Only show the 11 uploaded original title artworks. Old/unknown
+                    // title IDs are intentionally omitted instead of rendering text pills.
                     val titleArtworks = mapOf(
                         "boss" to (R.drawable.boss to "Boss"),
                         "diamond_duchess" to (R.drawable.diamond_duchess to "Diamond Duchess"),
@@ -661,21 +650,23 @@ fun ProfileScreen(
                         "vibe_master" to (R.drawable.vibe_master to "Vibe Master"),
                         "vip_member" to (R.drawable.vip_member to "VIP Member")
                     )
-                    // Keep every equipped slot visible, even when a newly uploaded title ID
-                    // has no local artwork mapping yet. Never silently drop it with mapNotNull.
-                    val equippedTitles = profile.equippedTitleIds.distinct().take(6).map { titleId ->
-                        titleArtworks[titleId] ?: (null to titleId
-                            .replace('_', ' ')
-                            .split(' ')
-                            .joinToString(" ") { word -> word.replaceFirstChar { ch -> ch.uppercase() } })
+                    val normalTitleLimit = if (isMusicPurgeAdmin) 5 else 6
+                    val equippedTitles = profile.equippedTitleIds
+                        .map { it.trim().lowercase() }
+                        .distinct()
+                        .mapNotNull { titleId -> titleArtworks[titleId] }
+                        .take(normalTitleLimit)
+                        .toMutableList()
+                    // The Official Admin artwork is a profile-only title for the one
+                    // allowlisted account; it is not part of the public title shop.
+                    if (isMusicPurgeAdmin) {
+                        equippedTitles.add(R.drawable.official_admin to "Official Admin")
                     }
                     if (equippedTitles.isNotEmpty()) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(top = 1.dp, start = 2.dp, end = 2.dp),
-                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, start = 2.dp, end = 2.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            // Compact Zoom-style title badges: preserve artwork proportions instead of
-                            // stretching each badge into a tall, oversized card.
                             equippedTitles.chunked(3).forEach { titleRow ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -684,36 +675,15 @@ fun ProfileScreen(
                                 ) {
                                     titleRow.forEach { (artwork, titleName) ->
                                         Box(
-                                            modifier = Modifier.weight(1f).height(38.dp),
-                                            contentAlignment = Alignment.CenterStart
+                                            modifier = Modifier.weight(1f).height(44.dp),
+                                            contentAlignment = Alignment.Center
                                         ) {
-                                            if (artwork != null) {
-                                                AsyncImage(
-                                                    model = artwork,
-                                                    contentDescription = titleName,
-                                                    modifier = Modifier.fillMaxWidth().height(38.dp),
-                                                    contentScale = ContentScale.Fit
-                                                )
-                                            } else {
-                                                Surface(
-                                                    modifier = Modifier.fillMaxWidth().height(34.dp),
-                                                    shape = RoundedCornerShape(50),
-                                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-                                                ) {
-                                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 7.dp)) {
-                                                        Text(
-                                                            titleName,
-                                                            fontSize = 12.sp,
-                                                            lineHeight = 14.sp,
-                                                            fontWeight = FontWeight.Bold,
-                                                            maxLines = 1,
-                                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
-                                                    }
-                                                }
-                                            }
+                                            Image(
+                                                painter = painterResource(artwork),
+                                                contentDescription = titleName,
+                                                modifier = Modifier.fillMaxWidth().height(44.dp),
+                                                contentScale = ContentScale.Fit
+                                            )
                                         }
                                     }
                                     repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
