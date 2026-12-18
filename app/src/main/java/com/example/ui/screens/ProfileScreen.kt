@@ -2069,3 +2069,5 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
             )
         }
     }
+
+}
