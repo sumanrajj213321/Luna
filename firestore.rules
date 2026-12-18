@@ -658,6 +658,35 @@ service cloud.firestore {
                (!('profileSetupComplete' in data) || data.profileSetupComplete is bool);
       }
 
+      // Route each shop mutation through one short-circuiting dispatcher.
+      // This avoids Firestore evaluating several independent allow expressions.
+      function isValidShopUserUpdate(userId) {
+        let changed = incoming().diff(existing()).affectedKeys();
+        return isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+          (changed.hasAny(['ownedFrameIds', 'frameExpiresAt', 'lastFramePurchaseAt'])
+            ? (incoming().lastFramePurchaseAt == request.time &&
+               incoming().updatedAt == request.time &&
+               isValidFramePurchase(incoming(), existing()))
+            : changed.hasAny(['activeFrameId', 'officialFrameEquipped'])
+              ? (incoming().updatedAt == request.time &&
+                 incoming().role == existing().role &&
+                 incoming().accountStatus == existing().accountStatus &&
+                 isValidFrameEquip(incoming(), existing()))
+              : changed.hasAny(['ownedTitleIds', 'titleExpiresAt'])
+                ? isValidTitlePurchase(incoming(), existing())
+                : changed.hasAny(['activeTitleIds', 'activeTitleId'])
+                  ? isValidTitleEquip(incoming(), existing())
+                  : changed.hasAny(['ownedBadgeIds'])
+                    ? isValidBadgePurchase(incoming(), existing())
+                    : changed.hasAny(['activeBadgeIds'])
+                      ? isValidBadgeEquip(incoming(), existing())
+                      : changed.hasAny(['ownedChatBubbleIds'])
+                        ? isValidChatBubblePurchase(incoming(), existing())
+                        : changed.hasAny(['activeChatBubbleId'])
+                          ? isValidChatBubbleEquip(incoming(), existing())
+                          : false);
+      }
+
       function isGiftProfileUpdate(userId) {
         let txId = ('lastGiftTransactionId' in incoming()) ? incoming().lastGiftTransactionId : '';
         let giftPath = /databases/$(database)/documents/gift_transactions/$(txId);
@@ -665,57 +694,10 @@ service cloud.firestore {
           giftProfileUpdateMatches(userId, getAfter(giftPath).data);
       }
 
-      // Keep purchase and equip paths separate. Gate each expensive validator
-      // on its own mutation fields so unrelated shop checks are never evaluated.
-      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
-        incoming().diff(existing()).affectedKeys().hasAny([
-          'ownedFrameIds', 'frameExpiresAt', 'lastFramePurchaseAt'
-        ]) &&
-        incoming().lastFramePurchaseAt == request.time &&
-        incoming().updatedAt == request.time &&
-        isValidFramePurchase(incoming(), existing());
-
-      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
-        incoming().diff(existing()).affectedKeys().hasAny(['activeFrameId', 'officialFrameEquipped']) &&
-        incoming().updatedAt == request.time &&
-        incoming().role == existing().role &&
-        incoming().accountStatus == existing().accountStatus &&
-        isValidFrameEquip(incoming(), existing());
-
-      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
-        incoming().diff(existing()).affectedKeys().hasAny(['ownedTitleIds', 'titleExpiresAt']) &&
-        isValidTitlePurchase(incoming(), existing());
-
-      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
-        incoming().diff(existing()).affectedKeys().hasAny(['activeTitleIds', 'activeTitleId']) &&
-        isValidTitleEquip(incoming(), existing());
-
-      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
-        incoming().diff(existing()).affectedKeys().hasAny(['ownedBadgeIds']) &&
-        isValidBadgePurchase(incoming(), existing());
-
-      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
-        incoming().diff(existing()).affectedKeys().hasAny(['activeBadgeIds']) &&
-        isValidBadgeEquip(incoming(), existing());
-
-      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
-        incoming().diff(existing()).affectedKeys().hasAny(['ownedChatBubbleIds']) &&
-        isValidChatBubblePurchase(incoming(), existing());
-
-      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
-        incoming().diff(existing()).affectedKeys().hasAny(['activeChatBubbleId']) &&
-        isValidChatBubbleEquip(incoming(), existing());
-
-      // Shop updates are handled by the narrow validators above. Short-circuit the
-      // large general-purpose update validator for these mutations so Firestore does
-      // not evaluate unrelated profile, room, VIP and reward branches.
+      // One update rule dispatches shop mutations first, then evaluates
+      // the existing non-shop validators only when no shop branch matched.
       allow update: if isSignedIn() &&
-        !incoming().diff(existing()).affectedKeys().hasAny([
-          'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt', 'officialFrameEquipped',
-          'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId',
-          'ownedBadgeIds', 'activeBadgeIds',
-          'ownedChatBubbleIds', 'activeChatBubbleId'
-        ]) && (
+        (isValidShopUserUpdate(userId) || (
         incoming().diff(existing()).affectedKeys().hasAny(['lastDailyClaimDay', 'lastDailyClaimAt'])
           ? isValidDailyRewardClaim(userId)
           : (
