@@ -2560,6 +2560,11 @@ class RoomRepository(
             val safeQty = quantity.coerceIn(1L, 999L)
             val totalCost = gift.coinCost * safeQty
             val qtyLabel = if (safeQty > 1L) "${safeQty}x " else ""
+            // Firestore room-message rules require a non-empty senderName.
+            // Older/incomplete profile documents may have a blank username;
+            // use the authenticated UID as a safe display fallback.
+            val safeSenderName = sender.username.trim().take(60).ifBlank { uid.take(60) }
+            val safeRecipientName = recipientName.trim().take(60).ifBlank { recipientId.take(60) }
 
             val senderRef = db.collection("users").document(uid)
             val recipientRef = db.collection("users").document(recipientId)
@@ -2669,17 +2674,17 @@ class RoomRepository(
                     roomGiftMessageRef,
                     mapOf(
                         "senderId" to uid,
-                        "senderName" to sender.username.take(60),
+                        "senderName" to safeSenderName,
                         "senderAvatarUrl" to sender.avatarUrl.take(500),
                         "senderVipLevel" to sender.vipLevel.coerceIn(0L, 30L),
                         "senderGender" to sender.gender.take(24),
-                        "text" to "sent $qtyLabel${gift.name.take(60)} to ${recipientName.take(60)}!".take(400),
+                        "text" to "sent $qtyLabel${gift.name.take(60)} to $safeRecipientName!".take(400),
                         "type" to "GIFT",
                         "giftId" to gift.id.take(128),
                         "giftName" to gift.name.take(60),
                         "giftCoins" to totalCost,
                         "giftQuantity" to safeQty,
-                        "recipientName" to recipientName.take(60),
+                        "recipientName" to safeRecipientName,
                         "targetSeatUserId" to recipientId.take(128),
                         "createdAt" to FieldValue.serverTimestamp()
                     )
@@ -2689,9 +2694,9 @@ class RoomRepository(
                     giftTransactionRef,
                     mapOf(
                         "senderId" to uid,
-                        "senderName" to sender.username,
+                        "senderName" to safeSenderName,
                         "recipientId" to recipientId,
-                        "recipientName" to recipientName,
+                        "recipientName" to safeRecipientName,
                         "roomId" to roomId,
                         "giftId" to gift.id,
                         "giftName" to gift.name,
