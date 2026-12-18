@@ -81,7 +81,7 @@ fun ShopScreen(
             .build()
     }
     // Normalize legacy VIP values to the same 1–8 range used by Profile.
-    val effectiveVipLevel = if (profile.isVipActive) profile.vipLevel.coerceIn(1L, 14L) else 0L
+    val effectiveVipLevel = if (profile.isVipActive) profile.vipLevel.coerceIn(1L, 10L) else 0L
     // Show only the Golden Banner matching this user's active VIP tier.
     // Do not expose other VIP tiers in this user's Shop.
     val visibleFrames = VibeShopCatalog.frames.filter { it.id.startsWith("uploaded_frame_") }
@@ -153,16 +153,14 @@ fun ShopScreen(
                             val color = Color(tier.badgeColorHex)
                             val owned = profile.isVipActive && profile.vipLevel >= tier.level
                             val badgeRes = when (tier.level) {
-                                in 1..12 -> listOf(
-                                    R.drawable.vip1_custom_badge, R.drawable.vip2_custom_badge,
-                                    R.drawable.vip3_custom_badge, R.drawable.vip4_custom_badge,
-                                    R.drawable.vip5_custom_badge, R.drawable.vip6_custom_badge,
-                                    R.drawable.vip7_custom_badge, R.drawable.vip8_custom_badge,
-                                    R.drawable.vip9_custom_badge, R.drawable.vip10_custom_badge,
-                                    R.drawable.vip11_custom_badge, R.drawable.vip12_custom_badge
+                                in 1..10 -> listOf(
+                                    R.drawable.vip1mostnew, R.drawable.vip2mostnew,
+                                    R.drawable.vip3mostnew, R.drawable.vip4mostnew,
+                                    R.drawable.vip5mostnew, R.drawable.vip6mostnew,
+                                    R.drawable.vip7mostnew, R.drawable.vip8mostnew,
+                                    R.drawable.vip9mostnew, R.drawable.vip10mostnew
                                 )[tier.level - 1]
-                                13 -> R.drawable.super_vip_custom_badge
-                                else -> R.drawable.vip_elite_custom_badge
+                                else -> R.drawable.vip10mostnew
                             }
                             Surface(
                                 modifier = Modifier.width(310.dp),
@@ -199,7 +197,7 @@ fun ShopScreen(
                                     ) {
                                         Text(if (owned) "OWNED" else if (profile.coinBalance >= tier.coinPrice) "PURCHASE VIP" else "NEED ${tier.coinPrice - profile.coinBalance} MORE COINS", fontWeight = FontWeight.ExtraBold)
                                     }
-                                    Text("Swipe left or right • ${tier.level}/14", color = Color(0xFF8B8190), style = MaterialTheme.typography.labelSmall)
+                                    Text("Swipe left or right • ${tier.level}/10", color = Color(0xFF8B8190), style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }
