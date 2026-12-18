@@ -554,9 +554,9 @@ service cloud.firestore {
           data.accountStatus == oldData.accountStatus &&
           active.size() <= 6 && active.toSet().size() == active.size() &&
           owned.hasAll(active) &&
-          active.toSet().difference(['pure_love', 'verified_host', 'verified_singer', 'vibe_king',
-            'vibe_master', 'vip_member', 'voice_host', 'diamond_soul', 'heart_keeper', 'meowians',
-            'power_speaker', 'royal_elite', 'star_voyager', 'vibe_icon', 'voice_legend'].toSet()).size() == 0 &&
+          active.toSet().difference(['boss', 'diamond_duchess', 'elite_ruler', 'pk_king',
+            'pk_queen', 'pure_love', 'royal_phantom', 'singer', 'super_rich',
+            'vibe_master', 'vip_member'].toSet()).size() == 0 &&
           (active.size() == 0 || (active[0] == data.activeTitleId)) &&
           (active.size() == 0 || (active[0] in expiryMap &&
             expiryMap[active[0]] is timestamp && expiryMap[active[0]] > request.time)) &&
