@@ -570,6 +570,12 @@ fun ProfileScreen(
                         )
                         BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel, modifier = Modifier.premiumShimmer())
+                        if (profileCharmLevel > 0) {
+                            CharmProfileBanner(
+                                level = profileCharmLevel,
+                                totalCharms = CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
+                            )
+                        }
                         if (linkedTagType.isNotBlank() && !linkedTagType.equals("COUPLE", ignoreCase = true)) {
                             val relationshipLabel = when (linkedTagType.uppercase()) {
                                 "BRO" -> "Bro"
@@ -624,17 +630,6 @@ fun ProfileScreen(
                         )
                         LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
                     }
-                    // Render Charm on its own row so the username/VIP row
-                    // cannot push it off-screen on narrow devices.
-                    if (profileCharmLevel > 0) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                            horizontalArrangement = Arrangement.Start,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CharmProfileBanner(level = profileCharmLevel)
-                        }
-                    }
                     // Only show the 11 uploaded original title artworks. Old/unknown
                     // title IDs are intentionally omitted instead of rendering text pills.
                     val titleArtworks = mapOf(
@@ -664,7 +659,7 @@ fun ProfileScreen(
                     }
                     if (equippedTitles.isNotEmpty()) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, start = 2.dp, end = 2.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, start = 12.dp, end = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             equippedTitles.chunked(3).forEach { titleRow ->
@@ -682,7 +677,7 @@ fun ProfileScreen(
                                                 painter = painterResource(artwork),
                                                 contentDescription = titleName,
                                                 modifier = Modifier.fillMaxWidth().height(44.dp),
-                                                contentScale = ContentScale.Fit
+                                                contentScale = ContentScale.FillBounds
                                             )
                                         }
                                     }
@@ -1965,7 +1960,7 @@ private suspend fun <T> awaitMomentTask(task: Task<T>): T =
 /** Shows exactly one active Charm banner. A level change disposes the previous
  * drawable composition immediately so an older level can never remain stacked. */
 @Composable
-private fun CharmProfileBanner(level: Int) {
+private fun CharmProfileBanner(level: Int, totalCharms: Long) {
     val rank = level.coerceIn(1, 12)
     // Use generated resource IDs directly: dynamic getIdentifier() can return 0
     // for drawable-nodpi assets on some packaged builds.
@@ -1987,8 +1982,16 @@ private fun CharmProfileBanner(level: Int) {
         Image(
             painter = painterResource(artwork),
             contentDescription = "Charm Level $rank",
-            modifier = Modifier.width(if (rank >= 10) 132.dp else 124.dp).height(38.dp),
+            modifier = Modifier.width(82.dp).height(28.dp),
             contentScale = ContentScale.Fit
         )
     }
+    Text(
+        text = totalCharms.toString(),
+        modifier = Modifier.padding(start = 3.dp),
+        color = Color(0xFFFFD78A),
+        fontSize = 10.sp,
+        fontWeight = FontWeight.ExtraBold,
+        maxLines = 1
+    )
 }
