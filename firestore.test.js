@@ -2497,10 +2497,13 @@ test("Client cannot purchase legacy titles; current catalog titles require exact
     titleExpiresAt: { boss: expiresAt },
     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
   }));
+  // Change both expiry entries in the same write so this is genuinely
+  // a two-title purchase attempt, not a valid second single-title purchase.
+  const secondExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000 + 60_000);
   await assertFails(userRef.update({
     coinBalance: 1000500 - 1000 - 2000,
     ownedTitleIds: ["boss", "diamond_duchess"],
-    titleExpiresAt: { boss: expiresAt, diamond_duchess: expiresAt },
+    titleExpiresAt: { boss: secondExpiry, diamond_duchess: expiresAt },
     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
   }));
 });
