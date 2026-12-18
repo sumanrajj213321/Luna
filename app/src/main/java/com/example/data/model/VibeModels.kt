@@ -928,8 +928,6 @@ object VibeCatalogDefaults {
         VipTier(8, "VIP 8 · Stellar", 600_000L, 0xFFD81B60, "Stellar Burst", listOf("VIP 8 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
         VipTier(9, "VIP 9 · Celestial", 900_000L, 0xFF5E35B1, "Celestial Arrival", listOf("VIP 9 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
         VipTier(10, "VIP 10 · Imperial", 1_300_000L, 0xFF3949AB, "Imperial Lightfall", listOf("VIP 10 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
-        VipTier(11, "VIP 11 · Sovereign", 1_800_000L, 0xFF00838F, "Sovereign Portal", listOf("VIP 11 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
-        VipTier(12, "VIP 12 · Divine", 2_500_000L, 0xFFAD1457, "Divine Galaxy", listOf("VIP 12 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
     )
 }
 
