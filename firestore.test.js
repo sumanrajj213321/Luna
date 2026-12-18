@@ -2608,7 +2608,7 @@ test("Android client cannot complete title or chat bubble purchases directly", a
     });
   }));
 
-  await assertSucceeds(aliceDb.runTransaction(async (tx) => {
+  await assertFails(aliceDb.runTransaction(async (tx) => {
     const snap = await tx.get(userRef);
     const expiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
     const owned = snap.get("ownedTitleIds") || [];
