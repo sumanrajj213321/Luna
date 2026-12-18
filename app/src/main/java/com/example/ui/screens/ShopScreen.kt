@@ -304,13 +304,17 @@ fun ShopScreen(
                             val equipped = title.id in profile.equippedTitleIds
                             val titleSlotsFull = profile.equippedTitleIds.size >= 6 && !equipped
                             val artwork = when (title.id) {
+                                "boss" -> R.drawable.boss
+                                "diamond_duchess" -> R.drawable.diamond_duchess
+                                "elite_ruler" -> R.drawable.elite_ruler
+                                "pk_king" -> R.drawable.pk_king
+                                "pk_queen" -> R.drawable.pk_queen
                                 "pure_love" -> R.drawable.pure_love
-                                "verified_host" -> R.drawable.verified_host
-                                "verified_singer" -> R.drawable.verified_singer
-                                "vibe_king" -> R.drawable.vibe_king
+                                "royal_phantom" -> R.drawable.royal_phantom
+                                "singer" -> R.drawable.singer
+                                "super_rich" -> R.drawable.super_rich
                                 "vibe_master" -> R.drawable.vibe_master
                                 "vip_member" -> R.drawable.vip_member
-                                "voice_host" -> R.drawable.voice_host
                                 else -> 0
                             }
                             TitleShopCard(
