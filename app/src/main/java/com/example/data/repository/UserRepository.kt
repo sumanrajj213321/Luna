@@ -824,14 +824,7 @@ class UserRepository(
                     val snapshot = transaction.get(profileRef)
                     require(snapshot.exists()) { "Profile not found." }
                     if (frameId == "vip_elite_frame_14") {
-                        val vipLevel = snapshot.getLong("vipLevel") ?: 0L
-                        val vipExpiry = snapshot.getTimestamp("vipExpiresAt")
-                        val isActiveVipElite = vipLevel == 14L &&
-                            vipExpiry != null &&
-                            vipExpiry.toDate().time > System.currentTimeMillis()
-                        require(isActiveVipElite) {
-                            "VIP Elite frame requires an active VIP Elite membership (Level 14). Current level: $vipLevel."
-                        }
+                        throw IllegalArgumentException("VIP levels above 10 are no longer available.")
                     } else if (frameId.isNotEmpty()) {
                         val owned = (snapshot.get("ownedFrameIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
                         val expiryMap = snapshot.get("frameExpiresAt") as? Map<*, *> ?: emptyMap<Any, Any>()
