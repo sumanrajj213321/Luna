@@ -462,20 +462,19 @@ service cloud.firestore {
         let newOwned = ('ownedTitleIds' in data && data.ownedTitleIds is list) ? data.ownedTitleIds : [];
         let oldExpiry = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
         let newExpiry = ('titleExpiresAt' in data && data.titleExpiresAt is map) ? data.titleExpiresAt : {};
-        let changed = newExpiry.diff(oldExpiry).affectedKeys();
+        let changedExpiry = newExpiry.diff(oldExpiry).affectedKeys();
         let id =
-          changed.hasAny(['boss']) ? 'boss' :
-          changed.hasAny(['diamond_duchess']) ? 'diamond_duchess' :
-          changed.hasAny(['elite_ruler']) ? 'elite_ruler' :
-          changed.hasAny(['pk_king']) ? 'pk_king' :
-          changed.hasAny(['pk_queen']) ? 'pk_queen' :
-          changed.hasAny(['pure_love']) ? 'pure_love' :
-          changed.hasAny(['royal_phantom']) ? 'royal_phantom' :
-          changed.hasAny(['singer']) ? 'singer' :
-          changed.hasAny(['super_rich']) ? 'super_rich' :
-          changed.hasAny(['vibe_master']) ? 'vibe_master' :
-          changed.hasAny(['vip_member']) ? 'vip_member' :
-          changed.hasAny(['verified_host', 'diamond_soul', 'heart_keeper']) ? 'legacy_title' : '';
+          changedExpiry.hasAny(['boss']) ? 'boss' :
+          changedExpiry.hasAny(['diamond_duchess']) ? 'diamond_duchess' :
+          changedExpiry.hasAny(['elite_ruler']) ? 'elite_ruler' :
+          changedExpiry.hasAny(['pk_king']) ? 'pk_king' :
+          changedExpiry.hasAny(['pk_queen']) ? 'pk_queen' :
+          changedExpiry.hasAny(['pure_love']) ? 'pure_love' :
+          changedExpiry.hasAny(['royal_phantom']) ? 'royal_phantom' :
+          changedExpiry.hasAny(['singer']) ? 'singer' :
+          changedExpiry.hasAny(['super_rich']) ? 'super_rich' :
+          changedExpiry.hasAny(['vibe_master']) ? 'vibe_master' :
+          changedExpiry.hasAny(['vip_member']) ? 'vip_member' : '';
         let price =
           id == 'boss' ? 1000 :
           id == 'diamond_duchess' ? 2000 :
@@ -487,16 +486,20 @@ service cloud.firestore {
           id == 'singer' ? 8000 :
           id == 'super_rich' ? 9000 :
           id == 'vibe_master' ? 10000 :
-          id == 'vip_member' ? 11000 :
-          id == 'legacy_title' ? 1000 : -1;
-        let expiryKey = id == 'legacy_title' ? (changed.hasAny(['verified_host']) ? 'verified_host' : changed.hasAny(['diamond_soul']) ? 'diamond_soul' : 'heart_keeper') : id;
-        let expiry = expiryKey in newExpiry ? newExpiry[expiryKey] : null;
-        let previousExpiry = expiryKey in oldExpiry ? oldExpiry[expiryKey] : null;
-        return price > 0 && (id == 'legacy_title' ? newOwned.hasAny(['verified_host', 'diamond_soul', 'heart_keeper']) : id in newOwned) && oldData.coinBalance is int &&
-          data.coinBalance is int && data.coinBalance == oldData.coinBalance - price &&
-          data.coinBalance >= 0 && newOwned.hasAll(oldOwned) &&
-          newOwned.size() <= oldOwned.size() + 1 &&
-          (expiryKey in oldOwned ? (previousExpiry == null || (previousExpiry is timestamp && previousExpiry <= request.time)) : true) &&
+          id == 'vip_member' ? 11000 : -1;
+        let expiry = id in newExpiry ? newExpiry[id] : null;
+        let previousExpiry = id in oldExpiry ? oldExpiry[id] : null;
+        let added = newOwned.toSet().difference(oldOwned.toSet());
+        let expectedOwnedSize = oldOwned.size() + (oldOwned.hasAny([id]) ? 0 : 1);
+        return id != '' && price > 0 && changedExpiry.size() == 1 &&
+          added.size() == (oldOwned.hasAny([id]) ? 0 : 1) &&
+          (id in newOwned) && newOwned.size() == expectedOwnedSize &&
+          newOwned.toSet().size() == newOwned.size() && newOwned.hasAll(oldOwned) &&
+          oldData.coinBalance is int && data.coinBalance is int &&
+          data.coinBalance == oldData.coinBalance - price && data.coinBalance >= 0 &&
+          (id in oldExpiry
+            ? (previousExpiry is timestamp && previousExpiry <= request.time)
+            : true) &&
           expiry is timestamp &&
           expiry > request.time + duration.value(3, 'd') - duration.value(10, 'm') &&
           expiry <= request.time + duration.value(3, 'd') + duration.value(10, 'm') &&
@@ -672,9 +675,9 @@ service cloud.firestore {
                  incoming().role == existing().role &&
                  incoming().accountStatus == existing().accountStatus &&
                  isValidFrameEquip(incoming(), existing()))
-              // Title ownership and expiry are server-callable-only mutations.
               : changed.hasAny(['ownedTitleIds', 'titleExpiresAt'])
-                ? false
+                ? (incoming().updatedAt == request.time &&
+                   isValidTitlePurchase(incoming(), existing()))
                 : changed.hasAny(['activeTitleIds', 'activeTitleId'])
                   ? isValidTitleEquip(incoming(), existing())
                   : changed.hasAny(['ownedBadgeIds'])
