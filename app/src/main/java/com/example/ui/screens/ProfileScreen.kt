@@ -2046,57 +2046,21 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
         Box(
             modifier = Modifier
                 .width(bannerWidth)
-                .height(28.dp),
-            contentAlignment = Alignment.CenterEnd
+                .height(28.dp)
         ) {
-            val bannerBitmap = ImageBitmap.imageResource(artwork)
+            // Render the uploaded PNG through Compose's normal painter so its
+            // transparent pixels remain transparent (no opaque canvas backing).
             Image(
-                bitmap = bannerBitmap,
+                painter = painterResource(artwork),
                 contentDescription = "Charm Level $rank",
-                modifier = Modifier.matchParentSize().drawWithCache {
-                    val sourceWidth = bannerBitmap.width
-                    val sourceHeight = bannerBitmap.height
-                    // Keep the crown/charm icon at its original width. Stretch only
-                    // the decorative middle strip as the count gains digits.
-                    val leftCut = (sourceWidth * 0.42f).toInt()
-                    val rightCut = (sourceWidth * 0.78f).toInt()
-                    val leftWidth = size.height * leftCut / sourceHeight
-                    val rightWidth = size.height * (sourceWidth - rightCut) / sourceHeight
-                    val middleWidth = (size.width - leftWidth - rightWidth).coerceAtLeast(1f)
-                    onDrawWithContent {
-                        // Overlap slice joins by one pixel to prevent hairline seams.
-                        val leftDst = leftWidth.toInt()
-                        val middleDst = middleWidth.toInt()
-                        drawImage(
-                            bannerBitmap,
-                            srcOffset = IntOffset.Zero,
-                            srcSize = IntSize(leftCut + 1, sourceHeight),
-                            dstOffset = IntOffset.Zero,
-                            dstSize = IntSize(leftDst + 1, size.height.toInt())
-                        )
-                        drawImage(
-                            bannerBitmap,
-                            srcOffset = IntOffset(leftCut, 0),
-                            srcSize = IntSize(rightCut - leftCut + 1, sourceHeight),
-                            dstOffset = IntOffset(leftDst, 0),
-                            dstSize = IntSize(middleDst + 1, size.height.toInt())
-                        )
-                        drawImage(
-                            bannerBitmap,
-                            srcOffset = IntOffset(rightCut, 0),
-                            srcSize = IntSize(sourceWidth - rightCut, sourceHeight),
-                            dstOffset = IntOffset(leftDst + middleDst, 0),
-                            dstSize = IntSize(rightWidth.toInt() + 1, size.height.toInt())
-                        )
-                    }
-                },
+                modifier = Modifier.matchParentSize(),
                 contentScale = ContentScale.FillBounds
             )
             Text(
                 text = countText,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .padding(start = 40.dp),
+                    .padding(start = 49.dp, end = 5.dp),
                 color = Color.White,
                 fontSize = 8.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -2105,4 +2069,3 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
             )
         }
     }
-}
