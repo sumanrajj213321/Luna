@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import android.graphics.BitmapFactory
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -1448,27 +1449,71 @@ fun Modifier.premiumShimmer(): Modifier {
 }
 
 @Composable
-fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
-    val level = vipLevel.coerceIn(1L, 10L).toInt()
-    // Use the transparent PNG artwork; the previous JPEG assets had opaque
-    // black square backgrounds when displayed in Explore and profile rows.
+fun VipBadgeArtwork(vipLevel: Int, modifier: Modifier = Modifier) {
+    val level = vipLevel.coerceIn(1, 10)
     val badgeRes = when (level) {
-        1 -> R.drawable.vip1_custom_badge
-        2 -> R.drawable.vip2_custom_badge
-        3 -> R.drawable.vip3_custom_badge
-        4 -> R.drawable.vip4_custom_badge
-        5 -> R.drawable.vip5_custom_badge
-        6 -> R.drawable.vip6_custom_badge
-        7 -> R.drawable.vip7_custom_badge
-        8 -> R.drawable.vip8_custom_badge
-        9 -> R.drawable.vip9_custom_badge
-        else -> R.drawable.vip10_custom_badge
+        1 -> R.drawable.vip1mostnew
+        2 -> R.drawable.vip2mostnew
+        3 -> R.drawable.vip3mostnew
+        4 -> R.drawable.vip4mostnew
+        5 -> R.drawable.vip5mostnew
+        6 -> R.drawable.vip6mostnew
+        7 -> R.drawable.vip7mostnew
+        8 -> R.drawable.vip8mostnew
+        9 -> R.drawable.vip9mostnew
+        else -> R.drawable.vip10mostnew
     }
-    Image(
-        painter = painterResource(badgeRes),
-        contentDescription = "VIP $level badge",
-        modifier = modifier.size(32.dp),
-        contentScale = ContentScale.Fit
+    val context = LocalContext.current
+    // The supplied VIP artwork is JPEG, so its black canvas is baked into the
+    // pixels. Key only neutral near-black pixels to alpha; preserve navy blues.
+    val transparentBitmap = remember(context, badgeRes) {
+        val decoded = BitmapFactory.decodeResource(context.resources, badgeRes)
+        decoded?.copy(android.graphics.Bitmap.Config.ARGB_8888, true)?.also { bitmap ->
+            val pixels = IntArray(bitmap.width * bitmap.height)
+            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            for (index in pixels.indices) {
+                val pixel = pixels[index]
+                val red = android.graphics.Color.red(pixel)
+                val green = android.graphics.Color.green(pixel)
+                val blue = android.graphics.Color.blue(pixel)
+                val darkest = minOf(red, green, blue)
+                val brightest = maxOf(red, green, blue)
+                val spread = brightest - darkest
+                if (brightest <= 18 && spread <= 14) {
+                    pixels[index] = android.graphics.Color.TRANSPARENT
+                } else if (brightest <= 42 && spread <= 12) {
+                    val fade = ((brightest - 18) / 24f).coerceIn(0f, 1f)
+                    pixels[index] = android.graphics.Color.argb(
+                        (android.graphics.Color.alpha(pixel) * fade).toInt(),
+                        red, green, blue
+                    )
+                }
+            }
+            bitmap.setPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        }
+    }
+    if (transparentBitmap != null) {
+        Image(
+            bitmap = transparentBitmap.asImageBitmap(),
+            contentDescription = "VIP $level badge",
+            modifier = modifier,
+            contentScale = ContentScale.Fit
+        )
+    } else {
+        Image(
+            painter = painterResource(badgeRes),
+            contentDescription = "VIP $level badge",
+            modifier = modifier,
+            contentScale = ContentScale.Fit
+        )
+    }
+}
+
+@Composable
+fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
+    VipBadgeArtwork(
+        vipLevel = vipLevel.coerceIn(1L, 10L).toInt(),
+        modifier = modifier.size(32.dp)
     )
 }
 
