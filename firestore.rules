@@ -878,7 +878,7 @@ service cloud.firestore {
                          incoming().followingCount == (('followingCount' in existing()) ? existing().followingCount : 0) - 1))
           )
         )
-      );
+      ));
       allow get: if isSignedIn() && isValidId(userId) && (
         request.auth.uid == userId || existing().accountStatus == 'ACTIVE'
       );
