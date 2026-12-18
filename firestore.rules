@@ -665,38 +665,46 @@ service cloud.firestore {
           giftProfileUpdateMatches(userId, getAfter(giftPath).data);
       }
 
-      // Keep shop mutations in independent allow expressions. The previous
-      // combined expression evaluated every shop validator in one large branch,
-      // exceeding Firestore's 1,000-expression budget on valid purchases.
-      // Each path still checks the exact changed fields and full purchase/equip validator.
+      // Keep purchase and equip paths separate. Gate each expensive validator
+      // on its own mutation fields so unrelated shop checks are never evaluated.
       allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
         incoming().diff(existing()).affectedKeys().hasAny([
-          'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt', 'officialFrameEquipped'
+          'ownedFrameIds', 'frameExpiresAt', 'lastFramePurchaseAt'
         ]) &&
-        (
-          (('lastFramePurchaseAt' in incoming()) &&
-           incoming().lastFramePurchaseAt == request.time &&
-           incoming().updatedAt == request.time &&
-           isValidFramePurchase(incoming(), existing())) ||
-          (incoming().updatedAt == request.time &&
-           incoming().role == existing().role &&
-           incoming().accountStatus == existing().accountStatus &&
-           isValidFrameEquip(incoming(), existing()))
-        );
+        incoming().lastFramePurchaseAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidFramePurchase(incoming(), existing());
 
       allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
-        incoming().diff(existing()).affectedKeys().hasAny([
-          'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId'
-        ]) &&
-        (isValidTitlePurchase(incoming(), existing()) || isValidTitleEquip(incoming(), existing()));
+        incoming().diff(existing()).affectedKeys().hasAny(['activeFrameId', 'officialFrameEquipped']) &&
+        incoming().updatedAt == request.time &&
+        incoming().role == existing().role &&
+        incoming().accountStatus == existing().accountStatus &&
+        isValidFrameEquip(incoming(), existing());
 
       allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
-        incoming().diff(existing()).affectedKeys().hasAny(['ownedBadgeIds', 'activeBadgeIds']) &&
-        (isValidBadgePurchase(incoming(), existing()) || isValidBadgeEquip(incoming(), existing()));
+        incoming().diff(existing()).affectedKeys().hasAny(['ownedTitleIds', 'titleExpiresAt']) &&
+        isValidTitlePurchase(incoming(), existing());
 
       allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
-        incoming().diff(existing()).affectedKeys().hasAny(['ownedChatBubbleIds', 'activeChatBubbleId']) &&
-        (isValidChatBubblePurchase(incoming(), existing()) || isValidChatBubbleEquip(incoming(), existing()));
+        incoming().diff(existing()).affectedKeys().hasAny(['activeTitleIds', 'activeTitleId']) &&
+        isValidTitleEquip(incoming(), existing());
+
+      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+        incoming().diff(existing()).affectedKeys().hasAny(['ownedBadgeIds']) &&
+        isValidBadgePurchase(incoming(), existing());
+
+      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+        incoming().diff(existing()).affectedKeys().hasAny(['activeBadgeIds']) &&
+        isValidBadgeEquip(incoming(), existing());
+
+      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+        incoming().diff(existing()).affectedKeys().hasAny(['ownedChatBubbleIds']) &&
+        isValidChatBubblePurchase(incoming(), existing());
+
+      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+        incoming().diff(existing()).affectedKeys().hasAny(['activeChatBubbleId']) &&
+        isValidChatBubbleEquip(incoming(), existing());
 
       // Shop updates are handled by the narrow validators above. Short-circuit the
       // large general-purpose update validator for these mutations so Firestore does
