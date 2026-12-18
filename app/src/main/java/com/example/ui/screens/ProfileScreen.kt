@@ -613,11 +613,9 @@ fun ProfileScreen(
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel, modifier = Modifier.premiumShimmer())
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier.fillMaxWidth().padding(start = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
                         Text(
                             "ID: " + profile.vibeId.removePrefix("VP-"),
                             modifier = Modifier.clickable {
@@ -630,6 +628,13 @@ fun ProfileScreen(
                             fontSize = 11.sp,
                             maxLines = 1
                         )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
                         LevelBadge(
                             level = LevelProgression.levelForXp(profile.xp),
                             modifier = Modifier.clickable { showLevelInfo = true }
