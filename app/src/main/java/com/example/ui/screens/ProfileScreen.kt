@@ -652,11 +652,7 @@ fun ProfileScreen(
                         .mapNotNull { titleId -> titleArtworks[titleId] }
                         .take(normalTitleLimit)
                         .toMutableList()
-                    // The Official Admin artwork is a profile-only title for the one
-                    // allowlisted account; it is not part of the public title shop.
-                    if (isMusicPurgeAdmin) {
-                        equippedTitles.add(R.drawable.official_admin to "Official Admin")
-                    }
+                    // Official Admin is no longer displayed as a profile title.
                     if (equippedTitles.isNotEmpty()) {
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(top = 2.dp, start = 12.dp, end = 8.dp),
