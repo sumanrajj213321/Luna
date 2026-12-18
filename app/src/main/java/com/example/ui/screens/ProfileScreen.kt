@@ -136,6 +136,7 @@ import com.example.data.model.GiftTransaction
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.VibeCatalogDefaults
 import com.example.data.model.LevelProgression
+import com.example.data.model.CharmProgression
 import com.example.data.model.UserProfile
 import com.example.data.model.VoiceRoom
 import com.example.data.model.VibeShopCatalog
@@ -305,6 +306,11 @@ fun ProfileScreen(
     val (xpInLevel, xpNeededForNextLevel) = LevelProgression.progressInLevel(profile.xp)
     val giftCoinsIn = giftHistory.filter { it.recipientId == profile.userId }.sumOf { it.coinCost }
     val giftCoinsOut = giftHistory.filter { it.senderId == profile.userId }.sumOf { it.coinCost }
+    // Use the same currently-established Charm progression as the Charms screen.
+    // The user-defined Charm count rule will be connected separately later.
+    val profileCharmLevel = CharmProgression.levelFor(
+        CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
+    ).toInt().coerceIn(0, 12)
     var showLinkedRelationship by remember(profile.userId) { mutableStateOf(true) }
     var linkedPartnerId by remember(profile.userId) { mutableStateOf("") }
     var linkedPartnerName by remember(profile.userId) { mutableStateOf("") }
@@ -563,6 +569,9 @@ fun ProfileScreen(
                         )
                         BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel, modifier = Modifier.premiumShimmer())
+                        if (profileCharmLevel > 0) {
+                            CharmProfileBanner(level = profileCharmLevel)
+                        }
                         if (linkedTagType.isNotBlank() && !linkedTagType.equals("COUPLE", ignoreCase = true)) {
                             val relationshipLabel = when (linkedTagType.uppercase()) {
                                 "BRO" -> "Bro"
@@ -1935,3 +1944,22 @@ private suspend fun <T> awaitMomentTask(task: Task<T>): T =
 // Keep profile content compact directly below the singer badge.
 
 // Super Admin profile frame wiring is restricted to official Vibe ID 102033.
+
+/** Profile charm banner using the uploaded level-specific wide artwork. */
+@Composable
+private fun CharmProfileBanner(level: Int) {
+    val context = LocalContext.current
+    val rank = level.coerceIn(1, 12)
+    val drawableId = remember(rank) {
+        context.resources.getIdentifier("charm${rank}new", "drawable", context.packageName)
+    }
+    if (drawableId != 0) {
+        val bannerWidth = if (rank >= 10) 116.dp else 108.dp
+        Image(
+            painter = painterResource(drawableId),
+            contentDescription = "Charm Level $rank",
+            modifier = Modifier.width(bannerWidth).height(34.dp),
+            contentScale = ContentScale.Fit
+        )
+    }
+}
