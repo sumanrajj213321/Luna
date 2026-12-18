@@ -496,29 +496,39 @@ service cloud.firestore {
         let newOwned = ('ownedTitleIds' in data && data.ownedTitleIds is list) ? data.ownedTitleIds : [];
         let added = newOwned.toSet().difference(oldOwned.toSet());
         let oldExpiryMap = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
-        let changedExpiry = data.titleExpiresAt.diff(oldExpiryMap).affectedKeys();
+        let newExpiryMap = ('titleExpiresAt' in data && data.titleExpiresAt is map) ? data.titleExpiresAt : {};
+        let changedExpiry = newExpiryMap.diff(oldExpiryMap).affectedKeys();
         let titleId =
+          added.hasAny(['boss']) || changedExpiry.hasAny(['boss']) ? 'boss' :
+          added.hasAny(['diamond_duchess']) || changedExpiry.hasAny(['diamond_duchess']) ? 'diamond_duchess' :
+          added.hasAny(['elite_ruler']) || changedExpiry.hasAny(['elite_ruler']) ? 'elite_ruler' :
+          added.hasAny(['pk_king']) || changedExpiry.hasAny(['pk_king']) ? 'pk_king' :
+          added.hasAny(['pk_queen']) || changedExpiry.hasAny(['pk_queen']) ? 'pk_queen' :
           added.hasAny(['pure_love']) || changedExpiry.hasAny(['pure_love']) ? 'pure_love' :
-          added.hasAny(['verified_host']) || changedExpiry.hasAny(['verified_host']) ? 'verified_host' :
-          added.hasAny(['verified_singer']) || changedExpiry.hasAny(['verified_singer']) ? 'verified_singer' :
-          added.hasAny(['vibe_king']) || changedExpiry.hasAny(['vibe_king']) ? 'vibe_king' :
+          added.hasAny(['royal_phantom']) || changedExpiry.hasAny(['royal_phantom']) ? 'royal_phantom' :
+          added.hasAny(['singer']) || changedExpiry.hasAny(['singer']) ? 'singer' :
+          added.hasAny(['super_rich']) || changedExpiry.hasAny(['super_rich']) ? 'super_rich' :
           added.hasAny(['vibe_master']) || changedExpiry.hasAny(['vibe_master']) ? 'vibe_master' :
           added.hasAny(['vip_member']) || changedExpiry.hasAny(['vip_member']) ? 'vip_member' :
-          added.hasAny(['voice_host']) || changedExpiry.hasAny(['voice_host']) ? 'voice_host' :
-          added.hasAny(['diamond_soul']) || changedExpiry.hasAny(['diamond_soul']) ? 'diamond_soul' :
-          added.hasAny(['heart_keeper']) || changedExpiry.hasAny(['heart_keeper']) ? 'heart_keeper' :
-          added.hasAny(['meowians']) || changedExpiry.hasAny(['meowians']) ? 'meowians' :
-          added.hasAny(['power_speaker']) || changedExpiry.hasAny(['power_speaker']) ? 'power_speaker' :
-          added.hasAny(['royal_elite']) || changedExpiry.hasAny(['royal_elite']) ? 'royal_elite' :
-          added.hasAny(['star_voyager']) || changedExpiry.hasAny(['star_voyager']) ? 'star_voyager' :
-          added.hasAny(['vibe_icon']) || changedExpiry.hasAny(['vibe_icon']) ? 'vibe_icon' :
-          added.hasAny(['voice_legend']) || changedExpiry.hasAny(['voice_legend']) ? 'voice_legend' : '';
-        let allowed = ['pure_love', 'verified_host', 'verified_singer', 'vibe_king', 'vibe_master', 'vip_member', 'voice_host', 'diamond_soul', 'heart_keeper', 'meowians', 'power_speaker', 'royal_elite', 'star_voyager', 'vibe_icon', 'voice_legend'];
+          '';
+        let allowed = ['boss', 'diamond_duchess', 'elite_ruler', 'pk_king', 'pk_queen', 'pure_love', 'royal_phantom', 'singer', 'super_rich', 'vibe_master', 'vip_member'];
+        let price =
+          titleId == 'boss' ? 1000 :
+          titleId == 'diamond_duchess' ? 2000 :
+          titleId == 'elite_ruler' ? 3000 :
+          titleId == 'pk_king' ? 4000 :
+          titleId == 'pk_queen' ? 5000 :
+          titleId == 'pure_love' ? 6000 :
+          titleId == 'royal_phantom' ? 7000 :
+          titleId == 'singer' ? 8000 :
+          titleId == 'super_rich' ? 9000 :
+          titleId == 'vibe_master' ? 10000 :
+          titleId == 'vip_member' ? 11000 : -1;
         let oldExpiry = titleId in oldExpiryMap ? oldExpiryMap[titleId] : null;
         let expectedExpiry = request.time + duration.value(3, 'd');
         return titleId in allowed && (added.size() == 1 || changedExpiry.size() == 1) &&
           oldData.coinBalance is int && data.coinBalance is int &&
-          data.coinBalance == oldData.coinBalance - 1000 && data.coinBalance >= 0 &&
+          data.coinBalance == oldData.coinBalance - price && data.coinBalance >= 0 &&
           newOwned.toSet().size() == oldOwned.toSet().size() + (titleId in oldOwned.toSet() ? 0 : 1) &&
           newOwned.hasAll(oldOwned) &&
           (titleId in oldOwned ? (oldExpiry == null || (oldExpiry is timestamp && oldExpiry <= request.time)) : true) &&
