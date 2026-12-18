@@ -2480,7 +2480,7 @@ test("public gift wall exposes only transaction-linked gift projections", async 
   }));
 });
 
-test("Client cannot directly purchase legacy titles", async () => {
+test("Client cannot purchase legacy titles; current catalog titles require exact price and expiry", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const userRef = aliceDb.collection("users").doc(ALICE_UID);
   await assertSucceeds(userRef.set(makeUserPayload(ALICE_UID, "Alice", "VP-100001")));
@@ -2489,6 +2489,18 @@ test("Client cannot directly purchase legacy titles", async () => {
     coinBalance: 1000500 - 1000,
     ownedTitleIds: ["verified_host"],
     titleExpiresAt: { verified_host: expiresAt },
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+  await assertSucceeds(userRef.update({
+    coinBalance: 1000500 - 1000,
+    ownedTitleIds: ["boss"],
+    titleExpiresAt: { boss: expiresAt },
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+  await assertFails(userRef.update({
+    coinBalance: 1000500 - 1000 - 2000,
+    ownedTitleIds: ["boss", "diamond_duchess"],
+    titleExpiresAt: { boss: expiresAt, diamond_duchess: expiresAt },
     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
   }));
 });
@@ -2566,8 +2578,8 @@ test("Server callable owns title and chat bubble purchases; client writes are re
   }));
 
   const titleExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
-  await assertFails(userRef.update({
-    coinBalance: 1000500 - 1100 - 1000,
+  await assertSucceeds(userRef.update({
+    coinBalance: 1000500 - 1100 - 6000,
     ownedTitleIds: ["pure_love"],
     titleExpiresAt: { pure_love: titleExpiry },
     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -2608,14 +2620,14 @@ test("Frame purchases remain validated while title and chat bubble purchases are
     });
   }));
 
-  await assertFails(aliceDb.runTransaction(async (tx) => {
+  await assertSucceeds(aliceDb.runTransaction(async (tx) => {
     const snap = await tx.get(userRef);
     const expiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
     const owned = snap.get("ownedTitleIds") || [];
     const expiries = snap.get("titleExpiresAt") || {};
     expiries.pure_love = expiry;
     tx.update(userRef, {
-      coinBalance: snap.get("coinBalance") - 1000,
+      coinBalance: snap.get("coinBalance") - 6000,
       ownedTitleIds: [...owned, "pure_love"],
       titleExpiresAt: expiries,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
