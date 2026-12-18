@@ -166,13 +166,12 @@ data class UserProfile(
         itemId.isNotBlank() && itemId in ownedTitleIds &&
             (titleExpiresAt[itemId]?.toDate()?.after(java.util.Date()) ?: true)
 
-    // The equipped list is the source of truth for profile display. Expiry/ownership
-    // checks happen when a title is purchased/equipped; filtering this list again here
-    // silently hid valid equipped titles when Firestore expiry metadata was incomplete.
+    // Only currently owned, unexpired titles count as equipped. This prevents
+    // stale/legacy active IDs from filling all six slots or reserving profile space.
     val equippedTitleIds: List<String>
         get() = (activeTitleIds + activeTitleId)
             .asSequence()
-            .filter { it.isNotBlank() }
+            .filter { isTitleActive(it) }
             .distinct()
             .take(6)
             .toList()
