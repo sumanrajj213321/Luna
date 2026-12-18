@@ -1450,22 +1450,24 @@ fun Modifier.premiumShimmer(): Modifier {
 @Composable
 fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
     val level = vipLevel.coerceIn(1L, 10L).toInt()
+    // Use the transparent PNG artwork; the previous JPEG assets had opaque
+    // black square backgrounds when displayed in Explore and profile rows.
     val badgeRes = when (level) {
-        1 -> R.drawable.vip1mostnew
-        2 -> R.drawable.vip2mostnew
-        3 -> R.drawable.vip3mostnew
-        4 -> R.drawable.vip4mostnew
-        5 -> R.drawable.vip5mostnew
-        6 -> R.drawable.vip6mostnew
-        7 -> R.drawable.vip7mostnew
-        8 -> R.drawable.vip8mostnew
-        9 -> R.drawable.vip9mostnew
-        else -> R.drawable.vip10mostnew
+        1 -> R.drawable.vip1_custom_badge
+        2 -> R.drawable.vip2_custom_badge
+        3 -> R.drawable.vip3_custom_badge
+        4 -> R.drawable.vip4_custom_badge
+        5 -> R.drawable.vip5_custom_badge
+        6 -> R.drawable.vip6_custom_badge
+        7 -> R.drawable.vip7_custom_badge
+        8 -> R.drawable.vip8_custom_badge
+        9 -> R.drawable.vip9_custom_badge
+        else -> R.drawable.vip10_custom_badge
     }
     Image(
         painter = painterResource(badgeRes),
         contentDescription = "VIP $level badge",
-        modifier = modifier.size(width = 54.dp, height = 44.dp).premiumShimmer(),
+        modifier = modifier.size(32.dp),
         contentScale = ContentScale.Fit
     )
 }
