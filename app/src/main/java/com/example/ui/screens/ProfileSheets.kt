@@ -1005,13 +1005,13 @@ private fun FollowEdgeRow(
             .then(
                 if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
             )
-            .padding(vertical = 4.dp)
+            .padding(vertical = 8.dp)
             .testTag("follow_edge_row_${edge.peerId}")
     ) {
-        VibeAvatar(edge.peerAvatarUrl, edge.peerName, size = 40.dp)
+        VibeAvatar(edge.peerAvatarUrl, edge.peerName, size = 56.dp)
         Text(
             text = edge.peerName,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f, fill = false)
         )
