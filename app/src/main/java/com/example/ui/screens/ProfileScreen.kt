@@ -483,7 +483,8 @@ fun ProfileScreen(
                     }
                 }
 
-                // Country label sits just below the cover on the right; the level badge stays in its original ID row.
+                // Country label and level badge are stacked at the upper-right,
+                // keeping the level directly below the flag and above the family title.
                 countryOptionForName(profile.location)?.let { country ->
                     Row(
                         modifier = Modifier.align(Alignment.TopEnd).padding(top = 145.dp, end = 8.dp),
@@ -494,6 +495,14 @@ fun ProfileScreen(
                         Text(country.name, color = Color(0xFF9296A8), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
+                Box(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 174.dp, end = 8.dp)
+                ) {
+                    LevelBadge(
+                        level = LevelProgression.levelForXp(profile.xp),
+                        modifier = Modifier.clickable { showLevelInfo = true }
+                    )
+                }
 
                 if (linkedTagType.equals("COUPLE", ignoreCase = true) && linkedPartnerId.isNotBlank()) {
                     // Keep the ribbon anchored just above the cover's bottom edge.
@@ -502,14 +511,17 @@ fun ProfileScreen(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(top = 72.dp, end = 0.dp)
-                            .width(190.dp)
+                            .width(220.dp)
                             .height(62.dp)
                             .clickable { onOpenRelationships() }
                     ) {
+                        // Keep the original artwork at its exact size so its butterfly/
+                        // heart icon does not enlarge; the wider hit area gives the ribbon
+                        // additional room without scaling the icon.
                         Image(
                             painter = painterResource(id = R.drawable.blessing_ribbon),
                             contentDescription = "Couple blessing ribbon",
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.align(Alignment.CenterStart).width(190.dp).height(62.dp),
                             contentScale = ContentScale.Fit
                         )
                         Box(
@@ -628,7 +640,7 @@ fun ProfileScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
+
                     }
                     // Only show the 11 uploaded original title artworks. Old/unknown
                     // title IDs are intentionally omitted instead of rendering text pills.
