@@ -808,14 +808,20 @@ data class ShopCosmeticItem(
 )
 
 object VibeShopCatalog {
+    // Current uploaded title collection (11 original drawable-nodpi assets).
+    // Prices increase by 1,000 coins from 1,000 through 11,000.
     val titles = listOf(
-        ShopCosmeticItem("pure_love", "Pure Love", 1_000L, 0xFFFF9EC8, "3 days · Profile title"),
-        ShopCosmeticItem("verified_host", "Verified Host", 1_000L, 0xFF7DD3FC, "3 days · Profile title"),
-        ShopCosmeticItem("verified_singer", "Verified Singer", 1_000L, 0xFFC4B5FD, "3 days · Profile title"),
-        ShopCosmeticItem("vibe_king", "Vibe King", 1_000L, 0xFFFBBF24, "3 days · Profile title"),
-        ShopCosmeticItem("vibe_master", "Vibe Master", 1_000L, 0xFF34D399, "3 days · Profile title"),
-        ShopCosmeticItem("vip_member", "VIP Member", 1_000L, 0xFFF0ABFC, "3 days · Profile title"),
-        ShopCosmeticItem("voice_host", "Voice Host", 1_000L, 0xFF67E8F9, "3 days · Profile title")
+        ShopCosmeticItem("boss", "Boss", 1_000L, 0xFFFFB84D, "3 days · Profile title"),
+        ShopCosmeticItem("diamond_duchess", "Diamond Duchess", 2_000L, 0xFF9BD7FF, "3 days · Profile title"),
+        ShopCosmeticItem("elite_ruler", "Elite Ruler", 3_000L, 0xFFB69CFF, "3 days · Profile title"),
+        ShopCosmeticItem("pk_king", "PK King", 4_000L, 0xFFFFD166, "3 days · Profile title"),
+        ShopCosmeticItem("pk_queen", "PK Queen", 5_000L, 0xFFFF91C8, "3 days · Profile title"),
+        ShopCosmeticItem("pure_love", "Pure Love", 6_000L, 0xFFFF9EC8, "3 days · Profile title"),
+        ShopCosmeticItem("royal_phantom", "Royal Phantom", 7_000L, 0xFF9D8CFF, "3 days · Profile title"),
+        ShopCosmeticItem("singer", "Singer", 8_000L, 0xFF70D6C3, "3 days · Profile title"),
+        ShopCosmeticItem("super_rich", "Super Rich", 9_000L, 0xFFFFC857, "3 days · Profile title"),
+        ShopCosmeticItem("vibe_master", "Vibe Master", 10_000L, 0xFF65DFA7, "3 days · Profile title"),
+        ShopCosmeticItem("vip_member", "VIP Member", 11_000L, 0xFFE6A5F7, "3 days · Profile title")
     )
     val frames = listOf(
         ShopCosmeticItem("uploaded_frame_01", "Profile Frame", 1100L, 0xFFFF6B8A, "Uploaded profile frame · 3 days"),
