@@ -57,6 +57,7 @@ import com.example.data.model.ShopCosmeticItem
 import com.example.ui.components.VibeCoinIcon
 import com.example.ui.components.VibeAvatar
 import com.example.ui.components.VipMiniBadge
+import com.example.ui.components.VipBadgeArtwork
 import com.example.ui.components.premiumShimmer
 import com.example.ui.theme.VibeGold
 import com.example.ui.theme.VibeViolet
@@ -175,11 +176,9 @@ fun ShopScreen(
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     Text("YUNA • EXCLUSIVE MEMBERSHIP", color = color, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
-                                    Image(
-                                        painter = painterResource(badgeRes),
-                                        contentDescription = "${tier.title} badge",
-                                        modifier = Modifier.size(176.dp).premiumShimmer(),
-                                        contentScale = ContentScale.Fit
+                                    VipBadgeArtwork(
+                                        vipLevel = tier.level,
+                                        modifier = Modifier.size(176.dp).premiumShimmer()
                                     )
                                     Text(tier.title, color = color, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
                                     Text("30 DAYS OF PREMIUM STATUS", color = Color(0xFF756A78), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
