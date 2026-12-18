@@ -2586,12 +2586,12 @@ test("Server callable owns title and chat bubble purchases; client writes are re
   }));
 });
 
-test("Android client cannot complete title or chat bubble purchases directly", async () => {
+test("Frame purchases remain validated while title and chat bubble purchases are server-only", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const userRef = aliceDb.collection("users").doc(ALICE_UID);
   await assertSucceeds(userRef.set(makeUserPayload(ALICE_UID, "Alice", "VP-100001")));
 
-  await assertFails(aliceDb.runTransaction(async (tx) => {
+  await assertSucceeds(aliceDb.runTransaction(async (tx) => {
     const snap = await tx.get(userRef);
     const now = Date.now();
     const expiry = new Date(now + 3 * 24 * 60 * 60 * 1000);
