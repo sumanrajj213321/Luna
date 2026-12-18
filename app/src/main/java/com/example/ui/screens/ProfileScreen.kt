@@ -1367,7 +1367,7 @@ fun ProfileScreen(
                     db.runTransaction { tx ->
                         val mine = tx.get(myFollowing)
                         val theirs = tx.get(theirFollower)
-                        if (!mine.exists() && !theirs.exists()) {
+                        if (!mine.exists()) {
                             tx.set(myFollowing, mapOf(
                                 "peerId" to edge.peerId,
                                 "peerName" to edge.peerName,
@@ -1375,6 +1375,9 @@ fun ProfileScreen(
                                 "peerGender" to edge.peerGender,
                                 "createdAt" to FieldValue.serverTimestamp()
                             ))
+                            tx.update(myUser, "followingCount", FieldValue.increment(1L))
+                        }
+                        if (!theirs.exists()) {
                             tx.set(theirFollower, mapOf(
                                 "peerId" to uid,
                                 "peerName" to profile.username,
@@ -1382,7 +1385,6 @@ fun ProfileScreen(
                                 "peerGender" to profile.gender,
                                 "createdAt" to FieldValue.serverTimestamp()
                             ))
-                            tx.update(myUser, "followingCount", FieldValue.increment(1L))
                             tx.update(targetUser, "followersCount", FieldValue.increment(1L))
                         }
                     }
