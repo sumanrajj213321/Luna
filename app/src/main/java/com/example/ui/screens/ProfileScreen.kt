@@ -2036,7 +2036,7 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
         9 -> R.drawable.charm9new
         10 -> R.drawable.charm10new
         11 -> R.drawable.charm11new
-        else -> R.drawable.charm12transparent
+        else -> R.drawable.charm12new
     }
     // Expand the plaque as the charm total grows so multi-digit counts stay
     // inside the artwork instead of being clipped by the old fixed 82dp width.
@@ -2064,26 +2064,29 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
                     val rightWidth = size.height * (sourceWidth - rightCut) / sourceHeight
                     val middleWidth = (size.width - leftWidth - rightWidth).coerceAtLeast(1f)
                     onDrawWithContent {
+                        // Overlap slice joins by one pixel to prevent hairline seams.
+                        val leftDst = leftWidth.toInt()
+                        val middleDst = middleWidth.toInt()
                         drawImage(
                             bannerBitmap,
                             srcOffset = IntOffset.Zero,
-                            srcSize = IntSize(leftCut, sourceHeight),
+                            srcSize = IntSize(leftCut + 1, sourceHeight),
                             dstOffset = IntOffset.Zero,
-                            dstSize = IntSize(leftWidth.toInt(), size.height.toInt())
+                            dstSize = IntSize(leftDst + 1, size.height.toInt())
                         )
                         drawImage(
                             bannerBitmap,
                             srcOffset = IntOffset(leftCut, 0),
-                            srcSize = IntSize(rightCut - leftCut, sourceHeight),
-                            dstOffset = IntOffset(leftWidth.toInt(), 0),
-                            dstSize = IntSize(middleWidth.toInt(), size.height.toInt())
+                            srcSize = IntSize(rightCut - leftCut + 1, sourceHeight),
+                            dstOffset = IntOffset(leftDst, 0),
+                            dstSize = IntSize(middleDst + 1, size.height.toInt())
                         )
                         drawImage(
                             bannerBitmap,
                             srcOffset = IntOffset(rightCut, 0),
                             srcSize = IntSize(sourceWidth - rightCut, sourceHeight),
-                            dstOffset = IntOffset((leftWidth + middleWidth).toInt(), 0),
-                            dstSize = IntSize(rightWidth.toInt(), size.height.toInt())
+                            dstOffset = IntOffset(leftDst + middleDst, 0),
+                            dstSize = IntSize(rightWidth.toInt() + 1, size.height.toInt())
                         )
                     }
                 },
