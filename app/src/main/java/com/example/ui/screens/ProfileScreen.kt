@@ -1356,6 +1356,38 @@ fun ProfileScreen(
             showBlockedTab = false,
             showFriendsTab = true,
             onInspectUserById = onInspectUserById,
+            onFollowUser = { edge ->
+                val db = FirebaseFirestore.getInstance()
+                val uid = profile.userId
+                if (uid.isNotBlank() && edge.peerId.isNotBlank() && uid != edge.peerId) {
+                    val myUser = db.collection("users").document(uid)
+                    val targetUser = db.collection("users").document(edge.peerId)
+                    val myFollowing = myUser.collection("following").document(edge.peerId)
+                    val theirFollower = targetUser.collection("followers").document(uid)
+                    db.runTransaction { tx ->
+                        val mine = tx.get(myFollowing)
+                        val theirs = tx.get(theirFollower)
+                        if (!mine.exists() && !theirs.exists()) {
+                            tx.set(myFollowing, mapOf(
+                                "peerId" to edge.peerId,
+                                "peerName" to edge.peerName,
+                                "peerAvatarUrl" to edge.peerAvatarUrl,
+                                "peerGender" to edge.peerGender,
+                                "createdAt" to FieldValue.serverTimestamp()
+                            ))
+                            tx.set(theirFollower, mapOf(
+                                "peerId" to uid,
+                                "peerName" to profile.username,
+                                "peerAvatarUrl" to profile.avatarUrl,
+                                "peerGender" to profile.gender,
+                                "createdAt" to FieldValue.serverTimestamp()
+                            ))
+                            tx.update(myUser, "followingCount", FieldValue.increment(1L))
+                            tx.update(targetUser, "followersCount", FieldValue.increment(1L))
+                        }
+                    }
+                }
+            },
             onUnblockUser = onUnblockUser,
             onDismiss = { showSocialSheet = false }
         )
