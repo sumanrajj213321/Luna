@@ -612,21 +612,79 @@ class UserRepository(
         val uid = requireUserId()
         val docPath = "users/$uid"
         return try {
-            when (category) {
-                "TITLE" -> {
-                    require(com.example.data.model.VibeShopCatalog.titles.any { it.id == itemId }) { "Invalid title item." }
-                    FirebaseFunctions.getInstance("asia-south1")
-                        .getHttpsCallable("purchaseShopTitle")
-                        .call(mapOf("titleId" to itemId)).await()
+            val profileRef = db.collection("users").document(uid)
+            db.runTransaction { transaction ->
+                val snapshot = transaction.get(profileRef)
+                require(snapshot.exists()) { "Profile not found." }
+                val coinBalance = snapshot.getLong("coinBalance") ?: 0L
+                val now = System.currentTimeMillis()
+                val expiryDuration = 3L * 24 * 60 * 60 * 1000
+                when (category) {
+                    "TITLE" -> {
+                        val item = com.example.data.model.VibeShopCatalog.titles.firstOrNull { it.id == itemId }
+                            ?: throw IllegalArgumentException("Invalid title item.")
+                        val prices = mapOf(
+                            "boss" to 1000L, "diamond_duchess" to 2000L,
+                            "elite_ruler" to 3000L, "pk_king" to 4000L,
+                            "pk_queen" to 5000L, "pure_love" to 6000L,
+                            "royal_phantom" to 7000L, "singer" to 8000L,
+                            "super_rich" to 9000L, "vibe_master" to 10000L,
+                            "vip_member" to 11000L
+                        )
+                        val price = prices[itemId] ?: throw IllegalArgumentException("Invalid title item.")
+                        val expiryMap = (snapshot.get("titleExpiresAt") as? Map<*, *>)
+                            ?.entries?.mapNotNull { (key, value) -> (key as? String)?.let { it to value } }?.toMap()
+                            ?: emptyMap()
+                        val currentExpiry = expiryMap[itemId] as? Timestamp
+                        require(currentExpiry == null || currentExpiry.toDate().time <= now) {
+                            "You already own this title. It expires first."
+                        }
+                        require(coinBalance >= price) { "Not enough coins. Need $price coins." }
+                        val owned = (snapshot.get("ownedTitleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                        val expiry = Timestamp(Date(now + expiryDuration))
+                        transaction.update(profileRef, mapOf(
+                            "coinBalance" to coinBalance - price,
+                            "ownedTitleIds" to if (itemId in owned) owned else owned + itemId,
+                            "titleExpiresAt" to (expiryMap + (itemId to expiry)),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        ))
+                    }
+                    "FRAME" -> {
+                        val item = com.example.data.model.VibeShopCatalog.frames.firstOrNull { it.id == itemId }
+                            ?: throw IllegalArgumentException("Invalid frame item.")
+                        val price = item.price.toLong()
+                        val expiryMap = (snapshot.get("frameExpiresAt") as? Map<*, *>)
+                            ?.entries?.mapNotNull { (key, value) -> (key as? String)?.let { it to value } }?.toMap()
+                            ?: emptyMap()
+                        val currentExpiry = expiryMap[itemId] as? Timestamp
+                        require(currentExpiry == null || currentExpiry.toDate().time <= now) {
+                            "You already own this frame. It expires first."
+                        }
+                        require(coinBalance >= price) { "Not enough coins. Need $price coins." }
+                        val owned = (snapshot.get("ownedFrameIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                        val expiryMillis = when {
+                            itemId.startsWith("uploaded_frame_") || itemId == "purple_music" -> 3L * expiryDuration
+                            itemId == "new_year_2027" -> 30L * 24 * 60 * 60 * 1000
+                            itemId.startsWith("vip_dragon_") || itemId.startsWith("vip_gold_banner_") ->
+                                (snapshot.get("vipExpiresAt") as? Timestamp)?.toDate()?.time
+                                    ?: throw IllegalArgumentException("An active VIP subscription is required.")
+                            else -> 7L * 24 * 60 * 60 * 1000
+                        }
+                        val expiry = if (itemId.startsWith("vip_dragon_") || itemId.startsWith("vip_gold_banner_"))
+                            Timestamp(Date(expiryMillis)) else Timestamp(Date(now + expiryMillis))
+                        transaction.update(profileRef, mapOf(
+                            "coinBalance" to coinBalance - price,
+                            "ownedFrameIds" to if (itemId in owned) owned else owned + itemId,
+                            "activeFrameId" to itemId,
+                            "frameExpiresAt" to (expiryMap + (itemId to expiry)),
+                            "lastFramePurchaseAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        ))
+                    }
+                    else -> throw IllegalArgumentException("Unsupported shop category.")
                 }
-                "FRAME" -> {
-                    require(com.example.data.model.VibeShopCatalog.frames.any { it.id == itemId }) { "Invalid frame item." }
-                    FirebaseFunctions.getInstance("asia-south1")
-                        .getHttpsCallable("purchaseShopFrame")
-                        .call(mapOf("frameId" to itemId)).await()
-                }
-                else -> throw IllegalArgumentException("Unsupported shop category.")
-            }
+                Unit
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
