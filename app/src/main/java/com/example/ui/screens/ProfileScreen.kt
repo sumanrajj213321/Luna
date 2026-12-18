@@ -439,7 +439,7 @@ fun ProfileScreen(
         // so the profile tags/stats do not sit below a reserved empty title area.
         val equippedTitleCount = profile.equippedTitleIds.distinct().take(6).size
         val equippedTitleRows = (equippedTitleCount + 2) / 3
-        val profileHeaderHeight = 310.dp + (equippedTitleRows * 39).dp
+        val profileHeaderHeight = 330.dp + (equippedTitleRows * 39).dp
 
         // Full, uncropped cover with a compact identity row beneath it.
         item(key = "profile_cover_header") {
@@ -570,9 +570,6 @@ fun ProfileScreen(
                         )
                         BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel, modifier = Modifier.premiumShimmer())
-                        if (profileCharmLevel > 0) {
-                            CharmProfileBanner(level = profileCharmLevel)
-                        }
                         if (linkedTagType.isNotBlank() && !linkedTagType.equals("COUPLE", ignoreCase = true)) {
                             val relationshipLabel = when (linkedTagType.uppercase()) {
                                 "BRO" -> "Bro"
@@ -627,14 +624,25 @@ fun ProfileScreen(
                         )
                         LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
                     }
+                    // Render Charm on its own row so the username/VIP row
+                    // cannot push it off-screen on narrow devices.
+                    if (profileCharmLevel > 0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.Start,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CharmProfileBanner(level = profileCharmLevel)
+                        }
+                    }
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
                         AsyncImage(
                             model = R.drawable.official_admin,
                             contentDescription = "Official Admin",
                             modifier = Modifier
-                                .offset(x = (-42).dp)
-                                .width(286.dp)
-                                .height(42.dp)
+                                .padding(top = 2.dp)
+                                .width(360.dp)
+                                .height(56.dp)
                                 .premiumShimmer(),
                             contentScale = ContentScale.Fit
                         )
@@ -1961,11 +1969,11 @@ private fun CharmProfileBanner(level: Int) {
             context.resources.getIdentifier("charm${rank}new", "drawable", context.packageName)
         }
         if (drawableId != 0) {
-            val bannerWidth = if (rank >= 10) 116.dp else 108.dp
+            val bannerWidth = if (rank >= 10) 132.dp else 124.dp
             Image(
                 painter = painterResource(drawableId),
                 contentDescription = "Charm Level $rank",
-                modifier = Modifier.width(bannerWidth).height(34.dp),
+                modifier = Modifier.width(bannerWidth).height(38.dp),
                 contentScale = ContentScale.Fit
             )
         }
