@@ -699,44 +699,13 @@ service cloud.firestore {
           giftProfileUpdateMatches(userId, getAfter(giftPath).data);
       }
 
-      // Fast-path shop transactions before the legacy multi-purpose update validator.
-      // Each transaction is validated against its own exact changed-key set and price rules.
-      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId && (
-        (incoming().diff(existing()).affectedKeys().hasAny([
-          'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt', 'officialFrameEquipped'
-        ]) && (
-          (('lastFramePurchaseAt' in incoming()) &&
-           incoming().lastFramePurchaseAt == request.time &&
-           incoming().updatedAt == request.time &&
-           isValidFramePurchase(incoming(), existing())) ||
-          (incoming().updatedAt == request.time &&
-           incoming().role == existing().role &&
-           incoming().accountStatus == existing().accountStatus &&
-           isValidFrameEquip(incoming(), existing()))
-        )) ||
-        (incoming().diff(existing()).affectedKeys().hasAny([
-          'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId'
-        ]) && (isValidTitlePurchase(incoming(), existing()) || isValidTitleEquip(incoming(), existing()))) ||
-        (incoming().diff(existing()).affectedKeys().hasAny(['ownedBadgeIds', 'activeBadgeIds']) &&
-          (isValidBadgePurchase(incoming(), existing()) || isValidBadgeEquip(incoming(), existing()))) ||
-        (incoming().diff(existing()).affectedKeys().hasAny(['ownedChatBubbleIds', 'activeChatBubbleId']) &&
-          (isValidChatBubblePurchase(incoming(), existing()) || isValidChatBubbleEquip(incoming(), existing())))
-      );
-
       allow update: if isSignedIn() && (
-        incoming().diff(existing()).affectedKeys().hasAny(['lastDailyClaimDay', 'lastDailyClaimAt'])
-          ? isValidDailyRewardClaim(userId)
-          : (
-            incoming().diff(existing()).affectedKeys().hasAny(['ownedRelationshipRingIds'])
-              ? isValidRelationshipRingPurchase(userId)
-              : (
-
-        incoming().diff(existing()).affectedKeys().hasAny([
-          'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt', 'officialFrameEquipped'
-        ])
-        ? (
-            isValidId(userId) && request.auth.uid == userId &&
-            (
+        (
+          isValidId(userId) && request.auth.uid == userId &&
+          (
+            (incoming().diff(existing()).affectedKeys().hasAny([
+              'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt', 'officialFrameEquipped'
+            ]) && (
               (('lastFramePurchaseAt' in incoming()) &&
                incoming().lastFramePurchaseAt == request.time &&
                incoming().updatedAt == request.time &&
@@ -745,26 +714,22 @@ service cloud.firestore {
                incoming().role == existing().role &&
                incoming().accountStatus == existing().accountStatus &&
                isValidFrameEquip(incoming(), existing()))
-            )
-          )
-        : (
-          incoming().diff(existing()).affectedKeys().hasAny([
-            'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId'
-          ])
-          ? (isValidId(userId) && request.auth.uid == userId &&
-             (isValidTitlePurchase(incoming(), existing()) || isValidTitleEquip(incoming(), existing())))
-          : (
-            incoming().diff(existing()).affectedKeys().hasAny(['ownedBadgeIds', 'activeBadgeIds'])
-            ? (isValidId(userId) && request.auth.uid == userId &&
-               (isValidBadgePurchase(incoming(), existing()) || isValidBadgeEquip(incoming(), existing())))
-            : (
-              incoming().diff(existing()).affectedKeys().hasAny(['ownedChatBubbleIds', 'activeChatBubbleId'])
-              ? (isValidId(userId) && request.auth.uid == userId &&
-                 (isValidChatBubblePurchase(incoming(), existing()) || isValidChatBubbleEquip(incoming(), existing())))
-              : false
-            )
+            )) ||
+            (incoming().diff(existing()).affectedKeys().hasAny([
+              'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId'
+            ]) && (isValidTitlePurchase(incoming(), existing()) || isValidTitleEquip(incoming(), existing()))) ||
+            (incoming().diff(existing()).affectedKeys().hasAny(['ownedBadgeIds', 'activeBadgeIds']) &&
+              (isValidBadgePurchase(incoming(), existing()) || isValidBadgeEquip(incoming(), existing()))) ||
+            (incoming().diff(existing()).affectedKeys().hasAny(['ownedChatBubbleIds', 'activeChatBubbleId']) &&
+              (isValidChatBubblePurchase(incoming(), existing()) || isValidChatBubbleEquip(incoming(), existing())))
           )
         )
+        ? true
+        : (
+        incoming().diff(existing()).affectedKeys().hasAny(['lastDailyClaimDay', 'lastDailyClaimAt'])
+          ? isValidDailyRewardClaim(userId)
+          : (
+            false
         || (
                 (isSignedIn() && isValidId(userId) &&
                                        request.auth.uid == userId &&
@@ -1418,6 +1383,7 @@ service cloud.firestore {
            (!('activeAdminIds' in incoming()) || incoming().activeAdminIds.size() == 0))) &&
          incoming().diff(existing()).affectedKeys().hasOnly(['listenerCount', 'activeSpeakersCount', 'activeAdminIds', 'status', 'updatedAt']))
         ))
+        )
       );
 
       allow delete: if isSignedIn() && isValidId(roomId) && (
