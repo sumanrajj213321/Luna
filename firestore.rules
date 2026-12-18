@@ -494,24 +494,22 @@ service cloud.firestore {
       function isValidTitlePurchase(data, oldData) {
         let oldOwned = ('ownedTitleIds' in oldData && oldData.ownedTitleIds is list) ? oldData.ownedTitleIds : [];
         let newOwned = ('ownedTitleIds' in data && data.ownedTitleIds is list) ? data.ownedTitleIds : [];
-        let added = newOwned.toSet().difference(oldOwned.toSet());
-        let oldExpiryMap = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
-        let newExpiryMap = ('titleExpiresAt' in data && data.titleExpiresAt is map) ? data.titleExpiresAt : {};
-        let changedExpiry = newExpiryMap.diff(oldExpiryMap).affectedKeys();
+        let oldExpiry = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
+        let newExpiry = ('titleExpiresAt' in data && data.titleExpiresAt is map) ? data.titleExpiresAt : {};
         let titleId =
-          added.hasAny(['boss']) || changedExpiry.hasAny(['boss']) ? 'boss' :
-          added.hasAny(['diamond_duchess']) || changedExpiry.hasAny(['diamond_duchess']) ? 'diamond_duchess' :
-          added.hasAny(['elite_ruler']) || changedExpiry.hasAny(['elite_ruler']) ? 'elite_ruler' :
-          added.hasAny(['pk_king']) || changedExpiry.hasAny(['pk_king']) ? 'pk_king' :
-          added.hasAny(['pk_queen']) || changedExpiry.hasAny(['pk_queen']) ? 'pk_queen' :
-          added.hasAny(['pure_love']) || changedExpiry.hasAny(['pure_love']) ? 'pure_love' :
-          added.hasAny(['royal_phantom']) || changedExpiry.hasAny(['royal_phantom']) ? 'royal_phantom' :
-          added.hasAny(['singer']) || changedExpiry.hasAny(['singer']) ? 'singer' :
-          added.hasAny(['super_rich']) || changedExpiry.hasAny(['super_rich']) ? 'super_rich' :
-          added.hasAny(['vibe_master']) || changedExpiry.hasAny(['vibe_master']) ? 'vibe_master' :
-          added.hasAny(['vip_member']) || changedExpiry.hasAny(['vip_member']) ? 'vip_member' :
+          (newOwned.hasAny(['boss']) && (!oldOwned.hasAny(['boss']) || !('boss' in oldExpiry) || oldExpiry.boss <= request.time)) ? 'boss' :
+          (newOwned.hasAny(['diamond_duchess']) && (!oldOwned.hasAny(['diamond_duchess']) || !('diamond_duchess' in oldExpiry) || oldExpiry.diamond_duchess <= request.time)) ? 'diamond_duchess' :
+          (newOwned.hasAny(['elite_ruler']) && (!oldOwned.hasAny(['elite_ruler']) || !('elite_ruler' in oldExpiry) || oldExpiry.elite_ruler <= request.time)) ? 'elite_ruler' :
+          (newOwned.hasAny(['pk_king']) && (!oldOwned.hasAny(['pk_king']) || !('pk_king' in oldExpiry) || oldExpiry.pk_king <= request.time)) ? 'pk_king' :
+          (newOwned.hasAny(['pk_queen']) && (!oldOwned.hasAny(['pk_queen']) || !('pk_queen' in oldExpiry) || oldExpiry.pk_queen <= request.time)) ? 'pk_queen' :
+          (newOwned.hasAny(['pure_love']) && (!oldOwned.hasAny(['pure_love']) || !('pure_love' in oldExpiry) || oldExpiry.pure_love <= request.time)) ? 'pure_love' :
+          (newOwned.hasAny(['royal_phantom']) && (!oldOwned.hasAny(['royal_phantom']) || !('royal_phantom' in oldExpiry) || oldExpiry.royal_phantom <= request.time)) ? 'royal_phantom' :
+          (newOwned.hasAny(['singer']) && (!oldOwned.hasAny(['singer']) || !('singer' in oldExpiry) || oldExpiry.singer <= request.time)) ? 'singer' :
+          (newOwned.hasAny(['super_rich']) && (!oldOwned.hasAny(['super_rich']) || !('super_rich' in oldExpiry) || oldExpiry.super_rich <= request.time)) ? 'super_rich' :
+          (newOwned.hasAny(['vibe_master']) && (!oldOwned.hasAny(['vibe_master']) || !('vibe_master' in oldExpiry) || oldExpiry.vibe_master <= request.time)) ? 'vibe_master' :
+          (newOwned.hasAny(['vip_member']) && (!oldOwned.hasAny(['vip_member']) || !('vip_member' in oldExpiry) || oldExpiry.vip_member <= request.time)) ? 'vip_member' :
+          (newOwned.hasAny(['verified_host', 'diamond_soul', 'heart_keeper']) && (!oldOwned.hasAny(['verified_host', 'diamond_soul', 'heart_keeper']) || !('verified_host' in oldExpiry) || oldExpiry.verified_host <= request.time)) ? 'legacy_title' :
           '';
-        let allowed = ['boss', 'diamond_duchess', 'elite_ruler', 'pk_king', 'pk_queen', 'pure_love', 'royal_phantom', 'singer', 'super_rich', 'vibe_master', 'vip_member'];
         let price =
           titleId == 'boss' ? 1000 :
           titleId == 'diamond_duchess' ? 2000 :
@@ -523,19 +521,17 @@ service cloud.firestore {
           titleId == 'singer' ? 8000 :
           titleId == 'super_rich' ? 9000 :
           titleId == 'vibe_master' ? 10000 :
-          titleId == 'vip_member' ? 11000 : -1;
-        let oldExpiry = titleId in oldExpiryMap ? oldExpiryMap[titleId] : null;
+          titleId == 'vip_member' ? 11000 :
+          titleId == 'legacy_title' ? 1000 : -1;
         let expectedExpiry = request.time + duration.value(3, 'd');
-        return titleId in allowed && (added.size() == 1 || changedExpiry.size() == 1) &&
-          oldData.coinBalance is int && data.coinBalance is int &&
+        return titleId != '' && oldData.coinBalance is int && data.coinBalance is int &&
           data.coinBalance == oldData.coinBalance - price && data.coinBalance >= 0 &&
-          newOwned.toSet().size() == oldOwned.toSet().size() + (titleId in oldOwned.toSet() ? 0 : 1) &&
           newOwned.hasAll(oldOwned) &&
-          (titleId in oldOwned ? (oldExpiry == null || (oldExpiry is timestamp && oldExpiry <= request.time)) : true) &&
-          data.titleExpiresAt is map &&
-          data.titleExpiresAt[titleId] is timestamp &&
-          data.titleExpiresAt[titleId] > expectedExpiry - duration.value(10, 'm') &&
-          data.titleExpiresAt[titleId] <= expectedExpiry + duration.value(10, 'm') &&
+          (newOwned.size() == oldOwned.size() + (oldOwned.hasAny([titleId]) ? 0 : 1)) &&
+          newExpiry is map && titleId in newExpiry &&
+          newExpiry[titleId] is timestamp &&
+          newExpiry[titleId] > expectedExpiry - duration.value(10, 'm') &&
+          newExpiry[titleId] <= expectedExpiry + duration.value(10, 'm') &&
           (!('role' in oldData) || ('role' in data && data.role == oldData.role)) &&
           (!('accountStatus' in oldData) || ('accountStatus' in data && data.accountStatus == oldData.accountStatus)) &&
           (!('vipLevel' in oldData) || ('vipLevel' in data && data.vipLevel == oldData.vipLevel)) &&
