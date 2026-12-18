@@ -2040,17 +2040,51 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
                 .height(28.dp),
             contentAlignment = Alignment.CenterEnd
         ) {
+            val bannerBitmap = ImageBitmap.imageResource(artwork)
             Image(
-                painter = painterResource(artwork),
+                bitmap = bannerBitmap,
                 contentDescription = "Charm Level $rank",
-                modifier = Modifier.matchParentSize(),
+                modifier = Modifier.matchParentSize().drawWithCache {
+                    val sourceWidth = bannerBitmap.width
+                    val sourceHeight = bannerBitmap.height
+                    // Keep the crown/charm icon at its original width. Stretch only
+                    // the decorative middle strip as the count gains digits.
+                    val leftCut = (sourceWidth * 0.42f).toInt()
+                    val rightCut = (sourceWidth * 0.78f).toInt()
+                    val leftWidth = size.height * leftCut / sourceHeight
+                    val rightWidth = size.height * (sourceWidth - rightCut) / sourceHeight
+                    val middleWidth = (size.width - leftWidth - rightWidth).coerceAtLeast(1f)
+                    onDrawWithContent {
+                        drawImage(
+                            bannerBitmap,
+                            srcOffset = IntOffset.Zero,
+                            srcSize = IntSize(leftCut, sourceHeight),
+                            dstOffset = IntOffset.Zero,
+                            dstSize = IntSize(leftWidth.toInt(), size.height.toInt())
+                        )
+                        drawImage(
+                            bannerBitmap,
+                            srcOffset = IntOffset(leftCut, 0),
+                            srcSize = IntSize(rightCut - leftCut, sourceHeight),
+                            dstOffset = IntOffset(leftWidth.toInt(), 0),
+                            dstSize = IntSize(middleWidth.toInt(), size.height.toInt())
+                        )
+                        drawImage(
+                            bannerBitmap,
+                            srcOffset = IntOffset(rightCut, 0),
+                            srcSize = IntSize(sourceWidth - rightCut, sourceHeight),
+                            dstOffset = IntOffset((leftWidth + middleWidth).toInt(), 0),
+                            dstSize = IntSize(rightWidth.toInt(), size.height.toInt())
+                        )
+                    }
+                },
                 contentScale = ContentScale.FillBounds
             )
             Text(
                 text = countText,
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 10.dp),
+                    .align(Alignment.CenterStart)
+                    .padding(start = 40.dp),
                 color = Color.White,
                 fontSize = 8.sp,
                 fontWeight = FontWeight.ExtraBold,
