@@ -665,33 +665,40 @@ service cloud.firestore {
           giftProfileUpdateMatches(userId, getAfter(giftPath).data);
       }
 
-      allow update: if isSignedIn() && (
+      // Keep shop mutations in independent allow expressions. The previous
+      // combined expression evaluated every shop validator in one large branch,
+      // exceeding Firestore's 1,000-expression budget on valid purchases.
+      // Each path still checks the exact changed fields and full purchase/equip validator.
+      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+        incoming().diff(existing()).affectedKeys().hasAny([
+          'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt', 'officialFrameEquipped'
+        ]) &&
         (
-          isValidId(userId) && request.auth.uid == userId &&
-          (
-            (incoming().diff(existing()).affectedKeys().hasAny([
-              'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt', 'officialFrameEquipped'
-            ]) && (
-              (('lastFramePurchaseAt' in incoming()) &&
-               incoming().lastFramePurchaseAt == request.time &&
-               incoming().updatedAt == request.time &&
-               isValidFramePurchase(incoming(), existing())) ||
-              (incoming().updatedAt == request.time &&
-               incoming().role == existing().role &&
-               incoming().accountStatus == existing().accountStatus &&
-               isValidFrameEquip(incoming(), existing()))
-            )) ||
-            (incoming().diff(existing()).affectedKeys().hasAny([
-              'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId'
-            ]) && (isValidTitlePurchase(incoming(), existing()) || isValidTitleEquip(incoming(), existing()))) ||
-            (incoming().diff(existing()).affectedKeys().hasAny(['ownedBadgeIds', 'activeBadgeIds']) &&
-              (isValidBadgePurchase(incoming(), existing()) || isValidBadgeEquip(incoming(), existing()))) ||
-            (incoming().diff(existing()).affectedKeys().hasAny(['ownedChatBubbleIds', 'activeChatBubbleId']) &&
-              (isValidChatBubblePurchase(incoming(), existing()) || isValidChatBubbleEquip(incoming(), existing())))
-          )
-        )
-        ? true
-        : (
+          (('lastFramePurchaseAt' in incoming()) &&
+           incoming().lastFramePurchaseAt == request.time &&
+           incoming().updatedAt == request.time &&
+           isValidFramePurchase(incoming(), existing())) ||
+          (incoming().updatedAt == request.time &&
+           incoming().role == existing().role &&
+           incoming().accountStatus == existing().accountStatus &&
+           isValidFrameEquip(incoming(), existing()))
+        );
+
+      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+        incoming().diff(existing()).affectedKeys().hasAny([
+          'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId'
+        ]) &&
+        (isValidTitlePurchase(incoming(), existing()) || isValidTitleEquip(incoming(), existing()));
+
+      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+        incoming().diff(existing()).affectedKeys().hasAny(['ownedBadgeIds', 'activeBadgeIds']) &&
+        (isValidBadgePurchase(incoming(), existing()) || isValidBadgeEquip(incoming(), existing()));
+
+      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+        incoming().diff(existing()).affectedKeys().hasAny(['ownedChatBubbleIds', 'activeChatBubbleId']) &&
+        (isValidChatBubblePurchase(incoming(), existing()) || isValidChatBubbleEquip(incoming(), existing()));
+
+      allow update: if isSignedIn() && (
         incoming().diff(existing()).affectedKeys().hasAny(['lastDailyClaimDay', 'lastDailyClaimAt'])
           ? isValidDailyRewardClaim(userId)
           : (
