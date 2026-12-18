@@ -60,53 +60,19 @@ service cloud.firestore {
     // --- Validation Helpers ---
 
     function shopFramePrice(itemId) {
-      return itemId == 'uploaded_frame_01' ? 1100 :
-             itemId == 'uploaded_frame_02' ? 1200 :
-             itemId == 'uploaded_frame_03' ? 1300 :
-             itemId == 'uploaded_frame_04' ? 1400 :
-             itemId == 'uploaded_frame_05' ? 1500 :
-             itemId == 'uploaded_frame_06' ? 1600 :
-             itemId == 'uploaded_frame_07' ? 1700 :
-             itemId == 'uploaded_frame_08' ? 1800 :
-             itemId == 'uploaded_frame_09' ? 1900 :
-             itemId == 'uploaded_frame_10' ? 2000 :
-             itemId == 'uploaded_frame_11' ? 2100 :
-             itemId == 'uploaded_frame_12' ? 2200 :
-             itemId == 'uploaded_frame_13' ? 2300 :
-             itemId == 'uploaded_frame_14' ? 2400 :
-             itemId == 'uploaded_frame_15' ? 2500 :
-             itemId == 'uploaded_frame_16' ? 2600 :
-             itemId == 'uploaded_frame_17' ? 2700 :
-             itemId == 'uploaded_frame_18' ? 2800 :
-             itemId == 'uploaded_frame_19' ? 2900 :
-             itemId == 'uploaded_frame_20' ? 3000 :
-             itemId == 'uploaded_frame_21' ? 3100 :
-             itemId == 'uploaded_frame_22' ? 3200 :
-             itemId == 'uploaded_frame_23' ? 3300 :
-             itemId == 'uploaded_frame_24' ? 3400 :
-             itemId == 'uploaded_frame_25' ? 3500 :
-             itemId == 'uploaded_frame_26' ? 3600 :
-             itemId == 'uploaded_frame_27' ? 3700 :
-             itemId == 'uploaded_frame_28' ? 3800 :
-             itemId == 'uploaded_frame_29' ? 3900 :
-             itemId == 'uploaded_frame_30' ? 4000 :
-             itemId == 'uploaded_frame_31' ? 4100 :
-             itemId == 'uploaded_frame_32' ? 4200 :
-             itemId == 'uploaded_frame_33' ? 4300 :
-             itemId == 'uploaded_frame_34' ? 4400 :
-             itemId == 'uploaded_frame_35' ? 4500 :
-             itemId == 'uploaded_frame_36' ? 4600 :
-             itemId == 'uploaded_frame_37' ? 4700 :
-             itemId == 'uploaded_frame_38' ? 4800 :
-             itemId == 'purple_music' ? 1000 :
-             itemId == 'neon_cyan' ? 15000 :
-             itemId == 'rose_gold' ? 25000 :
-             itemId == 'royal_gold' ? 40000 :
-             itemId == 'galaxy' ? 60000 :
-             itemId == 'aurora' ? 80000 :
-             itemId == 'new_year_2027' ? 500000 : -1;
+      // Uploaded frames 01-38 are priced linearly; parse the suffix once
+      // instead of evaluating a long chain of per-frame comparisons.
+      return itemId is string && itemId.matches('uploaded_frame_(0[1-9]|[12][0-9]|3[0-8])')
+        ? 1000 + int(itemId.split('_')[2]) * 100
+        : itemId == 'purple_music' ? 1000
+        : itemId == 'neon_cyan' ? 15000
+        : itemId == 'rose_gold' ? 25000
+        : itemId == 'royal_gold' ? 40000
+        : itemId == 'galaxy' ? 60000
+        : itemId == 'aurora' ? 80000
+        : itemId == 'new_year_2027' ? 500000
+        : -1;
     }
-
     function vipFrameLevel(frameId) {
       return frameId is string && frameId.matches('vip_dragon_[1-8]')
         ? int(frameId.split('_')[2])
