@@ -501,15 +501,6 @@ fun ProfileScreen(
                         Text(country.name, color = Color(0xFF9296A8), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-                Box(
-                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 174.dp, end = 8.dp)
-                ) {
-                    LevelBadge(
-                        level = LevelProgression.levelForXp(profile.xp),
-                        modifier = Modifier.clickable { showLevelInfo = true }
-                    )
-                }
-
                 if (linkedTagType.equals("COUPLE", ignoreCase = true) && linkedPartnerId.isNotBlank()) {
                     // Keep the ribbon anchored just above the cover's bottom edge.
                     // The artwork never scales, pulses, or moves; only the partner photo is dynamic.
@@ -619,8 +610,30 @@ fun ProfileScreen(
                             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
                             maxLines = 1
                         )
-                        BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
                         if (profile.isVipActive) VipMiniBadge(profile.vipLevel, modifier = Modifier.premiumShimmer())
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
+                        Text(
+                            "ID: " + profile.vibeId.removePrefix("VP-"),
+                            modifier = Modifier.clickable {
+                                clipboardManager.setText(AnnotatedString(profile.vibeId))
+                                onCopyVibeId?.invoke(profile.vibeId)
+                            },
+                            color = Color(0xFF9296A8),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 11.sp,
+                            maxLines = 1
+                        )
+                        LevelBadge(
+                            level = LevelProgression.levelForXp(profile.xp),
+                            modifier = Modifier.clickable { showLevelInfo = true }
+                        )
                         if (profileCharmLevel > 0) {
                             CharmProfileBanner(
                                 level = profileCharmLevel,
@@ -666,21 +679,7 @@ fun ProfileScreen(
                             )
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            "ID: " + profile.vibeId.removePrefix("VP-"),
-                            modifier = Modifier.weight(1f).clickable {
-                                clipboardManager.setText(AnnotatedString(profile.vibeId))
-                                onCopyVibeId?.invoke(profile.vibeId)
-                            },
-                            color = Color(0xFF171717),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
 
-                    }
                     // Only show the 11 uploaded original title artworks. Old/unknown
                     // title IDs are intentionally omitted instead of rendering text pills.
                     val titleArtworks = mapOf(
