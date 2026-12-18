@@ -430,10 +430,16 @@ fun ProfileScreen(
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
 
+        // Header grows only for equipped title rows; with no titles it collapses
+        // so the profile tags/stats do not sit below a reserved empty title area.
+        val equippedTitleCount = profile.equippedTitleIds.distinct().take(6).size
+        val equippedTitleRows = (equippedTitleCount + 2) / 3
+        val profileHeaderHeight = 310.dp + (equippedTitleRows * 39).dp
+
         // Full, uncropped cover with a compact identity row beneath it.
         item(key = "profile_cover_header") {
             Box(
-                modifier = Modifier.fillMaxWidth().height(410.dp).padding(horizontal = 14.dp)
+                modifier = Modifier.fillMaxWidth().height(profileHeaderHeight).padding(horizontal = 14.dp)
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth().height(142.dp).background(Color.White)
