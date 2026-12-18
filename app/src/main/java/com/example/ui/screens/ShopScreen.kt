@@ -285,9 +285,10 @@ fun ShopScreen(
                 }
             }
             if (selectedTab == 2) {
+                val validEquippedTitleCount = profile.equippedTitleIds.count { profile.isTitleActive(it) }
                 item(key = "title_equipped_count") {
                     Text(
-                        "Equipped: ${profile.equippedTitleIds.size.coerceAtMost(6)}/6",
+                        "Equipped: ${validEquippedTitleCount.coerceAtMost(6)}/6",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(bottom = 2.dp)
@@ -302,7 +303,7 @@ fun ShopScreen(
                         titleRow.forEach { title ->
                             val owned = profile.isTitleActive(title.id)
                             val equipped = title.id in profile.equippedTitleIds
-                            val titleSlotsFull = profile.equippedTitleIds.size >= 6 && !equipped
+                            val titleSlotsFull = validEquippedTitleCount >= 6 && !equipped
                             val artwork = when (title.id) {
                                 "boss" -> R.drawable.boss
                                 "diamond_duchess" -> R.drawable.diamond_duchess
