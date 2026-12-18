@@ -104,6 +104,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -1945,21 +1946,24 @@ private suspend fun <T> awaitMomentTask(task: Task<T>): T =
 
 // Super Admin profile frame wiring is restricted to official Vibe ID 102033.
 
-/** Profile charm banner using the uploaded level-specific wide artwork. */
+/** Shows exactly one active Charm banner. A level change disposes the previous
+ * drawable composition immediately so an older level can never remain stacked. */
 @Composable
 private fun CharmProfileBanner(level: Int) {
     val context = LocalContext.current
     val rank = level.coerceIn(1, 12)
-    val drawableId = remember(rank) {
-        context.resources.getIdentifier("charm${rank}new", "drawable", context.packageName)
-    }
-    if (drawableId != 0) {
-        val bannerWidth = if (rank >= 10) 116.dp else 108.dp
-        Image(
-            painter = painterResource(drawableId),
-            contentDescription = "Charm Level $rank",
-            modifier = Modifier.width(bannerWidth).height(34.dp),
-            contentScale = ContentScale.Fit
-        )
+    key(rank) {
+        val drawableId = remember(rank) {
+            context.resources.getIdentifier("charm${rank}new", "drawable", context.packageName)
+        }
+        if (drawableId != 0) {
+            val bannerWidth = if (rank >= 10) 116.dp else 108.dp
+            Image(
+                painter = painterResource(drawableId),
+                contentDescription = "Charm Level $rank",
+                modifier = Modifier.width(bannerWidth).height(34.dp),
+                contentScale = ContentScale.Fit
+            )
+        }
     }
 }
