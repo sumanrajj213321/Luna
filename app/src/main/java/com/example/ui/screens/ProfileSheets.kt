@@ -889,6 +889,7 @@ fun SocialGraphSheet(
     showBlockedTab: Boolean = true,
     showFriendsTab: Boolean = false,
     onInspectUserById: ((String) -> Unit)? = null,
+    onFollowUser: ((FollowEdge) -> Unit)? = null,
     onUnblockUser: (String) -> Unit = {},
     onDismiss: () -> Unit
 ) {
@@ -980,9 +981,21 @@ fun SocialGraphSheet(
                             }
                         } else {
                             items(filteredEdges, key = { "edge_${tabLabels.getOrNull(selectedTab)}_${it.peerId}" }) { edge ->
-                                FollowEdgeRow(edge = edge, onClick = if (onInspectUserById != null) {
-                                    { onDismiss(); onInspectUserById(edge.peerId) }
-                                } else null)
+                                val isMutual = friends.any { it.peerId == edge.peerId }
+                                val tab = tabLabels.getOrNull(selectedTab)
+                                FollowEdgeRow(
+                                    edge = edge,
+                                    onClick = if (onInspectUserById != null) {
+                                        { onDismiss(); onInspectUserById(edge.peerId) }
+                                    } else null,
+                                    trailing = when {
+                                        isMutual -> "mutual"
+                                        tab == "Followers" -> "follow"
+                                        tab == "Following" -> "following"
+                                        else -> null
+                                    },
+                                    onFollow = { onFollowUser?.invoke(edge) }
+                                )
                             }
                         }
                     }
@@ -995,7 +1008,9 @@ fun SocialGraphSheet(
 @Composable
 private fun FollowEdgeRow(
     edge: FollowEdge,
-    onClick: (() -> Unit)?
+    onClick: (() -> Unit)?,
+    trailing: String? = null,
+    onFollow: () -> Unit = {}
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -1013,8 +1028,26 @@ private fun FollowEdgeRow(
             text = edge.peerName,
             style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f, fill = false)
+            modifier = Modifier.weight(1f)
         )
+        when (trailing) {
+            "mutual" -> Text(
+                text = "⇄",
+                color = Color(0xFF9EA4AE),
+                fontSize = 25.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.testTag("mutual_follow_${edge.peerId}")
+            )
+            "follow" -> TextButton(onClick = onFollow) {
+                Text("Follow", color = Color(0xFFFF4D83), fontSize = 15.sp)
+            }
+            "following" -> Text(
+                text = "Following",
+                color = Color(0xFF8E929B),
+                fontSize = 14.sp,
+                modifier = Modifier.testTag("following_state_${edge.peerId}")
+            )
+        }
     }
 }
 
