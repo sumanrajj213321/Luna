@@ -153,16 +153,6 @@ fun ShopScreen(
                         items(VibeCatalogDefaults.vipTiers, key = { "vip_${it.level}" }) { tier ->
                             val color = Color(tier.badgeColorHex)
                             val owned = profile.isVipActive && profile.vipLevel >= tier.level
-                            val badgeRes = when (tier.level) {
-                                in 1..10 -> listOf(
-                                    R.drawable.vip1mostnew, R.drawable.vip2mostnew,
-                                    R.drawable.vip3mostnew, R.drawable.vip4mostnew,
-                                    R.drawable.vip5mostnew, R.drawable.vip6mostnew,
-                                    R.drawable.vip7mostnew, R.drawable.vip8mostnew,
-                                    R.drawable.vip9mostnew, R.drawable.vip10mostnew
-                                )[tier.level - 1]
-                                else -> R.drawable.vip10mostnew
-                            }
                             Surface(
                                 modifier = Modifier.width(310.dp),
                                 shape = RoundedCornerShape(28.dp),
