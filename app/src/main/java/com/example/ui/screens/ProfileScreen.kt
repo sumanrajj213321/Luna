@@ -1979,22 +1979,28 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
         else -> R.drawable.charm12transparent
     }
     key(rank) {
-        Image(
-            painter = painterResource(artwork),
-            contentDescription = "Charm Level $rank",
+        Box(
             modifier = Modifier
                 .width(82.dp)
-                .height(28.dp)
-                ,
-            contentScale = ContentScale.Fit
-        )
+                .height(28.dp),
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            Image(
+                painter = painterResource(artwork),
+                contentDescription = "Charm Level $rank",
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Fit
+            )
+            Text(
+                text = totalCharms.toString(),
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 7.dp),
+                color = Color(0xFFFFD78A),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1
+            )
+        }
     }
-    Text(
-        text = totalCharms.toString(),
-        modifier = Modifier.padding(start = 3.dp),
-        color = Color(0xFFFFD78A),
-        fontSize = 10.sp,
-        fontWeight = FontWeight.ExtraBold,
-        maxLines = 1
-    )
 }
