@@ -1985,12 +1985,7 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
             modifier = Modifier
                 .width(82.dp)
                 .height(28.dp)
-                // The uploaded charm PNGs contain a black matte. Screen blending
-                // removes that matte against the profile background.
-                .graphicsLayer {
-                    blendMode = androidx.compose.ui.graphics.BlendMode.Screen
-                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
-                },
+                ,
             contentScale = ContentScale.Fit
         )
     }
