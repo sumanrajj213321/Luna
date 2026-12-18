@@ -1452,18 +1452,18 @@ fun Modifier.premiumShimmer(): Modifier {
 fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
     val level = vipLevel.coerceIn(1L, 12L).toInt()
     val badgeRes = when (level) {
-        1 -> R.drawable.v1
-        2 -> R.drawable.v2
-        3 -> R.drawable.v3
-        4 -> R.drawable.v4
-        5 -> R.drawable.v5
-        6 -> R.drawable.v6
-        7 -> R.drawable.v7
-        8 -> R.drawable.v8
-        9 -> R.drawable.v9
-        10 -> R.drawable.v10
-        11 -> R.drawable.v11
-        else -> R.drawable.v12
+        1 -> R.drawable.vip_new1
+        2 -> R.drawable.vip_new2
+        3 -> R.drawable.vip_new3
+        4 -> R.drawable.vip_new4
+        5 -> R.drawable.vip_new5
+        6 -> R.drawable.vip_new6
+        7 -> R.drawable.vip_new7
+        8 -> R.drawable.vip_new8
+        9 -> R.drawable.vip_new9
+        10 -> R.drawable.vip_new10
+        11 -> R.drawable.vip_new11
+        else -> R.drawable.vip_new12
     }
     Image(
         painter = painterResource(badgeRes),
