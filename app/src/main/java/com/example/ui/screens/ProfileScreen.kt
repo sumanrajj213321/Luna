@@ -439,7 +439,7 @@ fun ProfileScreen(
         // so the profile tags/stats do not sit below a reserved empty title area.
         val equippedTitleCount = profile.equippedTitleIds.map { it.trim().lowercase() }.distinct().count { it in setOf("boss", "diamond_duchess", "elite_ruler", "pk_king", "pk_queen", "pure_love", "royal_phantom", "singer", "super_rich", "vibe_master", "vip_member") }.coerceAtMost(if (isMusicPurgeAdmin) 5 else 6) + if (isMusicPurgeAdmin) 1 else 0
         val equippedTitleRows = (equippedTitleCount + 2) / 3
-        val profileHeaderHeight = 330.dp + (equippedTitleRows * 39).dp
+        val profileHeaderHeight = 270.dp + (equippedTitleRows * 46).dp
 
         // Full, uncropped cover with a compact identity row beneath it.
         item(key = "profile_cover_header") {
