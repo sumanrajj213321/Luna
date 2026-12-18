@@ -721,10 +721,12 @@ class UserRepository(
                     val snapshot = transaction.get(profileRef)
                     require(snapshot.exists()) { "Profile not found." }
                     val owned = (snapshot.get("ownedTitleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                    val validShopTitleIds = com.example.data.model.VibeShopCatalog.titles.mapTo(hashSetOf()) { it.id }
                     val expiryMap = snapshot.get("titleExpiresAt") as? Map<*, *> ?: emptyMap<Any, Any>()
                     val now = System.currentTimeMillis()
-                    // Drop expired/invalid legacy entries before toggling. Otherwise an
-                    // expired first title can make Firestore reject a valid new equip.
+                    // Ignore legacy/removed title IDs so the transaction uses the same
+                    // six-slot count shown by the current Titles shop.
+                    // Expired or unowned entries must not reserve a slot.
                     // Merge the legacy primary field with the multi-equip list.
                     // Some older profile documents have both fields but an incomplete list.
                     val storedActive = (
@@ -739,8 +741,9 @@ class UserRepository(
                             is Number -> expiryValue.toLong()
                             else -> null
                         }
-                        activeId in owned && (expiryTime == null || expiryTime > now)
-                    }.toMutableList()
+                        activeId in validShopTitleIds && activeId in owned &&
+                            (expiryTime == null || expiryTime > now)
+                    }.distinct().toMutableList()
                     val titleId = itemId?.takeIf { it.isNotBlank() }
                     if (titleId == null) {
                         active.clear()
