@@ -130,8 +130,6 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.model.FollowEdge
-import com.example.data.model.CharmProgression
-import com.example.ui.components.CharmEmblem
 import com.example.ui.components.GiftCatalogArtwork
 import com.example.ui.components.RoomAvatarImage
 import com.example.data.model.GiftTransaction
@@ -792,37 +790,25 @@ fun ProfileScreen(
                             // 6dp gap between the profile tags and the charms/stats card.
                             Spacer(modifier = Modifier.height(6.dp))
                         }
-                        run {
-                            val charms = CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
-                            val charmLevel = CharmProgression.levelFor(charms)
-                            Surface(
-                                modifier = Modifier.fillMaxWidth().testTag("profile_stats_panel"),
-                                shape = RoundedCornerShape(18.dp),
-                                color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFFCF7),
-                                border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color(0xFF35DCD2), Color(0xFF9B82E8), Color(0xFFEF91C4))))
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().testTag("profile_stats_panel"),
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFFCF7),
+                            border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color(0xFF35DCD2), Color(0xFF9B82E8), Color(0xFFEF91C4))))
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        modifier = Modifier.weight(1.25f).clickable(onClick = onOpenCharmLevels).testTag("profile_charms_card"),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.Center
-                                    ) {
-                                        CharmEmblem(level = charmLevel.toInt().coerceAtLeast(1), size = 20.dp)
-                                        Spacer(Modifier.width(5.dp))
-                                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                            Text("CHARMS", style = MaterialTheme.typography.labelSmall, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF71318F), fontWeight = FontWeight.Black, letterSpacing = 0.6.sp)
-                                            Text(charms.toString(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Black, maxLines = 1)
-                                            Text("Lv.${charmLevel.coerceAtLeast(1)} · ${CharmProgression.nameForLevel(charmLevel.coerceAtLeast(1))}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                                        }
-                                    }
-                                    Box(Modifier.width(1.dp).height(38.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
-                                    ProfileStat(value = profile.followersCount.toString(), label = "Followers", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 0; showSocialSheet = true }.testTag("profile_followers_stat"))
-                                    Box(Modifier.width(1.dp).height(38.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
-                                    ProfileStat(value = profile.followingCount.toString(), label = "Following", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 1; showSocialSheet = true }.testTag("profile_following_stat"))
-                                }
+                                ProfileStat(
+                                    value = formatGiftCount(profile.totalGiftCoinsReceived.coerceAtLeast(0L)),
+                                    label = "Total Gifts",
+                                    modifier = Modifier.weight(1f).testTag("profile_total_gifts_stat")
+                                )
+                                Box(Modifier.width(1.dp).height(38.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
+                                ProfileStat(value = profile.followersCount.toString(), label = "Followers", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 0; showSocialSheet = true }.testTag("profile_followers_stat"))
+                                Box(Modifier.width(1.dp).height(38.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
+                                ProfileStat(value = profile.followingCount.toString(), label = "Following", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 1; showSocialSheet = true }.testTag("profile_following_stat"))
                             }
                         }
     
@@ -1483,11 +1469,9 @@ private fun compressMomentPhoto(context: android.content.Context, uri: Uri): Byt
 
 private fun formatGiftCount(value: Long): String {
     if (value < 1_000L) return value.toString()
-    val scaled = when {
-        value >= 1_000_000L -> value / 1_000_000.0
-        else -> value / 1_000.0
-    }
-    val suffix = if (value >= 1_000_000L) "M" else "K"
+    val displayValue = if (value >= 999_950L && value < 1_000_000L) 1_000_000L else value
+    val scaled = if (displayValue >= 1_000_000L) displayValue / 1_000_000.0 else displayValue / 1_000.0
+    val suffix = if (displayValue >= 1_000_000L) "m" else "k"
     val digits = if (scaled >= 100.0 || scaled % 1.0 == 0.0) 0 else 1
     return "%.${digits}f%s".format(java.util.Locale.US, scaled, suffix)
 }
