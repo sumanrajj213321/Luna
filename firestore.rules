@@ -906,7 +906,7 @@ service cloud.firestore {
                          incoming().followingCount == (('followingCount' in existing()) ? existing().followingCount : 0) - 1))
           )
         )
-      ));
+      )));
       allow get: if isSignedIn() && isValidId(userId) && (
         request.auth.uid == userId || existing().accountStatus == 'ACTIVE'
       );
@@ -1383,7 +1383,6 @@ service cloud.firestore {
            (!('activeAdminIds' in incoming()) || incoming().activeAdminIds.size() == 0))) &&
          incoming().diff(existing()).affectedKeys().hasOnly(['listenerCount', 'activeSpeakersCount', 'activeAdminIds', 'status', 'updatedAt']))
         ))
-        )
       );
 
       allow delete: if isSignedIn() && isValidId(roomId) && (
