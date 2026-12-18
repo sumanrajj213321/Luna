@@ -1450,6 +1450,7 @@ fun Modifier.premiumShimmer(): Modifier {
 
 @Composable
 fun VipBadgeArtwork(vipLevel: Int, modifier: Modifier = Modifier) {
+    val shimmerModifier = modifier.premiumShimmer()
     val level = vipLevel.coerceIn(1, 10)
     val badgeRes = when (level) {
         1 -> R.drawable.vip1mostnew
@@ -1496,7 +1497,7 @@ fun VipBadgeArtwork(vipLevel: Int, modifier: Modifier = Modifier) {
         Image(
             bitmap = transparentBitmap.asImageBitmap(),
             contentDescription = "VIP $level badge",
-            modifier = modifier,
+            modifier = shimmerModifier,
             contentScale = ContentScale.Fit
         )
     } else {
