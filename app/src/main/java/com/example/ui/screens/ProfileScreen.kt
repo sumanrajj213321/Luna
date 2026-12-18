@@ -641,13 +641,17 @@ fun ProfileScreen(
                     }
 
                     val titleArtworks = mapOf(
+                        "boss" to (R.drawable.boss to "Boss"),
+                        "diamond_duchess" to (R.drawable.diamond_duchess to "Diamond Duchess"),
+                        "elite_ruler" to (R.drawable.elite_ruler to "Elite Ruler"),
+                        "pk_king" to (R.drawable.pk_king to "PK King"),
+                        "pk_queen" to (R.drawable.pk_queen to "PK Queen"),
                         "pure_love" to (R.drawable.pure_love to "Pure Love"),
-                        "verified_host" to (R.drawable.verified_host to "Verified Host"),
-                        "verified_singer" to (R.drawable.verified_singer to "Verified Singer"),
-                        "vibe_king" to (R.drawable.vibe_king to "Vibe King"),
+                        "royal_phantom" to (R.drawable.royal_phantom to "Royal Phantom"),
+                        "singer" to (R.drawable.singer to "Singer"),
+                        "super_rich" to (R.drawable.super_rich to "Super Rich"),
                         "vibe_master" to (R.drawable.vibe_master to "Vibe Master"),
-                        "vip_member" to (R.drawable.vip_member to "VIP Member"),
-                        "voice_host" to (R.drawable.voice_host to "Voice Host")
+                        "vip_member" to (R.drawable.vip_member to "VIP Member")
                     )
                     // Keep every equipped slot visible, even when a newly uploaded title ID
                     // has no local artwork mapping yet. Never silently drop it with mapNotNull.
