@@ -555,8 +555,15 @@ exports.recordVoiceRoomGiftExp = onDocumentCreated(
       ]);
       if (processed.exists || !room.exists) return;
 
-      const hasAggregate = Number.isSafeInteger(room.get("roomGiftCoinsTotal")) &&
-        Number.isSafeInteger(room.get("roomExpTotal"));
+      // Treat zeroed legacy aggregates as uninitialized. A room can have a
+      // long gift history even when an older client/function wrote 0 into these
+      // fields; in that case rebuild from the canonical ledger (which includes
+      // the newly-created gift) instead of incrementing from zero and resetting
+      // a previously-earned room level.
+      const storedCoins = room.get("roomGiftCoinsTotal");
+      const storedExp = room.get("roomExpTotal");
+      const hasAggregate = Number.isSafeInteger(storedCoins) && storedCoins > 0 &&
+        Number.isSafeInteger(storedExp) && storedExp > 0;
       let totalCoins;
       if (hasAggregate) {
         totalCoins = room.get("roomGiftCoinsTotal") + coinCost;
