@@ -497,7 +497,19 @@ service cloud.firestore {
         let oldExpiry = ('titleExpiresAt' in oldData && oldData.titleExpiresAt is map) ? oldData.titleExpiresAt : {};
         let newExpiry = ('titleExpiresAt' in data && data.titleExpiresAt is map) ? data.titleExpiresAt : {};
         let changed = newExpiry.diff(oldExpiry).affectedKeys();
-        let id = changed.size() == 1 ? changed[0] : '';
+        let id =
+          changed.hasAny(['boss']) ? 'boss' :
+          changed.hasAny(['diamond_duchess']) ? 'diamond_duchess' :
+          changed.hasAny(['elite_ruler']) ? 'elite_ruler' :
+          changed.hasAny(['pk_king']) ? 'pk_king' :
+          changed.hasAny(['pk_queen']) ? 'pk_queen' :
+          changed.hasAny(['pure_love']) ? 'pure_love' :
+          changed.hasAny(['royal_phantom']) ? 'royal_phantom' :
+          changed.hasAny(['singer']) ? 'singer' :
+          changed.hasAny(['super_rich']) ? 'super_rich' :
+          changed.hasAny(['vibe_master']) ? 'vibe_master' :
+          changed.hasAny(['vip_member']) ? 'vip_member' :
+          changed.hasAny(['verified_host', 'diamond_soul', 'heart_keeper']) ? 'legacy_title' : '';
         let price =
           id == 'boss' ? 1000 :
           id == 'diamond_duchess' ? 2000 :
@@ -510,14 +522,15 @@ service cloud.firestore {
           id == 'super_rich' ? 9000 :
           id == 'vibe_master' ? 10000 :
           id == 'vip_member' ? 11000 :
-          (id == 'verified_host' || id == 'diamond_soul' || id == 'heart_keeper') ? 1000 : -1;
-        let expiry = id in newExpiry ? newExpiry[id] : null;
-        let previousExpiry = id in oldExpiry ? oldExpiry[id] : null;
-        return price > 0 && id in newOwned && oldData.coinBalance is int &&
+          id == 'legacy_title' ? 1000 : -1;
+        let expiryKey = id == 'legacy_title' ? (changed.hasAny(['verified_host']) ? 'verified_host' : changed.hasAny(['diamond_soul']) ? 'diamond_soul' : 'heart_keeper') : id;
+        let expiry = expiryKey in newExpiry ? newExpiry[expiryKey] : null;
+        let previousExpiry = expiryKey in oldExpiry ? oldExpiry[expiryKey] : null;
+        return price > 0 && (id == 'legacy_title' ? newOwned.hasAny(['verified_host', 'diamond_soul', 'heart_keeper']) : id in newOwned) && oldData.coinBalance is int &&
           data.coinBalance is int && data.coinBalance == oldData.coinBalance - price &&
           data.coinBalance >= 0 && newOwned.hasAll(oldOwned) &&
           newOwned.size() <= oldOwned.size() + 1 &&
-          (id in oldOwned ? (previousExpiry == null || (previousExpiry is timestamp && previousExpiry <= request.time)) : true) &&
+          (expiryKey in oldOwned ? (previousExpiry == null || (previousExpiry is timestamp && previousExpiry <= request.time)) : true) &&
           expiry is timestamp &&
           expiry > request.time + duration.value(3, 'd') - duration.value(10, 'm') &&
           expiry <= request.time + duration.value(3, 'd') + duration.value(10, 'm') &&
