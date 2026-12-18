@@ -710,25 +710,32 @@ fun ProfileScreen(
                     // Official Admin is no longer displayed as a profile title.
                     if (equippedTitles.isNotEmpty()) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, start = 12.dp, end = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, start = 0.dp, end = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
                         ) {
                             equippedTitles.chunked(3).forEach { titleRow ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     titleRow.forEach { (artwork, titleName) ->
                                         Box(
-                                            modifier = Modifier.weight(1f).height(44.dp),
+                                            modifier = Modifier.weight(1f).height(38.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Image(
                                                 painter = painterResource(artwork),
                                                 contentDescription = titleName,
-                                                modifier = Modifier.fillMaxWidth().height(44.dp),
+                                                modifier = Modifier.fillMaxWidth().height(38.dp),
                                                 contentScale = ContentScale.FillBounds
+                                            )
+                                            // Tiny, low-opacity glints stay inside the title artwork.
+                                            Text(
+                                                "✦",
+                                                modifier = Modifier.align(Alignment.TopEnd).padding(end = 7.dp, top = 3.dp),
+                                                color = Color.White.copy(alpha = 0.48f),
+                                                fontSize = 7.sp
                                             )
                                         }
                                     }
