@@ -745,7 +745,7 @@ fun ProfileScreen(
                         }
                     }
                     // Keep a small consistent separation before the profile stats even when no titles are equipped.
-                    Spacer(modifier = Modifier.height(if (equippedTitles.isEmpty()) 8.dp else 2.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                 }
 
                 if (isOwnProfile) {
