@@ -674,7 +674,7 @@ service cloud.firestore {
                  isValidFrameEquip(incoming(), existing()))
               // Title ownership and expiry are server-callable-only mutations.
               : changed.hasAny(['ownedTitleIds', 'titleExpiresAt'])
-                ? false
+                ? isValidTitlePurchase(incoming(), existing())
                 : changed.hasAny(['activeTitleIds', 'activeTitleId'])
                   ? isValidTitleEquip(incoming(), existing())
                   : changed.hasAny(['ownedBadgeIds'])
