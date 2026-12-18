@@ -2480,12 +2480,12 @@ test("public gift wall exposes only transaction-linked gift projections", async 
   }));
 });
 
-test("Verified Host title purchase accepts the exact Android transaction shape", async () => {
+test("Client cannot directly purchase legacy titles", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const userRef = aliceDb.collection("users").doc(ALICE_UID);
   await assertSucceeds(userRef.set(makeUserPayload(ALICE_UID, "Alice", "VP-100001")));
   const expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
-  await assertSucceeds(userRef.update({
+  await assertFails(userRef.update({
     coinBalance: 1000500 - 1000,
     ownedTitleIds: ["verified_host"],
     titleExpiresAt: { verified_host: expiresAt },
@@ -2493,13 +2493,13 @@ test("Verified Host title purchase accepts the exact Android transaction shape",
   }));
 });
 
-test("Title purchase accepts the exact Android transaction shape and rejects invalid deductions", async () => {
+test("Client cannot directly purchase or renew titles", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const userRef = aliceDb.collection("users").doc(ALICE_UID);
   await assertSucceeds(userRef.set(makeUserPayload(ALICE_UID, "Alice", "VP-100001")));
 
   const expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
-  await assertSucceeds(userRef.update({
+  await assertFails(userRef.update({
     coinBalance: 1000500 - 1000,
     ownedTitleIds: ["diamond_soul"],
     titleExpiresAt: { diamond_soul: expiresAt },
@@ -2513,7 +2513,7 @@ test("Title purchase accepts the exact Android transaction shape and rejects inv
       titleExpiresAt: { diamond_soul: pastDate(60_000) },
     });
   });
-  await assertSucceeds(userRef.update({
+  await assertFails(userRef.update({
     coinBalance: 1000500 - 2000,
     ownedTitleIds: ["diamond_soul"],
     titleExpiresAt: { diamond_soul: renewedExpiry },
@@ -2622,7 +2622,7 @@ test("Android client cannot complete title or chat bubble purchases directly", a
     });
   }));
 
-  await assertSucceeds(aliceDb.runTransaction(async (tx) => {
+  await assertFails(aliceDb.runTransaction(async (tx) => {
     const snap = await tx.get(userRef);
     const owned = snap.get("ownedChatBubbleIds") || [];
     tx.update(userRef, {
