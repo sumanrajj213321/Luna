@@ -623,8 +623,8 @@ fun ProfileScreen(
                             contentDescription = "Official Admin",
                             modifier = Modifier
                                 .offset(x = (-42).dp)
-                                .width(238.dp)
-                                .height(34.dp)
+                                .width(286.dp)
+                                .height(42.dp)
                                 .premiumShimmer(),
                             contentScale = ContentScale.Fit
                         )
