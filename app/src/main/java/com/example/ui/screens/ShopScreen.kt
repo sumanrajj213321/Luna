@@ -285,7 +285,13 @@ fun ShopScreen(
                 }
             }
             if (selectedTab == 2) {
-                val validEquippedTitleCount = profile.equippedTitleIds.count { profile.isTitleActive(it) }
+                // Only count equipped titles that actually exist in the current shop.
+                // Legacy/stale IDs must not falsely fill all six visible slots.
+                val shopTitleIds = VibeShopCatalog.titles.mapTo(hashSetOf()) { it.id }
+                val validEquippedTitleIds = profile.equippedTitleIds
+                    .filter { it in shopTitleIds && profile.isTitleActive(it) }
+                    .distinct()
+                val validEquippedTitleCount = validEquippedTitleIds.size
                 item(key = "title_equipped_count") {
                     Text(
                         "Equipped: ${validEquippedTitleCount.coerceAtMost(6)}/6",
@@ -302,7 +308,7 @@ fun ShopScreen(
                     ) {
                         titleRow.forEach { title ->
                             val owned = profile.isTitleActive(title.id)
-                            val equipped = title.id in profile.equippedTitleIds
+                            val equipped = title.id in validEquippedTitleIds
                             val titleSlotsFull = validEquippedTitleCount >= 6 && !equipped
                             val artwork = when (title.id) {
                                 "boss" -> R.drawable.boss
