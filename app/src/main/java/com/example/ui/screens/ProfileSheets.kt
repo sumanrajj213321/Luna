@@ -965,7 +965,7 @@ fun SocialGraphSheet(
                     LazyColumn(
                         modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 18.dp),
                         contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (filteredEdges.isEmpty()) {
                             item {
@@ -1005,13 +1005,13 @@ private fun FollowEdgeRow(
             .then(
                 if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
             )
-            .padding(vertical = 8.dp)
+            .padding(vertical = 6.dp)
             .testTag("follow_edge_row_${edge.peerId}")
     ) {
-        VibeAvatar(edge.peerAvatarUrl, edge.peerName, size = 70.dp)
+        VibeAvatar(edge.peerAvatarUrl, edge.peerName, size = 56.dp)
         Text(
             text = edge.peerName,
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = 22.sp),
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f, fill = false)
         )
