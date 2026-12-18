@@ -699,6 +699,14 @@ service cloud.firestore {
           giftProfileUpdateMatches(userId, getAfter(giftPath).data);
       }
 
+      // Keep title transactions on a narrow rule path so they do not consume
+      // the expression budget of unrelated profile-update validation.
+      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+        incoming().diff(existing()).affectedKeys().hasAny([
+          'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId'
+        ]) &&
+        (isValidTitlePurchase(incoming(), existing()) || isValidTitleEquip(incoming(), existing()));
+
       allow update: if isSignedIn() && (
         incoming().diff(existing()).affectedKeys().hasAny(['lastDailyClaimDay', 'lastDailyClaimAt'])
           ? isValidDailyRewardClaim(userId)
