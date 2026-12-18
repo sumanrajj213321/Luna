@@ -33,6 +33,8 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.infiniteRepeatable
@@ -117,6 +119,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -518,11 +523,44 @@ fun ProfileScreen(
                         // Keep the original artwork at its exact size so its butterfly/
                         // heart icon does not enlarge; the wider hit area gives the ribbon
                         // additional room without scaling the icon.
+                        val ribbonBitmap = ImageBitmap.imageResource(R.drawable.blessing_ribbon)
                         Image(
-                            painter = painterResource(id = R.drawable.blessing_ribbon),
+                            bitmap = ribbonBitmap,
                             contentDescription = "Couple blessing ribbon",
-                            modifier = Modifier.align(Alignment.CenterStart).width(190.dp).height(62.dp),
-                            contentScale = ContentScale.Fit
+                            modifier = Modifier.fillMaxSize().drawWithCache {
+                                val sourceWidth = ribbonBitmap.width
+                                val sourceHeight = ribbonBitmap.height
+                                // Nine-slice the ribbon: preserve the butterfly and portrait frame,
+                                // and stretch only the blue/gold center so the icon stays unchanged.
+                                val leftCut = (sourceWidth * 0.34f).toInt()
+                                val rightCut = (sourceWidth * 0.72f).toInt()
+                                val leftDest = size.height * leftCut / sourceHeight
+                                val rightDest = size.height * (sourceWidth - rightCut) / sourceHeight
+                                val centerDest = (size.width - leftDest - rightDest).coerceAtLeast(1f)
+                                onDrawWithContent {
+                                    drawImage(
+                                        ribbonBitmap,
+                                        srcOffset = IntOffset.Zero,
+                                        srcSize = IntSize(leftCut, sourceHeight),
+                                        dstOffset = IntOffset.Zero,
+                                        dstSize = IntSize(leftDest.toInt(), size.height.toInt())
+                                    )
+                                    drawImage(
+                                        ribbonBitmap,
+                                        srcOffset = IntOffset(leftCut, 0),
+                                        srcSize = IntSize(rightCut - leftCut, sourceHeight),
+                                        dstOffset = IntOffset(leftDest.toInt(), 0),
+                                        dstSize = IntSize(centerDest.toInt(), size.height.toInt())
+                                    )
+                                    drawImage(
+                                        ribbonBitmap,
+                                        srcOffset = IntOffset(rightCut, 0),
+                                        srcSize = IntSize(sourceWidth - rightCut, sourceHeight),
+                                        dstOffset = IntOffset((leftDest + centerDest).toInt(), 0),
+                                        dstSize = IntSize(rightDest.toInt(), size.height.toInt())
+                                    )
+                                }
+                            }
                         )
                         Box(
                             modifier = Modifier
