@@ -1966,20 +1966,29 @@ private suspend fun <T> awaitMomentTask(task: Task<T>): T =
  * drawable composition immediately so an older level can never remain stacked. */
 @Composable
 private fun CharmProfileBanner(level: Int) {
-    val context = LocalContext.current
     val rank = level.coerceIn(1, 12)
+    // Use generated resource IDs directly: dynamic getIdentifier() can return 0
+    // for drawable-nodpi assets on some packaged builds.
+    val artwork = when (rank) {
+        1 -> R.drawable.charm1new
+        2 -> R.drawable.charm2new
+        3 -> R.drawable.charm3new
+        4 -> R.drawable.charm4new
+        5 -> R.drawable.charm5new
+        6 -> R.drawable.charm6new
+        7 -> R.drawable.charm7new
+        8 -> R.drawable.charm8new
+        9 -> R.drawable.charm9new
+        10 -> R.drawable.charm10new
+        11 -> R.drawable.charm11new
+        else -> R.drawable.charm12new
+    }
     key(rank) {
-        val drawableId = remember(rank) {
-            context.resources.getIdentifier("charm${rank}new", "drawable", context.packageName)
-        }
-        if (drawableId != 0) {
-            val bannerWidth = if (rank >= 10) 132.dp else 124.dp
-            Image(
-                painter = painterResource(drawableId),
-                contentDescription = "Charm Level $rank",
-                modifier = Modifier.width(bannerWidth).height(38.dp),
-                contentScale = ContentScale.Fit
-            )
-        }
+        Image(
+            painter = painterResource(artwork),
+            contentDescription = "Charm Level $rank",
+            modifier = Modifier.width(if (rank >= 10) 132.dp else 124.dp).height(38.dp),
+            contentScale = ContentScale.Fit
+        )
     }
 }
