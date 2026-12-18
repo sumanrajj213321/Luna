@@ -179,7 +179,7 @@ data class UserProfile(
 
     fun isFrameActive(itemId: String): Boolean =
         if (itemId == "vip_elite_frame_14") {
-            isVipActive && vipLevel == 14L
+            false
         } else if (itemId == "newcomer_frame") {
             newcomerFrameExpiresAt?.toDate()?.after(java.util.Date()) == true
         } else {
