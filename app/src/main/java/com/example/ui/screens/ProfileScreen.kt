@@ -1978,10 +1978,14 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
         11 -> R.drawable.charm11new
         else -> R.drawable.charm12transparent
     }
-    key(rank) {
+    // Expand the plaque as the charm total grows so multi-digit counts stay
+    // inside the artwork instead of being clipped by the old fixed 82dp width.
+    val countText = totalCharms.toString()
+    val bannerWidth = (82 + (countText.length - 5).coerceAtLeast(0) * 10).coerceAtMost(142).dp
+    key(rank, bannerWidth) {
         Box(
             modifier = Modifier
-                .width(82.dp)
+                .width(bannerWidth)
                 .height(28.dp),
             contentAlignment = Alignment.CenterEnd
         ) {
@@ -1989,17 +1993,18 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
                 painter = painterResource(artwork),
                 contentDescription = "Charm Level $rank",
                 modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.Fit
+                contentScale = ContentScale.FillBounds
             )
             Text(
-                text = totalCharms.toString(),
+                text = countText,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = 7.dp),
+                    .padding(end = 10.dp),
                 color = Color.White,
                 fontSize = 8.sp,
                 fontWeight = FontWeight.ExtraBold,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
