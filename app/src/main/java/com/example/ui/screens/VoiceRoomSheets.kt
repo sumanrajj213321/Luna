@@ -355,7 +355,9 @@ fun HostSettingsSheet(
     var selectedCategory by remember(room.category) { mutableStateOf(RoomCategory.fromString(room.category)) }
     var selectedCoverKey by remember(room.coverKey) { mutableStateOf(room.coverKey) }
     var keepCustomCover by remember(room.coverUrl) { mutableStateOf(room.coverUrl.isNotBlank()) }
-    var selectedBackgroundKey by remember(room.id) { mutableStateOf("scarlet_moon") }
+    var selectedBackgroundKey by remember(room.id, room.roomBackgroundKey) {
+        mutableStateOf(AnimatedRoomBackgroundPresets.find(room.roomBackgroundKey).key)
+    }
     var locked by remember(room.locked) { mutableStateOf(room.locked) }
     var changePassword by remember { mutableStateOf(false) }
     var newPassword by remember { mutableStateOf("") }
@@ -517,10 +519,37 @@ fun HostSettingsSheet(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Room Background", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Text("Scarlet Moon is the only available background and will be shown to everyone in this room.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { selectedBackgroundKey = "scarlet_moon" }.then(if (selectedBackgroundKey == "scarlet_moon") Modifier.border(2.dp, VibeCyan, RoundedCornerShape(14.dp)) else Modifier).padding(6.dp).testTag("room_background_scarlet_moon"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp))) { AnimatedRoomBackground("scarlet_moon", Modifier.fillMaxSize()) }
-                        Text("Scarlet Moon", style = MaterialTheme.typography.labelMedium, color = VibeCyan, fontWeight = FontWeight.Bold)
+                    Text("Grey is always unlocked. One new random background unlocks at each room level from 1 to 15; all 16 are unlocked from level 15 onward.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(AnimatedRoomBackgroundPresets.entries, key = { it.key }) { preset ->
+                            val unlocked = AnimatedRoomBackgroundPresets.isUnlocked(preset.key, room.id, room.roomLevel)
+                            val selected = selectedBackgroundKey == preset.key
+                            Column(
+                                modifier = Modifier.width(142.dp).clip(RoundedCornerShape(12.dp))
+                                    .then(if (selected) Modifier.border(2.dp, VibeCyan, RoundedCornerShape(12.dp)) else Modifier)
+                                    .clickable(enabled = unlocked) { selectedBackgroundKey = preset.key }
+                                    .padding(6.dp).testTag("room_background_${preset.key}"),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(9.dp))) {
+                                    AnimatedRoomBackground(preset.key, Modifier.fillMaxSize())
+                                    if (!unlocked) {
+                                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                Icon(Icons.Filled.Lock, contentDescription = "Locked", tint = Color.White)
+                                                Text("Level ${AnimatedRoomBackgroundPresets.unlockLevel(preset.key, room.id)}", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    } else if (selected) {
+                                        Icon(Icons.Filled.Check, contentDescription = "Selected", tint = VibeCyan, modifier = Modifier.align(Alignment.TopEnd).padding(5.dp))
+                                    }
+                                }
+                                Text(preset.label, style = MaterialTheme.typography.labelMedium,
+                                    color = if (selected) VibeCyan else MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
                     }
                 }
             }
