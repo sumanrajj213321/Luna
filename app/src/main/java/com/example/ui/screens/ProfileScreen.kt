@@ -658,14 +658,14 @@ fun ProfileScreen(
                                 ) {
                                     titleRow.forEach { (artwork, titleName) ->
                                         Box(
-                                            modifier = Modifier.weight(1f).height(46.dp),
+                                            modifier = Modifier.weight(1f).height(38.dp),
                                             contentAlignment = Alignment.CenterStart
                                         ) {
                                             if (artwork != null) {
                                                 AsyncImage(
                                                     model = artwork,
                                                     contentDescription = titleName,
-                                                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                                                    modifier = Modifier.fillMaxWidth().height(38.dp),
                                                     contentScale = ContentScale.Fit
                                                 )
                                             } else {
@@ -812,9 +812,9 @@ fun ProfileScreen(
                                             Text("Lv.${charmLevel.coerceAtLeast(1)} · ${CharmProgression.nameForLevel(charmLevel.coerceAtLeast(1))}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                                         }
                                     }
-                                    Box(Modifier.width(1.dp).height(46.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
+                                    Box(Modifier.width(1.dp).height(38.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
                                     ProfileStat(value = profile.followersCount.toString(), label = "Followers", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 0; showSocialSheet = true }.testTag("profile_followers_stat"))
-                                    Box(Modifier.width(1.dp).height(46.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
+                                    Box(Modifier.width(1.dp).height(38.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
                                     ProfileStat(value = profile.followingCount.toString(), label = "Following", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 1; showSocialSheet = true }.testTag("profile_following_stat"))
                                 }
                             }
