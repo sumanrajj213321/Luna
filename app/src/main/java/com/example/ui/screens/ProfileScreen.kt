@@ -621,8 +621,8 @@ fun ProfileScreen(
                     }
                     if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
                         AsyncImage(
-                            model = R.drawable.officially_verified_tag_fixed,
-                            contentDescription = "Officially Verified",
+                            model = R.drawable.official_admin,
+                            contentDescription = "Official Admin",
                             modifier = Modifier
                                 .offset(x = (-42).dp)
                                 .width(238.dp)
