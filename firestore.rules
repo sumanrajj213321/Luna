@@ -658,15 +658,6 @@ service cloud.firestore {
                (!('profileSetupComplete' in data) || data.profileSetupComplete is bool);
       }
 
-      // Purchases for frames, titles and chat bubbles are server-only.
-      // Reject those client writes before entering the large profile-update rule.
-      function isServerOnlyShopPurchase() {
-        return incoming().diff(existing()).affectedKeys().hasAny([
-          'ownedFrameIds', 'frameExpiresAt', 'lastFramePurchaseAt',
-          'ownedTitleIds', 'titleExpiresAt', 'ownedChatBubbleIds'
-        ]);
-      }
-
       // Route each shop mutation through one short-circuiting dispatcher.
       // This avoids Firestore evaluating several independent allow expressions.
       function isValidShopUserUpdate(userId) {
@@ -705,7 +696,7 @@ service cloud.firestore {
 
       // One update rule dispatches shop mutations first, then evaluates
       // the existing non-shop validators only when no shop branch matched.
-      allow update: if isSignedIn() && !isServerOnlyShopPurchase() &&
+      allow update: if isSignedIn() &&
         (isValidShopUserUpdate(userId) || (
         incoming().diff(existing()).affectedKeys().hasAny(['lastDailyClaimDay', 'lastDailyClaimAt'])
           ? isValidDailyRewardClaim(userId)
