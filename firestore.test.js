@@ -2550,7 +2550,7 @@ test("Uploaded frame purchase tolerates small device clock drift", async () => {
   }));
 });
 
-test("Free-plan shop purchases validate uploaded frames, current titles, and chat bubbles", async () => {
+test("Server callable owns title and chat bubble purchases; client writes are rejected", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const userRef = aliceDb.collection("users").doc(ALICE_UID);
   await assertSucceeds(userRef.set(makeUserPayload(ALICE_UID, "Alice", "VP-100001")));
@@ -2566,32 +2566,32 @@ test("Free-plan shop purchases validate uploaded frames, current titles, and cha
   }));
 
   const titleExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
-  await assertSucceeds(userRef.update({
+  await assertFails(userRef.update({
     coinBalance: 1000500 - 1100 - 1000,
     ownedTitleIds: ["pure_love"],
     titleExpiresAt: { pure_love: titleExpiry },
     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
   }));
 
-  await assertSucceeds(userRef.update({
-    coinBalance: 1000500 - 1100 - 1000 - 1500,
+  await assertFails(userRef.update({
+    coinBalance: 1000500 - 1100 - 1500,
     ownedChatBubbleIds: ["star_witch"],
     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
   }));
 
   await assertFails(userRef.update({
-    coinBalance: 1000500 - 1100 - 1000 - 1500 - 1,
+    coinBalance: 1000500 - 1100 - 1,
     ownedChatBubbleIds: ["star_witch", "fire_dragon"],
     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
   }));
 });
 
-test("Android shop purchase transactions pass rules for frame, title, and chat bubble", async () => {
+test("Android client cannot complete title or chat bubble purchases directly", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const userRef = aliceDb.collection("users").doc(ALICE_UID);
   await assertSucceeds(userRef.set(makeUserPayload(ALICE_UID, "Alice", "VP-100001")));
 
-  await assertSucceeds(aliceDb.runTransaction(async (tx) => {
+  await assertFails(aliceDb.runTransaction(async (tx) => {
     const snap = await tx.get(userRef);
     const now = Date.now();
     const expiry = new Date(now + 3 * 24 * 60 * 60 * 1000);
