@@ -652,7 +652,7 @@ class UserRepository(
                     "FRAME" -> {
                         val item = com.example.data.model.VibeShopCatalog.frames.firstOrNull { it.id == itemId }
                             ?: throw IllegalArgumentException("Invalid frame item.")
-                        val price = item.price.toLong()
+                        val price = item.coinPrice
                         val expiryMap = (snapshot.get("frameExpiresAt") as? Map<*, *>)
                             ?.entries?.mapNotNull { (key, value) -> (key as? String)?.let { it to value } }?.toMap()
                             ?: emptyMap()
@@ -663,7 +663,7 @@ class UserRepository(
                         require(coinBalance >= price) { "Not enough coins. Need $price coins." }
                         val owned = (snapshot.get("ownedFrameIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
                         val expiryMillis = when {
-                            itemId.startsWith("uploaded_frame_") || itemId == "purple_music" -> 3L * expiryDuration
+                            itemId.startsWith("uploaded_frame_") || itemId == "purple_music" -> expiryDuration
                             itemId == "new_year_2027" -> 30L * 24 * 60 * 60 * 1000
                             itemId.startsWith("vip_dragon_") || itemId.startsWith("vip_gold_banner_") ->
                                 (snapshot.get("vipExpiresAt") as? Timestamp)?.toDate()?.time
