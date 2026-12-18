@@ -216,6 +216,7 @@ exports.equipShopFrame = onCall({ region: "asia-south1" }, async (request) => {
 });
 
 
+// Re-publish the title purchase callable with the current shop catalog.
 const SHOP_TITLE_PRICES = Object.freeze({
   boss: 1000,
   diamond_duchess: 2000,
