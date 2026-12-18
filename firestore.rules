@@ -698,7 +698,16 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasAny(['ownedChatBubbleIds', 'activeChatBubbleId']) &&
         (isValidChatBubblePurchase(incoming(), existing()) || isValidChatBubbleEquip(incoming(), existing()));
 
-      allow update: if isSignedIn() && (
+      // Shop updates are handled by the narrow validators above. Short-circuit the
+      // large general-purpose update validator for these mutations so Firestore does
+      // not evaluate unrelated profile, room, VIP and reward branches.
+      allow update: if isSignedIn() &&
+        !incoming().diff(existing()).affectedKeys().hasAny([
+          'ownedFrameIds', 'activeFrameId', 'frameExpiresAt', 'lastFramePurchaseAt', 'officialFrameEquipped',
+          'ownedTitleIds', 'titleExpiresAt', 'activeTitleIds', 'activeTitleId',
+          'ownedBadgeIds', 'activeBadgeIds',
+          'ownedChatBubbleIds', 'activeChatBubbleId'
+        ]) && (
         incoming().diff(existing()).affectedKeys().hasAny(['lastDailyClaimDay', 'lastDailyClaimAt'])
           ? isValidDailyRewardClaim(userId)
           : (
