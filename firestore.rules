@@ -672,16 +672,18 @@ service cloud.firestore {
                  incoming().role == existing().role &&
                  incoming().accountStatus == existing().accountStatus &&
                  isValidFrameEquip(incoming(), existing()))
+              // Title ownership and expiry are server-callable-only mutations.
               : changed.hasAny(['ownedTitleIds', 'titleExpiresAt'])
-                ? isValidTitlePurchase(incoming(), existing())
+                ? false
                 : changed.hasAny(['activeTitleIds', 'activeTitleId'])
                   ? isValidTitleEquip(incoming(), existing())
                   : changed.hasAny(['ownedBadgeIds'])
                     ? isValidBadgePurchase(incoming(), existing())
                     : changed.hasAny(['activeBadgeIds'])
                       ? isValidBadgeEquip(incoming(), existing())
+                      // Chat-bubble ownership is server-callable-only.
                       : changed.hasAny(['ownedChatBubbleIds'])
-                        ? isValidChatBubblePurchase(incoming(), existing())
+                        ? false
                         : changed.hasAny(['activeChatBubbleId'])
                           ? isValidChatBubbleEquip(incoming(), existing())
                           : false);
