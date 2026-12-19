@@ -1484,8 +1484,13 @@ private fun FamilyInboxChatScreenInternal(
                 "type" to "TEXT",
                 "createdAt" to FieldValue.serverTimestamp()
             ))
-        }.addOnSuccessListener { draft = ""; sending = false }
-            .addOnFailureListener { sending = false; errorText = it.localizedMessage ?: "Message could not be sent." }
+        }.addOnSuccessListener {
+            draft = ""
+            sending = false
+            pushScope.launch {
+                ChatPushNotifier.notify("family", familyId, messageRef.id)
+            }
+        }.addOnFailureListener { sending = false; errorText = it.localizedMessage ?: "Message could not be sent." }
     }
 
     fun sendFamilyGift(gift: GiftCatalogItem, recipient: Map<String, Any>) {
