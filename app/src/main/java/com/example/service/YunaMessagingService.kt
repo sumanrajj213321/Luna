@@ -68,7 +68,21 @@ class YunaMessagingService : FirebaseMessagingService() {
     }
 
     companion object {
+        private fun ensureMessageChannel(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (manager.getNotificationChannel("yuna_messages") == null) {
+                manager.createNotificationChannel(
+                    NotificationChannel("yuna_messages", "Messages", NotificationManager.IMPORTANCE_HIGH).apply {
+                        description = "Private, group and family text messages"
+                        enableVibration(true)
+                    }
+                )
+            }
+        }
+
         fun syncToken(context: Context, uid: String) {
+            ensureMessageChannel(context)
             FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
                 saveToken(context.applicationContext, uid, token)
             }
