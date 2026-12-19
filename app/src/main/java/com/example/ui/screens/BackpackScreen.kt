@@ -87,7 +87,7 @@ fun BackpackScreen(
                 val equipped = profile.activeFrameId == frame.id
                 val context = LocalContext.current
                 val drawableName = frame.id.replace("uploaded_frame_", "yuna_frame_")
-                val drawableId = context.resources.getIdentifier(drawableName, "drawable", context.packageName)
+                val drawableId = if (drawableName.isNotEmpty()) context.resources.getIdentifier(drawableName, "drawable", context.packageName) else 0
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
@@ -142,12 +142,13 @@ fun BackpackScreen(
                 val equipped = profile.activeChatBubbleId == bubble.id
                 val context = LocalContext.current
                 val drawableName = when (bubble.id) {
-                    "star_witch" -> "asset_01_star_witch_transparent"
-                    "fire_dragon" -> "asset_02_fire_dragon_transparent"
-                    "neon_diamonds" -> "asset_04_neon_diamonds_transparent"
-                    "cute_chick_kitty" -> "asset_05_cute_chick_kitty_transparent"
-                    "cyber_mecha" -> "asset_06_cyber_mecha_transparent"
-                    else -> "asset_08_steampunk_brass_transparent"
+                    "star_witch" -> "star_witch"
+                    "fire_dragon" -> "fire_dragon"
+                    "neon_diamonds" -> "neon_diamonds"
+                    "cute_chick_kitty" -> "cute_chick"
+                    "cyber_mecha" -> "cyber_mecha"
+                    "steampunk_brass" -> "steampunck_brass"
+                    else -> ""
                 }
                 val drawableId = context.resources.getIdentifier(drawableName, "drawable", context.packageName)
                 Surface(
