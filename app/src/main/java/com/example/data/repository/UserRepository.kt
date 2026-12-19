@@ -649,6 +649,19 @@ class UserRepository(
                             "updatedAt" to FieldValue.serverTimestamp()
                         ))
                     }
+                    "CHAT_BUBBLE" -> {
+                        val item = com.example.data.model.VibeShopCatalog.chatBubbles.firstOrNull { it.id == itemId }
+                            ?: throw IllegalArgumentException("Invalid chat bubble item.")
+                        val price = item.coinPrice
+                        val owned = (snapshot.get("ownedChatBubbleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                        require(itemId !in owned) { "You already own this chat bubble." }
+                        require(coinBalance >= price) { "Not enough coins. Need $price coins." }
+                        transaction.update(profileRef, mapOf(
+                            "coinBalance" to coinBalance - price,
+                            "ownedChatBubbleIds" to owned + itemId,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        ))
+                    }
                     "FRAME" -> {
                         val item = com.example.data.model.VibeShopCatalog.frames.firstOrNull { it.id == itemId }
                             ?: throw IllegalArgumentException("Invalid frame item.")
