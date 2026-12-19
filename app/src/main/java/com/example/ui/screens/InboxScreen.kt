@@ -114,6 +114,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.ceil
 import coil.compose.AsyncImage
 import com.example.data.model.AppNotification
 import com.example.data.model.CharmProgression
@@ -1774,19 +1775,21 @@ private fun ChatDetailScreen(
                                     val bubbleContext = androidx.compose.ui.platform.LocalContext.current
                                     val bubbleRes = if (bubbleDrawableName.isBlank()) 0 else bubbleContext.resources.getIdentifier(bubbleDrawableName, "drawable", bubbleContext.packageName)
                                     if (bubbleRes != 0) {
-                                        val bubblePanelColor = when (msg.chatBubbleId) {
-                                            "star_witch" -> Color(0xFFECE3F5)
-                                            "fire_dragon" -> Color(0xFF9B351F)
-                                            "neon_diamonds" -> Color(0xFF32105F)
-                                            "cute_chick_kitty" -> Color(0xFFFFF3D6)
-                                            "cyber_mecha" -> Color(0xFF163B50)
-                                            "steampunk_brass" -> Color(0xFFE8D2AA)
-                                            else -> Color.Transparent
-                                        }
-                                        Box(Modifier.width((132 + msg.text.length * 4).coerceIn(156, 280).dp).height(if (msg.text.length > 52) 76.dp else 64.dp), contentAlignment = Alignment.Center) {
+                                        val bubbleWidth = (132 + msg.text.length * 4).coerceIn(156, 280).dp
+                                        val charsPerLine = (bubbleWidth.value * 0.80f / 8.2f).coerceAtLeast(14f)
+                                        val estimatedLines = ceil(msg.text.length / charsPerLine).toInt().coerceIn(1, 10)
+                                        val bubbleHeight = (36 + estimatedLines * 26).coerceIn(62, 296).dp
+                                        Box(Modifier.width(bubbleWidth).height(bubbleHeight), contentAlignment = Alignment.Center) {
                                             Image(painter = painterResource(bubbleRes), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-                                            Text(msg.text, modifier = Modifier.fillMaxWidth(0.76f).padding(horizontal = 3.dp, vertical = 8.dp),
-                                                style = MaterialTheme.typography.bodyMedium, color = Color.White, textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                                            Text(
+                                                text = msg.text,
+                                                modifier = Modifier.fillMaxWidth(0.80f).padding(horizontal = 4.dp, vertical = 10.dp),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = Color.White,
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 10,
+                                                overflow = TextOverflow.Clip
+                                            )
                                         }
                                     } else {
                                         Text(msg.text, style = MaterialTheme.typography.bodyLarge, color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface)
