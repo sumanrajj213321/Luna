@@ -1786,17 +1786,16 @@ private fun ChatDetailScreen(
                                         val bubbleHeight = (30 + estimatedLines * 25).coerceIn(56, 380).dp
                                         Box(Modifier.width(bubbleWidth).height(bubbleHeight), contentAlignment = Alignment.Center) {
                                             Image(painter = painterResource(bubbleRes), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-                                            ChatBubbleCornerMotion(msg.chatBubbleId, Modifier.align(Alignment.TopEnd).padding(end = 5.dp, top = 3.dp))
-                                            ChatBubbleCornerSparkle(Modifier.fillMaxSize())
                                             Text(
                                                 text = msg.text,
-                                                modifier = Modifier.fillMaxWidth(0.80f).padding(horizontal = 4.dp, vertical = 10.dp),
+                                                modifier = Modifier.fillMaxWidth(0.72f).padding(horizontal = 2.dp, vertical = 20.dp),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = Color.White,
                                                 textAlign = TextAlign.Center,
                                                 maxLines = 10,
-                                                overflow = TextOverflow.Clip
+                                                overflow = TextOverflow.Ellipsis
                                             )
+                                            ChatBubbleCornerMotion(msg.chatBubbleId, Modifier.align(Alignment.TopEnd).padding(end = 5.dp, top = 3.dp))
                                         }
                                     } else {
                                         Text(msg.text, style = MaterialTheme.typography.bodyLarge, color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface)
