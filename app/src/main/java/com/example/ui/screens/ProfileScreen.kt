@@ -793,7 +793,9 @@ fun ProfileScreen(
                         // Keep profile tags directly below the ID/title area when no title is equipped.
                         if (profile.profileTags.isNotEmpty()) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                modifier = Modifier.fillMaxWidth()
+                                    .padding(top = if (profile.equippedTitleIds.isEmpty()) 2.dp else 0.dp)
+                                    .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(9.dp)
                             ) {
                                 profile.profileTags.take(5).forEach { tag ->
