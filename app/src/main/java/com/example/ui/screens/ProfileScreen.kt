@@ -443,7 +443,7 @@ fun ProfileScreen(
 
         // Header grows only for equipped title rows; with no titles it collapses
         // so the profile tags/stats do not sit below a reserved empty title area.
-        val equippedTitleCount = profile.equippedTitleIds.map { it.trim().lowercase() }.distinct().count { it in setOf("boss", "diamond_duchess", "elite_ruler", "pk_king", "pk_queen", "pure_love", "royal_phantom", "singer", "super_rich", "vibe_master", "vip_member") }.coerceAtMost(if (isMusicPurgeAdmin) 5 else 6) + if (isMusicPurgeAdmin) 1 else 0
+        val equippedTitleCount = profile.equippedTitleIds.map { it.trim().lowercase() }.distinct().count { it in setOf("boss", "diamond_duchess", "elite_ruler", "pk_king", "pk_queen", "pure_love", "royal_phantom", "singer", "super_rich", "vibe_master", "vip_member") }.coerceAtMost(6)
         val equippedTitleRows = (equippedTitleCount + 2) / 3
         val profileHeaderHeight = 270.dp + (equippedTitleRows * 46).dp
 
@@ -700,7 +700,7 @@ fun ProfileScreen(
                         "vibe_master" to (R.drawable.vibe_master to "Vibe Master"),
                         "vip_member" to (R.drawable.vip_member to "VIP Member")
                     )
-                    val normalTitleLimit = if (isMusicPurgeAdmin) 5 else 6
+                    val normalTitleLimit = 6
                     val equippedTitles = profile.equippedTitleIds
                         .map { it.trim().lowercase() }
                         .distinct()
@@ -2075,15 +2075,15 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
 
     Box(
         modifier = Modifier
-            .width(98.dp)
-            .height(33.dp),
+            .width(92.dp)
+            .height(29.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .width(78.dp)
-                .height(25.dp),
+                .width(72.dp)
+                .height(21.dp),
             shape = RoundedCornerShape(
                 topStart = 15.dp,
                 bottomStart = 15.dp,
@@ -2101,13 +2101,13 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
             Box(
                 modifier = Modifier
                     .background(Brush.horizontalGradient(bannerColors))
-                    .padding(start = 20.dp, end = 5.dp),
+                    .padding(horizontal = 18.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = countText,
                     color = Color(0xFFFFF2D2),
-                    fontSize = 14.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                     softWrap = false
