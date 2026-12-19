@@ -1657,12 +1657,12 @@ private fun ChatDetailScreen(
                             }
                             if (msg.type == "VOICE" && msg.voiceData.isNotBlank()) {
                                 val voiceBubbleName = when (msg.chatBubbleId) {
-                                    "star_witch" -> "star_witch"
-                                    "fire_dragon" -> "fire_dragon"
-                                    "neon_diamonds" -> "neon_diamonds"
-                                    "cute_chick_kitty" -> "cute_chick"
-                                    "cyber_mecha" -> "cyber_mecha"
-                                    "steampunk_brass" -> "steampunck_brass"
+                                    "star_witch" -> "yuna_bubble_sakura"
+                                    "fire_dragon" -> "yuna_bubble_planet"
+                                    "neon_diamonds" -> "yuna_bubble_moon"
+                                    "cute_chick_kitty" -> "yuna_bubble_kitten"
+                                    "cyber_mecha" -> "yuna_bubble_butterfly"
+                                    "steampunk_brass" -> "yuna_bubble_music"
                                     else -> ""
                                 }
                                 val voiceContext = androidx.compose.ui.platform.LocalContext.current
@@ -1677,7 +1677,7 @@ private fun ChatDetailScreen(
                                     "steampunk_brass" -> Color(0xFFE8D2AA)
                                     else -> Color.Transparent
                                 }
-                                val voiceTint = if (useVoiceBubble) Color(0xFF24202B) else if (isMine) Color.White else VibeCyan
+                                val voiceTint = if (useVoiceBubble) Color.White else if (isMine) Color.White else VibeCyan
                                 Box(
                                     modifier = if (useVoiceBubble) Modifier.width(220.dp).height(68.dp) else Modifier.widthIn(min = 220.dp, max = 290.dp).padding(vertical = 2.dp),
                                     contentAlignment = Alignment.Center
@@ -1685,8 +1685,7 @@ private fun ChatDetailScreen(
                                     if (useVoiceBubble) {
                                         Image(painter = painterResource(voiceBubbleRes), contentDescription = null,
                                             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-                                        Box(Modifier.fillMaxWidth(0.62f).fillMaxHeight(0.46f)
-                                            .background(bubblePanelColor, RoundedCornerShape(5.dp)))
+    
                                     }
                                     Row(
                                         modifier = if (useVoiceBubble) Modifier.fillMaxSize().padding(horizontal = 42.dp, vertical = 22.dp)
@@ -1764,12 +1763,12 @@ private fun ChatDetailScreen(
                             if (msg.text.isNotBlank()) {
                                 if (msg.type == "TEXT" && msg.chatBubbleId.isNotBlank()) {
                                     val bubbleDrawableName = when (msg.chatBubbleId) {
-                                        "star_witch" -> "star_witch"
-                                        "fire_dragon" -> "fire_dragon"
-                                        "neon_diamonds" -> "neon_diamonds"
-                                        "cute_chick_kitty" -> "cute_chick"
-                                        "cyber_mecha" -> "cyber_mecha"
-                                        "steampunk_brass" -> "steampunck_brass"
+                                        "star_witch" -> "yuna_bubble_sakura"
+                                        "fire_dragon" -> "yuna_bubble_planet"
+                                        "neon_diamonds" -> "yuna_bubble_moon"
+                                        "cute_chick_kitty" -> "yuna_bubble_kitten"
+                                        "cyber_mecha" -> "yuna_bubble_butterfly"
+                                        "steampunk_brass" -> "yuna_bubble_music"
                                         else -> ""
                                     }
                                     val bubbleContext = androidx.compose.ui.platform.LocalContext.current
@@ -1784,10 +1783,10 @@ private fun ChatDetailScreen(
                                             "steampunk_brass" -> Color(0xFFE8D2AA)
                                             else -> Color.Transparent
                                         }
-                                        Box(Modifier.width((70 + msg.text.length * 6).coerceIn(112, 260).dp).height(if (msg.text.length > 34) 76.dp else 62.dp), contentAlignment = Alignment.Center) {
+                                        Box(Modifier.width((132 + msg.text.length * 4).coerceIn(156, 280).dp).height(if (msg.text.length > 52) 76.dp else 64.dp), contentAlignment = Alignment.Center) {
                                             Image(painter = painterResource(bubbleRes), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-                                            Text(msg.text, modifier = Modifier.fillMaxWidth(0.78f).padding(horizontal = 4.dp, vertical = 8.dp),
-                                                style = MaterialTheme.typography.bodyMedium, color = Color(0xFF24202B), textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                                            Text(msg.text, modifier = Modifier.fillMaxWidth(0.76f).padding(horizontal = 3.dp, vertical = 8.dp),
+                                                style = MaterialTheme.typography.bodyMedium, color = Color.White, textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis)
                                         }
                                     } else {
                                         Text(msg.text, style = MaterialTheme.typography.bodyLarge, color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface)
@@ -3219,12 +3218,12 @@ fun FamilyInboxChatScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         val bubbleId = item["chatBubbleId"] as? String ?: ""
                         val bubbleDrawableName = when (bubbleId) {
-                            "star_witch" -> "star_witch"
-                            "fire_dragon" -> "fire_dragon"
-                            "neon_diamonds" -> "neon_diamonds"
-                            "cute_chick_kitty" -> "cute_chick"
-                            "cyber_mecha" -> "cyber_mecha"
-                            "steampunk_brass" -> "steampunck_brass"
+                            "star_witch" -> "yuna_bubble_sakura"
+                            "fire_dragon" -> "yuna_bubble_planet"
+                            "neon_diamonds" -> "yuna_bubble_moon"
+                            "cute_chick_kitty" -> "yuna_bubble_kitten"
+                            "cyber_mecha" -> "yuna_bubble_butterfly"
+                            "steampunk_brass" -> "yuna_bubble_music"
                             else -> ""
                         }
                         val bubbleContext = androidx.compose.ui.platform.LocalContext.current
