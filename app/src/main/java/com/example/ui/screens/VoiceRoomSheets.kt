@@ -89,6 +89,7 @@ import com.example.data.model.PartnerSeatState
 import com.example.data.model.RoomCategory
 import com.example.data.model.RoomCoverPreset
 import com.example.data.model.RoomListener
+import com.example.data.model.RoomLevelProgression
 import com.example.data.model.RoomOnlineMember
 import com.example.data.model.SpeakerRequest
 import com.example.data.model.UserProfile
@@ -538,7 +539,8 @@ fun HostSettingsSheet(
                     Text("Grey is always unlocked. One new random background unlocks at each room level from 1 to 15; all 16 are unlocked from level 15 onward.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(AnimatedRoomBackgroundPresets.entries, key = { it.key }) { preset ->
-                            val unlocked = AnimatedRoomBackgroundPresets.isUnlocked(preset.key, room.id, room.roomLevel)
+                            val effectiveBackgroundRoomLevel = maxOf(room.roomLevel, RoomLevelProgression.levelForExp(room.roomExpTotal))
+                            val unlocked = effectiveBackgroundRoomLevel >= 15L || AnimatedRoomBackgroundPresets.isUnlocked(preset.key, room.id, effectiveBackgroundRoomLevel)
                             val selected = selectedBackgroundKey == preset.key
                             Column(
                                 modifier = Modifier.width(142.dp).clip(RoundedCornerShape(12.dp))
