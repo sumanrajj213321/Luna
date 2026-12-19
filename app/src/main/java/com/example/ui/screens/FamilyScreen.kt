@@ -1435,6 +1435,7 @@ private fun FamilyInboxChatScreenInternal(
     onBack: () -> Unit
 ) {
     val db = remember { FirebaseFirestore.getInstance() }
+    val pushScope = rememberCoroutineScope()
     var messages by remember(familyId) { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var members by remember(familyId) { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var draft by remember { mutableStateOf("") }
