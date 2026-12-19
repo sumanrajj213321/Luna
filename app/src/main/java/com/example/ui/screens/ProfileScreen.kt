@@ -606,7 +606,7 @@ fun ProfileScreen(
                     avatarUrl = profile.avatarUrl,
                     username = profile.username,
                     size = 82.dp,
-                    vipLevel = if (profile.isVipActive) profile.vipLevel else 0L,
+                    vipLevel = 0L,
                     online = profile.online && profile.showOnlineStatus,
                     frameColorArgb = null,
                     newcomerFrame = profile.activeFrameId == "newcomer_frame" && profile.isFrameActive("newcomer_frame"),
@@ -623,13 +623,7 @@ fun ProfileScreen(
                     horizontalAlignment = Alignment.Start
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        VipShiningNameText(
-                            text = profile.username,
-                            vipLevel = if (profile.isVipActive) profile.vipLevel else 0L,
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                            maxLines = 1
-                        )
-                        if (profile.isVipActive) VipMiniBadge(profile.vipLevel, modifier = Modifier.premiumShimmer())
+                        Text(text = profile.username, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(start = 2.dp),
