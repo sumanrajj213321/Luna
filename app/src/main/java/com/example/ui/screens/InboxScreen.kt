@@ -1015,13 +1015,6 @@ fun InboxScreen(
                                             modifier = Modifier.size(14.dp)
                                         )
                                     }
-                                    Spacer(Modifier.weight(1f))
-                                    Text(
-                                        text = formatInboxTimestamp(conv.updatedAt),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1
-                                    )
                                 }
                                 Text(
                                     text = conv.lastMessage,
@@ -1040,7 +1033,20 @@ fun InboxScreen(
                                         .background(VibePink)
                                 )
                             }
-                            Box {
+                            Column(
+                                modifier = Modifier.width(92.dp).fillMaxHeight(),
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = formatInboxTimestamp(conv.updatedAt),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Box {
                                 DropdownMenu(
                                     expanded = conversationMenuId == conv.id,
                                     onDismissRequest = { conversationMenuId = null },
@@ -1110,6 +1116,7 @@ fun InboxScreen(
                                             conversationMenuId = null
                                         }
                                     )
+                                }
                                 }
                             }
                         }
