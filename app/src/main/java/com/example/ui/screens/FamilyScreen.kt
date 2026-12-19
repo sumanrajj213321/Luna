@@ -1445,6 +1445,9 @@ private fun FamilyInboxChatScreenInternal(
     var showGiftPicker by remember { mutableStateOf(false) }
     var giftRecipient by remember { mutableStateOf<Map<String, Any>?>(null) }
     var sendingGift by remember { mutableStateOf(false) }
+    var selectedFamilyGift by remember { mutableStateOf<GiftCatalogItem?>(null) }
+    var selectedFamilyGiftCategory by remember { mutableStateOf("All") }
+    var selectedFamilyGiftQuantity by remember { mutableStateOf(1L) }
     val gifts = remember { VibeCatalogDefaults.defaultGifts.filter { it.active && it.coinCost > 0L } }
 
     DisposableEffect(familyId) {
@@ -1495,13 +1498,12 @@ private fun FamilyInboxChatScreenInternal(
         }.addOnFailureListener { sending = false; errorText = it.localizedMessage ?: "Message could not be sent." }
     }
 
-    fun sendFamilyGift(gift: GiftCatalogItem, recipient: Map<String, Any>) {
+    fun sendFamilyGift(gift: GiftCatalogItem, recipient: Map<String, Any>, quantity: Long) {
         if (sendingGift) return
         val recipientId = recipient["userId"] as? String ?: return
         val recipientName = recipient["username"] as? String ?: "Family member"
         val senderId = currentUser.userId
-        val quantity = 1L
-        val totalCost = gift.coinCost
+        val totalCost = gift.coinCost * quantity
         if (totalCost <= 0L) { errorText = "Invalid gift price."; return }
         sendingGift = true
         val familyRef = db.collection("families").document(familyId)
@@ -1677,30 +1679,109 @@ private fun FamilyInboxChatScreenInternal(
     }
 
     if (showGiftPicker && giftRecipient != null) {
-        val targetName = giftRecipient?.get("username") as? String ?: "Family member"
-        AlertDialog(
+        val categories = listOf("All", "Daily", "Love", "Premium", "VIP")
+        val visibleGifts = if (selectedFamilyGiftCategory == "All") gifts else
+            gifts.filter { it.category.equals(selectedFamilyGiftCategory, ignoreCase = true) }
+        LaunchedEffect(visibleGifts) {
+            if (selectedFamilyGift !in visibleGifts) selectedFamilyGift = visibleGifts.firstOrNull()
+        }
+        ModalBottomSheet(
             onDismissRequest = { if (!sendingGift) showGiftPicker = false },
-            title = { Text("Send a gift to $targetName") },
-            text = {
-                LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                    items(gifts, key = { it.id }) { gift ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable(enabled = !sendingGift) {
-                                giftRecipient?.let { sendFamilyGift(gift, it) }
-                            }.padding(vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(gift.emoji.ifBlank { "🎁" }, modifier = Modifier.padding(end = 12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(gift.name, fontWeight = FontWeight.SemiBold)
-                                Text("${gift.coinCost} coins", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
-                            }
-                            if (sendingGift) CircularProgressIndicator(Modifier.size(18.dp))
+            containerColor = Color(0xFF17131F),
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            dragHandle = {
+                Box(Modifier.padding(top = 9.dp, bottom = 5.dp).size(width = 42.dp, height = 4.dp)
+                    .background(Color(0xFF77717F,).copy(alpha = 1f), RoundedCornerShape(50)))
+            }
+        ) {
+            Column(
+                Modifier.fillMaxWidth().fillMaxHeight(0.47f)
+                    .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        items(members.filter { it["userId"] != currentUser.userId }, key = { it["userId"] as? String ?: it.hashCode().toString() }) { member ->
+                            val avatar = member["avatarUrl"] as? String ?: member["photoUrl"] as? String ?: ""
+                            val name = member["username"] as? String ?: "Member"
+                            VibeAvatar(avatarUrl = avatar, username = name, size = 31.dp,
+                                modifier = Modifier.border(2.dp, VibePink, CircleShape).padding(2.dp))
                         }
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { showGiftPicker = false }) { Text("Close") } }
-        )
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    contentPadding = PaddingValues(horizontal = 2.dp)) {
+                    items(categories) { category ->
+                        Column(Modifier.clickable { selectedFamilyGiftCategory = category }.padding(vertical = 5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(category, color = if (selectedFamilyGiftCategory == category) VibePink else Color(0xFFAAA2B5),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selectedFamilyGiftCategory == category) FontWeight.Bold else FontWeight.Normal)
+                            if (selectedFamilyGiftCategory == category) Spacer(Modifier.padding(top = 3.dp).width(23.dp).height(2.dp).background(VibePink, RoundedCornerShape(2.dp)))
+                        }
+                    }
+                }
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4), modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentPadding = PaddingValues(top = 2.dp, bottom = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    items(visibleGifts, key = { it.id }) { gift ->
+                        val chosen = selectedFamilyGift?.id == gift.id
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .background(if (chosen) Color(0xFF393047).copy(alpha = 0.8f) else Color.Transparent, RoundedCornerShape(9.dp))
+                                .border(if (chosen) 1.dp else 0.dp, if (chosen) VibePink else Color.Transparent, RoundedCornerShape(9.dp))
+                                .clickable { selectedFamilyGift = gift }.padding(vertical = 3.dp, horizontal = 2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                        ) {
+                            GiftCatalogArtwork(gift = gift, modifier = Modifier.size(54.dp))
+                            Text(gift.name, color = Color(0xFFF4EDF8), style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("🪙", fontSize = 11.sp)
+                                Text("${gift.coinCost}", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+                val chosenGift = selectedFamilyGift
+                val totalCost = (chosenGift?.coinCost ?: 0L) * selectedFamilyGiftQuantity
+                var comboMenuExpanded by remember { mutableStateOf(false) }
+                Row(Modifier.fillMaxWidth().height(46.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Surface(shape = RoundedCornerShape(9.dp), color = Color(0xFF302A3A)) {
+                        Row(Modifier.padding(horizontal = 7.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("🪙", fontSize = 15.sp); Spacer(Modifier.width(3.dp))
+                            Text("${currentUser.coinBalance}", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Surface(shape = RoundedCornerShape(9.dp), color = Color(0xFF302A3A),
+                            modifier = Modifier.clickable { comboMenuExpanded = true }) {
+                            Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("${selectedFamilyGiftQuantity}x", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                Text("⌃", color = Color(0xFFAAA2B5), style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                        DropdownMenu(expanded = comboMenuExpanded, onDismissRequest = { comboMenuExpanded = false }, containerColor = Color(0xFF302A3A)) {
+                            listOf(1L, 5L, 10L, 50L, 99L).forEach { qty ->
+                                DropdownMenuItem(text = { Text("${qty}x", color = if (selectedFamilyGiftQuantity == qty) VibePink else Color.White) },
+                                    onClick = { selectedFamilyGiftQuantity = qty; comboMenuExpanded = false })
+                            }
+                        }
+                    }
+                    Button(
+                        onClick = { if (chosenGift != null) sendFamilyGift(chosenGift, giftRecipient!!, selectedFamilyGiftQuantity) },
+                        enabled = chosenGift != null && totalCost <= currentUser.coinBalance && !sendingGift,
+                        colors = ButtonDefaults.buttonColors(containerColor = VibePink),
+                        contentPadding = PaddingValues(horizontal = 13.dp, vertical = 0.dp),
+                        modifier = Modifier.height(42.dp)
+                    ) { Text(if (sendingGift) "SENDING" else "SEND", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge) }
+                }
+            }
+        }
     }
 }
