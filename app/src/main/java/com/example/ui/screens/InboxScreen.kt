@@ -366,7 +366,7 @@ fun InboxScreen(
     onLeaveGroup: (Conversation) -> Unit = {},
     onTogglePinConversation: (conversationId: String, pin: Boolean) -> Unit = { _, _ -> },
     activeGifts: List<GiftCatalogItem> = VibeCatalogDefaults.defaultGifts,
-    onSendGift: (Conversation, GiftCatalogItem, Long) -> Unit = { _, _, _ -> },
+    onSendGift: (Conversation, GiftCatalogItem, Long, String?) -> Unit = { _, _, _, _ -> },
     observeMessages: (String) -> Flow<List<DirectMessage>>,
     onSendMessage: (Conversation, String, String?, DirectMessage?) -> Unit,
     onMarkConversationRead: (Conversation) -> Unit,
@@ -600,7 +600,7 @@ fun InboxScreen(
             onMarkRead = { onMarkConversationRead(selectedConversation) },
             onTogglePin = { pin -> onTogglePinConversation(selectedConversation.id, pin) },
             activeGifts = activeGifts,
-            onSendGift = { gift, quantity -> onSendGift(selectedConversation, gift, quantity) },
+            onSendGift = { gift, quantity, recipientId -> onSendGift(selectedConversation, gift, quantity, recipientId) },
             onInspectPeer = { peerId -> onOpenUserById(peerId) },
             onAddGroupMembers = { newMembers -> onAddGroupMembers(selectedConversation, newMembers) },
             onRemoveGroupMember = { targetUid -> onRemoveGroupMember(selectedConversation, targetUid) },
@@ -1187,7 +1187,7 @@ private fun ChatDetailScreen(
     onMarkRead: () -> Unit,
     onTogglePin: (Boolean) -> Unit,
     activeGifts: List<GiftCatalogItem>,
-    onSendGift: (GiftCatalogItem, Long) -> Unit,
+    onSendGift: (GiftCatalogItem, Long, String?) -> Unit,
     onInspectPeer: (String) -> Unit,
     onAddGroupMembers: (List<UserProfile>) -> Unit,
     onRemoveGroupMember: (String) -> Unit,
@@ -1273,6 +1273,7 @@ private fun ChatDetailScreen(
     var selectedGiftQuantity by remember { mutableStateOf(1L) }
     var selectedGiftCategory by remember { mutableStateOf("All") }
     var selectedInboxGift by remember { mutableStateOf<GiftCatalogItem?>(null) }
+    var selectedGiftRecipientId by remember(conversation.id) { mutableStateOf(conversation.participantIds.firstOrNull { it != currentUser.userId }.orEmpty()) }
     var inboxGiftBurst by remember(conversation.id) { mutableStateOf<GiftBurstEvent?>(null) }
     var selectedActionMessage by remember { mutableStateOf<DirectMessage?>(null) }
     var replyTarget by remember { mutableStateOf<DirectMessage?>(null) }
@@ -2048,9 +2049,9 @@ private fun ChatDetailScreen(
                 modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_voice_note_button")) {
                 Icon(Icons.Filled.Mic, contentDescription = "Record voice note", tint = VibeCyan)
             }
-            if (!isGroup) {
+            if (!isOfficialBot) {
                 IconButton(
-                    onClick = { showGiftPicker = true },
+                    onClick = { selectedGiftRecipientId = conversation.participantIds.firstOrNull { it != currentUser.userId }.orEmpty(); showGiftPicker = true },
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
@@ -2095,7 +2096,7 @@ private fun ChatDetailScreen(
     }
 
 
-    if (showGiftPicker && !isGroup) {
+    if (showGiftPicker && !isOfficialBot) {
         val categories = listOf("All", "Daily", "Love", "Premium", "VIP")
         val visibleGifts = remember(activeGifts, selectedGiftCategory) {
             if (selectedGiftCategory == "All") activeGifts
@@ -2115,6 +2116,18 @@ private fun ChatDetailScreen(
             ) {
                 Text("Send a gift to $headerTitle", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("Your current balance: ${currentUser.coinBalance} coins", style = MaterialTheme.typography.bodySmall, color = VibeGold)
+                if (isGroup) {
+                    Text("Choose group member", color = Color(0xFFB7AFC2), style = MaterialTheme.typography.labelMedium)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        conversation.participantIds.filter { it != currentUser.userId }.forEach { memberId ->
+                            val memberName = conversation.participantNames[memberId].orEmpty().ifBlank { "Member" }
+                            TextButton(
+                                onClick = { selectedGiftRecipientId = memberId },
+                                colors = ButtonDefaults.textButtonColors(contentColor = if (selectedGiftRecipientId == memberId) VibePink else Color(0xFFB7AFC2))
+                            ) { Text(memberName.take(9), maxLines = 1) }
+                        }
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     categories.forEach { category ->
                         TextButton(
@@ -2166,7 +2179,7 @@ private fun ChatDetailScreen(
                 Button(
                     onClick = {
                         if (chosenGift != null) {
-                            onSendGift(chosenGift, selectedGiftQuantity)
+                            onSendGift(chosenGift, selectedGiftQuantity, selectedGiftRecipientId)
                             showGiftPicker = false
                             selectedGiftQuantity = 1L
                         }
