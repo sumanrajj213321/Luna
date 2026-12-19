@@ -1748,7 +1748,7 @@ internal fun VoiceRoomStageContent(
                                                         modifier = Modifier.fillMaxWidth(0.78f).padding(horizontal = 4.dp, vertical = 8.dp)
                                                             .testTag("room_chat_message_text"),
                                                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
-                                                        color = Color(0xFF24202B),
+                                                        color = Color.White,
                                                         textAlign = TextAlign.Center,
                                                         maxLines = 4,
                                                         overflow = TextOverflow.Ellipsis
