@@ -1670,7 +1670,7 @@ internal fun VoiceRoomStageContent(
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 2.dp, vertical = 3.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                verticalAlignment = Alignment.Top,
                                 horizontalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
                                 if (msg.type != "SYSTEM") {
