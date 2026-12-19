@@ -195,6 +195,7 @@ dependencies {
   implementation(libs.firebase.crashlytics)
   implementation(libs.firebase.analytics)
   implementation("com.google.firebase:firebase-storage")
+  implementation("com.google.firebase:firebase-messaging")
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)
