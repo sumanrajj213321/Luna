@@ -1714,7 +1714,7 @@ private fun RelationshipProfileTagCard(
                         tagLevel,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
                         color = if (isCouple) Color(0xFFFFE7F1) else Color(0xFFFFE6A6),
-                        fontSize = 9.sp,
+                        fontSize = countFontSize,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.5.sp
                     )
@@ -2040,10 +2040,16 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
         // bitmap contains an opaque dark backing that appears as a black block.
         else -> R.drawable.charm12transparent
     }
-    // Reserve the left ornament area for the level emblem and keep the full
-    // numeric total in the clear plaque area to its right.
+    // Keep the existing layout unchanged for Levels 1–11; only Level 12
+    // needs extra room because its artwork has a wider emblem area.
     val countText = totalCharms.toString()
-    val bannerWidth = (116 + (countText.length - 8).coerceAtLeast(0) * 9).coerceAtMost(160).dp
+    val bannerWidth = if (rank == 12) {
+        (116 + (countText.length - 8).coerceAtLeast(0) * 9).coerceAtMost(160).dp
+    } else {
+        (82 + (countText.length - 5).coerceAtLeast(0) * 10).coerceAtMost(142).dp
+    }
+    val countStartPadding = if (rank == 12) 60.dp else 49.dp
+    val countFontSize = if (rank == 12) 9.sp else 8.sp
     key(rank, bannerWidth) {
         Box(
             modifier = Modifier
@@ -2062,7 +2068,7 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
                 text = countText,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .padding(start = 60.dp, end = 7.dp),
+                    .padding(start = countStartPadding, end = 5.dp),
                 color = Color.White,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.ExtraBold,
