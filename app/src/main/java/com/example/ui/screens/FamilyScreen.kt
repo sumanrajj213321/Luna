@@ -82,6 +82,17 @@ private fun familyGiftExpFieldsScreen(family: com.google.firebase.firestore.Docu
 }
 
 
+private fun formatFamilyMessageTime(value: Any?): String {
+    val date = (value as? com.google.firebase.Timestamp)?.toDate() ?: return ""
+    val zone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+    val now = java.util.Calendar.getInstance(zone)
+    val messageDay = java.util.Calendar.getInstance(zone).apply { time = date }
+    val isToday = now.get(java.util.Calendar.YEAR) == messageDay.get(java.util.Calendar.YEAR) &&
+        now.get(java.util.Calendar.DAY_OF_YEAR) == messageDay.get(java.util.Calendar.DAY_OF_YEAR)
+    val pattern = if (isToday) "h:mm a" else "dd/MM/yyyy h:mm a"
+    return java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).apply { timeZone = zone }.format(date)
+}
+
 private val FamilyAccent = Color(0xFFFF62D5)
 private val FAMILY_LEVEL_EXP_REQUIREMENTS = listOf(
     80_000L, 160_000L, 300_000L, 600_000L, 1_000_000L,
@@ -1183,6 +1194,11 @@ private fun FamilyChatContent(
                             Modifier.fillMaxWidth(),
                             horizontalAlignment = if (mine) Alignment.End else Alignment.Start
                         ) {
+                            val messageTime = formatFamilyMessageTime(item["createdAt"])
+                            if (messageTime.isNotBlank()) {
+                                Text(messageTime, color = Color.Gray, style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.align(Alignment.CenterHorizontally))
+                            }
                             Text(if (mine) "You" else (item["senderName"] as? String ?: "Member"),
                                 color = Color.Gray, style = MaterialTheme.typography.labelSmall)
                             Surface(
