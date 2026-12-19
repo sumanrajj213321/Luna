@@ -92,6 +92,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Path
 import kotlin.math.cos
@@ -157,6 +158,49 @@ import kotlinx.coroutines.tasks.await
  * Shared VibePlay coin artwork. The single and pile variants use the same
  * glossy gold face, raised rim and curved C emblem.
  */
+@Composable
+fun ChatBubbleCornerSparkle(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "bubble_corner_sparkle")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 5200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "bubble_sparkle_phase"
+    )
+    Canvas(modifier = modifier) {
+        val pulse = 0.45f + 0.55f * kotlin.math.abs(kotlin.math.sin(phase * Math.PI * 2.0)).toFloat()
+        val unit = size.minDimension
+        val left = Offset(unit * 0.12f, unit * 0.18f)
+        val right = Offset(size.width - unit * 0.13f, size.height - unit * 0.17f)
+        fun sparkle(center: Offset, radius: Float, color: Color, alpha: Float) {
+            val path = Path().apply {
+                moveTo(center.x, center.y - radius)
+                quadraticTo(center.x + radius * 0.18f, center.y - radius * 0.18f, center.x + radius, center.y)
+                quadraticTo(center.x + radius * 0.18f, center.y + radius * 0.18f, center.x, center.y + radius)
+                quadraticTo(center.x - radius * 0.18f, center.y + radius * 0.18f, center.x - radius, center.y)
+                quadraticTo(center.x - radius * 0.18f, center.y - radius * 0.18f, center.x, center.y - radius)
+                close()
+            }
+            drawPath(path, color.copy(alpha = alpha))
+        }
+        val gold = Color(0xFFFFD98A)
+        val pink = Color(0xFFFFB7D5)
+        sparkle(Offset(left.x + unit * 0.12f, left.y + unit * 0.04f), unit * 0.035f, gold, pulse)
+        sparkle(Offset(right.x - unit * 0.10f, right.y - unit * 0.03f), unit * 0.028f, gold, 1f - pulse * 0.35f)
+        // Tiny four-petal flower ornaments, drawn as shapes rather than emoji.
+        val flower = Offset(left.x + unit * 0.02f, left.y + unit * 0.11f)
+        val petal = unit * 0.018f
+        for (angle in listOf(0f, 90f, 180f, 270f)) {
+            val rad = Math.toRadians(angle.toDouble())
+            drawCircle(pink.copy(alpha = 0.72f * pulse), petal, Offset(flower.x + kotlin.math.cos(rad).toFloat() * petal, flower.y + kotlin.math.sin(rad).toFloat() * petal))
+        }
+        drawCircle(Color(0xFFFFE8A8).copy(alpha = pulse), petal * 0.48f, flower)
+    }
+}
+
 @Composable
 fun VibeCoinIcon(modifier: Modifier = Modifier, pile: Boolean = false) {
     Canvas(modifier = modifier) {
