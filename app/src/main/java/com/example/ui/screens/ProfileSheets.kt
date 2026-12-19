@@ -888,6 +888,7 @@ fun SocialGraphSheet(
     blockedUsers: List<UserProfile> = emptyList(),
     showBlockedTab: Boolean = true,
     showFriendsTab: Boolean = false,
+    showOnlyBlockedTab: Boolean = false,
     onInspectUserById: ((String) -> Unit)? = null,
     onFollowUser: ((FollowEdge) -> Unit)? = null,
     onUnblockUser: (String) -> Unit = {},
@@ -897,15 +898,17 @@ fun SocialGraphSheet(
         val followerIds = followers.map { it.peerId }.toSet()
         following.filter { it.peerId in followerIds }
     }
-    val tabCount = (if (showFriendsTab) 1 else 0) + 2 + (if (showBlockedTab) 1 else 0)
+    val tabCount = if (showOnlyBlockedTab) 1 else (if (showFriendsTab) 1 else 0) + 2 + (if (showBlockedTab) 1 else 0)
     val initialIndex = (initialTab + if (showFriendsTab) 1 else 0).coerceIn(0, tabCount - 1)
     var selectedTab by remember(initialTab, showBlockedTab, showFriendsTab) { mutableIntStateOf(initialIndex) }
     var searchQuery by remember { mutableStateOf("") }
     val tabLabels = buildList {
-        if (showFriendsTab) add("Friend")
-        add("Followers")
-        add("Following")
-        if (showBlockedTab) add("Blocked")
+        if (showOnlyBlockedTab) add("Blocked") else {
+            if (showFriendsTab) add("Friend")
+            add("Followers")
+            add("Following")
+            if (showBlockedTab) add("Blocked")
+        }
     }
     val selectedEdges = when (tabLabels.getOrNull(selectedTab)) {
         "Friend" -> friends
