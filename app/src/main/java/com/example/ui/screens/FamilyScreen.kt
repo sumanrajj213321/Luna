@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -42,6 +43,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -1431,7 +1433,8 @@ private fun FamilyRow(label: String, value: String) {
 
 
 @Composable
-private fun FamilyInboxChatScreenInternal(
+private @OptIn(ExperimentalMaterial3Api::class)
+fun FamilyInboxChatScreenInternal(
     familyId: String,
     familyName: String,
     familyCoverUrl: String,
@@ -1711,10 +1714,10 @@ private fun FamilyInboxChatScreenInternal(
                     items(categories) { category ->
                         Column(Modifier.clickable { selectedFamilyGiftCategory = category }.padding(vertical = 5.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(category, color = if (selectedFamilyGiftCategory == category) VibePink else Color(0xFFAAA2B5),
+                            Text(category, color = if (selectedFamilyGiftCategory == category) FamilyAccent else Color(0xFFAAA2B5),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = if (selectedFamilyGiftCategory == category) FontWeight.Bold else FontWeight.Normal)
-                            if (selectedFamilyGiftCategory == category) Spacer(Modifier.padding(top = 3.dp).width(23.dp).height(2.dp).background(VibePink, RoundedCornerShape(2.dp)))
+                            if (selectedFamilyGiftCategory == category) Spacer(Modifier.padding(top = 3.dp).width(23.dp).height(2.dp).background(FamilyAccent, RoundedCornerShape(2.dp)))
                         }
                     }
                 }
@@ -1728,7 +1731,7 @@ private fun FamilyInboxChatScreenInternal(
                         Column(
                             Modifier.fillMaxWidth()
                                 .background(if (chosen) Color(0xFF393047).copy(alpha = 0.8f) else Color.Transparent, RoundedCornerShape(9.dp))
-                                .border(if (chosen) 1.dp else 0.dp, if (chosen) VibePink else Color.Transparent, RoundedCornerShape(9.dp))
+                                .border(if (chosen) 1.dp else 0.dp, if (chosen) FamilyAccent else Color.Transparent, RoundedCornerShape(9.dp))
                                 .clickable { selectedFamilyGift = gift }.padding(vertical = 3.dp, horizontal = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(1.dp)
@@ -1765,7 +1768,7 @@ private fun FamilyInboxChatScreenInternal(
                         }
                         DropdownMenu(expanded = comboMenuExpanded, onDismissRequest = { comboMenuExpanded = false }, containerColor = Color(0xFF302A3A)) {
                             listOf(1L, 5L, 10L, 50L, 99L).forEach { qty ->
-                                DropdownMenuItem(text = { Text("${qty}x", color = if (selectedFamilyGiftQuantity == qty) VibePink else Color.White) },
+                                DropdownMenuItem(text = { Text("${qty}x", color = if (selectedFamilyGiftQuantity == qty) FamilyAccent else Color.White) },
                                     onClick = { selectedFamilyGiftQuantity = qty; comboMenuExpanded = false })
                             }
                         }
@@ -1773,7 +1776,7 @@ private fun FamilyInboxChatScreenInternal(
                     Button(
                         onClick = { if (chosenGift != null) giftRecipient?.let { sendFamilyGift(chosenGift, it, selectedFamilyGiftQuantity) } },
                         enabled = chosenGift != null && giftRecipient != null && totalCost <= currentUser.coinBalance && !sendingGift,
-                        colors = ButtonDefaults.buttonColors(containerColor = VibePink),
+                        colors = ButtonDefaults.buttonColors(containerColor = FamilyAccent),
                         contentPadding = PaddingValues(horizontal = 13.dp, vertical = 0.dp),
                         modifier = Modifier.height(42.dp)
                     ) { Text(if (sendingGift) "SENDING" else "SEND", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge) }
