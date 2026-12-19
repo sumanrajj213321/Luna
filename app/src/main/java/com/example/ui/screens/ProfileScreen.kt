@@ -441,13 +441,12 @@ fun ProfileScreen(
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
 
-        // Header grows only for equipped title rows; with no titles it collapses
-        // so the profile tags/stats do not sit below a reserved empty title area.
+        // Grow the header only for title rows that are actually equipped.
+        // The charm banner sits in the identity row above titles and must remain visible
+        // regardless of whether any title artwork is equipped.
         val equippedTitleCount = profile.equippedTitleIds.map { it.trim().lowercase() }.distinct().count { it in setOf("boss", "diamond_duchess", "elite_ruler", "pk_king", "pk_queen", "pure_love", "royal_phantom", "singer", "super_rich", "vibe_master", "vip_member") }.coerceAtMost(6)
         val equippedTitleRows = (equippedTitleCount + 2) / 3
-        // Reserve one title-row slot even when no title is equipped, so relationship tags
-        // stay at the same vertical position and the Charm banner never gets clipped.
-        val profileHeaderHeight = 270.dp + (maxOf(equippedTitleRows, 1) * 46).dp
+        val profileHeaderHeight = 270.dp + (equippedTitleRows * 46).dp + if (equippedTitleRows == 0) 2.dp else 0.dp
 
         // Full, uncropped cover with a compact identity row beneath it.
         item(key = "profile_cover_header") {
@@ -708,13 +707,8 @@ fun ProfileScreen(
                             }
                         }
                     }
-                    // Keep relationship/family tags below the title slot. The slot is reserved
-                    // when no title is equipped, matching the exact vertical gap in both states.
-                    if (equippedTitles.isEmpty()) {
-                        Spacer(modifier = Modifier.height(42.dp))
-                    } else {
-                        Spacer(modifier = Modifier.height(2.dp))
-                    }
+                    // Keep the original compact spacing; no empty title row is reserved.
+                    Spacer(modifier = Modifier.height(2.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         verticalAlignment = Alignment.CenterVertically,
