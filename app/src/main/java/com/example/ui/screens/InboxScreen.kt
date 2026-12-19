@@ -362,6 +362,7 @@ fun InboxScreen(
     var familyChatId by remember { mutableStateOf<String?>(null) }
     var familyChatName by remember { mutableStateOf("Family") }
     var familyChatCover by remember { mutableStateOf("") }
+    var familyChatLastMessageAt by remember { mutableStateOf<Timestamp?>(null) }
     var familyChatOpen by remember { mutableStateOf(false) }
     var conversationMenuId by remember { mutableStateOf<String?>(null) }
     var hiddenConversationIds by remember(currentUser.userId) { mutableStateOf<Set<String>>(emptySet()) }
@@ -425,6 +426,16 @@ fun InboxScreen(
             membershipListener.remove()
             familyListener?.remove()
         }
+    }
+
+    DisposableEffect(familyChatId) {
+        val id = familyChatId ?: return@DisposableEffect onDispose { familyChatLastMessageAt = null }
+        val listener = FirebaseFirestore.getInstance().collection("families").document(id)
+            .collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1)
+            .addSnapshotListener { snapshot, error ->
+                if (error == null) familyChatLastMessageAt = snapshot?.documents?.firstOrNull()?.getTimestamp("createdAt")
+            }
+        onDispose { listener.remove() }
     }
 
     DisposableEffect(familyChatId, currentUser.userId, hiddenConversationAt) {
@@ -663,6 +674,12 @@ fun InboxScreen(
                         Text("♥  $familyChatName  [Family]", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("Open Family group chat", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    Text(
+                        text = formatInboxTimestamp(familyChatLastMessageAt),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Open Family chat", tint = VibeEmerald)
                 }
             }
