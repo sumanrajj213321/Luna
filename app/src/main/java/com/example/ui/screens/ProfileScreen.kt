@@ -2113,56 +2113,72 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
             }
         }
 
-        // Compact royal crest replaces the old circular level marker.
+        // Gold winged royal shield badge, matching the approved first reference.
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .size(width = 27.dp, height = 30.dp)
-                .background(
-                    brush = Brush.verticalGradient(
-                        listOf(Color(0xFF087D68), Color(0xFF03483F), Color(0xFF022D2B))
-                    ),
-                    shape = RoundedCornerShape(
-                        topStart = 10.dp,
-                        topEnd = 10.dp,
-                        bottomStart = 5.dp,
-                        bottomEnd = 5.dp
-                    )
-                )
-                .border(
-                    width = 1.5.dp,
-                    brush = Brush.verticalGradient(
-                        listOf(Color(0xFFFFF0B0), Color(0xFFD99A35), Color(0xFFFFD875))
-                    ),
-                    shape = RoundedCornerShape(
-                        topStart = 10.dp,
-                        topEnd = 10.dp,
-                        bottomStart = 5.dp,
-                        bottomEnd = 5.dp
-                    )
-                ),
+                .size(width = 36.dp, height = 35.dp),
             contentAlignment = Alignment.Center
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = "♛",
-                    color = Color(0xFFFFD875),
-                    fontSize = 9.sp,
-                    lineHeight = 9.sp,
-                    fontWeight = FontWeight.Black
-                )
-                Text(
-                    text = rank.toString(),
-                    color = Color(0xFFFFF2D2),
-                    fontSize = if (rank >= 10) 9.sp else 11.sp,
-                    lineHeight = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1
-                )
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                val gold = Color(0xFFFFD875)
+                val brightGold = Color(0xFFFFF0B0)
+                val darkGold = Color(0xFF9B5B12)
+                val wingLeft = Path().apply {
+                    moveTo(w * 0.36f, h * 0.43f)
+                    cubicTo(w * 0.23f, h * 0.28f, w * 0.12f, h * 0.20f, w * 0.02f, h * 0.24f)
+                    cubicTo(w * 0.10f, h * 0.34f, w * 0.15f, h * 0.42f, w * 0.30f, h * 0.52f)
+                    close()
+                }
+                val wingRight = Path().apply {
+                    moveTo(w * 0.64f, h * 0.43f)
+                    cubicTo(w * 0.77f, h * 0.28f, w * 0.88f, h * 0.20f, w * 0.98f, h * 0.24f)
+                    cubicTo(w * 0.90f, h * 0.34f, w * 0.85f, h * 0.42f, w * 0.70f, h * 0.52f)
+                    close()
+                }
+                drawPath(wingLeft, Brush.linearGradient(listOf(brightGold, darkGold)))
+                drawPath(wingRight, Brush.linearGradient(listOf(brightGold, darkGold)))
+                for (i in 0..2) {
+                    val yy = h * (0.29f + i * 0.075f)
+                    drawLine(gold, Offset(w * 0.10f, yy), Offset(w * (0.30f - i * 0.018f), yy + h * 0.11f), strokeWidth = 1.5.dp.toPx())
+                    drawLine(gold, Offset(w * 0.90f, yy), Offset(w * (0.70f + i * 0.018f), yy + h * 0.11f), strokeWidth = 1.5.dp.toPx())
+                }
+                val shield = Path().apply {
+                    moveTo(w * 0.27f, h * 0.30f)
+                    lineTo(w * 0.73f, h * 0.30f)
+                    lineTo(w * 0.80f, h * 0.55f)
+                    lineTo(w * 0.50f, h * 0.91f)
+                    lineTo(w * 0.20f, h * 0.55f)
+                    close()
+                }
+                drawPath(shield, Brush.verticalGradient(listOf(Color(0xFF0B9875), Color(0xFF075344), Color(0xFF022D2B))))
+                drawPath(shield, gold, style = Stroke(width = 2.dp.toPx()))
+                drawPath(shield, brightGold, style = Stroke(width = 0.7.dp.toPx()))
+                // Crown and tiny jewel above the shield.
+                val crown = Path().apply {
+                    moveTo(w * 0.34f, h * 0.27f)
+                    lineTo(w * 0.29f, h * 0.12f)
+                    lineTo(w * 0.42f, h * 0.20f)
+                    lineTo(w * 0.50f, h * 0.06f)
+                    lineTo(w * 0.58f, h * 0.20f)
+                    lineTo(w * 0.71f, h * 0.12f)
+                    lineTo(w * 0.66f, h * 0.27f)
+                    close()
+                }
+                drawPath(crown, Brush.verticalGradient(listOf(brightGold, Color(0xFFFFB52E), darkGold)))
+                drawPath(crown, darkGold, style = Stroke(width = 0.8.dp.toPx()))
+                drawCircle(Color(0xFF22D9C0), radius = 1.5.dp.toPx(), center = Offset(w * 0.50f, h * 0.22f))
+                drawCircle(brightGold, radius = 1.3.dp.toPx(), center = Offset(w * 0.50f, h * 0.94f))
             }
+            Text(
+                text = rank.toString(),
+                color = Color(0xFFFFF4C9),
+                fontSize = if (rank >= 10) 10.sp else 12.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1
+            )
         }
     }
 }
