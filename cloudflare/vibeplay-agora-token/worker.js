@@ -80,6 +80,13 @@ export default {
     }
     if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
     try {
+      if (url.pathname === "/notifications/send") {
+        const { uid } = await authenticate(request);
+        let notificationBody;
+        try { notificationBody = await request.json(); }
+        catch { return json({ error: "Expected JSON body" }, 400); }
+        return await sendChatTextPush(env, uid, notificationBody);
+      }
       if (!env.AGORA_APP_ID || !env.AGORA_APP_CERTIFICATE) {
         return json({ error: "Agora Worker secrets are not configured" }, 503);
       }
