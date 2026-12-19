@@ -935,7 +935,7 @@ fun InboxScreen(
                                     avatarUrl = displayAvatar,
                                     username = displayName,
                                     size = 64.dp,
-                                    vipLevel = if (conv.isGroupChat) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
+                                    vipLevel = 0L,
                                     online = isOnline
                                 )
                                 if (conv.isGroupChat) {
@@ -966,17 +966,7 @@ fun InboxScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    VipShiningNameText(
-                                        text = displayName,
-                                        vipLevel = if (conv.isGroupChat) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
-                                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
-                                    )
-                                    if (!conv.isGroupChat) {
-                                        VipMiniBadge(peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
-                                    }
+                                    Text(text = displayName, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                                     if (isOfficialBot) {
                                         Surface(
                                             shape = RoundedCornerShape(50),
