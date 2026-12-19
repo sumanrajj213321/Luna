@@ -107,6 +107,8 @@ class InboxRepository(
 
     fun observeMessages(conversationId: String): Flow<List<DirectMessage>> =
         db.collection("conversations").document(conversationId).collection("messages")
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limitToLast(100)
             .snapshots()
             .map { snapshot ->
                 snapshot.toObjects(DirectMessage::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
