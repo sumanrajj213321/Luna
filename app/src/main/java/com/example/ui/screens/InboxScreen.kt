@@ -1275,6 +1275,7 @@ private fun ChatDetailScreen(
     var showReportDialog by remember { mutableStateOf(false) }
     var showGroupInfoSheet by remember { mutableStateOf(false) }
     var showGiftPicker by remember { mutableStateOf(false) }
+    var showGiftRecipientPicker by remember { mutableStateOf(false) }
     var selectedGiftQuantity by remember { mutableStateOf(1L) }
     var selectedGiftCategory by remember { mutableStateOf("All") }
     var selectedInboxGift by remember { mutableStateOf<GiftCatalogItem?>(null) }
@@ -2089,30 +2090,25 @@ private fun ChatDetailScreen(
                     .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                // Recipient strip: avatar selection like the voice-room gift sheet.
-                Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.foundation.lazy.LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                if (isGroup) {
+                    Row(
+                        Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(8.dp))
+                            .clickable { showGiftRecipientPicker = true }
+                            .background(Color(0xFF24202D)).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        if (isGroup) {
-                            item {
-                                Text("All", color = if (selectedGiftRecipientId == null) VibeCyan else Color(0xFFAAA2B5),
-                                    modifier = Modifier.background(if (selectedGiftRecipientId == null) Color(0xFF263847) else Color(0xFF302A3A), RoundedCornerShape(20.dp))
-                                        .clickable { selectedGiftRecipientId = null }.padding(horizontal = 10.dp, vertical = 7.dp),
-                                    style = MaterialTheme.typography.labelSmall)
-                            }
+                        Text("Choose a gifts recipient >", color = Color.White,
+                            style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        recipients.firstOrNull { it.first == selectedGiftRecipientId }?.let { member ->
+                            VibeAvatar(avatarUrl = member.third, username = member.second, size = 32.dp,
+                                modifier = Modifier.border(2.dp, VibePink, CircleShape).padding(2.dp))
                         }
-                        items(recipients, key = { it.first }) { member ->
-                            VibeAvatar(
-                                avatarUrl = member.third, username = member.second, size = 31.dp,
-                                modifier = Modifier.border(
-                                    width = if ((selectedGiftRecipientId ?: if (!isGroup) peerId else "") == member.first) 2.dp else 0.dp,
-                                    color = VibePink, shape = CircleShape
-                                ).clickable { selectedGiftRecipientId = member.first }.padding(2.dp)
-                            )
-                        }
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                        VibeAvatar(avatarUrl = headerAvatar, username = headerTitle, size = 32.dp,
+                            modifier = Modifier.border(2.dp, VibePink, CircleShape).padding(2.dp))
                     }
                 }
 
@@ -2204,7 +2200,7 @@ private fun ChatDetailScreen(
                             }
                         },
                         enabled = chosenGift != null && totalCost <= currentUser.coinBalance &&
-                            (!isGroup || selectedGiftRecipientId == null || recipients.any { it.first == selectedGiftRecipientId }),
+                            (!isGroup || recipients.any { it.first == selectedGiftRecipientId }),
                         colors = ButtonDefaults.buttonColors(containerColor = VibePink),
                         contentPadding = PaddingValues(horizontal = 13.dp, vertical = 0.dp),
                         modifier = Modifier.height(42.dp).testTag("inbox_confirm_send_gift_button")
@@ -2212,6 +2208,33 @@ private fun ChatDetailScreen(
                 }
             }
         }
+    }
+
+    if (showGiftRecipientPicker) {
+        val groupRecipients = conversation.participantIds.filter { it != currentUser.userId }.mapNotNull { memberId ->
+            val profile = activeUsers.firstOrNull { it.userId == memberId }
+            Triple(memberId, profile?.username ?: conversation.participantNames[memberId].orEmpty().ifBlank { "Member" },
+                profile?.avatarUrl ?: conversation.participantAvatars[memberId].orEmpty())
+        }
+        AlertDialog(
+            onDismissRequest = { showGiftRecipientPicker = false },
+            title = { Text("Choose a gifts recipient") },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(groupRecipients, key = { it.first }) { member ->
+                        Row(Modifier.fillMaxWidth().clickable {
+                            selectedGiftRecipientId = member.first
+                            showGiftRecipientPicker = false
+                        }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            VibeAvatar(avatarUrl = member.third, username = member.second, size = 42.dp)
+                            Text(member.second, color = Color.White)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showGiftRecipientPicker = false }) { Text("Close") } }
+        )
     }
 
     GiftBurstOverlay(event = inboxGiftBurst, onFinished = { inboxGiftBurst = null }, modifier = Modifier.fillMaxSize())
