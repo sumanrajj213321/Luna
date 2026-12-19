@@ -16,6 +16,7 @@ import com.example.data.model.DirectMessage
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.LevelProgression
 import com.example.data.model.UserProfile
+import com.example.service.ChatPushNotifier
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -333,6 +334,7 @@ class InboxRepository(
                 )
             }
             batch.commit().await()
+            if (!isImage) ChatPushNotifier.notify("conversation", conversation.id, msgRef.id)
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
