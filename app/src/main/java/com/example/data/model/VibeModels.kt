@@ -852,12 +852,12 @@ object VibeShopCatalog {
         ShopCosmeticItem("uploaded_frame_36", "Profile Frame", 4600L, 0xFFF59E0B, "Uploaded profile frame · 3 days"),
     )
     val chatBubbles = listOf(
-        ShopCosmeticItem("star_witch", "Star Witch", 1_500L, 0xFFB98BFF, "3 days · Chat bubble"),
-        ShopCosmeticItem("fire_dragon", "Fire Dragon", 2_000L, 0xFFFF7043, "3 days · Chat bubble"),
-        ShopCosmeticItem("neon_diamonds", "Neon Diamonds", 2_500L, 0xFF39D5FF, "3 days · Chat bubble"),
-        ShopCosmeticItem("cute_chick_kitty", "Cute Chick / Kitty", 1_500L, 0xFFFFA6CE, "3 days · Chat bubble"),
-        ShopCosmeticItem("cyber_mecha", "Cyber Mecha", 2_500L, 0xFF7D9EFF, "3 days · Chat bubble"),
-        ShopCosmeticItem("steampunk_brass", "Steampunk Brass", 2_000L, 0xFFD6A15D, "3 days · Chat bubble")
+        ShopCosmeticItem("star_witch", "Celestial Bloom", 1_500L, 0xFFB98BFF, "3 days · Chat bubble"),
+        ShopCosmeticItem("fire_dragon", "Inferno Crest", 2_000L, 0xFFFF7043, "3 days · Chat bubble"),
+        ShopCosmeticItem("neon_diamonds", "Lunar Prism", 2_500L, 0xFF39D5FF, "3 days · Chat bubble"),
+        ShopCosmeticItem("cute_chick_kitty", "Peach Paws", 1_500L, 0xFFFFA6CE, "3 days · Chat bubble"),
+        ShopCosmeticItem("cyber_mecha", "Cyber Pulse", 2_500L, 0xFF7D9EFF, "3 days · Chat bubble"),
+        ShopCosmeticItem("steampunk_brass", "Brass Symphony", 2_000L, 0xFFD6A15D, "3 days · Chat bubble")
     )
     val badges = listOf(
         ShopCosmeticItem("lucky_star", "Lucky Star", 0L, 0xFF34D399, "A free bright start"),
