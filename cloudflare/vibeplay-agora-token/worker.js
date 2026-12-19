@@ -1,4 +1,4 @@
-import { jwtVerify, createRemoteJWKSet } from "jose";
+import { jwtVerify, createRemoteJWKSet, SignJWT, importPKCS8 } from "jose";
 import { RtcTokenBuilder } from "agora-token";
 
 const PROJECT_ID = "vibeplay-anshu";
@@ -53,6 +53,86 @@ async function authenticate(request) {
     throw new Response("Invalid Firebase identity", { status: 401 });
   }
   return { uid: payload.sub, idToken };
+}
+async function sendChatTextPush(env, uid, body) {
+  const scope = body?.scope;
+  const parentId = typeof body?.parentId === "string" ? body.parentId : "";
+  const messageId = typeof body?.messageId === "string" ? body.messageId : "";
+  if (!["conversation", "family"].includes(scope) ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(parentId) ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(messageId)) return json({ error: "Invalid message reference" }, 400);
+  let account;
+  try { account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON || "{}"); }
+  catch { return json({ error: "Firebase push credentials are invalid" }, 503); }
+  if (account.project_id !== PROJECT_ID || !account.client_email || !account.private_key) {
+    return json({ error: "Firebase push credentials are not configured correctly" }, 503);
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const key = await importPKCS8(account.private_key, "RS256");
+  const assertion = await new SignJWT({
+    scope: "https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging"
+  }).setProtectedHeader({ alg: "RS256", typ: "JWT" })
+    .setIssuer(account.client_email).setAudience("https://oauth2.googleapis.com/token")
+    .setIssuedAt(now).setExpirationTime(now + 3600).sign(key);
+  const authResponse = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion })
+  });
+  const authData = await authResponse.json().catch(() => ({}));
+  if (!authResponse.ok || !authData.access_token) return json({ error: "Firebase push authorization failed" }, 502);
+  const accessToken = authData.access_token;
+  const base = "https://firestore.googleapis.com/v1/projects/" + PROJECT_ID +
+    "/databases/" + encodeURIComponent(DATABASE_ID) + "/documents/";
+  async function getDoc(path) {
+    const response = await fetch(base + path.split("/").map(encodeURIComponent).join("/"), {
+      headers: { authorization: "Bearer " + accessToken }
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error("Firestore lookup failed");
+    return response.json();
+  }
+  const parentPath = (scope === "family" ? "families/" : "conversations/") + parentId;
+  const [parent, message] = await Promise.all([
+    getDoc(parentPath), getDoc(parentPath + "/messages/" + messageId)
+  ]);
+  if (!parent || !message) return json({ error: "Message not found" }, 404);
+  const mf = message.fields || {};
+  const senderId = mf.senderId?.stringValue || "";
+  const type = mf.type?.stringValue || "TEXT";
+  const messageText = mf.text?.stringValue || "";
+  if (senderId !== uid || type !== "TEXT" || !messageText.trim()) return json({ success: true, sent: 0 });
+  const readArray = field => (field?.arrayValue?.values || []).map(v => v.stringValue).filter(Boolean);
+  const recipients = scope === "family" ? readArray(parent.fields?.memberIds) : readArray(parent.fields?.participantIds);
+  const senderName = mf.senderName?.stringValue || "New message";
+  const title = scope === "family"
+    ? (parent.fields?.name?.stringValue || "Family") + " · " + senderName
+    : (parent.fields?.conversationType?.stringValue === "GROUP"
+      ? (parent.fields?.groupName?.stringValue || "Group") + " · " + senderName : senderName);
+  let sent = 0;
+  for (const recipientId of [...new Set(recipients)].filter(id => id !== uid).slice(0, 49)) {
+    const devicesResponse = await fetch(base + "push_tokens/" + encodeURIComponent(recipientId) + "/devices?pageSize=100", {
+      headers: { authorization: "Bearer " + accessToken }
+    });
+    if (!devicesResponse.ok) continue;
+    const devices = await devicesResponse.json().catch(() => ({}));
+    for (const device of devices.documents || []) {
+      const df = device.fields || {};
+      const token = df.token?.stringValue || "";
+      if (!token || df.messagesEnabled?.booleanValue !== true) continue;
+      const pushed = await fetch("https://fcm.googleapis.com/v1/projects/" + PROJECT_ID + "/messages:send", {
+        method: "POST",
+        headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
+        body: JSON.stringify({ message: {
+          token,
+          notification: { title: title.slice(0, 100), body: messageText.slice(0, 240) },
+          data: { type: "CHAT_TEXT", scope, parentId, messageId },
+          android: { priority: "HIGH", notification: { channel_id: "yuna_messages", sound: "default" } }
+        } })
+      });
+      if (pushed.ok) sent++;
+    }
+  }
+  return json({ success: true, sent });
 }
 async function numericAgoraUid(firebaseUid) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(firebaseUid));
