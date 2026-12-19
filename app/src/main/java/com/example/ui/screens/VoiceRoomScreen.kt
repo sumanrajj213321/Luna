@@ -909,6 +909,21 @@ internal fun VoiceRoomStageContent(
                             }
                         }
 
+                        IconButton(
+                            onClick = {
+                                preselectedGiftRecipientId = null
+                                showGiftSheet = true
+                                keyboardController?.hide()
+                            },
+                            modifier = Modifier.size(36.dp).testTag("room_chat_open_gifts")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CardGiftcard,
+                                contentDescription = "Send a gift in room",
+                                tint = VibeGold
+                            )
+                        }
+
                         // Animated reactions are sent to the signed-in user's occupied seat.
                         // Match the compact outlined smiley control from the reference room toolbar.
                         Surface(
