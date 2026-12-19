@@ -1705,8 +1705,7 @@ internal fun VoiceRoomStageContent(
                                                 VipMiniBadge(msg.senderVipLevel)
                                             }
                                         }
-                                        // Keep the message on its own line beneath the sender name
-                                        // and badges, matching the original room-chat layout.
+                                        // Room text bubbles use the same compact, content-sized artwork layout as Inbox.
                                         if (msg.type == "TEXT" && msg.chatBubbleId.isNotBlank()) {
                                             val bubbleRes = when (msg.chatBubbleId) {
                                                 "star_witch" -> R.drawable.star_witch
@@ -1718,15 +1717,34 @@ internal fun VoiceRoomStageContent(
                                                 else -> 0
                                             }
                                             if (bubbleRes != 0) {
-                                                Box(Modifier.fillMaxWidth().padding(top = 1.dp), contentAlignment = Alignment.CenterStart) {
-                                                    Image(painter = painterResource(bubbleRes), contentDescription = null, modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp, max = 86.dp), contentScale = ContentScale.FillBounds)
-                                                    Text(msg.text, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).testTag("room_chat_message_text"), style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                                val bubbleWidth = (70 + msg.text.length * 6).coerceIn(112, 260).dp
+                                                val bubbleHeight = if (msg.text.length > 34) 76.dp else 62.dp
+                                                Box(
+                                                    modifier = Modifier.width(bubbleWidth).height(bubbleHeight).padding(top = 1.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Image(
+                                                        painter = painterResource(bubbleRes),
+                                                        contentDescription = null,
+                                                        modifier = Modifier.fillMaxSize(),
+                                                        contentScale = ContentScale.Fit
+                                                    )
+                                                    Text(
+                                                        msg.text,
+                                                        modifier = Modifier.fillMaxWidth(0.78f).padding(horizontal = 4.dp, vertical = 8.dp)
+                                                            .testTag("room_chat_message_text"),
+                                                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+                                                        color = Color(0xFF24202B),
+                                                        textAlign = TextAlign.Center,
+                                                        maxLines = 4,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
                                                 }
                                             } else {
-                                                Text(msg.text, modifier = Modifier.fillMaxWidth().padding(top = 1.dp).testTag("room_chat_message_text"), style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                                Text(msg.text, modifier = Modifier.padding(top = 1.dp).testTag("room_chat_message_text"), style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
                                             }
                                         } else {
-                                            Text(msg.text, modifier = Modifier.fillMaxWidth().padding(top = 1.dp).testTag("room_chat_message_text"), style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                            Text(msg.text, modifier = Modifier.padding(top = 1.dp).testTag("room_chat_message_text"), style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
                                         }
                                         if (msg.type == "GIFT") {
                                             Text(
