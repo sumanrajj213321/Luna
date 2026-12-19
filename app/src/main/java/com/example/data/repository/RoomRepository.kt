@@ -412,7 +412,7 @@ class RoomRepository(
                 .filter { it.isNotBlank() && it in sessionIds }
                 .distinct()
                 .toList()
-            val frameColorsFlow: Flow<Map<String, Int?>> =
+            val frameColorsFlow: Flow<Map<String, Long?>> =
                 if (activeOccupantIds.isEmpty()) {
                     flowOf(emptyMap())
                 } else {
