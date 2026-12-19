@@ -137,6 +137,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.service.YunaMessagingService
 import com.example.data.model.FollowEdge
 import com.example.ui.components.GiftCatalogArtwork
 import com.example.ui.components.RoomAvatarImage
@@ -222,11 +223,17 @@ fun ProfileScreen(
     var showNotificationSettings by remember { mutableStateOf(false) }
     val notificationPrefs = remember(profile.userId) { profileContext.getSharedPreferences("yuna_notification_settings_${profile.userId}", android.content.Context.MODE_PRIVATE) }
     var messageNotificationsEnabled by remember(profile.userId) { mutableStateOf(notificationPrefs.getBoolean("messages_enabled", true)) }
+    LaunchedEffect(profile.userId) {
+        if (com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid == profile.userId) {
+            YunaMessagingService.syncToken(profileContext, profile.userId)
+        }
+    }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         messageNotificationsEnabled = granted
         notificationPrefs.edit().putBoolean("messages_enabled", granted).apply()
+        if (com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid == profile.userId) YunaMessagingService.syncToken(profileContext, profile.userId)
     }
 
     var uploadingMoment by remember(profile.userId) { mutableStateOf(false) }
@@ -1330,6 +1337,7 @@ fun ProfileScreen(
                             if (!enabled) {
                                 messageNotificationsEnabled = false
                                 notificationPrefs.edit().putBoolean("messages_enabled", false).apply()
+                                YunaMessagingService.syncToken(profileContext, profile.userId)
                             } else if (android.os.Build.VERSION.SDK_INT >= 33 &&
                                 androidx.core.content.ContextCompat.checkSelfPermission(profileContext, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
                             ) {
@@ -1337,6 +1345,7 @@ fun ProfileScreen(
                             } else {
                                 messageNotificationsEnabled = true
                                 notificationPrefs.edit().putBoolean("messages_enabled", true).apply()
+                                YunaMessagingService.syncToken(profileContext, profile.userId)
                             }
                         }
                     )
