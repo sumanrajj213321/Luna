@@ -1718,12 +1718,12 @@ internal fun VoiceRoomStageContent(
                                         // Room text bubbles use the same compact, content-sized artwork layout as Inbox.
                                         if (msg.type == "TEXT" && msg.chatBubbleId.isNotBlank()) {
                                             val bubbleRes = when (msg.chatBubbleId) {
-                                                "star_witch" -> R.drawable.star_witch
-                                                "fire_dragon" -> R.drawable.fire_dragon
-                                                "neon_diamonds" -> R.drawable.neon_diamonds
-                                                "cute_chick_kitty" -> R.drawable.cute_chick
-                                                "cyber_mecha" -> R.drawable.cyber_mecha
-                                                "steampunk_brass" -> R.drawable.steampunck_brass
+                                                "star_witch" -> R.drawable.yuna_bubble_sakura
+                                                "fire_dragon" -> R.drawable.yuna_bubble_planet
+                                                "neon_diamonds" -> R.drawable.yuna_bubble_moon
+                                                "cute_chick_kitty" -> R.drawable.yuna_bubble_kitten
+                                                "cyber_mecha" -> R.drawable.yuna_bubble_butterfly
+                                                "steampunk_brass" -> R.drawable.yuna_bubble_music
                                                 else -> 0
                                             }
                                             if (bubbleRes != 0) {
