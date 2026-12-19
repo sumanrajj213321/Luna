@@ -3478,6 +3478,9 @@ private fun formatVisitorAge(visitedAtMillis: Long): String {
 
 
 private fun showYunaMessageNotification(context: Context, notificationId: Int, title: String, body: String) {
+    // Only post system notifications while Yuna is in the foreground.
+    if (!androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState
+            .isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return
     if (android.os.Build.VERSION.SDK_INT >= 33 &&
         androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
     ) return
