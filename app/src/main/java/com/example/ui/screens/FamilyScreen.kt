@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Redeem
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,6 +59,7 @@ import kotlin.concurrent.thread
 import java.util.UUID
 import androidx.compose.ui.unit.dp
 import com.example.data.model.UserProfile
+import com.example.service.ChatPushNotifier
 import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.border
@@ -118,6 +120,7 @@ private val FAMILY_LEVEL_EXP_REQUIREMENTS = listOf(
 fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     val db = remember { FirebaseFirestore.getInstance() }
     val context = LocalContext.current
+    val pushScope = rememberCoroutineScope()
     var familyId by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var uploadingCover by remember { mutableStateOf(false) }
@@ -328,7 +331,12 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             "createdAt" to FieldValue.serverTimestamp()
         )
         db.collection("families").document(id).collection("messages").add(message)
-            .addOnSuccessListener { chatText = "" }
+            .addOnSuccessListener { savedMessage ->
+                chatText = ""
+                pushScope.launch {
+                    ChatPushNotifier.notify("family", id, savedMessage.id)
+                }
+            }
             .addOnFailureListener { error = it.localizedMessage ?: "Message could not be sent." }
     }
 
