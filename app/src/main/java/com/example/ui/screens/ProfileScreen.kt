@@ -2073,18 +2073,18 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
 
     Box(
         modifier = Modifier
-            .width(112.dp)
+            .width(98.dp)
             .height(33.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .fillMaxWidth()
+                .width(78.dp)
                 .height(25.dp),
             shape = RoundedCornerShape(
-                topStart = 6.dp,
-                bottomStart = 6.dp,
+                topStart = 15.dp,
+                bottomStart = 15.dp,
                 topEnd = 16.dp,
                 bottomEnd = 16.dp
             ),
@@ -2099,7 +2099,7 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
             Box(
                 modifier = Modifier
                     .background(Brush.horizontalGradient(bannerColors))
-                    .padding(start = 31.dp, end = 7.dp),
+                    .padding(start = 19.dp, end = 7.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -2117,7 +2117,7 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .size(width = 39.dp, height = 39.dp),
+                .size(width = 37.dp, height = 37.dp),
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -2161,7 +2161,7 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
                     lineTo(w * .21f, h * .56f)
                     close()
                 }
-                drawPath(shield, Brush.verticalGradient(listOf(Color(0xFF0C8B68), Color(0xFF07533E), Color(0xFF022B25))))
+                drawPath(shield, Brush.verticalGradient(listOf(bannerColors[1], bannerColors[0], bannerColors[2])))
                 drawPath(shield, deepGold, style = Stroke(width = 3.dp.toPx()))
                 drawPath(shield, paleGold, style = Stroke(width = 1.2.dp.toPx()))
 
