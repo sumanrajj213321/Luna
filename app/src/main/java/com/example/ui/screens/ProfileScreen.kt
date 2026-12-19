@@ -1714,7 +1714,7 @@ private fun RelationshipProfileTagCard(
                         tagLevel,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
                         color = if (isCouple) Color(0xFFFFE7F1) else Color(0xFFFFE6A6),
-                        fontSize = countFontSize,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.5.sp
                     )
