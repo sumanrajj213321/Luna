@@ -231,6 +231,11 @@ class UserRepository(
         combine(
             db.collection("users")
                 .whereEqualTo("accountStatus", "ACTIVE")
+                // Explore only renders the first 12 users. Keep a small, recent
+                // candidate window instead of downloading every active account
+                // to every client. This bounds the initial listener read cost.
+                .orderBy("lastSeenAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .limit(50)
                 .snapshots(),
             presenceClock()
         ) { snapshot, nowMillis ->
