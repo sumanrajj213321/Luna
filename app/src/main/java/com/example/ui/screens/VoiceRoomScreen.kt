@@ -1675,7 +1675,7 @@ internal fun VoiceRoomStageContent(
                                     VibeAvatar(
                                         avatarUrl = msg.senderAvatarUrl,
                                         username = msg.senderName,
-                                        size = 32.dp,
+                                        size = 45.dp,
                                         vipLevel = msg.senderVipLevel,
                                     frameColorArgb = msg.senderFrameColorArgb,
                                     )
@@ -1744,7 +1744,21 @@ internal fun VoiceRoomStageContent(
                                                 Text(msg.text, modifier = Modifier.padding(top = 1.dp).testTag("room_chat_message_text"), style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
                                             }
                                         } else {
-                                            Text(msg.text, modifier = Modifier.padding(top = 1.dp).testTag("room_chat_message_text"), style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                            Surface(
+                                                modifier = Modifier.padding(top = 2.dp).widthIn(max = 270.dp),
+                                                shape = RoundedCornerShape(16.dp),
+                                                color = Color(0xFF1F2025)
+                                            ) {
+                                                Text(
+                                                    msg.text,
+                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                                                        .testTag("room_chat_message_text"),
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+                                                    color = Color.White,
+                                                    maxLines = 4,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
                                         }
                                         if (msg.type == "GIFT") {
                                             Text(
