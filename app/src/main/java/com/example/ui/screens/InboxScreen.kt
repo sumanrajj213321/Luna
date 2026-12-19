@@ -19,6 +19,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -110,6 +111,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
@@ -1516,55 +1520,14 @@ private fun ChatDetailScreen(
         }
 
         if (!isGroup && !isOfficialBot) {
-            Surface(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp),
-                shape = RoundedCornerShape(14.dp),
-                color = VibeCyan.copy(alpha = 0.08f),
-                border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.28f))
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 5.dp),
+                contentAlignment = Alignment.CenterEnd
             ) {
-                Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Familiarity", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Text("%,d".format(Locale.US, pairFamiliarity), color = VibeCyan, fontWeight = FontWeight.ExtraBold)
-                    }
-                    androidx.compose.material3.LinearProgressIndicator(
-                        progress = { (pairFamiliarity.coerceAtMost(10000L) / 10000f) },
-                        modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
-                        color = VibeCyan,
-                        trackColor = VibeCyan.copy(alpha = 0.16f)
-                    )
-                    when {
-                        pairTagStatus == "ACTIVE" -> Text(
-                            "Relationship connected · ${pairTagType.lowercase().replaceFirstChar { it.uppercase() }}",
-                            modifier = Modifier.padding(top = 6.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = VibeEmerald,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        pairTagStatus == "WAITING_FAMILIARITY" -> Text(
-                            "Invitation accepted. Reach 10,000 familiarity through gifts to connect your tag.",
-                            modifier = Modifier.padding(top = 6.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        pairFamiliarity < 10000L -> Text(
-                            "Familiarity is not enough. Send gifts to each other and reach 10,000 familiarity to unlock your Relationship Tag.",
-                            modifier = Modifier.padding(top = 6.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        else -> Text(
-                            "10,000 familiarity reached. Accept the relationship invitation to connect your tag.",
-                            modifier = Modifier.padding(top = 6.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = VibeEmerald
-                        )
-                    }
-                }
+                FamiliarityHeartIndicator(
+                    value = pairFamiliarity,
+                    modifier = Modifier.size(width = 76.dp, height = 70.dp)
+                )
             }
         }
 
@@ -3531,4 +3494,78 @@ private fun showYunaMessageNotification(context: Context, notificationId: Int, t
         .setCategory(android.app.Notification.CATEGORY_MESSAGE)
         .build()
     manager.notify(notificationId, notification)
+}
+
+
+@Composable
+private fun FamiliarityHeartIndicator(value: Long, modifier: Modifier = Modifier) {
+    val progress = (value.coerceIn(0L, 10_000L) / 10_000f)
+    val complete = value >= 10_000L
+    val waveTransition = rememberInfiniteTransition(label = "familiarity-heart-water")
+    val wavePhase by waveTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * Math.PI.toFloat()),
+        animationSpec = infiniteRepeatable(tween(1900), RepeatMode.Restart),
+        label = "familiarity-heart-wave"
+    )
+    val glow by waveTransition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 0.95f,
+        animationSpec = infiniteRepeatable(tween(1250), RepeatMode.Reverse),
+        label = "familiarity-heart-glow"
+    )
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val heart = Path().apply {
+                moveTo(w * 0.5f, h * 0.91f)
+                cubicTo(w * 0.43f, h * 0.83f, w * 0.07f, h * 0.57f, w * 0.07f, h * 0.32f)
+                cubicTo(w * 0.07f, h * 0.10f, w * 0.34f, h * 0.04f, w * 0.5f, h * 0.25f)
+                cubicTo(w * 0.66f, h * 0.04f, w * 0.93f, h * 0.10f, w * 0.93f, h * 0.32f)
+                cubicTo(w * 0.93f, h * 0.57f, w * 0.57f, h * 0.83f, w * 0.5f, h * 0.91f)
+                close()
+            }
+            drawPath(heart, Brush.linearGradient(listOf(Color(0xFF38205D), Color(0xFF151E43))))
+            clipPath(heart) {
+                val waterTop = h * (0.87f - progress * 0.77f)
+                val wave = Path().apply {
+                    moveTo(0f, waterTop)
+                    for (step in 0..24) {
+                        val x = w * step / 24f
+                        val y = waterTop + kotlin.math.sin(step / 24f * 2f * Math.PI.toFloat() + wavePhase) * (if (complete) 0f else 2.2f)
+                        lineTo(x, y)
+                    }
+                    lineTo(w, h)
+                    lineTo(0f, h)
+                    close()
+                }
+                drawPath(wave, Brush.verticalGradient(listOf(Color(0xFF8DEBFF), Color(0xFF42A8D8), Color(0xFF7160C9))))
+                if (complete) {
+                    val points = listOf(0.22f to 0.30f, 0.76f to 0.25f, 0.82f to 0.55f, 0.27f to 0.62f)
+                    points.forEach { (x, y) ->
+                        val px = w * x
+                        val py = h * y
+                        drawCircle(Color.White.copy(alpha = glow), radius = 2.2.dp.toPx(), center = androidx.compose.ui.geometry.Offset(px, py))
+                        drawLine(Color.White.copy(alpha = glow), androidx.compose.ui.geometry.Offset(px - 4.dp.toPx(), py), androidx.compose.ui.geometry.Offset(px + 4.dp.toPx(), py), strokeWidth = 1.dp.toPx())
+                        drawLine(Color.White.copy(alpha = glow), androidx.compose.ui.geometry.Offset(px, py - 4.dp.toPx()), androidx.compose.ui.geometry.Offset(px, py + 4.dp.toPx()), strokeWidth = 1.dp.toPx())
+                    }
+                }
+            }
+            drawPath(
+                heart,
+                Brush.linearGradient(listOf(Color(0xFFFFD6F0), Color(0xFF8DEBFF), Color(0xFFB18BFF))),
+                style = Stroke(width = 2.2.dp.toPx())
+            )
+        }
+        Text(
+            text = "%,d".format(Locale.US, value.coerceAtLeast(0L)),
+            color = Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.padding(top = 3.dp)
+        )
+    }
 }
