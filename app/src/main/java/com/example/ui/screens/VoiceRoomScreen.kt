@@ -3541,6 +3541,7 @@ private fun HostSeatTile(
                     text = seat.occupantName,
                     vipLevel = seat.occupantVipLevel,
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    whiteBaseVipShimmer = true,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
