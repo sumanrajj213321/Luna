@@ -223,6 +223,11 @@ fun ProfileScreen(
     var showNotificationSettings by remember { mutableStateOf(false) }
     val notificationPrefs = remember(profile.userId) { profileContext.getSharedPreferences("yuna_notification_settings_${profile.userId}", android.content.Context.MODE_PRIVATE) }
     var messageNotificationsEnabled by remember(profile.userId) { mutableStateOf(notificationPrefs.getBoolean("messages_enabled", true)) }
+    LaunchedEffect(showNotificationSettings, profile.userId) {
+        if (showNotificationSettings) {
+            messageNotificationsEnabled = notificationPrefs.getBoolean("messages_enabled", true)
+        }
+    }
     LaunchedEffect(profile.userId) {
         if (com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid == profile.userId) {
             YunaMessagingService.syncToken(profileContext, profile.userId)
