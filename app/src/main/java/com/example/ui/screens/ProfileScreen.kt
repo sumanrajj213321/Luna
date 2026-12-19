@@ -1292,12 +1292,6 @@ fun ProfileScreen(
                                 showProfileOptions = false
                                 showNotificationSettings = true
                             }
-                            if (canManageEvents) {
-                                ProfileSettingsRow(Icons.Filled.WorkspacePremium, "Admin Panel", "Manage VibePlay events and banners", VibeViolet) {
-                                    showProfileOptions = false
-                                    onOpenAdmin()
-                                }
-                            }
                             Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
                                 Row(
                                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
