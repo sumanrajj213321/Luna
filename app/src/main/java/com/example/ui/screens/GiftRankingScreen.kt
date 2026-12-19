@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.UserProfile
 import com.example.ui.components.VibeAvatar
+import com.example.ui.components.VipShiningNameText
 import com.example.ui.components.VibeCoinIcon
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -204,14 +205,7 @@ fun GiftRankingScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 RankingAvatar(user = topThree[0], rank = 1, size = 112.dp)
-                                Text(
-                                    topThree[0].username,
-                                    color = Color.White,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                VipShiningNameText(text = topThree[0].username, vipLevel = if (topThree[0].isVipActive) topThree[0].vipLevel else 0L, style = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text("TOP 1", color = RankingGold, fontSize = 13.sp, fontWeight = FontWeight.Black)
                                 RankingCoins(score(topThree[0]), large = true)
                             }
@@ -245,14 +239,7 @@ fun GiftRankingScreen(
                                         verticalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
                                         RankingAvatar(user = user, rank = rank, size = 86.dp)
-                                        Text(
-                                            user.username,
-                                            color = Color.White,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 15.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                        VipShiningNameText(text = user.username, vipLevel = if (user.isVipActive) user.vipLevel else 0L, style = androidx.compose.ui.text.TextStyle(color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text("TOP $rank", color = if (rank == 2) RankingSilver else RankingBronze, fontWeight = FontWeight.Black, fontSize = 12.sp)
                                         RankingCoins(score(user))
                                     }
@@ -295,7 +282,7 @@ fun GiftRankingScreen(
                                 vipLevel = if (user.isVipActive) user.vipLevel else 0L
                             )
                             Column(Modifier.weight(1f)) {
-                                Text(user.username, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                VipShiningNameText(text = user.username, vipLevel = if (user.isVipActive) user.vipLevel else 0L, style = androidx.compose.ui.text.TextStyle(color = Color.White, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(if (selectedTab == 0) "Top Gifter" else "Top Receiver", color = Color(0xFFB7A9C5), fontSize = 11.sp)
                             }
                             RankingCoins(score(user))
