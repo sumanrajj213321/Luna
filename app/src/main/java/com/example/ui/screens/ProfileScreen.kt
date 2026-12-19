@@ -2080,7 +2080,7 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
         Surface(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .width(78.dp)
+                .width(61.dp)
                 .height(25.dp),
             shape = RoundedCornerShape(
                 topStart = 15.dp,
