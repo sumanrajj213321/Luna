@@ -117,10 +117,8 @@ class RoomRepository(
     fun observeLiveRooms(): Flow<List<VoiceRoom>> =
         db.collection("rooms")
             .whereEqualTo("status", "LIVE")
-            // The room browser shows a compact live-room feed. Bound the
-            // parent query so clients do not attach seat/session listeners
-            // to every live room in the database.
-            .orderBy("updatedAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            // Bound the parent query so clients do not attach seat/session
+            // listeners to every live room in the database.
             .limit(20)
             .snapshots()
             .map { it.toObjects(VoiceRoom::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
