@@ -2219,6 +2219,7 @@ internal fun VoiceRoomStageContent(
         HostSettingsSheet(
             room = currentRoom,
             stage = currentStage,
+            effectiveRoomLevel = roomLevel,
             isOwner = isOwner,
             onDismiss = { showHostSettings = false },
             onSaveSettings = { t, ann, cat, cover, keepCustom, backgroundKey, lock, pwd ->
