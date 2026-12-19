@@ -1425,7 +1425,8 @@ fun ProfileScreen(
             followers = followersList,
             blockedUsers = blockedUsers,
             showBlockedTab = true,
-            showFriendsTab = true,
+            showFriendsTab = false,
+            showOnlyBlockedTab = true,
             onInspectUserById = onInspectUserById,
             onFollowUser = { edge ->
                 val db = FirebaseFirestore.getInstance()
