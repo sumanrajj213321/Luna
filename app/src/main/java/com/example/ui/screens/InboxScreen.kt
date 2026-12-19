@@ -1644,7 +1644,6 @@ private fun ChatDetailScreen(
                                         vipLevel = senderVipLevel,
                                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                                     )
-                                    VipMiniBadge(senderVipLevel)
                                 }
                             }
                             if (msg.replyToId.isNotBlank()) {
