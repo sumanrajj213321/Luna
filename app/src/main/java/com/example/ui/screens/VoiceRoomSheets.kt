@@ -147,6 +147,7 @@ fun RoomGiftStoreSheet(
         if (selectedGift !in visibleGifts) selectedGift = visibleGifts.firstOrNull()
     }
     var selectedQuantity by remember { mutableStateOf(1L) }
+    var showInsufficientCoins by remember { mutableStateOf(false) }
     PreloadGiftVideo(selectedGift)
     val giftSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -315,15 +316,19 @@ fun RoomGiftStoreSheet(
                 Button(
                     onClick = {
                         if (giftToSend != null) {
-                            if (sendToAll) stageRecipients.forEach { onSendGift(it.userId, it.username, giftToSend, selectedQuantity) }
-                            else if (recipientToSend != null) {
-                                onSendGift(recipientToSend.userId, recipientToSend.username, giftToSend, selectedQuantity)
-                                onComboAvailable(recipientToSend.userId, recipientToSend.username, giftToSend)
+                            if (currentUser.coinBalance < totalCost) {
+                                showInsufficientCoins = true
+                            } else if (canAfford) {
+                                if (sendToAll) stageRecipients.forEach { onSendGift(it.userId, it.username, giftToSend, selectedQuantity) }
+                                else if (recipientToSend != null) {
+                                    onSendGift(recipientToSend.userId, recipientToSend.username, giftToSend, selectedQuantity)
+                                    onComboAvailable(recipientToSend.userId, recipientToSend.username, giftToSend)
+                                }
+                                onDismiss()
                             }
-                            onDismiss()
                         }
                     },
-                    enabled = canAfford,
+                    enabled = giftToSend != null && stageRecipients.isNotEmpty() && (sendToAll || recipientToSend != null),
                     colors = ButtonDefaults.buttonColors(containerColor = VibePink),
                     contentPadding = PaddingValues(horizontal = 13.dp, vertical = 0.dp),
                     modifier = Modifier.height(42.dp).testTag("confirm_send_gift_button")
@@ -332,6 +337,18 @@ fun RoomGiftStoreSheet(
                 }
             }
         }
+    }
+    if (showInsufficientCoins) {
+        AlertDialog(
+            onDismissRequest = { showInsufficientCoins = false },
+            title = { Text("Not enough coins") },
+            text = { Text("You don't have enough coins to send this gift.") },
+            confirmButton = {
+                TextButton(onClick = { showInsufficientCoins = false }) {
+                    Text("OK")
+                }
+            }
+        )
     }
 }
 
