@@ -685,9 +685,9 @@ service cloud.firestore {
                     ? isValidBadgePurchase(incoming(), existing())
                     : changed.hasAny(['activeBadgeIds'])
                       ? isValidBadgeEquip(incoming(), existing())
-                      // Chat-bubble ownership is server-callable-only.
+                      // Chat-bubble purchases are validated atomically by fixed prices below.
                       : changed.hasAny(['ownedChatBubbleIds'])
-                        ? false
+                        ? isValidChatBubblePurchase(incoming(), existing())
                         : changed.hasAny(['activeChatBubbleId'])
                           ? isValidChatBubbleEquip(incoming(), existing())
                           : false);
