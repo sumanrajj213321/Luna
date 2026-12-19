@@ -588,7 +588,10 @@ class RoomRepository(
             }
 
     fun observeRoomGiftTransactions(roomId: String): Flow<List<GiftTransaction>> =
-        db.collection("gift_transactions").whereEqualTo("roomId", roomId).snapshots()
+        db.collection("gift_transactions").whereEqualTo("roomId", roomId)
+            .orderBy("createdAt")
+            .limitToLast(50)
+            .snapshots()
             .map { snapshot ->
                 snapshot.toObjects(GiftTransaction::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                     .sortedByDescending { it.createdAt?.seconds ?: 0L }
