@@ -1654,36 +1654,60 @@ private fun ChatDetailScreen(
                                 }
                             }
                             if (msg.type == "VOICE" && msg.voiceData.isNotBlank()) {
-                                val voiceTint = if (isMine) Color.White else VibeCyan
-                                Row(
-                                    modifier = Modifier.widthIn(min = 220.dp, max = 290.dp).padding(vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                val voiceBubbleName = when (msg.chatBubbleId) {
+                                    "star_witch" -> "asset_01_star_witch_transparent"
+                                    "fire_dragon" -> "asset_02_fire_dragon_transparent"
+                                    "neon_diamonds" -> "asset_04_neon_diamonds_transparent"
+                                    "cute_chick_kitty" -> "asset_05_cute_chick_kitty_transparent"
+                                    "cyber_mecha" -> "asset_06_cyber_mecha_transparent"
+                                    "steampunk_brass" -> "asset_08_steampunk_brass_transparent"
+                                    else -> ""
+                                }
+                                val voiceContext = androidx.compose.ui.platform.LocalContext.current
+                                val voiceBubbleRes = if (voiceBubbleName.isBlank()) 0 else voiceContext.resources.getIdentifier(voiceBubbleName, "drawable", voiceContext.packageName)
+                                val useVoiceBubble = voiceBubbleRes != 0
+                                val voiceTint = if (useVoiceBubble) Color(0xFF24202B) else if (isMine) Color.White else VibeCyan
+                                Box(
+                                    modifier = if (useVoiceBubble) Modifier.width(250.dp).height(82.dp) else Modifier.widthIn(min = 220.dp, max = 290.dp).padding(vertical = 2.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    IconButton(
-                                        onClick = { if (playingVoice == msg.id) { voicePlayer?.pause(); playingVoice = null } else playVoice(msg) },
-                                        modifier = Modifier.size(42.dp).background(voiceTint.copy(alpha = 0.14f), CircleShape)
-                                    ) {
-                                        Icon(if (playingVoice == msg.id) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-                                            contentDescription = if (playingVoice == msg.id) "Pause voice note" else "Play voice note",
-                                            tint = voiceTint)
+                                    if (useVoiceBubble) {
+                                        Image(painter = painterResource(voiceBubbleRes), contentDescription = null,
+                                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                                     }
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth().height(28.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                    Row(
+                                        modifier = if (useVoiceBubble) Modifier.fillMaxSize().padding(horizontal = 42.dp, vertical = 22.dp)
+                                            else Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                    ) {
+                                        IconButton(
+                                            onClick = { if (playingVoice == msg.id) { voicePlayer?.pause(); playingVoice = null } else playVoice(msg) },
+                                            modifier = Modifier.size(if (useVoiceBubble) 28.dp else 42.dp)
+                                                .background(voiceTint.copy(alpha = 0.12f), CircleShape)
                                         ) {
-                                            listOf(8, 15, 11, 21, 13, 25, 17, 10, 22, 14, 8, 19, 24, 12, 17, 9, 21, 13, 7, 16).forEach { bar ->
-                                                Box(Modifier.weight(1f).height(bar.dp).clip(CircleShape).background(voiceTint.copy(alpha = 0.85f)))
-                                            }
+                                            Icon(if (playingVoice == msg.id) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                                contentDescription = if (playingVoice == msg.id) "Pause voice note" else "Play voice note",
+                                                tint = voiceTint)
                                         }
-                                        val totalMs = msg.voiceDurationMs.coerceAtLeast(1000L)
-                                        val elapsedMs = if (playingVoice == msg.id) voiceProgressMs.coerceAtMost(totalMs) else 0L
-                                        val remainingMs = (totalMs - elapsedMs).coerceAtLeast(0L)
-                                        LinearProgressIndicator(progress = { (elapsedMs.toFloat() / totalMs).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(3.dp), color = voiceTint, trackColor = voiceTint.copy(alpha = .2f))
-                                        Text("${String.format(Locale.US, "%d:%02d", elapsedMs / 60000L, (elapsedMs / 1000L) % 60L)} / ${String.format(Locale.US, "%d:%02d", remainingMs / 60000L, (remainingMs / 1000L) % 60L)}",
-                                            style = MaterialTheme.typography.labelSmall, color = voiceTint.copy(alpha = 0.85f))
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().height(if (useVoiceBubble) 20.dp else 28.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                listOf(8, 15, 11, 21, 13, 25, 17, 10, 22, 14, 8, 19, 24, 12, 17, 9, 21, 13, 7, 16).forEach { bar ->
+                                                    Box(Modifier.weight(1f).height((bar * if (useVoiceBubble) 0.72f else 1f).dp).clip(CircleShape).background(voiceTint.copy(alpha = 0.85f)))
+                                                }
+                                            }
+                                            val totalMs = msg.voiceDurationMs.coerceAtLeast(1000L)
+                                            val elapsedMs = if (playingVoice == msg.id) voiceProgressMs.coerceAtMost(totalMs) else 0L
+                                            val remainingMs = (totalMs - elapsedMs).coerceAtLeast(0L)
+                                            LinearProgressIndicator(progress = { (elapsedMs.toFloat() / totalMs).coerceIn(0f, 1f) },
+                                                modifier = Modifier.fillMaxWidth().height(2.dp), color = voiceTint, trackColor = voiceTint.copy(alpha = .2f))
+                                            Text(String.format(Locale.US, "%d:%02d", remainingMs / 60000L, (remainingMs / 1000L) % 60L),
+                                                style = MaterialTheme.typography.labelSmall, color = voiceTint.copy(alpha = 0.85f))
+                                        }
                                     }
                                 }
                             }
