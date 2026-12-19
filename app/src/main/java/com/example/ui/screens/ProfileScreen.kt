@@ -2043,53 +2043,54 @@ private suspend fun <T> awaitMomentTask(task: Task<T>): T =
 private fun CharmProfileBanner(level: Int, totalCharms: Long) {
     val rank = level.coerceIn(1, 21)
     val countText = formatGiftCount(totalCharms.coerceAtLeast(0L))
-    // Explicit resource references prevent Android resource shrinking from
-    // removing the dynamically selected Charm artwork from release/debug APKs.
-    val badgeResId = when (rank) {
-        1 -> R.drawable.charmm1
-        2 -> R.drawable.charmm2
-        3 -> R.drawable.charmm3
-        4 -> R.drawable.charmm4
-        5 -> R.drawable.charmm5
-        6 -> R.drawable.charmm6
-        7 -> R.drawable.charmm7
-        8 -> R.drawable.charmm8
-        9 -> R.drawable.charmm9
-        10 -> R.drawable.charmm10
-        11 -> R.drawable.charmm11
-        12 -> R.drawable.charmm12
-        13 -> R.drawable.charmm13
-        14 -> R.drawable.charmm14
-        15 -> R.drawable.charmm15
-        16 -> R.drawable.charmm16
-        17 -> R.drawable.charmm17
-        18 -> R.drawable.charmm18
-        19 -> R.drawable.charmm19
-        20 -> R.drawable.charmm20
-        21 -> R.drawable.charmm21
-        else -> R.drawable.charmm1
+
+    // Keep the original compact purple-banner silhouette, with a distinct
+    // level-specific hue. The uploaded large charm artwork is intentionally
+    // not rendered in this banner; the level is a small foreground circle.
+    val bannerColors = when (rank) {
+        1 -> listOf(Color(0xFF3B087C), Color(0xFF650CC0), Color(0xFF35106D))
+        2 -> listOf(Color(0xFF064B43), Color(0xFF087F70), Color(0xFF033B36))
+        3 -> listOf(Color(0xFF063B83), Color(0xFF0878C9), Color(0xFF052B69))
+        4 -> listOf(Color(0xFF8A3B06), Color(0xFFCA6B0B), Color(0xFF713006))
+        5 -> listOf(Color(0xFF7A1234), Color(0xFFC52B55), Color(0xFF5D0D2A))
+        6 -> listOf(Color(0xFF07546B), Color(0xFF078CA6), Color(0xFF063B55))
+        7 -> listOf(Color(0xFF40520A), Color(0xFF819D18), Color(0xFF304008))
+        8 -> listOf(Color(0xFF4B246F), Color(0xFF8746B5), Color(0xFF35194F))
+        9 -> listOf(Color(0xFF075B48), Color(0xFF0A9A73), Color(0xFF034333))
+        10 -> listOf(Color(0xFF24527C), Color(0xFF4A91C7), Color(0xFF173B63))
+        11 -> listOf(Color(0xFF751B20), Color(0xFFC53B3B), Color(0xFF541216))
+        12 -> listOf(Color(0xFF4B286D), Color(0xFF9560B9), Color(0xFF321B50))
+        13 -> listOf(Color(0xFF8A300D), Color(0xFFD65A16), Color(0xFF672007))
+        14 -> listOf(Color(0xFF176078), Color(0xFF42A9C1), Color(0xFF10465D))
+        15 -> listOf(Color(0xFF315B20), Color(0xFF6F9D37), Color(0xFF234217))
+        16 -> listOf(Color(0xFF8A176A), Color(0xFFD13A9E), Color(0xFF64104C))
+        17 -> listOf(Color(0xFF4C3C8C), Color(0xFF8170D0), Color(0xFF30245F))
+        18 -> listOf(Color(0xFF075D91), Color(0xFF12A5D0), Color(0xFF06436D))
+        19 -> listOf(Color(0xFF9A3D08), Color(0xFFE47712), Color(0xFF6D2706))
+        20 -> listOf(Color(0xFF34415D), Color(0xFF697D9D), Color(0xFF202D48))
+        else -> listOf(Color(0xFF17645E), Color(0xFF31A69A), Color(0xFF0D4745))
     }
 
     Box(
         modifier = Modifier
-            .width(150.dp)
-            .height(46.dp),
+            .width(132.dp)
+            .height(39.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxWidth()
-                .height(37.dp),
+                .height(31.dp),
             shape = RoundedCornerShape(
-                topStart = 8.dp,
-                bottomStart = 8.dp,
-                topEnd = 24.dp,
-                bottomEnd = 24.dp
+                topStart = 7.dp,
+                bottomStart = 7.dp,
+                topEnd = 20.dp,
+                bottomEnd = 20.dp
             ),
             color = Color.Transparent,
             border = BorderStroke(
-                2.dp,
+                1.7.dp,
                 Brush.horizontalGradient(
                     listOf(Color(0xFFFFE6A0), Color(0xFFD99A35), Color(0xFFFFD875))
                 )
@@ -2097,18 +2098,14 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
         ) {
             Box(
                 modifier = Modifier
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(Color(0xFF3B087C), Color(0xFF650CC0), Color(0xFF35106D))
-                        )
-                    )
-                    .padding(start = 48.dp, end = 12.dp),
+                    .background(Brush.horizontalGradient(bannerColors))
+                    .padding(start = 38.dp, end = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = countText,
                     color = Color(0xFFFFF2D2),
-                    fontSize = 18.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                     softWrap = false
@@ -2116,30 +2113,22 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
             }
         }
 
-        if (badgeResId != 0) {
-            Image(
-                painter = painterResource(badgeResId),
-                contentDescription = "Charm Level $rank",
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .size(49.dp),
-                contentScale = ContentScale.Fit
-            )
-        } else {
-            Surface(
-                modifier = Modifier.align(Alignment.CenterStart).size(42.dp),
-                shape = CircleShape,
-                color = Color(0xFF17131B),
-                border = BorderStroke(2.dp, Color(0xFFFFD875))
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = rank.toString(),
-                        color = Color(0xFFFFE7A0),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
+        Surface(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .size(35.dp),
+            shape = CircleShape,
+            color = bannerColors[0],
+            border = BorderStroke(2.dp, Color(0xFFFFD875))
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = rank.toString(),
+                    color = Color(0xFFFFF2D2),
+                    fontSize = if (rank >= 10) 12.sp else 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1
+                )
             }
         }
     }
