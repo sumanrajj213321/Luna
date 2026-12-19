@@ -2073,10 +2073,14 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
         else -> listOf(Color(0xFF17645E), Color(0xFF31A69A), Color(0xFF0D4745))
     }
 
+    // Reserve the full crest height in the parent identity row. Previously the
+    // 37dp crest overflowed a 29dp banner container, so its crown/shield could
+    // be visually compressed or collide with neighbouring badges when no title
+    // artwork was present.
     Box(
         modifier = Modifier
             .width(92.dp)
-            .height(29.dp),
+            .height(37.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
