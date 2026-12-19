@@ -6,6 +6,7 @@ import com.example.R
 import com.example.ui.components.FamilyTaillight
 import com.example.ui.components.VibeAvatar
 import com.example.ui.components.VibeCoinIcon
+import com.example.ui.components.GiftCatalogArtwork
 import com.example.data.model.VibeShopCatalog
 import com.example.data.model.VibeCatalogDefaults
 import com.example.data.model.GiftCatalogItem
@@ -19,6 +20,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material.icons.Icons
@@ -1691,7 +1695,7 @@ private fun FamilyInboxChatScreenInternal(
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             dragHandle = {
                 Box(Modifier.padding(top = 9.dp, bottom = 5.dp).size(width = 42.dp, height = 4.dp)
-                    .background(Color(0xFF77717F,).copy(alpha = 1f), RoundedCornerShape(50)))
+                    .background(Color(0xFF77717F), RoundedCornerShape(50)))
             }
         ) {
             Column(
@@ -1705,7 +1709,7 @@ private fun FamilyInboxChatScreenInternal(
                             val avatar = member["avatarUrl"] as? String ?: member["photoUrl"] as? String ?: ""
                             val name = member["username"] as? String ?: "Member"
                             VibeAvatar(avatarUrl = avatar, username = name, size = 31.dp,
-                                modifier = Modifier.border(2.dp, VibePink, CircleShape).padding(2.dp))
+                                modifier = Modifier.border(2.dp, FamilyAccent, CircleShape).padding(2.dp))
                         }
                     }
                 }
