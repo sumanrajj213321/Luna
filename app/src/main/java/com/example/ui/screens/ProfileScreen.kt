@@ -445,7 +445,9 @@ fun ProfileScreen(
         // so the profile tags/stats do not sit below a reserved empty title area.
         val equippedTitleCount = profile.equippedTitleIds.map { it.trim().lowercase() }.distinct().count { it in setOf("boss", "diamond_duchess", "elite_ruler", "pk_king", "pk_queen", "pure_love", "royal_phantom", "singer", "super_rich", "vibe_master", "vip_member") }.coerceAtMost(6)
         val equippedTitleRows = (equippedTitleCount + 2) / 3
-        val profileHeaderHeight = 270.dp + (equippedTitleRows * 46).dp + if (equippedTitleRows == 0) 2.dp else 0.dp
+        // Reserve one title-row slot even when no title is equipped, so relationship tags
+        // stay at the same vertical position and the Charm banner never gets clipped.
+        val profileHeaderHeight = 270.dp + (maxOf(equippedTitleRows, 1) * 46).dp
 
         // Full, uncropped cover with a compact identity row beneath it.
         item(key = "profile_cover_header") {
@@ -645,48 +647,6 @@ fun ProfileScreen(
                                 totalCharms = CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
                             )
                         }
-                        if (linkedTagType.isNotBlank() && !linkedTagType.equals("COUPLE", ignoreCase = true)) {
-                            val relationshipLabel = when (linkedTagType.uppercase()) {
-                                "BRO" -> "Bro"
-                                "BESTIE" -> "Bestie"
-                                "CONFIDANT" -> "Confidant"
-                                else -> linkedTagType.replaceFirstChar { it.uppercase() }
-                            }
-                            val relationshipColor = when (linkedTagType.uppercase()) {
-                                "COUPLE" -> Color(0xFF2F9EDB)
-                                "BRO" -> Color(0xFF8B70E8)
-                                "BESTIE" -> Color(0xFFE66BA8)
-                                "CONFIDANT" -> Color(0xFF28B99A)
-                                else -> Color(0xFF8B70E8)
-                            }
-                            Surface(
-                                modifier = Modifier
-                                    .offset(x = if (profileCharmLevel > 0) (-4).dp else 0.dp)
-                                    .clickable { onOpenRelationships() },
-                                shape = RoundedCornerShape(10.dp),
-                                color = relationshipColor.copy(alpha = 0.12f),
-                                border = BorderStroke(1.dp, relationshipColor.copy(alpha = 0.65f))
-                            ) {
-                                Text(
-                                    relationshipLabel,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                    color = relationshipColor,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                        if (familyTaillight.isNotBlank()) {
-                            FamilyTaillight(
-                                name = familyTaillight,
-                                modifier = Modifier
-                                    .offset(x = if (profileCharmLevel > 0 && linkedTagType.isNotBlank()) (-4).dp else 0.dp)
-                                    .width(112.dp).height(36.dp),
-                                textSize = 11.sp,
-                                familyLevel = familyTaillightLevel
-                            )
-                        }
                     }
 
                     // Only show the 11 uploaded original title artworks. Old/unknown
@@ -748,8 +708,62 @@ fun ProfileScreen(
                             }
                         }
                     }
-                    // Keep a small consistent separation before the profile stats even when no titles are equipped.
-                    Spacer(modifier = Modifier.height(2.dp))
+                    // Keep relationship/family tags below the title slot. The slot is reserved
+                    // when no title is equipped, matching the exact vertical gap in both states.
+                    if (equippedTitles.isEmpty()) {
+                        Spacer(modifier = Modifier.height(42.dp))
+                    } else {
+                        Spacer(modifier = Modifier.height(2.dp))
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                            if (linkedTagType.isNotBlank() && !linkedTagType.equals("COUPLE", ignoreCase = true)) {
+                            val relationshipLabel = when (linkedTagType.uppercase()) {
+                                "BRO" -> "Bro"
+                                "BESTIE" -> "Bestie"
+                                "CONFIDANT" -> "Confidant"
+                                else -> linkedTagType.replaceFirstChar { it.uppercase() }
+                            }
+                            val relationshipColor = when (linkedTagType.uppercase()) {
+                                "COUPLE" -> Color(0xFF2F9EDB)
+                                "BRO" -> Color(0xFF8B70E8)
+                                "BESTIE" -> Color(0xFFE66BA8)
+                                "CONFIDANT" -> Color(0xFF28B99A)
+                                else -> Color(0xFF8B70E8)
+                            }
+                            Surface(
+                                modifier = Modifier
+                                    .offset(x = if (profileCharmLevel > 0) (-4).dp else 0.dp)
+                                    .clickable { onOpenRelationships() },
+                                shape = RoundedCornerShape(10.dp),
+                                color = relationshipColor.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, relationshipColor.copy(alpha = 0.65f))
+                            ) {
+                                Text(
+                                    relationshipLabel,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                    color = relationshipColor,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        if (familyTaillight.isNotBlank()) {
+                            FamilyTaillight(
+                                name = familyTaillight,
+                                modifier = Modifier
+                                    .offset(x = if (profileCharmLevel > 0 && linkedTagType.isNotBlank()) (-4).dp else 0.dp)
+                                    .width(112.dp).height(36.dp),
+                                textSize = 11.sp,
+                                familyLevel = familyTaillightLevel
+                            )
+                        }
+
+                    }
                 }
 
                 if (isOwnProfile) {
