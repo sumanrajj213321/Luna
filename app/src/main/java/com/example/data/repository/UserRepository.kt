@@ -612,6 +612,13 @@ class UserRepository(
         val uid = requireUserId()
         val docPath = "users/$uid"
         return try {
+            if (category == "CHAT_BUBBLE") {
+                FirebaseFunctions.getInstance("asia-south1")
+                    .getHttpsCallable("purchaseShopChatBubble")
+                    .call(mapOf("bubbleId" to itemId))
+                    .await()
+                return Result.success(Unit)
+            }
             val profileRef = db.collection("users").document(uid)
             db.runTransaction { transaction ->
                 val snapshot = transaction.get(profileRef)
@@ -646,19 +653,6 @@ class UserRepository(
                             "coinBalance" to coinBalance - price,
                             "ownedTitleIds" to if (itemId in owned) owned else owned + itemId,
                             "titleExpiresAt" to (expiryMap + (itemId to expiry)),
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        ))
-                    }
-                    "CHAT_BUBBLE" -> {
-                        val item = com.example.data.model.VibeShopCatalog.chatBubbles.firstOrNull { it.id == itemId }
-                            ?: throw IllegalArgumentException("Invalid chat bubble item.")
-                        val price = item.coinPrice
-                        val owned = (snapshot.get("ownedChatBubbleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-                        require(itemId !in owned) { "You already own this chat bubble." }
-                        require(coinBalance >= price) { "Not enough coins. Need $price coins." }
-                        transaction.update(profileRef, mapOf(
-                            "coinBalance" to coinBalance - price,
-                            "ownedChatBubbleIds" to owned + itemId,
                             "updatedAt" to FieldValue.serverTimestamp()
                         ))
                     }
