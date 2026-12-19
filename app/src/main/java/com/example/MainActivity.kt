@@ -867,8 +867,8 @@ private fun AuthenticatedVibePlayApp(
                                             viewModel.togglePinConversation(convId, pin)
                                         },
                                         activeGifts = activeGifts,
-                                        onSendGift = { conv, gift, quantity ->
-                                            viewModel.sendInboxGift(conv, currentUser, gift, quantity)
+                                        onSendGift = { conv, gift, quantity, recipientId ->
+                                            viewModel.sendInboxGift(conv, currentUser, gift, quantity, recipientId)
                                         },
                                         observeMessages = { convId -> viewModel.observeDirectMessages(convId) },
                                         onSendMessage = { conv, text, imageUri, replyTo ->
