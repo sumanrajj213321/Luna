@@ -170,6 +170,7 @@ import com.example.data.model.VoiceRoom
 import com.example.data.model.VoiceSeat
 import com.example.data.model.VoiceStage
 import com.example.ui.components.ChatBubbleCornerSparkle
+import com.example.ui.components.ChatBubbleCornerMotion
 import com.example.ui.components.GiftBurstOverlay
 import com.example.ui.components.GiftCatalogArtwork
 import com.example.ui.components.FamilyTaillight
@@ -1740,6 +1741,7 @@ internal fun VoiceRoomStageContent(
                                                         modifier = Modifier.fillMaxSize(),
                                                         contentScale = ContentScale.Fit
                                                     )
+                                                    ChatBubbleCornerMotion(msg.chatBubbleId, Modifier.align(Alignment.TopEnd).padding(end = 5.dp, top = 3.dp))
                                                     ChatBubbleCornerSparkle(Modifier.fillMaxSize())
                                                     Text(
                                                         msg.text,
