@@ -385,7 +385,6 @@ fun InboxScreen(
 ) {
     var showNewChatSheet by remember { mutableStateOf(false) }
     var showCreateGroupSheet by remember { mutableStateOf(false) }
-    var showNotificationsSheet by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var showVisitorsScreen by remember { mutableStateOf(false) }
     var unreadVisitorCount by remember { mutableStateOf(0) }
@@ -618,7 +617,6 @@ fun InboxScreen(
         return
     }
 
-    val unreadNotifications = notifications.count { !it.read }
     val pinnedSet = remember(pinnedConversationIds) { pinnedConversationIds.toSet() }
     val visibleConversations = remember(
         conversations,
@@ -682,17 +680,30 @@ fun InboxScreen(
                     Text("Visitors", color = VibeCyan, fontWeight = FontWeight.SemiBold)
                 }
                 IconButton(
-                    onClick = { showNotificationsSheet = true },
+                    onClick = {
+                        messageNotificationsEnabled = !messageNotificationsEnabled
+                        messageNotificationPrefs.edit()
+                            .putBoolean("messages_enabled", messageNotificationsEnabled)
+                            .apply()
+                    },
                     modifier = Modifier.testTag("inbox_notifications_button")
                 ) {
-                    BadgedBox(
-                        badge = {
-                            if (unreadNotifications > 0) {
-                                Badge { Text("$unreadNotifications") }
+                    Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Filled.Notifications,
+                            contentDescription = if (messageNotificationsEnabled) "Turn notifications off" else "Turn notifications on"
+                        )
+                        if (!messageNotificationsEnabled) {
+                            Canvas(modifier = Modifier.matchParentSize()) {
+                                drawLine(
+                                    color = Color.Black,
+                                    start = androidx.compose.ui.geometry.Offset(size.width * 0.08f, size.height * 0.90f),
+                                    end = androidx.compose.ui.geometry.Offset(size.width * 0.92f, size.height * 0.10f),
+                                    strokeWidth = 3.dp.toPx(),
+                                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                )
                             }
                         }
-                    ) {
-                        Icon(Icons.Filled.Notifications, contentDescription = "Notifications")
                     }
                 }
                 IconButton(
@@ -1160,27 +1171,6 @@ fun InboxScreen(
         )
     }
 
-    if (showNotificationsSheet) {
-        NotificationsCenterSheet(
-            currentUserId = currentUser.userId,
-            notifications = notifications,
-            onMarkRead = onMarkNotificationRead,
-            onMarkAllRead = onMarkAllNotificationsRead,
-            onOpenRoomById = { roomId ->
-                showNotificationsSheet = false
-                onOpenRoomById(roomId)
-            },
-            onOpenConversationById = { convId ->
-                showNotificationsSheet = false
-                onSelectConversation(convId)
-            },
-            onOpenUserById = { uid ->
-                showNotificationsSheet = false
-                onOpenUserById(uid)
-            },
-            onDismiss = { showNotificationsSheet = false }
-        )
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
