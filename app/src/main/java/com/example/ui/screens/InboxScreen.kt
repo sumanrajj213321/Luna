@@ -130,6 +130,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.ceil
 import coil.compose.AsyncImage
+import com.example.service.YunaMessagingService
 import com.example.data.model.AppNotification
 import com.example.data.model.CharmProgression
 import com.example.data.model.Conversation
@@ -685,6 +686,7 @@ fun InboxScreen(
                         messageNotificationPrefs.edit()
                             .putBoolean("messages_enabled", messageNotificationsEnabled)
                             .apply()
+                        YunaMessagingService.syncToken(notificationContext, currentUser.userId)
                     },
                     modifier = Modifier.testTag("inbox_notifications_button")
                 ) {
