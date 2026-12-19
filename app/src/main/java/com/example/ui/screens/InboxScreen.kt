@@ -1243,6 +1243,7 @@ private fun ChatDetailScreen(
             batch.set(msg, mapOf("participantIds" to conversation.participantIds, "senderId" to currentUser.userId,
                 "senderName" to currentUser.username, "senderAvatarUrl" to currentUser.avatarUrl, "senderGender" to currentUser.gender,
                 "type" to "VOICE", "text" to "", "voiceData" to encoded, "voiceDurationMs" to duration,
+                "chatBubbleId" to currentUser.activeChatBubbleId,
                 "read" to false, "createdAt" to FieldValue.serverTimestamp()))
             batch.update(conv, mapOf("lastMessage" to "Voice note", "lastSenderId" to currentUser.userId,
                 "unreadBy" to conversation.participantIds.filter { it != currentUser.userId }, "updatedAt" to FieldValue.serverTimestamp()))
@@ -1575,16 +1576,19 @@ private fun ChatDetailScreen(
                         }
                     }
                     Box(modifier = Modifier.wrapContentSize(Alignment.BottomEnd)) {
+                    val hasEquippedChatBubble = msg.chatBubbleId.isNotBlank() && msg.type in setOf("TEXT", "VOICE")
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = if (hasEquippedChatBubble) RoundedCornerShape(4.dp) else RoundedCornerShape(18.dp),
                         color = when {
+                            hasEquippedChatBubble -> Color.Transparent
                             isMine -> VibeViolet
                             isOfficialBotMessage -> VibeGold.copy(alpha = 0.10f)
                             else -> MaterialTheme.colorScheme.surfaceVariant
                         },
-                        modifier = Modifier.widthIn(max = 210.dp).combinedClickable(onClick = {}, onLongClick = { if (!isOfficialBotMessage) selectedActionMessage = msg })
+                        modifier = Modifier.widthIn(max = if (hasEquippedChatBubble) 270.dp else 210.dp)
+                            .combinedClickable(onClick = {}, onLongClick = { if (!isOfficialBotMessage) selectedActionMessage = msg })
                     ) {
-                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Column(modifier = Modifier.padding(if (hasEquippedChatBubble) 0.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             if (msg.senderId.isNotBlank() && !isMine) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -1734,9 +1738,10 @@ private fun ChatDetailScreen(
                                     val bubbleContext = androidx.compose.ui.platform.LocalContext.current
                                     val bubbleRes = if (bubbleDrawableName.isBlank()) 0 else bubbleContext.resources.getIdentifier(bubbleDrawableName, "drawable", bubbleContext.packageName)
                                     if (bubbleRes != 0) {
-                                        Box(Modifier.fillMaxWidth().heightIn(min = 42.dp, max = 110.dp), contentAlignment = Alignment.Center) {
+                                        Box(Modifier.fillMaxWidth().heightIn(min = 64.dp, max = 82.dp), contentAlignment = Alignment.Center) {
                                             Image(painter = painterResource(bubbleRes), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-                                            Text(msg.text, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyLarge, color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface)
+                                            Text(msg.text, modifier = Modifier.fillMaxWidth().padding(horizontal = 38.dp, vertical = 18.dp),
+                                                style = MaterialTheme.typography.bodyMedium, color = Color(0xFF24202B))
                                         }
                                     } else {
                                         Text(msg.text, style = MaterialTheme.typography.bodyLarge, color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface)
