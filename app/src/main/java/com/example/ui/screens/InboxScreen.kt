@@ -933,14 +933,14 @@ fun InboxScreen(
                                             modifier = Modifier.size(14.dp)
                                         )
                                     }
+                                    Spacer(Modifier.weight(1f))
+                                    Text(
+                                        text = formatInboxTimestamp(conv.updatedAt),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
                                 }
-                                Text(
-                                    text = formatInboxTimestamp(conv.updatedAt),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(start = 4.dp)
-                                )
                                 Text(
                                     text = conv.lastMessage,
                                     style = MaterialTheme.typography.bodyMedium,
@@ -1184,6 +1184,9 @@ private fun ChatDetailScreen(
     }
 
     val messages by observeMessages(conversation.id).collectAsStateWithLifecycle(initialValue = emptyList())
+    val visibleMessages = remember(messages, currentUser.userId) {
+        messages.filterNot { currentUser.userId in it.deletedFor }
+    }
     val listState = rememberLazyListState()
     var inputText by remember { mutableStateOf("") }
     var pendingImageUri by remember { mutableStateOf<String?>(null) }
@@ -1494,9 +1497,9 @@ private fun ChatDetailScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             itemsIndexed(
-                messages.filterNot { currentUser.userId in it.deletedFor },
+                visibleMessages,
                 key = { index, msg -> msg.id.ifBlank { "dm_${index}_${msg.senderId}_${msg.text.hashCode()}" } }
-            ) { _, msg ->
+            ) { messageIndex, msg ->
                 val isOfficialBotMessage = msg.senderId == OFFICIAL_BOT_UID
                 if (msg.type == "SYSTEM" && !isOfficialBotMessage) {
                     Box(
@@ -1536,9 +1539,13 @@ private fun ChatDetailScreen(
                     senderProfile?.gender ?: if (isMine) currentUser.gender else "UNSPECIFIED"
                 }
 
-                val timeText = remember(msg.createdAt) { formatInboxTimestamp(msg.createdAt) }
-                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (timeText.isNotBlank()) {
+                val previousTimestamp = visibleMessages.getOrNull(messageIndex - 1)?.createdAt
+                val currentTimestamp = msg.createdAt
+                val shouldShowTimestamp = previousTimestamp == null || currentTimestamp == null ||
+                    currentTimestamp.toDate().time - previousTimestamp.toDate().time > 60_000L
+                val timeText = if (shouldShowTimestamp) formatInboxTimestamp(currentTimestamp) else ""
+                if (timeText.isNotBlank()) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Text(
                             text = timeText,
                             style = MaterialTheme.typography.labelSmall,
