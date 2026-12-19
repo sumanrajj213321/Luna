@@ -1709,12 +1709,12 @@ internal fun VoiceRoomStageContent(
                                         // and badges, matching the original room-chat layout.
                                         if (msg.type == "TEXT" && msg.chatBubbleId.isNotBlank()) {
                                             val bubbleRes = when (msg.chatBubbleId) {
-                                                "star_witch" -> R.drawable.star_witch
-                                                "fire_dragon" -> R.drawable.fire_dragon
-                                                "neon_diamonds" -> R.drawable.neon_diamonds
-                                                "cute_chick_kitty" -> R.drawable.cute_chick
-                                                "cyber_mecha" -> R.drawable.cyber_mecha
-                                                "steampunk_brass" -> R.drawable.steampunck_brass
+                                                "star_witch" -> R.drawable.asset_01_star_witch_transparent
+                                                "fire_dragon" -> R.drawable.asset_02_fire_dragon_transparent
+                                                "neon_diamonds" -> R.drawable.asset_04_neon_diamonds_transparent
+                                                "cute_chick_kitty" -> R.drawable.asset_05_cute_chick_kitty_transparent
+                                                "cyber_mecha" -> R.drawable.asset_06_cyber_mecha_transparent
+                                                "steampunk_brass" -> R.drawable.asset_08_steampunk_brass_transparent
                                                 else -> 0
                                             }
                                             if (bubbleRes != 0) {
