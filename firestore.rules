@@ -2679,5 +2679,18 @@ service cloud.firestore {
         allow create, update, delete: if false;
       }
     }
+
+    // Private per-user FCM device tokens. Clients can manage only their own devices.
+    match /push_tokens/{userId}/devices/{deviceId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+      allow create, update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        request.resource.data.keys().hasOnly(['token', 'messagesEnabled']) &&
+        request.resource.data.token is string &&
+        request.resource.data.token.size() >= 20 &&
+        request.resource.data.token.size() <= 4096 &&
+        request.resource.data.messagesEnabled is bool;
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
   }
 }
