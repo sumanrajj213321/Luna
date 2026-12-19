@@ -218,6 +218,9 @@ fun ProfileScreen(
     var socialInitialTab by remember { mutableStateOf(0) }
     var showSetupGuide by remember { mutableStateOf(false) }
     var showContributeSong by remember { mutableStateOf(false) }
+    var showNotificationSettings by remember { mutableStateOf(false) }
+    val notificationPrefs = remember(profile.userId) { profileContext.getSharedPreferences("yuna_notification_settings_${profile.userId}", android.content.Context.MODE_PRIVATE) }
+    var messageNotificationsEnabled by remember(profile.userId) { mutableStateOf(notificationPrefs.getBoolean("messages_enabled", true)) }
     var uploadingMoment by remember(profile.userId) { mutableStateOf(false) }
     var coverLoadFailed by remember(profile.coverUrl) { mutableStateOf(false) }
     var familyTaillight by remember(profile.userId) { mutableStateOf("") }
@@ -1260,21 +1263,13 @@ fun ProfileScreen(
                                 showProfileOptions = false
                                 showEditSheet = true
                             }
-                            ProfileSettingsRow(Icons.Filled.Star, if (profile.isVipActive) "VIP ${profile.vipLevel.coerceAtMost(10L)} Active" else "Unlock VIP", "Manage your VIP membership", VibePink) {
-                                showProfileOptions = false
-                                showVipSheet = true
-                            }
                             ProfileSettingsRow(Icons.Filled.AutoAwesome, "VibePlay Shop", "Frames, badges and profile items", VibeGold) {
                                 showProfileOptions = false
                                 onOpenShop()
                             }
-                            ProfileSettingsRow(Icons.Filled.Group, "Relationships", "Manage your relationship connections", VibePink) {
+                            ProfileSettingsRow(Icons.Filled.Block, "Block List", "View blocked users and unblock them", VibeViolet) {
                                 showProfileOptions = false
-                                onOpenRelationships()
-                            }
-                            ProfileSettingsRow(Icons.Filled.Group, "Followers, Following & Blocked", "View your social connections", VibeViolet) {
-                                showProfileOptions = false
-                                socialInitialTab = 0
+                                socialInitialTab = 2
                                 showSocialSheet = true
                             }
                             ProfileSettingsRow(Icons.Filled.CardGiftcard, "Gift History", "See gifts sent and received", VibeCoral) {
@@ -1285,9 +1280,9 @@ fun ProfileScreen(
                                 showProfileOptions = false
                                 showContributeSong = true
                             }
-                            ProfileSettingsRow(Icons.Filled.Notifications, "Notifications Center", "View your notifications", VibeCyan) {
+                            ProfileSettingsRow(Icons.Filled.Notifications, "Notification", "Turn message notifications on or off", VibeCyan) {
                                 showProfileOptions = false
-                                onOpenNotifications()
+                                showNotificationSettings = true
                             }
                             if (canManageEvents) {
                                 ProfileSettingsRow(Icons.Filled.WorkspacePremium, "Admin Panel", "Manage VibePlay events and banners", VibeViolet) {
@@ -1303,7 +1298,7 @@ fun ProfileScreen(
                                 ) {
                                     Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibePink)
                                     Column(Modifier.weight(1f)) {
-                                        Text("Stage Gift & VIP Animations", fontWeight = FontWeight.SemiBold, color = Color(0xFF21172B))
+                                        Text("Stage gifts and VIP animations", fontWeight = FontWeight.SemiBold, color = Color(0xFF21172B))
                                         Text("Show animated effects in voice rooms", style = MaterialTheme.typography.bodySmall, color = Color(0xFF817889))
                                     }
                                     Switch(checked = roomEffectsEnabled, onCheckedChange = onToggleRoomEffects)
@@ -1319,6 +1314,26 @@ fun ProfileScreen(
                 }
             }
         }
+
+    if (showNotificationSettings) {
+        AlertDialog(
+            onDismissRequest = { showNotificationSettings = false },
+            title = { Text("Notification") },
+            text = {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Message notifications")
+                    Switch(
+                        checked = messageNotificationsEnabled,
+                        onCheckedChange = { enabled ->
+                            messageNotificationsEnabled = enabled
+                            notificationPrefs.edit().putBoolean("messages_enabled", enabled).apply()
+                        }
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { showNotificationSettings = false }) { Text("Done") } }
+        )
+    }
 
     if (showLevelInfo) {
         val currentLevel = LevelProgression.levelForXp(profile.xp)
