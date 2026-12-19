@@ -1519,23 +1519,12 @@ private fun ChatDetailScreen(
             }
         }
 
-        if (!isGroup && !isOfficialBot) {
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 5.dp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                FamiliarityHeartIndicator(
-                    value = pairFamiliarity,
-                    modifier = Modifier.size(width = 76.dp, height = 70.dp)
-                )
-            }
-        }
-
+        Box(
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -1959,6 +1948,17 @@ private fun ChatDetailScreen(
                     IconButton(onClick = { replyTarget = null }) { Icon(Icons.Filled.Close, contentDescription = "Cancel reply") }
                 }
             }
+        }
+        if (!isGroup && !isOfficialBot) {
+            Box(
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 14.dp)
+            ) {
+                FamiliarityHeartIndicator(
+                    value = pairFamiliarity,
+                    modifier = Modifier.size(width = 76.dp, height = 70.dp)
+                )
+            }
+        }
         }
         if (voiceRecording) {
             Surface(
