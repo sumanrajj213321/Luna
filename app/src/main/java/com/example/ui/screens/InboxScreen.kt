@@ -1666,6 +1666,15 @@ private fun ChatDetailScreen(
                                 val voiceContext = androidx.compose.ui.platform.LocalContext.current
                                 val voiceBubbleRes = if (voiceBubbleName.isBlank()) 0 else voiceContext.resources.getIdentifier(voiceBubbleName, "drawable", voiceContext.packageName)
                                 val useVoiceBubble = voiceBubbleRes != 0
+                                val bubblePanelColor = when (msg.chatBubbleId) {
+                                    "star_witch" -> Color(0xFFECE3F5)
+                                    "fire_dragon" -> Color(0xFF9B351F)
+                                    "neon_diamonds" -> Color(0xFF32105F)
+                                    "cute_chick_kitty" -> Color(0xFFFFF3D6)
+                                    "cyber_mecha" -> Color(0xFF163B50)
+                                    "steampunk_brass" -> Color(0xFFE8D2AA)
+                                    else -> Color.Transparent
+                                }
                                 val voiceTint = if (useVoiceBubble) Color(0xFF24202B) else if (isMine) Color.White else VibeCyan
                                 Box(
                                     modifier = if (useVoiceBubble) Modifier.width(250.dp).height(82.dp) else Modifier.widthIn(min = 220.dp, max = 290.dp).padding(vertical = 2.dp),
@@ -1674,6 +1683,8 @@ private fun ChatDetailScreen(
                                     if (useVoiceBubble) {
                                         Image(painter = painterResource(voiceBubbleRes), contentDescription = null,
                                             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                                        Box(Modifier.fillMaxWidth(0.62f).fillMaxHeight(0.46f)
+                                            .background(bubblePanelColor, RoundedCornerShape(5.dp)))
                                     }
                                     Row(
                                         modifier = if (useVoiceBubble) Modifier.fillMaxSize().padding(horizontal = 42.dp, vertical = 22.dp)
@@ -1762,8 +1773,19 @@ private fun ChatDetailScreen(
                                     val bubbleContext = androidx.compose.ui.platform.LocalContext.current
                                     val bubbleRes = if (bubbleDrawableName.isBlank()) 0 else bubbleContext.resources.getIdentifier(bubbleDrawableName, "drawable", bubbleContext.packageName)
                                     if (bubbleRes != 0) {
+                                        val bubblePanelColor = when (msg.chatBubbleId) {
+                                            "star_witch" -> Color(0xFFECE3F5)
+                                            "fire_dragon" -> Color(0xFF9B351F)
+                                            "neon_diamonds" -> Color(0xFF32105F)
+                                            "cute_chick_kitty" -> Color(0xFFFFF3D6)
+                                            "cyber_mecha" -> Color(0xFF163B50)
+                                            "steampunk_brass" -> Color(0xFFE8D2AA)
+                                            else -> Color.Transparent
+                                        }
                                         Box(Modifier.fillMaxWidth().heightIn(min = 64.dp, max = 82.dp), contentAlignment = Alignment.Center) {
                                             Image(painter = painterResource(bubbleRes), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                                            Box(Modifier.fillMaxWidth(0.62f).fillMaxHeight(0.46f)
+                                                .background(bubblePanelColor, RoundedCornerShape(5.dp)))
                                             Text(msg.text, modifier = Modifier.fillMaxWidth().padding(horizontal = 38.dp, vertical = 18.dp),
                                                 style = MaterialTheme.typography.bodyMedium, color = Color(0xFF24202B))
                                         }
