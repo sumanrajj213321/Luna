@@ -1601,7 +1601,7 @@ private fun FamilyInboxChatScreenInternal(
                     Text(familyName, color = Color.White, fontWeight = FontWeight.Bold)
                     Text("Family group chat", color = Color(0xFFE2B9F7), style = MaterialTheme.typography.labelSmall)
                 }
-                IconButton(onClick = { showRecipientPicker = true }) {
+                IconButton(onClick = { showGiftPicker = true; showRecipientPicker = false }) {
                     Icon(Icons.Default.CardGiftcard, "Send Family gift", tint = Color(0xFFFFD978))
                 }
             }
@@ -1646,7 +1646,7 @@ private fun FamilyInboxChatScreenInternal(
                     value = draft, onValueChange = { draft = it.take(1000) },
                     modifier = Modifier.weight(1f), placeholder = { Text("Write a message…") }, maxLines = 4
                 )
-                IconButton(onClick = { showRecipientPicker = true }) {
+                IconButton(onClick = { showGiftPicker = true; showRecipientPicker = false }) {
                     Icon(Icons.Default.CardGiftcard, "Send gift", tint = Color(0xFFFFD978))
                 }
                 IconButton(onClick = ::sendText, enabled = draft.isNotBlank() && !sending) {
@@ -1657,32 +1657,26 @@ private fun FamilyInboxChatScreenInternal(
     }
 
     if (showRecipientPicker) {
-        AlertDialog(
-            onDismissRequest = { showRecipientPicker = false },
-            title = { Text("Choose a Family member") },
+        AlertDialog(onDismissRequest = { showRecipientPicker = false },
+            title = { Text("Choose a gifts recipient") },
             text = {
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(members, key = { it["userId"] as? String ?: it.hashCode().toString() }) { member ->
-                        val userId = member["userId"] as? String ?: ""
-                        Row(
-                            Modifier.fillMaxWidth().clickable {
-                                giftRecipient = member
-                                showRecipientPicker = false
-                                showGiftPicker = true
-                            }.padding(vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(member["username"] as? String ?: "Member", modifier = Modifier.weight(1f))
-                            if (userId == currentUser.userId) Text("You", color = FamilyAccent)
+                    items(members.filter { (it["userId"] as? String) != currentUser.userId }, key = { it["userId"] as? String ?: it.hashCode().toString() }) { member ->
+                        val avatar = member["avatarUrl"] as? String ?: member["photoUrl"] as? String ?: ""
+                        val name = member["username"] as? String ?: "Member"
+                        Row(Modifier.fillMaxWidth().clickable { giftRecipient = member; showRecipientPicker = false }.padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            VibeAvatar(avatarUrl = avatar, username = name, size = 42.dp)
+                            Text(name, modifier = Modifier.weight(1f))
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showRecipientPicker = false }) { Text("Cancel") } }
+            confirmButton = { TextButton(onClick = { showRecipientPicker = false }) { Text("Close") } }
         )
     }
 
-    if (showGiftPicker && giftRecipient != null) {
+    if (showGiftPicker) {
         val categories = listOf("All", "Daily", "Love", "Premium", "VIP")
         val visibleGifts = if (selectedFamilyGiftCategory == "All") gifts else
             gifts.filter { it.category.equals(selectedFamilyGiftCategory, ignoreCase = true) }
@@ -1703,14 +1697,13 @@ private fun FamilyInboxChatScreenInternal(
                     .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        items(members.filter { it["userId"] != currentUser.userId }, key = { it["userId"] as? String ?: it.hashCode().toString() }) { member ->
-                            val avatar = member["avatarUrl"] as? String ?: member["photoUrl"] as? String ?: ""
-                            val name = member["username"] as? String ?: "Member"
-                            VibeAvatar(avatarUrl = avatar, username = name, size = 31.dp,
-                                modifier = Modifier.border(2.dp, FamilyAccent, CircleShape).padding(2.dp))
-                        }
+                Row(Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF24202D)).clickable { showRecipientPicker = true }.padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Choose a gifts recipient >", color = Color.White, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    giftRecipient?.let { member ->
+                        val avatar = member["avatarUrl"] as? String ?: member["photoUrl"] as? String ?: ""
+                        val name = member["username"] as? String ?: "Member"
+                        VibeAvatar(avatarUrl = avatar, username = name, size = 32.dp, modifier = Modifier.border(2.dp, FamilyAccent, CircleShape).padding(2.dp))
                     }
                 }
                 androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -1778,8 +1771,8 @@ private fun FamilyInboxChatScreenInternal(
                         }
                     }
                     Button(
-                        onClick = { if (chosenGift != null) sendFamilyGift(chosenGift, giftRecipient!!, selectedFamilyGiftQuantity) },
-                        enabled = chosenGift != null && totalCost <= currentUser.coinBalance && !sendingGift,
+                        onClick = { if (chosenGift != null) giftRecipient?.let { sendFamilyGift(chosenGift, it, selectedFamilyGiftQuantity) } },
+                        enabled = chosenGift != null && giftRecipient != null && totalCost <= currentUser.coinBalance && !sendingGift,
                         colors = ButtonDefaults.buttonColors(containerColor = VibePink),
                         contentPadding = PaddingValues(horizontal = 13.dp, vertical = 0.dp),
                         modifier = Modifier.height(42.dp)
