@@ -881,6 +881,7 @@ fun InboxScreen(
                                 verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 Row(
+                                    modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
