@@ -71,6 +71,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DarkMode
@@ -1407,7 +1408,7 @@ fun ProfileScreen(
             following = followingList,
             followers = followersList,
             blockedUsers = blockedUsers,
-            showBlockedTab = false,
+            showBlockedTab = true,
             showFriendsTab = true,
             onInspectUserById = onInspectUserById,
             onFollowUser = { edge ->
