@@ -142,7 +142,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, service: "vibeplay-agora-token", version: 1 });
+      return json({ ok: true, service: "vibeplay-agora-token", version: 2 });
     }
     if (request.method === "OPTIONS") return json({ ok: true });
     if (url.pathname.startsWith("/auth/")) {
