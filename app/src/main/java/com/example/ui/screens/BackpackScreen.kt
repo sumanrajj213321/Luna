@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,8 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -30,6 +33,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
@@ -62,10 +66,12 @@ fun BackpackScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
         )
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (frames.isEmpty() && titles.isEmpty() && bubbles.isEmpty()) {
                 item {
@@ -73,7 +79,7 @@ fun BackpackScreen(
                         "Your Backpack is empty. Items you purchase will appear here.",
                         modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -83,29 +89,18 @@ fun BackpackScreen(
                 val drawableName = frame.id.replace("uploaded_frame_", "yuna_frame_")
                 val drawableId = context.resources.getIdentifier(drawableName, "drawable", context.packageName)
                 Surface(
-                    Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     color = Color(frame.colorArgb).copy(alpha = 0.08f),
                     border = BorderStroke(1.dp, Color(frame.colorArgb).copy(alpha = 0.55f))
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (drawableId != 0) AsyncImage(
-                            model = drawableId,
-                            contentDescription = "Profile frame preview",
-                            modifier = Modifier.size(64.dp),
-                            contentScale = ContentScale.Fit
-                        )
-                        Column(Modifier.weight(1f)) {
-                            Text("Profile Frame", fontWeight = FontWeight.Bold)
-                            Text("3-day cosmetic", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(Modifier.fillMaxWidth().padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.fillMaxWidth().height(76.dp), contentAlignment = Alignment.Center) {
+                            if (drawableId != 0) AsyncImage(model = drawableId, contentDescription = "Profile frame preview", modifier = Modifier.size(70.dp), contentScale = ContentScale.Fit)
                         }
-                        Button(onClick = { onEquip("FRAME", if (equipped) null else frame.id) }) {
-                            Text(if (equipped) "Remove" else "Wear")
-                        }
+                        Text("Profile Frame", style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 2, minLines = 2)
+                        Text("3-day cosmetic", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                        Button(onClick = { onEquip("FRAME", if (equipped) null else frame.id) }, modifier = Modifier.fillMaxWidth()) { Text(if (equipped) "Remove" else "Wear", maxLines = 1) }
                     }
                 }
             }
@@ -121,22 +116,16 @@ fun BackpackScreen(
                     else -> R.drawable.voice_host
                 }
                 Surface(
-                    Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     color = Color(title.colorArgb).copy(alpha = 0.08f),
                     border = BorderStroke(1.dp, Color(title.colorArgb).copy(alpha = 0.55f))
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Image(painterResource(artwork), contentDescription = title.title, modifier = Modifier.size(56.dp), contentScale = ContentScale.Fit)
-                        Column(Modifier.weight(1f)) {
-                            Text(title.title, fontWeight = FontWeight.Bold)
-                            Text("Profile Title · 3 days", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Button(onClick = { onEquip("TITLE", title.id) }) { Text(if (equipped) "Remove" else "Wear") }
+                    Column(Modifier.fillMaxWidth().padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Image(painterResource(artwork), contentDescription = title.title, modifier = Modifier.fillMaxWidth().height(76.dp), contentScale = ContentScale.Fit)
+                        Text(title.title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 2, minLines = 2)
+                        Text("3 days", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Button(onClick = { onEquip("TITLE", title.id) }, modifier = Modifier.fillMaxWidth()) { Text(if (equipped) "Remove" else "Wear", maxLines = 1) }
                     }
                 }
             }
@@ -153,24 +142,18 @@ fun BackpackScreen(
                 }
                 val drawableId = context.resources.getIdentifier(drawableName, "drawable", context.packageName)
                 Surface(
-                    Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     color = Color(bubble.colorArgb).copy(alpha = 0.08f),
                     border = BorderStroke(1.dp, Color(bubble.colorArgb).copy(alpha = 0.55f))
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (drawableId != 0) Image(painterResource(drawableId), contentDescription = bubble.title, modifier = Modifier.size(64.dp), contentScale = ContentScale.Fit)
-                        Column(Modifier.weight(1f)) {
-                            Text(bubble.title, fontWeight = FontWeight.Bold)
-                            Text("Chat Bubble", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(Modifier.fillMaxWidth().padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.fillMaxWidth().height(76.dp), contentAlignment = Alignment.Center) {
+                            if (drawableId != 0) Image(painterResource(drawableId), contentDescription = bubble.title, modifier = Modifier.size(70.dp), contentScale = ContentScale.Fit)
                         }
-                        Button(onClick = { onEquip("CHAT_BUBBLE", if (equipped) null else bubble.id) }) {
-                            Text(if (equipped) "Remove" else "Wear")
-                        }
+                        Text(bubble.title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 2, minLines = 2)
+                        Text("Chat Bubble", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                        Button(onClick = { onEquip("CHAT_BUBBLE", if (equipped) null else bubble.id) }, modifier = Modifier.fillMaxWidth()) { Text(if (equipped) "Remove" else "Wear", maxLines = 1) }
                     }
                 }
             }
