@@ -721,13 +721,13 @@ fun ProfileScreen(
                                 ) {
                                     titleRow.forEach { (artwork, titleName) ->
                                         Box(
-                                            modifier = Modifier.weight(1f).height(32.dp),
+                                            modifier = Modifier.weight(1f).height(38.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Image(
                                                 painter = painterResource(artwork),
                                                 contentDescription = titleName,
-                                                modifier = Modifier.fillMaxWidth().height(32.dp),
+                                                modifier = Modifier.fillMaxWidth().height(38.dp),
                                                 contentScale = ContentScale.FillBounds
                                             )
                                             // Tiny, low-opacity glints stay inside the title artwork.
