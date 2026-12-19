@@ -2070,7 +2070,7 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
                     .align(Alignment.CenterStart)
                     .padding(start = countStartPadding, end = 5.dp),
                 color = Color.White,
-                fontSize = 9.sp,
+                fontSize = countFontSize,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 softWrap = false
