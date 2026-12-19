@@ -660,7 +660,9 @@ fun ProfileScreen(
                                 else -> Color(0xFF8B70E8)
                             }
                             Surface(
-                                modifier = Modifier.clickable { onOpenRelationships() },
+                                modifier = Modifier
+                                    .offset(x = if (profileCharmLevel > 0) (-4).dp else 0.dp)
+                                    .clickable { onOpenRelationships() },
                                 shape = RoundedCornerShape(10.dp),
                                 color = relationshipColor.copy(alpha = 0.12f),
                                 border = BorderStroke(1.dp, relationshipColor.copy(alpha = 0.65f))
@@ -678,7 +680,9 @@ fun ProfileScreen(
                         if (familyTaillight.isNotBlank()) {
                             FamilyTaillight(
                                 name = familyTaillight,
-                                modifier = Modifier.width(112.dp).height(36.dp),
+                                modifier = Modifier
+                                    .offset(x = if (profileCharmLevel > 0 && linkedTagType.isNotBlank()) (-4).dp else 0.dp)
+                                    .width(112.dp).height(36.dp),
                                 textSize = 11.sp,
                                 familyLevel = familyTaillightLevel
                             )
