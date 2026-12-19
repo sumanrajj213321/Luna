@@ -445,7 +445,7 @@ fun ProfileScreen(
         // so the profile tags/stats do not sit below a reserved empty title area.
         val equippedTitleCount = profile.equippedTitleIds.map { it.trim().lowercase() }.distinct().count { it in setOf("boss", "diamond_duchess", "elite_ruler", "pk_king", "pk_queen", "pure_love", "royal_phantom", "singer", "super_rich", "vibe_master", "vip_member") }.coerceAtMost(6)
         val equippedTitleRows = (equippedTitleCount + 2) / 3
-        val profileHeaderHeight = 270.dp + (equippedTitleRows * 46).dp
+        val profileHeaderHeight = 270.dp + (equippedTitleRows * 46).dp + if (equippedTitleRows == 0) 46.dp else 0.dp
 
         // Full, uncropped cover with a compact identity row beneath it.
         item(key = "profile_cover_header") {
@@ -2073,14 +2073,10 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
         else -> listOf(Color(0xFF17645E), Color(0xFF31A69A), Color(0xFF0D4745))
     }
 
-    // Reserve the full crest height in the parent identity row. Previously the
-    // 37dp crest overflowed a 29dp banner container, so its crown/shield could
-    // be visually compressed or collide with neighbouring badges when no title
-    // artwork was present.
     Box(
         modifier = Modifier
             .width(92.dp)
-            .height(37.dp),
+            .height(29.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
