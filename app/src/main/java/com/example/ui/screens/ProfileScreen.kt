@@ -222,6 +222,13 @@ fun ProfileScreen(
     var showNotificationSettings by remember { mutableStateOf(false) }
     val notificationPrefs = remember(profile.userId) { profileContext.getSharedPreferences("yuna_notification_settings_${profile.userId}", android.content.Context.MODE_PRIVATE) }
     var messageNotificationsEnabled by remember(profile.userId) { mutableStateOf(notificationPrefs.getBoolean("messages_enabled", true)) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        messageNotificationsEnabled = granted
+        notificationPrefs.edit().putBoolean("messages_enabled", granted).apply()
+    }
+
     var uploadingMoment by remember(profile.userId) { mutableStateOf(false) }
     var coverLoadFailed by remember(profile.coverUrl) { mutableStateOf(false) }
     var familyTaillight by remember(profile.userId) { mutableStateOf("") }
@@ -1326,8 +1333,17 @@ fun ProfileScreen(
                     Switch(
                         checked = messageNotificationsEnabled,
                         onCheckedChange = { enabled ->
-                            messageNotificationsEnabled = enabled
-                            notificationPrefs.edit().putBoolean("messages_enabled", enabled).apply()
+                            if (!enabled) {
+                                messageNotificationsEnabled = false
+                                notificationPrefs.edit().putBoolean("messages_enabled", false).apply()
+                            } else if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                                androidx.core.content.ContextCompat.checkSelfPermission(profileContext, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                            ) {
+                                notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                messageNotificationsEnabled = true
+                                notificationPrefs.edit().putBoolean("messages_enabled", true).apply()
+                            }
                         }
                     )
                 }
