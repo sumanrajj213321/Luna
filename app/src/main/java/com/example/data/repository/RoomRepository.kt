@@ -396,57 +396,61 @@ class RoomRepository(
                 snapshot.toObjects(VoiceSeat::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
             }
         val sessionsFlow = observeActiveRoomSessionIds(roomId)
-        // Seat presence comes from room_sessions; load frame cosmetics for all active
-        // profiles so a delayed global online heartbeat cannot hide an equipped frame.
-        val onlineUsersFlow = db.collection("users")
-            .whereEqualTo("accountStatus", "ACTIVE")
-            .snapshots()
-            .map { snapshot ->
-                snapshot.documents.mapNotNull { document ->
-                    // A malformed legacy profile must not terminate the entire live seat stream.
-                    val profile = runCatching {
-                        document.toObject(UserProfile::class.java)
-                    }.getOrNull() ?: return@mapNotNull null
-                    val activeFrame = VibeShopCatalog.frames.firstOrNull {
-                        it.id == profile.activeFrameId && profile.isFrameActive(it.id)
-                    }
-                    document.id to (activeFrame?.colorArgb)
-                }.toMap()
-            }
-            // Frame metadata is supplementary; seat occupancy and lock state must remain observable
-            // even if the online-users query temporarily fails.
-            .catch { emit(emptyMap()) }
-        return combine(seatsFlow, sessionsFlow, onlineUsersFlow, observeRoom(roomId)) { seats, sessionIds, onlineFrameColors, room ->
-            // Room sessions are authoritative for active speakers. The global users/{uid}.online
-            // flag can lag behind room presence and must not erase a valid seat or mic controls.
-            val activeSessionIds = sessionIds
-            seats.map { seat ->
-                // Only the dedicated host seat (index 0) is permanent.
-                // Every regular speaker seat must be backed by a live room session,
-                // including when the previous occupant happens to be the room owner.
-                val hasStaleOccupant = !seat.isHostSeat &&
-                    seat.occupantId.isNotBlank() &&
-                    seat.occupantId !in activeSessionIds
-
-                if (hasStaleOccupant) {
-                    // Clear stale occupant details without dropping the seat document.
-                    // The same document also stores seatLocked, which must remain visible
-                    // even when its previous occupant is no longer active.
-                    seat.copy(
-                        occupantId = "",
-                        occupantName = "",
-                        occupantAvatarUrl = "",
-                        occupantFrameColorArgb = null,
-                        occupantVipLevel = 0L,
-                        occupantGender = "UNSPECIFIED",
-                        muted = true,
-                        speaking = false
-                    )
+        // Subscribe only to profiles currently occupying one of this room's seats.
+        // A collection-wide ACTIVE-users listener causes every open room to reread
+        // the entire user collection and can exhaust Firestore quota.
+        return combine(seatsFlow, sessionsFlow, observeRoom(roomId)) { seats, sessionIds, room ->
+            Triple(seats, sessionIds, room)
+        }.flatMapLatest { (seats, sessionIds, room) ->
+            val activeOccupantIds = seats.asSequence()
+                .map { it.occupantId }
+                .filter { it.isNotBlank() && it in sessionIds }
+                .distinct()
+                .toList()
+            val frameColorsFlow: Flow<Map<String, Int?>> =
+                if (activeOccupantIds.isEmpty()) {
+                    flowOf(emptyMap())
                 } else {
-                    seat.copy(
-                        occupantFrameColorArgb = onlineFrameColors[seat.occupantId]
-                            ?: seat.occupantFrameColorArgb
-                    )
+                    val profileFlows = activeOccupantIds.map { userId ->
+                        db.collection("users").document(userId).snapshots()
+                            .map { document ->
+                                val profile = runCatching {
+                                    document.toObject(UserProfile::class.java)
+                                }.getOrNull()
+                                val activeFrame = profile?.let { user ->
+                                    VibeShopCatalog.frames.firstOrNull {
+                                        it.id == user.activeFrameId && user.isFrameActive(it.id)
+                                    }
+                                }
+                                userId to activeFrame?.colorArgb
+                            }
+                            .catch { emit(userId to null) }
+                    }
+                    combine(profileFlows) { values -> values.toMap() }
+                }
+            frameColorsFlow.map { onlineFrameColors ->
+                seats.map { seat ->
+                    val hasStaleOccupant = !seat.isHostSeat &&
+                        seat.occupantId.isNotBlank() &&
+                        seat.occupantId !in sessionIds
+                    if (hasStaleOccupant) {
+                        // Preserve lock state while clearing stale occupant details.
+                        seat.copy(
+                            occupantId = "",
+                            occupantName = "",
+                            occupantAvatarUrl = "",
+                            occupantFrameColorArgb = null,
+                            occupantVipLevel = 0L,
+                            occupantGender = "UNSPECIFIED",
+                            muted = true,
+                            speaking = false
+                        )
+                    } else {
+                        seat.copy(
+                            occupantFrameColorArgb = onlineFrameColors[seat.occupantId]
+                                ?: seat.occupantFrameColorArgb
+                        )
+                    }
                 }
             }
         }
