@@ -721,13 +721,13 @@ fun ProfileScreen(
                                 ) {
                                     titleRow.forEach { (artwork, titleName) ->
                                         Box(
-                                            modifier = Modifier.weight(1f).height(38.dp),
+                                            modifier = Modifier.weight(1f).height(32.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Image(
                                                 painter = painterResource(artwork),
                                                 contentDescription = titleName,
-                                                modifier = Modifier.fillMaxWidth().height(38.dp),
+                                                modifier = Modifier.fillMaxWidth().height(32.dp),
                                                 contentScale = ContentScale.FillBounds
                                             )
                                             // Tiny, low-opacity glints stay inside the title artwork.
@@ -2044,17 +2044,18 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
     // needs extra room because its artwork has a wider emblem area.
     val countText = totalCharms.toString()
     val bannerWidth = if (rank == 12) {
-        (116 + (countText.length - 8).coerceAtLeast(0) * 9).coerceAtMost(160).dp
+        (170 + (countText.length - 9).coerceAtLeast(0) * 5).coerceAtMost(190).dp
     } else {
         (82 + (countText.length - 5).coerceAtLeast(0) * 10).coerceAtMost(142).dp
     }
-    val countStartPadding = if (rank == 12) 60.dp else 49.dp
-    val countFontSize = if (rank == 12) 9.sp else 8.sp
+    val bannerHeight = if (rank == 12) bannerWidth * (724f / 2172f) else 28.dp
+    val countStartPadding = if (rank == 12) 78.dp else 49.dp
+    val countFontSize = if (rank == 12) 10.sp else 8.sp
     key(rank, bannerWidth) {
         Box(
             modifier = Modifier
                 .width(bannerWidth)
-                .height(28.dp)
+                .height(bannerHeight)
         ) {
             // Render the uploaded PNG through Compose's normal painter so its
             // transparent pixels remain transparent (no opaque canvas backing).
