@@ -144,8 +144,20 @@ import kotlinx.coroutines.delay
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.TimeZone
 
 private const val OFFICIAL_BOT_UID = "VIBEPLAY_OFFICIAL_BOT"
+
+private fun formatInboxTimestamp(timestamp: Timestamp?): String {
+    val date = timestamp?.toDate() ?: return ""
+    val zone = TimeZone.getTimeZone("Asia/Kolkata")
+    val now = java.util.Calendar.getInstance(zone)
+    val messageDay = java.util.Calendar.getInstance(zone).apply { time = date }
+    val isToday = now.get(java.util.Calendar.YEAR) == messageDay.get(java.util.Calendar.YEAR) &&
+        now.get(java.util.Calendar.DAY_OF_YEAR) == messageDay.get(java.util.Calendar.DAY_OF_YEAR)
+    val pattern = if (isToday) "h:mm a" else "dd/MM/yyyy h:mm a"
+    return SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = zone }.format(date)
+}
 
 private fun respondRelationshipInviteFree(
     firestore: FirebaseFirestore,
@@ -895,6 +907,13 @@ fun InboxScreen(
                                     }
                                 }
                                 Text(
+                                    text = formatInboxTimestamp(conv.updatedAt),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(start = 4.dp)
+                                )
+                                Text(
                                     text = conv.lastMessage,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = if (isUnread) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1489,10 +1508,16 @@ private fun ChatDetailScreen(
                     senderProfile?.gender ?: if (isMine) currentUser.gender else "UNSPECIFIED"
                 }
 
-                val timeText = remember(msg.createdAt) {
-                    msg.createdAt?.toDate()?.let {
-                        SimpleDateFormat("HH:mm", Locale.getDefault()).format(it)
-                    } ?: ""
+                val timeText = remember(msg.createdAt) { formatInboxTimestamp(msg.createdAt) }
+                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (timeText.isNotBlank()) {
+                        Text(
+                            text = timeText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 3.dp)
+                        )
+                    }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1683,13 +1708,6 @@ private fun ChatDetailScreen(
                                 } else {
                                     Text(msg.text, style = MaterialTheme.typography.bodyLarge, color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface)
                                 }
-                            }
-                            if (timeText.isNotEmpty()) {
-                                Text(
-                                    text = timeText,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (isMine) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             }
                         }
                     }
