@@ -2043,9 +2043,31 @@ private suspend fun <T> awaitMomentTask(task: Task<T>): T =
 private fun CharmProfileBanner(level: Int, totalCharms: Long) {
     val rank = level.coerceIn(1, 21)
     val countText = formatGiftCount(totalCharms.coerceAtLeast(0L))
-    val context = LocalContext.current
-    val badgeResId = remember(rank) {
-        context.resources.getIdentifier("charmm$rank", "drawable", context.packageName)
+    // Explicit resource references prevent Android resource shrinking from
+    // removing the dynamically selected Charm artwork from release/debug APKs.
+    val badgeResId = when (rank) {
+        1 -> R.drawable.charmm1
+        2 -> R.drawable.charmm2
+        3 -> R.drawable.charmm3
+        4 -> R.drawable.charmm4
+        5 -> R.drawable.charmm5
+        6 -> R.drawable.charmm6
+        7 -> R.drawable.charmm7
+        8 -> R.drawable.charmm8
+        9 -> R.drawable.charmm9
+        10 -> R.drawable.charmm10
+        11 -> R.drawable.charmm11
+        12 -> R.drawable.charmm12
+        13 -> R.drawable.charmm13
+        14 -> R.drawable.charmm14
+        15 -> R.drawable.charmm15
+        16 -> R.drawable.charmm16
+        17 -> R.drawable.charmm17
+        18 -> R.drawable.charmm18
+        19 -> R.drawable.charmm19
+        20 -> R.drawable.charmm20
+        21 -> R.drawable.charmm21
+        else -> R.drawable.charmm1
     }
 
     Box(
