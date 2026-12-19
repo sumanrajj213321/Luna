@@ -98,7 +98,7 @@ async function sendChatTextPush(env, uid, body) {
   if (!parent || !message) return json({ error: "Message not found" }, 404);
   const mf = message.fields || {};
   const senderId = mf.senderId?.stringValue || "";
-  const type = mf.type?.stringValue || "TEXT";
+  const type = mf.type?.stringValue || "";
   const messageText = mf.text?.stringValue || "";
   if (senderId !== uid || type !== "TEXT" || !messageText.trim()) return json({ success: true, sent: 0 });
   const readArray = field => (field?.arrayValue?.values || []).map(v => v.stringValue).filter(Boolean);
