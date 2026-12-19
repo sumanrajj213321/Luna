@@ -1324,7 +1324,8 @@ fun VipShiningNameText(
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
-    textAlign: TextAlign? = null
+    textAlign: TextAlign? = null,
+    whiteBaseVipShimmer: Boolean = false
 ) {
     if (vipLevel > 0L) {
         val displayVipLevel = vipLevel.coerceIn(1L, 10L)
@@ -1341,13 +1342,24 @@ fun VipShiningNameText(
             label = "vip_name_shimmer_offset"
         )
         val tierShimmerBrush = Brush.linearGradient(
-            colors = listOf(
-                tierColor.copy(alpha = 0.62f),
-                tierColor,
-                Color.White.copy(alpha = 0.96f),
-                tierColor.copy(alpha = 0.78f),
-                tierColor
-            ),
+            colors = if (whiteBaseVipShimmer) {
+                listOf(
+                    Color.White,
+                    tierColor.copy(alpha = 0.55f),
+                    tierColor,
+                    Color.White,
+                    tierColor.copy(alpha = 0.72f),
+                    Color.White
+                )
+            } else {
+                listOf(
+                    tierColor.copy(alpha = 0.62f),
+                    tierColor,
+                    Color.White.copy(alpha = 0.96f),
+                    tierColor.copy(alpha = 0.78f),
+                    tierColor
+                )
+            },
             start = Offset(shimmerOffset, 0f),
             end = Offset(shimmerOffset + 260f, 90f)
         )
