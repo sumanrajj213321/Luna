@@ -1675,7 +1675,7 @@ internal fun VoiceRoomStageContent(
                                     VibeAvatar(
                                         avatarUrl = msg.senderAvatarUrl,
                                         username = msg.senderName,
-                                        size = 45.dp,
+                                        size = 32.dp,
                                         vipLevel = msg.senderVipLevel,
                                     frameColorArgb = msg.senderFrameColorArgb,
                                     )
