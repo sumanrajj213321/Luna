@@ -127,6 +127,7 @@ import com.example.data.model.VibeCatalogDefaults
 import com.example.data.model.UserProfile
 import com.example.data.model.VibeShopCatalog
 import com.example.ui.components.ChatBubbleCornerSparkle
+import com.example.ui.components.ChatBubbleCornerMotion
 import com.example.ui.components.GiftBurstOverlay
 import com.example.ui.components.GiftCatalogArtwork
 import com.example.ui.components.ReportUserOrRoomDialog
@@ -1687,6 +1688,7 @@ private fun ChatDetailScreen(
                                     if (useVoiceBubble) {
                                         Image(painter = painterResource(voiceBubbleRes), contentDescription = null,
                                             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                                        ChatBubbleCornerMotion(msg.chatBubbleId, Modifier.align(Alignment.TopEnd).padding(end = 5.dp, top = 3.dp))
     
                                     }
                                     Row(
@@ -1784,6 +1786,7 @@ private fun ChatDetailScreen(
                                         val bubbleHeight = (30 + estimatedLines * 25).coerceIn(56, 380).dp
                                         Box(Modifier.width(bubbleWidth).height(bubbleHeight), contentAlignment = Alignment.Center) {
                                             Image(painter = painterResource(bubbleRes), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                                            ChatBubbleCornerMotion(msg.chatBubbleId, Modifier.align(Alignment.TopEnd).padding(end = 5.dp, top = 3.dp))
                                             ChatBubbleCornerSparkle(Modifier.fillMaxSize())
                                             Text(
                                                 text = msg.text,
