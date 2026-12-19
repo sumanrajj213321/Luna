@@ -539,6 +539,7 @@ fun HostSettingsSheet(
                     Text("Grey is always unlocked. One new random background unlocks at each room level from 1 to 15; all 16 are unlocked from level 15 onward.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(AnimatedRoomBackgroundPresets.entries, key = { it.key }) { preset ->
+                            // Match the room header's effective level, including ledger-backed EXP fallback.
                             val unlocked = AnimatedRoomBackgroundPresets.isUnlocked(preset.key, room.id, effectiveRoomLevel)
                             val selected = selectedBackgroundKey == preset.key
                             Column(
