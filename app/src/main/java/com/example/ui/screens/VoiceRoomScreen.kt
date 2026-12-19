@@ -1688,13 +1688,23 @@ internal fun VoiceRoomStageContent(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                                         ) {
-                                            VipShiningNameText(
-                                                text = msg.senderName.ifBlank { "User" },
-                                                vipLevel = msg.senderVipLevel,
-                                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
+                                            if (msg.senderVipLevel > 0L) {
+                                                VipShiningNameText(
+                                                    text = msg.senderName.ifBlank { "User" },
+                                                    vipLevel = msg.senderVipLevel,
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            } else {
+                                                Text(
+                                                    text = msg.senderName.ifBlank { "User" },
+                                                    color = Color(0xFFB8B8C2),
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
                                             LevelBadge(
                                                 level = msg.senderLevel.coerceAtLeast(1L)
                                             )
@@ -3526,13 +3536,23 @@ private fun HostSeatTile(
         }
         if (!hideIdentity) {
             Spacer(modifier = Modifier.height(6.dp))
-            VipShiningNameText(
-                text = seat.occupantName,
-                vipLevel = seat.occupantVipLevel,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (seat.occupantVipLevel > 0L) {
+                VipShiningNameText(
+                    text = seat.occupantName,
+                    vipLevel = seat.occupantVipLevel,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else {
+                Text(
+                    text = seat.occupantName,
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
