@@ -2041,62 +2041,83 @@ private suspend fun <T> awaitMomentTask(task: Task<T>): T =
  * drawable composition immediately so an older level can never remain stacked. */
 @Composable
 private fun CharmProfileBanner(level: Int, totalCharms: Long) {
+    // One distinct metal/plaque palette per Charm level. The numeric level is
+    // always shown in the small medallion, while the value stays on the plaque.
     val rank = level.coerceIn(1, 12)
-    // Use generated resource IDs directly: dynamic getIdentifier() can return 0
-    // for drawable-nodpi assets on some packaged builds.
-    val artwork = when (rank) {
-        1 -> R.drawable.charm1new_transparent
-        2 -> R.drawable.charm2new
-        3 -> R.drawable.charm3new
-        4 -> R.drawable.charm4new
-        5 -> R.drawable.charm5new
-        6 -> R.drawable.charm6new
-        7 -> R.drawable.charm7new
-        8 -> R.drawable.charm8new
-        9 -> R.drawable.charm9new
-        10 -> R.drawable.charm10new
-        11 -> R.drawable.charm11new
-        // Level 12 has a dedicated transparent export; the older charm12new
-        // bitmap contains an opaque dark backing that appears as a black block.
-        else -> R.drawable.charm12transparent
-    }
-    // Keep the existing layout unchanged for Levels 1–11; only Level 12
-    // needs extra room because its artwork has a wider emblem area.
+    val palettes = listOf(
+        listOf(Color(0xFF174C78), Color(0xFF681D32), Color(0xFFFFC45C)),
+        listOf(Color(0xFF126B73), Color(0xFF174E62), Color(0xFF72E5DC)),
+        listOf(Color(0xFF315A9B), Color(0xFF33246F), Color(0xFF9DC7FF)),
+        listOf(Color(0xFF6A3B9D), Color(0xFF421D68), Color(0xFFE0A7FF)),
+        listOf(Color(0xFF9A3C69), Color(0xFF5A214B), Color(0xFFFFB1D2)),
+        listOf(Color(0xFF9A572B), Color(0xFF5B2C20), Color(0xFFFFD08A)),
+        listOf(Color(0xFF27815D), Color(0xFF174B42), Color(0xFF9AF0C1)),
+        listOf(Color(0xFF287C9D), Color(0xFF183D70), Color(0xFF8BE4FF)),
+        listOf(Color(0xFF9A7624), Color(0xFF604018), Color(0xFFFFE18A)),
+        listOf(Color(0xFFB34A35), Color(0xFF6E2528), Color(0xFFFFB39A)),
+        listOf(Color(0xFF6554B5), Color(0xFF34266E), Color(0xFFC6B9FF)),
+        listOf(Color(0xFFB18A31), Color(0xFF6E3A18), Color(0xFFFFE9A6))
+    )
+    val palette = palettes[rank - 1]
     val countText = formatGiftCount(totalCharms.coerceAtLeast(0L))
-    val bannerWidth = if (rank == 12) {
-        (170 + (countText.length - 9).coerceAtLeast(0) * 5).coerceAtMost(190).dp
-    } else {
-        (82 + (countText.length - 5).coerceAtLeast(0) * 10).coerceAtMost(142).dp
-    }
-    val bannerHeight = if (rank == 12) bannerWidth * (724f / 2172f) else 28.dp
-    val countStartPadding = if (rank == 12) 78.dp else 49.dp
-    val countFontSize = if (rank == 12) 10.sp else 8.sp
-    key(rank, bannerWidth) {
-        Box(
+
+    Box(
+        modifier = Modifier
+            .width(142.dp)
+            .height(42.dp)
+    ) {
+        Surface(
             modifier = Modifier
-                .width(bannerWidth)
-                .height(bannerHeight)
+                .align(Alignment.CenterEnd)
+                .fillMaxWidth()
+                .height(34.dp),
+            shape = RoundedCornerShape(topStart = 7.dp, bottomStart = 7.dp, topEnd = 22.dp, bottomEnd = 22.dp),
+            color = Color.Transparent,
+            border = BorderStroke(1.6.dp, palette[2])
         ) {
-            // Render the uploaded PNG through Compose's normal painter so its
-            // transparent pixels remain transparent (no opaque canvas backing).
-            Image(
-                painter = painterResource(artwork),
-                contentDescription = "Charm Level $rank",
-                modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.FillBounds
-            )
-            Text(
-                text = countText,
+            Box(
                 modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = countStartPadding, end = 5.dp),
-                color = Color.White,
-                fontSize = countFontSize,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
-                softWrap = false
-            )
+                    .background(Brush.horizontalGradient(listOf(palette[0], palette[1], palette[1])))
+                    .padding(start = 43.dp, end = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = countText,
+                    color = Color(0xFFFFF3D6),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        }
+        Surface(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .size(42.dp),
+            shape = CircleShape,
+            color = Color(0xFF17131B),
+            border = BorderStroke(2.5.dp, Brush.linearGradient(listOf(palette[2], Color(0xFFFFE6A0), palette[2])))
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = "♛",
+                    color = palette[2],
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.Black,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 1.dp)
+                )
+                Text(
+                    text = rank.toString(),
+                    color = Color(0xFFFFE7A0),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 2.dp)
+                        .background(Color(0xFF090909), CircleShape)
+                )
+            }
         }
     }
-
 }
