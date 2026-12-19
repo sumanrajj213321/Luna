@@ -107,13 +107,18 @@ fun BackpackScreen(
             items(titles, key = { "backpack_title_${it.id}" }) { title ->
                 val equipped = title.id in profile.equippedTitleIds
                 val artwork = when (title.id) {
+                    "boss" -> R.drawable.boss
+                    "diamond_duchess" -> R.drawable.diamond_duchess
+                    "elite_ruler" -> R.drawable.elite_ruler
+                    "pk_king" -> R.drawable.pk_king
+                    "pk_queen" -> R.drawable.pk_queen
                     "pure_love" -> R.drawable.pure_love
-                    "verified_host" -> R.drawable.verified_host
-                    "verified_singer" -> R.drawable.verified_singer
-                    "vibe_king" -> R.drawable.vibe_king
+                    "royal_phantom" -> R.drawable.royal_phantom
+                    "singer" -> R.drawable.singer
+                    "super_rich" -> R.drawable.super_rich
                     "vibe_master" -> R.drawable.vibe_master
                     "vip_member" -> R.drawable.vip_member
-                    else -> R.drawable.voice_host
+                    else -> 0
                 }
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -122,7 +127,11 @@ fun BackpackScreen(
                     border = BorderStroke(1.dp, Color(title.colorArgb).copy(alpha = 0.55f))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Image(painterResource(artwork), contentDescription = title.title, modifier = Modifier.fillMaxWidth().height(76.dp), contentScale = ContentScale.Fit)
+                        if (artwork != 0) {
+                            Image(painterResource(artwork), contentDescription = title.title, modifier = Modifier.fillMaxWidth().height(76.dp), contentScale = ContentScale.Fit)
+                        } else {
+                            Spacer(Modifier.fillMaxWidth().height(76.dp))
+                        }
                         Text(title.title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 2, minLines = 2)
                         Text("3 days", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Button(onClick = { onEquip("TITLE", title.id) }, modifier = Modifier.fillMaxWidth()) { Text(if (equipped) "Remove" else "Wear", maxLines = 1) }
