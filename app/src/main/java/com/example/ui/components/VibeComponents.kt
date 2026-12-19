@@ -1369,7 +1369,8 @@ fun VipShiningNameText(
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
     textAlign: TextAlign? = null,
-    whiteBaseVipShimmer: Boolean = false
+    whiteBaseVipShimmer: Boolean = false,
+    shimmerDurationMillis: Int = 1900
 ) {
     if (vipLevel > 0L) {
         val displayVipLevel = vipLevel.coerceIn(1L, 10L)
@@ -1380,7 +1381,7 @@ fun VipShiningNameText(
             initialValue = -260f,
             targetValue = 260f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+                animation = tween(durationMillis = shimmerDurationMillis.coerceAtLeast(1), easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Restart
             ),
             label = "vip_name_shimmer_offset"
