@@ -155,7 +155,18 @@ private fun formatInboxTimestamp(timestamp: Timestamp?): String {
     val messageDay = java.util.Calendar.getInstance(zone).apply { time = date }
     val isToday = now.get(java.util.Calendar.YEAR) == messageDay.get(java.util.Calendar.YEAR) &&
         now.get(java.util.Calendar.DAY_OF_YEAR) == messageDay.get(java.util.Calendar.DAY_OF_YEAR)
-    val pattern = if (isToday) "h:mm a" else "dd/MM/yyyy h:mm a"
+    val weekStartNow = (now.clone() as java.util.Calendar).apply {
+        set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+        set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        add(java.util.Calendar.DAY_OF_YEAR, -(get(java.util.Calendar.DAY_OF_WEEK) - java.util.Calendar.SUNDAY))
+    }
+    val weekStartMessage = (messageDay.clone() as java.util.Calendar).apply {
+        set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+        set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        add(java.util.Calendar.DAY_OF_YEAR, -(get(java.util.Calendar.DAY_OF_WEEK) - java.util.Calendar.SUNDAY))
+    }
+    val isThisWeek = weekStartNow.timeInMillis == weekStartMessage.timeInMillis
+    val pattern = when { isToday -> "h:mm a"; isThisWeek -> "EEEE h:mm a"; else -> "dd/MM/yyyy h:mm a" }
     return SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = zone }.format(date)
 }
 
