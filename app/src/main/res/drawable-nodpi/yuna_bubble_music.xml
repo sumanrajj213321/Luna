@@ -2,7 +2,7 @@
     <path android:fillColor="#17163A" android:pathData="M22,5 L218,5 Q235,5 235,22 L235,58 Q235,75 218,75 L22,75 Q5,75 5,58 L5,22 Q5,5 22,5 Z"/>
     <path android:strokeColor="#F2B4E7" android:strokeWidth="2.6" android:fillColor="#00000000" android:pathData="M22,8 L218,8 Q232,8 232,22 L232,58 Q232,72 218,72 L22,72 Q8,72 8,58 L8,22 Q8,8 22,8 Z"/>
     <path android:strokeColor="#DCC3FF" android:strokeWidth="0.9" android:fillColor="#00000000" android:pathData="M42,14 L215,14 Q226,14 226,25 L226,55 Q226,66 215,66 L42,66"/>
-    <path android:strokeColor="#F4C978" android:strokeWidth="3" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M25,9 L25,31 C25,36 17,36 17,31 C17,26 25,25 25,29 L25,14 L36,11 L36,27 C36,32 28,32 28,27 C28,23 36,22 36,25"/><circle android:fillColor="#F5A6D8" android:centerX="209" android:centerY="17" android:radius="3"/><path android:strokeColor="#E8B9FF" android:strokeWidth="1.5" android:fillColor="#00000000" android:pathData="M198,31 Q207,21 218,31"/>
+    <path android:strokeColor="#F4C978" android:strokeWidth="3" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M25,9 L25,31 C25,36 17,36 17,31 C17,26 25,25 25,29 L25,14 L36,11 L36,27 C36,32 28,32 28,27 C28,23 36,22 36,25"/><circle android:fillColor="#F5A6D8" android:centerX="209" android:centerY="17" android:radius="3dp"/><path android:strokeColor="#E8B9FF" android:strokeWidth="1.5" android:fillColor="#00000000" android:pathData="M198,31 Q207,21 218,31"/>
     <path android:fillColor="#F7D58E" android:pathData="M120,4 L124,10 L120,16 L116,10 Z"/>
     <path android:fillColor="#F7D58E" android:pathData="M120,64 L124,70 L120,76 L116,70 Z"/>
 </vector>
