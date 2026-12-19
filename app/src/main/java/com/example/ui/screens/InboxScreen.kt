@@ -9,6 +9,9 @@ import androidx.compose.animation.core.tween
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.MediaRecorder
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
 import android.media.ToneGenerator
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -106,6 +109,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.font.FontWeight
@@ -385,6 +389,68 @@ fun InboxScreen(
     var hiddenConversationAt by remember(currentUser.userId) { mutableStateOf<Map<String, Timestamp>>(emptyMap()) }
     var mutedConversationIds by remember(currentUser.userId) { mutableStateOf<Set<String>>(emptySet()) }
     var isFamilyChatPinned by remember(currentUser.userId) { mutableStateOf(false) }
+    val notificationContext = LocalContext.current
+    val messageNotificationPrefs = remember(currentUser.userId) {
+        notificationContext.getSharedPreferences("yuna_notification_settings_${currentUser.userId}", Context.MODE_PRIVATE)
+    }
+    var messageNotificationsEnabled by remember(currentUser.userId) {
+        mutableStateOf(messageNotificationPrefs.getBoolean("messages_enabled", true))
+    }
+    DisposableEffect(currentUser.userId) {
+        val db = FirebaseFirestore.getInstance()
+        val regs = mutableListOf<com.google.firebase.firestore.ListenerRegistration>()
+        conversations.forEach { conversation ->
+            val reg = db.collection("conversations").document(conversation.id)
+                .collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) return@addSnapshotListener
+                    val doc = snapshot?.documents?.firstOrNull() ?: return@addSnapshotListener
+                    val msgId = doc.id
+                    val senderId = doc.getString("senderId").orEmpty()
+                    val type = doc.getString("type").orEmpty()
+                    val firstSnapshotKey = "inbox_seen_${conversation.id}"
+                    val seenId = messageNotificationPrefs.getString(firstSnapshotKey, null)
+                    if (seenId == null) {
+                        messageNotificationPrefs.edit().putString(firstSnapshotKey, msgId).apply()
+                    } else if (seenId != msgId) {
+                        messageNotificationPrefs.edit().putString(firstSnapshotKey, msgId).apply()
+                        if (messageNotificationsEnabled && senderId != currentUser.userId && type == "TEXT") {
+                            val sender = doc.getString("senderName").orEmpty().ifBlank { "New message" }
+                            val body = doc.getString("text").orEmpty().ifBlank { "You received a message" }
+                            showYunaMessageNotification(notificationContext, conversation.id.hashCode(), sender,
+                                if (conversation.isGroupChat) "${conversation.groupName}: $body" else body)
+                        }
+                    }
+                }
+            regs += reg
+        }
+        onDispose { regs.forEach { it.remove() } }
+    }
+    DisposableEffect(familyChatId, currentUser.userId) {
+        val id = familyChatId ?: return@DisposableEffect onDispose { }
+        val reg = FirebaseFirestore.getInstance().collection("families").document(id)
+            .collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) return@addSnapshotListener
+                val doc = snapshot?.documents?.firstOrNull() ?: return@addSnapshotListener
+                val msgId = doc.id
+                val seenId = messageNotificationPrefs.getString("family_seen_$id", null)
+                if (seenId == null) {
+                    messageNotificationPrefs.edit().putString("family_seen_$id", msgId).apply()
+                } else if (seenId != msgId) {
+                    messageNotificationPrefs.edit().putString("family_seen_$id", msgId).apply()
+                    val senderId = doc.getString("senderId").orEmpty()
+                    val type = doc.getString("type").orEmpty()
+                    if (messageNotificationsEnabled && senderId != currentUser.userId && type == "TEXT") {
+                        val sender = doc.getString("senderName").orEmpty().ifBlank { "Family member" }
+                        val body = doc.getString("text").orEmpty().ifBlank { "You received a message" }
+                        showYunaMessageNotification(notificationContext, ("family:$id").hashCode(), sender, "$familyChatName: $body")
+                    }
+                }
+            }
+        onDispose { reg.remove() }
+    }
+
 
     // Per-user inbox preferences: hiding or muting a chat never changes it for other participants.
     DisposableEffect(currentUser.userId) {
@@ -3408,4 +3474,37 @@ private fun formatVisitorAge(visitedAtMillis: Long): String {
         val days = elapsed / (24L * 60L * 60L * 1000L)
         "$days day" + if (days == 1L) " ago" else "s ago"
     }
+}
+
+
+private fun showYunaMessageNotification(context: Context, notificationId: Int, title: String, body: String) {
+    if (android.os.Build.VERSION.SDK_INT >= 33 &&
+        androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+    ) return
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    val channelId = "yuna_message_notifications"
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+        val channel = NotificationChannel(channelId, "Messages", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Private, group and family chat messages"
+            enableVibration(true)
+            setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI, null)
+        }
+        manager.createNotificationChannel(channel)
+    }
+    val builder = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+        android.app.Notification.Builder(context, channelId)
+    } else {
+        @Suppress("DEPRECATION")
+        android.app.Notification.Builder(context).setPriority(android.app.Notification.PRIORITY_HIGH)
+            .setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)
+    }
+    val notification = builder
+        .setSmallIcon(android.R.drawable.ic_dialog_email)
+        .setContentTitle(title.take(80))
+        .setContentText(body.take(180))
+        .setStyle(android.app.Notification.BigTextStyle().bigText(body.take(400)))
+        .setAutoCancel(true)
+        .setCategory(android.app.Notification.CATEGORY_MESSAGE)
+        .build()
+    manager.notify(notificationId, notification)
 }
