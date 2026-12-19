@@ -373,14 +373,15 @@ class InboxRepository(
         conversation: Conversation,
         sender: UserProfile,
         gift: GiftCatalogItem,
-        quantity: Long = 1L
+        quantity: Long = 1L,
+        recipientIdOverride: String? = null
     ): Result<Unit> {
         val path = "conversations/${conversation.id}/messages"
         return try {
             val uid = requireUserId()
             check(uid == sender.userId)
-            require(!conversation.isGroupChat) { "Gifts are currently available in direct chats only." }
-            val recipientId = conversation.participantIds.firstOrNull { it != uid }
+            val recipientId = recipientIdOverride?.takeIf { it in conversation.participantIds && it != uid }
+                ?: conversation.participantIds.firstOrNull { it != uid }
                 ?: throw IllegalArgumentException("Recipient not found.")
             val recipientName = conversation.participantNames[recipientId].orEmpty().ifBlank { "VibeUser" }
             val safeQty = quantity.coerceIn(1L, 999L)
