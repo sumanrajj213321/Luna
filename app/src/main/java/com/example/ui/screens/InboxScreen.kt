@@ -42,6 +42,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -1267,6 +1269,8 @@ private fun ChatDetailScreen(
     var showGroupInfoSheet by remember { mutableStateOf(false) }
     var showGiftPicker by remember { mutableStateOf(false) }
     var selectedGiftQuantity by remember { mutableStateOf(1L) }
+    var selectedGiftCategory by remember { mutableStateOf("All") }
+    var selectedInboxGift by remember { mutableStateOf<GiftCatalogItem?>(null) }
     var inboxGiftBurst by remember(conversation.id) { mutableStateOf<GiftBurstEvent?>(null) }
     var selectedActionMessage by remember { mutableStateOf<DirectMessage?>(null) }
     var replyTarget by remember { mutableStateOf<DirectMessage?>(null) }
@@ -2090,9 +2094,18 @@ private fun ChatDetailScreen(
 
 
     if (showGiftPicker && !isGroup) {
+        val categories = listOf("All", "Daily", "Love", "Premium", "VIP")
+        val visibleGifts = remember(activeGifts, selectedGiftCategory) {
+            if (selectedGiftCategory == "All") activeGifts
+            else activeGifts.filter { it.category.equals(selectedGiftCategory, ignoreCase = true) }
+        }
+        LaunchedEffect(visibleGifts) {
+            if (selectedInboxGift !in visibleGifts) selectedInboxGift = visibleGifts.firstOrNull()
+        }
         ModalBottomSheet(
             onDismissRequest = { showGiftPicker = false },
-            containerColor = Color(0xFF17131F)
+            containerColor = Color(0xFF17131F),
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -2100,70 +2113,66 @@ private fun ChatDetailScreen(
             ) {
                 Text("Send a gift to $headerTitle", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("Your current balance: ${currentUser.coinBalance} coins", style = MaterialTheme.typography.bodySmall, color = VibeGold)
-                Text("Combo quantity", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    categories.forEach { category ->
+                        TextButton(
+                            onClick = { selectedGiftCategory = category },
+                            colors = ButtonDefaults.textButtonColors(contentColor = if (selectedGiftCategory == category) VibePink else Color(0xFFB7AFC2)),
+                            modifier = Modifier.weight(1f)
+                        ) { Text(category, maxLines = 1, style = MaterialTheme.typography.labelSmall) }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     listOf(1L, 5L, 10L, 50L, 99L).forEach { quantity ->
                         OutlinedButton(
                             onClick = { selectedGiftQuantity = quantity },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = if (selectedGiftQuantity == quantity) VibeCyan else MaterialTheme.colorScheme.onSurface
-                            ),
-                            border = BorderStroke(
-                                1.dp,
-                                if (selectedGiftQuantity == quantity) VibeCyan else MaterialTheme.colorScheme.outline
-                            )
+                            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 7.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = if (selectedGiftQuantity == quantity) VibeCyan else Color(0xFFB7AFC2)),
+                            border = BorderStroke(1.dp, if (selectedGiftQuantity == quantity) VibeCyan else Color(0xFF65566E))
+                        ) { Text("${quantity}x") }
+                    }
+                }
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    modifier = Modifier.fillMaxWidth().height(300.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(visibleGifts.size, key = { visibleGifts[it].id }) { index ->
+                        val gift = visibleGifts[index]
+                        val chosen = selectedInboxGift?.id == gift.id
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (chosen) Color(0xFF382344) else Color.Transparent)
+                                .border(1.dp, if (chosen) VibePink else Color.Transparent, RoundedCornerShape(12.dp))
+                                .clickable { selectedInboxGift = gift }
+                                .padding(vertical = 8.dp, horizontal = 3.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text("${quantity}x", fontWeight = if (selectedGiftQuantity == quantity) FontWeight.Bold else FontWeight.Normal)
+                            GiftCatalogArtwork(gift = gift, modifier = Modifier.size(58.dp))
+                            Text(gift.name, color = Color(0xFFF4EDF8), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("🪙 ${gift.coinCost}", color = VibeGold, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
-                Text("Selected combo is sent as one gift transaction.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().height(360.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(activeGifts, key = { it.id }) { gift ->
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = Color(0xFF25202D),
-                            border = BorderStroke(1.dp, VibePink.copy(alpha = 0.28f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                GiftCatalogArtwork(gift = gift, modifier = Modifier.size(48.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(gift.name, fontWeight = FontWeight.SemiBold)
-                                    val comboCost = gift.coinCost.toLong() * selectedGiftQuantity
-                                    Text(
-                                        "${gift.coinCost} coins each · ${comboCost} coins total",
-                                        color = VibeGold,
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                }
-                                val comboCost = gift.coinCost.toLong() * selectedGiftQuantity
-                                Button(
-                                    onClick = {
-                                        onSendGift(gift, selectedGiftQuantity)
-                                        showGiftPicker = false
-                                        selectedGiftQuantity = 1L
-                                    },
-                                    enabled = comboCost <= currentUser.coinBalance,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                                ) {
-                                    Text(if (comboCost <= currentUser.coinBalance) "Send ${selectedGiftQuantity}x" else "Not enough")
-                                }
-                            }
+                val chosenGift = selectedInboxGift
+                val totalCost = (chosenGift?.coinCost ?: 0L) * selectedGiftQuantity
+                Button(
+                    onClick = {
+                        if (chosenGift != null) {
+                            onSendGift(chosenGift, selectedGiftQuantity)
+                            showGiftPicker = false
+                            selectedGiftQuantity = 1L
                         }
-                    }
+                    },
+                    enabled = chosenGift != null && totalCost <= currentUser.coinBalance,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                ) {
+                    Text(if (chosenGift == null) "Select a gift" else "Send ${selectedGiftQuantity}x · ${totalCost} coins")
                 }
             }
         }
