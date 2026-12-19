@@ -2073,24 +2073,24 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
 
     Box(
         modifier = Modifier
-            .width(132.dp)
-            .height(39.dp),
+            .width(112.dp)
+            .height(33.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxWidth()
-                .height(31.dp),
+                .height(25.dp),
             shape = RoundedCornerShape(
-                topStart = 7.dp,
-                bottomStart = 7.dp,
-                topEnd = 20.dp,
-                bottomEnd = 20.dp
+                topStart = 6.dp,
+                bottomStart = 6.dp,
+                topEnd = 16.dp,
+                bottomEnd = 16.dp
             ),
             color = Color.Transparent,
             border = BorderStroke(
-                1.7.dp,
+                1.4.dp,
                 Brush.horizontalGradient(
                     listOf(Color(0xFFFFE6A0), Color(0xFFD99A35), Color(0xFFFFD875))
                 )
@@ -2099,13 +2099,13 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
             Box(
                 modifier = Modifier
                     .background(Brush.horizontalGradient(bannerColors))
-                    .padding(start = 38.dp, end = 10.dp),
+                    .padding(start = 31.dp, end = 7.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = countText,
                     color = Color(0xFFFFF2D2),
-                    fontSize = 17.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                     softWrap = false
@@ -2113,19 +2113,52 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
             }
         }
 
-        Surface(
+        // Compact royal crest replaces the old circular level marker.
+        Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .size(35.dp),
-            shape = CircleShape,
-            color = bannerColors[0],
-            border = BorderStroke(2.dp, Color(0xFFFFD875))
+                .size(width = 27.dp, height = 30.dp)
+                .background(
+                    brush = Brush.verticalGradient(
+                        listOf(Color(0xFF087D68), Color(0xFF03483F), Color(0xFF022D2B))
+                    ),
+                    shape = RoundedCornerShape(
+                        topStart = 10.dp,
+                        topEnd = 10.dp,
+                        bottomStart = 5.dp,
+                        bottomEnd = 5.dp
+                    )
+                )
+                .border(
+                    width = 1.5.dp,
+                    brush = Brush.verticalGradient(
+                        listOf(Color(0xFFFFF0B0), Color(0xFFD99A35), Color(0xFFFFD875))
+                    ),
+                    shape = RoundedCornerShape(
+                        topStart = 10.dp,
+                        topEnd = 10.dp,
+                        bottomStart = 5.dp,
+                        bottomEnd = 5.dp
+                    )
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Box(contentAlignment = Alignment.Center) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "♛",
+                    color = Color(0xFFFFD875),
+                    fontSize = 9.sp,
+                    lineHeight = 9.sp,
+                    fontWeight = FontWeight.Black
+                )
                 Text(
                     text = rank.toString(),
                     color = Color(0xFFFFF2D2),
-                    fontSize = if (rank >= 10) 12.sp else 14.sp,
+                    fontSize = if (rank >= 10) 9.sp else 11.sp,
+                    lineHeight = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1
                 )
