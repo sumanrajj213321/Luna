@@ -2140,7 +2140,7 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
                     cubicTo(w * .92f, h * .39f, w * .81f, h * .55f, w * .63f, h * .65f)
                     close()
                 }
-                val wingBrush = Brush.linearGradient(listOf(paleGold, gold, deepGold))
+                val wingBrush = Brush.linearGradient(listOf(bannerColors[1], bannerColors[0], bannerColors[2]))
                 drawPath(leftWing, wingBrush)
                 drawPath(rightWing, wingBrush)
                 drawPath(leftWing, deepGold, style = Stroke(width = 1.dp.toPx()))
@@ -2176,9 +2176,9 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
                     lineTo(w * .70f, h * .28f)
                     close()
                 }
-                drawPath(crown, Brush.verticalGradient(listOf(paleGold, gold, deepGold)))
+                drawPath(crown, Brush.verticalGradient(listOf(bannerColors[1], bannerColors[0], bannerColors[2])))
                 drawPath(crown, deepGold, style = Stroke(width = 1.dp.toPx()))
-                drawCircle(Color(0xFF11D5B4), radius = 2.dp.toPx(), center = Offset(w * .50f, h * .20f))
+                drawCircle(bannerColors[1], radius = 2.dp.toPx(), center = Offset(w * .50f, h * .20f))
                 drawCircle(paleGold, radius = 1.6.dp.toPx(), center = Offset(w * .50f, h * .92f))
             }
             Text(
