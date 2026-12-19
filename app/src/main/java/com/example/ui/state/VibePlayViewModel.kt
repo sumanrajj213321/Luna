@@ -545,9 +545,9 @@ class VibePlayViewModel(
         }
     }
 
-    fun sendInboxGift(conversation: Conversation, sender: UserProfile, gift: GiftCatalogItem, quantity: Long = 1L) {
+    fun sendInboxGift(conversation: Conversation, sender: UserProfile, gift: GiftCatalogItem, quantity: Long = 1L, recipientId: String? = null) {
         viewModelScope.launch {
-            inboxRepository.sendInboxGift(conversation, sender, gift, quantity)
+            inboxRepository.sendInboxGift(conversation, sender, gift, quantity, recipientId)
                 .onSuccess { _statusMessage.value = "Gift sent successfully" }
                 .onFailure { _statusMessage.value = it.localizedMessage ?: "Failed to send gift" }
         }
