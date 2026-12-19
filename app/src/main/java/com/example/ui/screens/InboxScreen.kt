@@ -396,7 +396,7 @@ fun InboxScreen(
     var messageNotificationsEnabled by remember(currentUser.userId) {
         mutableStateOf(messageNotificationPrefs.getBoolean("messages_enabled", true))
     }
-    DisposableEffect(currentUser.userId) {
+    DisposableEffect(currentUser.userId, conversations, messageNotificationsEnabled) {
         val db = FirebaseFirestore.getInstance()
         val regs = mutableListOf<com.google.firebase.firestore.ListenerRegistration>()
         conversations.forEach { conversation ->
@@ -426,7 +426,7 @@ fun InboxScreen(
         }
         onDispose { regs.forEach { it.remove() } }
     }
-    DisposableEffect(familyChatId, currentUser.userId) {
+    DisposableEffect(familyChatId, currentUser.userId, messageNotificationsEnabled) {
         val id = familyChatId ?: return@DisposableEffect onDispose { }
         val reg = FirebaseFirestore.getInstance().collection("families").document(id)
             .collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1)
