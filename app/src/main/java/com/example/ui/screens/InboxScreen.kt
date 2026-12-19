@@ -966,7 +966,15 @@ fun InboxScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Text(text = displayName, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                    VipShiningNameText(
+                                        text = displayName,
+                                        vipLevel = if (conv.isGroupChat || isOfficialBot) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        shimmerDurationMillis = 2300,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
                                     if (isOfficialBot) {
                                         Surface(
                                             shape = RoundedCornerShape(50),
