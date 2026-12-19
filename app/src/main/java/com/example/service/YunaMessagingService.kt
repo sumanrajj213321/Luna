@@ -54,7 +54,7 @@ class YunaMessagingService : FirebaseMessagingService() {
         val body = message.notification?.body ?: message.data["body"] ?: "You received a message"
         val id = (message.data["messageId"] ?: System.currentTimeMillis().toString()).hashCode()
         val notification = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(android.R.drawable.ic_dialog_email)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
