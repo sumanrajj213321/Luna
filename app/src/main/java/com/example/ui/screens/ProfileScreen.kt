@@ -853,9 +853,9 @@ fun ProfileScreen(
                                     modifier = Modifier.weight(1f).testTag("profile_total_gifts_stat")
                                 )
                                 Box(Modifier.width(1.dp).height(38.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
-                                ProfileStat(value = profile.followersCount.toString(), label = "Followers", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 0; showSocialSheet = true }.testTag("profile_followers_stat"))
+                                ProfileStat(value = formatGiftCount(profile.followersCount.coerceAtLeast(0L)), label = "Followers", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 0; showSocialSheet = true }.testTag("profile_followers_stat"))
                                 Box(Modifier.width(1.dp).height(38.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
-                                ProfileStat(value = profile.followingCount.toString(), label = "Following", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 1; showSocialSheet = true }.testTag("profile_following_stat"))
+                                ProfileStat(value = formatGiftCount(profile.followingCount.coerceAtLeast(0L)), label = "Following", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 1; showSocialSheet = true }.testTag("profile_following_stat"))
                             }
                         }
     
@@ -1550,9 +1550,29 @@ private fun compressMomentPhoto(context: android.content.Context, uri: Uri): Byt
 
 private fun formatGiftCount(value: Long): String {
     if (value < 1_000L) return value.toString()
-    val displayValue = if (value >= 999_950L && value < 1_000_000L) 1_000_000L else value
-    val scaled = if (displayValue >= 1_000_000L) displayValue / 1_000_000.0 else displayValue / 1_000.0
-    val suffix = if (displayValue >= 1_000_000L) "m" else "k"
+
+    val displayValue = when {
+        value >= 999_950_000L && value < 1_000_000_000L -> 1_000_000_000L
+        value >= 999_950L && value < 1_000_000L -> 1_000_000L
+        else -> value
+    }
+    val divisor: Double
+    val suffix: String
+    when {
+        displayValue >= 1_000_000_000L -> {
+            divisor = 1_000_000_000.0
+            suffix = "B"
+        }
+        displayValue >= 1_000_000L -> {
+            divisor = 1_000_000.0
+            suffix = "M"
+        }
+        else -> {
+            divisor = 1_000.0
+            suffix = "K"
+        }
+    }
+    val scaled = displayValue / divisor
     val digits = if (scaled >= 100.0 || scaled % 1.0 == 0.0) 0 else 1
     return "%.${digits}f%s".format(java.util.Locale.US, scaled, suffix)
 }
@@ -2042,7 +2062,7 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
     }
     // Keep the existing layout unchanged for Levels 1–11; only Level 12
     // needs extra room because its artwork has a wider emblem area.
-    val countText = totalCharms.toString()
+    val countText = formatGiftCount(totalCharms.coerceAtLeast(0L))
     val bannerWidth = if (rank == 12) {
         (170 + (countText.length - 9).coerceAtLeast(0) * 5).coerceAtMost(190).dp
     } else {
