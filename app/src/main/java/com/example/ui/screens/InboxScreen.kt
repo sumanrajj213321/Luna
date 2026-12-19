@@ -1775,10 +1775,12 @@ private fun ChatDetailScreen(
                                     val bubbleContext = androidx.compose.ui.platform.LocalContext.current
                                     val bubbleRes = if (bubbleDrawableName.isBlank()) 0 else bubbleContext.resources.getIdentifier(bubbleDrawableName, "drawable", bubbleContext.packageName)
                                     if (bubbleRes != 0) {
-                                        val bubbleWidth = (72 + msg.text.length * 8).coerceIn(100, 280).dp
-                                        val charsPerLine = (bubbleWidth.value * 0.76f / 8.2f).coerceAtLeast(8f)
-                                        val estimatedLines = ceil(msg.text.length / charsPerLine).toInt().coerceIn(1, 10)
-                                        val bubbleHeight = (30 + estimatedLines * 25).coerceIn(54, 280).dp
+                                        // Grow naturally for short messages, then wrap longer messages at the max width.
+                                        val bubbleWidth = (76 + msg.text.length * 5).coerceIn(104, 280).dp
+                                        val charsPerLine = (bubbleWidth.value * 0.76f / 8.2f).coerceAtLeast(9f)
+                                        val explicitLines = msg.text.count { it == '\n' } + 1
+                                        val estimatedLines = maxOf(explicitLines, ceil(msg.text.length / charsPerLine).toInt()).coerceIn(1, 14)
+                                        val bubbleHeight = (30 + estimatedLines * 25).coerceIn(56, 380).dp
                                         Box(Modifier.width(bubbleWidth).height(bubbleHeight), contentAlignment = Alignment.Center) {
                                             Image(painter = painterResource(bubbleRes), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                                             Text(
