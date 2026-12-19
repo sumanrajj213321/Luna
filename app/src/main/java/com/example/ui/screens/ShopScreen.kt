@@ -256,12 +256,12 @@ fun ShopScreen(
                                 val owned = bubble.id in profile.ownedChatBubbleIds
                                 val equipped = profile.activeChatBubbleId == bubble.id
                                 val drawableId = when (bubble.id) {
-                                    "star_witch" -> R.drawable.star_witch
-                                    "fire_dragon" -> R.drawable.fire_dragon
-                                    "neon_diamonds" -> R.drawable.neon_diamonds
-                                    "cute_chick_kitty" -> R.drawable.cute_chick
-                                    "cyber_mecha" -> R.drawable.cyber_mecha
-                                    "steampunk_brass" -> R.drawable.steampunck_brass
+                                    "star_witch" -> R.drawable.yuna_bubble_sakura
+                                    "fire_dragon" -> R.drawable.yuna_bubble_planet
+                                    "neon_diamonds" -> R.drawable.yuna_bubble_moon
+                                    "cute_chick_kitty" -> R.drawable.yuna_bubble_kitten
+                                    "cyber_mecha" -> R.drawable.yuna_bubble_butterfly
+                                    "steampunk_brass" -> R.drawable.yuna_bubble_music
                                     else -> 0
                                 }
                                 Surface(Modifier.weight(1f), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), border = BorderStroke(1.dp, Color(bubble.colorArgb).copy(alpha = 0.45f))) {
