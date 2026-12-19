@@ -1785,7 +1785,7 @@ private fun ChatDetailScreen(
                                             else -> Color.Transparent
                                         }
                                         Box(Modifier.width((70 + msg.text.length * 6).coerceIn(112, 260).dp).height(if (msg.text.length > 34) 76.dp else 62.dp), contentAlignment = Alignment.Center) {
-                                            Image(painter = painterResource(bubbleRes), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                                            Image(painter = painterResource(bubbleRes), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                                             Text(msg.text, modifier = Modifier.fillMaxWidth(0.78f).padding(horizontal = 4.dp, vertical = 8.dp),
                                                 style = MaterialTheme.typography.bodyMedium, color = Color(0xFF24202B), textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis)
                                         }
