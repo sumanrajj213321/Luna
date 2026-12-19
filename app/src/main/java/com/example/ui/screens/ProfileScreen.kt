@@ -2036,12 +2036,14 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
         9 -> R.drawable.charm9new
         10 -> R.drawable.charm10new
         11 -> R.drawable.charm11new
-        else -> R.drawable.charm12new
+        // Level 12 has a dedicated transparent export; the older charm12new
+        // bitmap contains an opaque dark backing that appears as a black block.
+        else -> R.drawable.charm12transparent
     }
-    // Expand the plaque as the charm total grows so multi-digit counts stay
-    // inside the artwork instead of being clipped by the old fixed 82dp width.
+    // Reserve the left ornament area for the level emblem and keep the full
+    // numeric total in the clear plaque area to its right.
     val countText = totalCharms.toString()
-    val bannerWidth = (82 + (countText.length - 5).coerceAtLeast(0) * 10).coerceAtMost(142).dp
+    val bannerWidth = (116 + (countText.length - 8).coerceAtLeast(0) * 9).coerceAtMost(160).dp
     key(rank, bannerWidth) {
         Box(
             modifier = Modifier
@@ -2060,9 +2062,9 @@ private fun CharmProfileBanner(level: Int, totalCharms: Long) {
                 text = countText,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .padding(start = 49.dp, end = 5.dp),
+                    .padding(start = 60.dp, end = 7.dp),
                 color = Color.White,
-                fontSize = 8.sp,
+                fontSize = 9.sp,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 softWrap = false
