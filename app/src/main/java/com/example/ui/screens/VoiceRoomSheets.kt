@@ -342,7 +342,6 @@ fun RoomGiftStoreSheet(
         AlertDialog(
             onDismissRequest = { showInsufficientCoins = false },
             title = { Text("Not enough coins") },
-            text = { Text("You don't have enough coins to send this gift.") },
             confirmButton = {
                 TextButton(onClick = { showInsufficientCoins = false }) {
                     Text("OK")
