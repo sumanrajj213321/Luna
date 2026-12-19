@@ -328,6 +328,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             "senderId" to currentUser.userId,
             "senderName" to currentUser.username,
             "text" to text,
+            "type" to "TEXT",
             "createdAt" to FieldValue.serverTimestamp()
         )
         db.collection("families").document(id).collection("messages").add(message)
