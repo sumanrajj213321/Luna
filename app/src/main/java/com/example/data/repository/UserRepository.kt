@@ -613,10 +613,30 @@ class UserRepository(
         val docPath = "users/$uid"
         return try {
             if (category == "CHAT_BUBBLE") {
-                FirebaseFunctions.getInstance("asia-south1")
-                    .getHttpsCallable("purchaseShopChatBubble")
-                    .call(mapOf("bubbleId" to itemId))
-                    .await()
+                val prices = mapOf(
+                    "star_witch" to 1500L,
+                    "fire_dragon" to 2000L,
+                    "neon_diamonds" to 2500L,
+                    "cute_chick_kitty" to 1500L,
+                    "cyber_mecha" to 2500L,
+                    "steampunk_brass" to 2000L
+                )
+                val price = prices[itemId] ?: throw IllegalArgumentException("Invalid chat bubble item.")
+                val profileRef = db.collection("users").document(uid)
+                db.runTransaction { transaction ->
+                    val snapshot = transaction.get(profileRef)
+                    require(snapshot.exists()) { "Profile not found." }
+                    val coinBalance = snapshot.getLong("coinBalance") ?: 0L
+                    require(coinBalance >= price) { "Not enough coins. Need $price coins." }
+                    val owned = (snapshot.get("ownedChatBubbleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                    require(itemId !in owned) { "You already own this chat bubble." }
+                    transaction.update(profileRef, mapOf(
+                        "coinBalance" to coinBalance - price,
+                        "ownedChatBubbleIds" to (owned + itemId),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                    null
+                }.await()
                 return Result.success(Unit)
             }
             val profileRef = db.collection("users").document(uid)
