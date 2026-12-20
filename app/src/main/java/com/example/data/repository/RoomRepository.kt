@@ -31,6 +31,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
@@ -376,26 +377,36 @@ class RoomRepository(
                 snapshot.toObjects(VoiceSeat::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
             }
         val sessionsFlow = observeActiveRoomSessionIds(roomId)
-        // Seat presence comes from room_sessions; load frame cosmetics for all active
-        // profiles so a delayed global online heartbeat cannot hide an equipped frame.
-        val onlineUsersFlow = db.collection("users")
-            .whereEqualTo("accountStatus", "ACTIVE")
-            .snapshots()
-            .map { snapshot ->
-                snapshot.documents.mapNotNull { document ->
-                    // A malformed legacy profile must not terminate the entire live seat stream.
-                    val profile = runCatching {
-                        document.toObject(UserProfile::class.java)
-                    }.getOrNull() ?: return@mapNotNull null
-                    val activeFrame = VibeShopCatalog.frames.firstOrNull {
-                        it.id == profile.activeFrameId && profile.isFrameActive(it.id)
+        // Frame cosmetics are needed only for users currently occupying these nine seats.
+        // Avoid listening to every ACTIVE user in the entire application.
+        val onlineUsersFlow = seatsFlow.flatMapLatest { seats ->
+            val occupantIds = seats.map { it.occupantId }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .take(9)
+            if (occupantIds.isEmpty()) {
+                flowOf(emptyMap())
+            } else {
+                db.collection("users")
+                    .whereIn(FieldPath.documentId(), occupantIds)
+                    .snapshots()
+                    .map { snapshot ->
+                        snapshot.documents.mapNotNull { document ->
+                            // A malformed legacy profile must not terminate the entire live seat stream.
+                            val profile = runCatching {
+                                document.toObject(UserProfile::class.java)
+                            }.getOrNull() ?: return@mapNotNull null
+                            val activeFrame = VibeShopCatalog.frames.firstOrNull {
+                                it.id == profile.activeFrameId && profile.isFrameActive(it.id)
+                            }
+                            document.id to activeFrame?.colorArgb
+                        }.toMap()
                     }
-                    document.id to (activeFrame?.colorArgb)
-                }.toMap()
+                    // Frame metadata is supplementary; seat occupancy and lock state remain observable
+                    // even if the user lookup temporarily fails.
+                    .catch { emit(emptyMap()) }
             }
-            // Frame metadata is supplementary; seat occupancy and lock state must remain observable
-            // even if the online-users query temporarily fails.
-            .catch { emit(emptyMap()) }
+        }
         return combine(seatsFlow, sessionsFlow, onlineUsersFlow, observeRoom(roomId)) { seats, sessionIds, onlineFrameColors, room ->
             // Room sessions are authoritative for active speakers. The global users/{uid}.online
             // flag can lag behind room presence and must not erase a valid seat or mic controls.
