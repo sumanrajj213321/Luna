@@ -57,6 +57,7 @@ import com.example.data.model.UserProfile
 import com.example.data.model.VibeCatalogDefaults
 import com.example.data.model.VibeShopCatalog
 import com.example.data.model.ShopCosmeticItem
+import com.example.data.model.VipTier
 import com.example.ui.components.VibeCoinIcon
 import com.example.ui.components.VibeAvatar
 import com.example.ui.components.VipMiniBadge
@@ -107,6 +108,60 @@ private suspend fun loadD1ShopItems(type: String): List<ShopCosmeticItem> = with
     }
 }
 
+
+private suspend fun loadD1VipTiers(): List<VipTier> = withContext(Dispatchers.IO) {
+    val user = Firebase.auth.currentUser ?: throw IllegalStateException("Sign in is required.")
+    val token = user.getIdToken(false).await().token
+        ?: throw IllegalStateException("Could not refresh sign-in token.")
+    val connection = URL("$YUNA_CATALOG_BASE_URL/v1/catalog?type=vip").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 12000
+        connection.readTimeout = 15000
+        connection.setRequestProperty("Authorization", "Bearer $token")
+        connection.setRequestProperty("Accept", "application/json")
+        connection.setRequestProperty("User-Agent", "YunaAndroid/1.0")
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (status !in 200..299) {
+            val message = runCatching { JSONObject(body).optString("error") }.getOrNull().orEmpty()
+            throw IllegalStateException(message.ifBlank { "VIP catalogue request failed ($status)." })
+        }
+        val rows = JSONObject(body).optJSONArray("items") ?: return@withContext emptyList()
+        buildList {
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                val id = row.optString("id")
+                val level = id.removePrefix("vip_").toIntOrNull() ?: continue
+                if (level !in 1..12) continue
+                val payload = runCatching { JSONObject(row.optString("payload", "{}")) }.getOrDefault(JSONObject())
+                val colorText = payload.optString("colorArgb", "0xFF8B2BFF").removePrefix("0x").removePrefix("#")
+                val color = runCatching { java.lang.Long.parseUnsignedLong(colorText, 16) }.getOrDefault(0xFF8B2BFFL)
+                val benefitsJson = payload.optJSONArray("benefits")
+                val benefits = buildList {
+                    if (benefitsJson != null) {
+                        for (benefitIndex in 0 until benefitsJson.length()) {
+                            val benefit = benefitsJson.optString(benefitIndex).trim()
+                            if (benefit.isNotEmpty()) add(benefit)
+                        }
+                    }
+                }
+                add(VipTier(
+                    level = level,
+                    title = row.optString("name"),
+                    coinPrice = row.optLong("price"),
+                    badgeColorHex = color,
+                    entranceEffect = payload.optString("arrival"),
+                    perks = benefits
+                ))
+            }
+        }.sortedBy { it.level }
+    } finally {
+        connection.disconnect()
+    }
+}
+
 @Composable
 fun ShopScreen(
     profile: UserProfile,
@@ -119,6 +174,7 @@ fun ShopScreen(
     var selectedDecorationTab by remember { mutableIntStateOf(0) }
     var visibleFrames by remember { mutableStateOf(VibeShopCatalog.frames) }
     var visibleTitles by remember { mutableStateOf(VibeShopCatalog.titles) }
+    var visibleVipTiers by remember { mutableStateOf(VibeCatalogDefaults.vipTiers) }
     var catalogLoaded by remember { mutableStateOf(false) }
     var catalogError by remember { mutableStateOf(false) }
 
@@ -126,9 +182,11 @@ fun ShopScreen(
         try {
             val frames = loadD1ShopItems("frame")
             val titles = loadD1ShopItems("title")
+            val vipTiers = loadD1VipTiers()
             if (frames.isNotEmpty()) visibleFrames = frames
             if (titles.isNotEmpty()) visibleTitles = titles
-            catalogLoaded = frames.isNotEmpty() && titles.isNotEmpty()
+            if (vipTiers.isNotEmpty()) visibleVipTiers = vipTiers
+            catalogLoaded = frames.isNotEmpty() && titles.isNotEmpty() && vipTiers.isNotEmpty()
         } catch (_: Exception) {
             catalogError = true
         }
@@ -201,7 +259,7 @@ fun ShopScreen(
                         contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(VibeCatalogDefaults.vipTiers, key = { "vip_${it.level}" }) { tier ->
+                        items(visibleVipTiers, key = { "vip_${it.level}" }) { tier ->
                             val color = Color(tier.badgeColorHex)
                             val owned = profile.isVipActive && profile.vipLevel >= tier.level
                             val badgeRes = when (tier.level) {
