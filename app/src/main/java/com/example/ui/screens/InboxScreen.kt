@@ -338,6 +338,7 @@ fun InboxScreen(
     onMarkConversationRead: (Conversation) -> Unit,
     onMarkNotificationRead: (String) -> Unit,
     onMarkAllNotificationsRead: () -> Unit = {},
+    onLoadOlderNotifications: suspend (AppNotification) -> List<AppNotification> = { emptyList() },
     onOpenRoomById: (String) -> Unit,
     onOpenUserById: (String) -> Unit = {},
     onBlockUser: (String) -> Unit,
@@ -1035,6 +1036,7 @@ fun InboxScreen(
             notifications = notifications,
             onMarkRead = onMarkNotificationRead,
             onMarkAllRead = onMarkAllNotificationsRead,
+            onLoadOlder = onLoadOlderNotifications,
             onOpenRoomById = { roomId ->
                 showNotificationsSheet = false
                 onOpenRoomById(roomId)
@@ -2491,12 +2493,21 @@ fun NotificationsCenterSheet(
     onOpenRoomById: (String) -> Unit,
     onOpenConversationById: (String) -> Unit = {},
     onOpenUserById: (String) -> Unit = {},
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onLoadOlder: suspend (AppNotification) -> List<AppNotification> = { emptyList() }
 ) {
     var respondingInviteId by remember { mutableStateOf<String?>(null) }
     var inviteResponseMessage by remember { mutableStateOf("") }
+    var displayedNotifications by remember(currentUserId) { mutableStateOf(notifications) }
+    var loadingOlder by remember { mutableStateOf(false) }
+    var canLoadOlder by remember { mutableStateOf(notifications.size >= 50) }
+    val notificationScope = rememberCoroutineScope()
+    LaunchedEffect(notifications) {
+        displayedNotifications = (notifications + displayedNotifications).distinctBy { it.id }
+            .sortedByDescending { it.createdAt?.seconds ?: 0L }
+    }
     val relationshipFirestore = remember { FirebaseFirestore.getInstance() }
-    val hasUnread = notifications.any { !it.read }
+    val hasUnread = displayedNotifications.any { !it.read }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
         LazyColumn(
             modifier = Modifier
@@ -2523,7 +2534,7 @@ fun NotificationsCenterSheet(
                 }
             }
 
-            if (notifications.isEmpty()) {
+            if (displayedNotifications.isEmpty()) {
                 item {
                     Text(
                         text = "You're all caught up! Followers, gifts, invites & messages appear here.",
@@ -2532,7 +2543,7 @@ fun NotificationsCenterSheet(
                     )
                 }
             } else {
-                items(notifications, key = { it.id }) { item ->
+                items(displayedNotifications, key = { it.id }) { item ->
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = if (!item.read) VibeViolet.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
@@ -2902,6 +2913,28 @@ private fun VisitorsCenterScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+                if (canLoadOlder && displayedNotifications.isNotEmpty()) {
+                    item {
+                        TextButton(
+                            onClick = {
+                                if (!loadingOlder) {
+                                    loadingOlder = true
+                                    notificationScope.launch {
+                                        val older = onLoadOlder(displayedNotifications.last())
+                                        displayedNotifications = (displayedNotifications + older).distinctBy { it.id }
+                                        canLoadOlder = older.size >= 10
+                                        loadingOlder = false
+                                    }
+                                }
+                            },
+                            enabled = !loadingOlder,
+                            modifier = Modifier.fillMaxWidth().testTag("load_older_notifications")
+                        ) {
+                            if (loadingOlder) CircularProgressIndicator(modifier = Modifier.size(18.dp))
+                            else Text("Load 10 More")
                         }
                     }
                 }
