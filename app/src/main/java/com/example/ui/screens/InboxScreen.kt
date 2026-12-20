@@ -9,6 +9,9 @@ import androidx.compose.animation.core.tween
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.MediaRecorder
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
 import android.media.ToneGenerator
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -16,8 +19,10 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +32,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -38,6 +44,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -89,6 +99,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -102,17 +113,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.ceil
 import coil.compose.AsyncImage
+import com.example.service.YunaMessagingService
 import com.example.data.model.AppNotification
 import com.example.data.model.CharmProgression
 import com.example.data.model.Conversation
@@ -123,6 +141,8 @@ import com.example.data.model.GiftBurstEvent
 import com.example.data.model.VibeCatalogDefaults
 import com.example.data.model.UserProfile
 import com.example.data.model.VibeShopCatalog
+import com.example.ui.components.ChatBubbleCornerSparkle
+import com.example.ui.components.ChatBubbleCornerMotion
 import com.example.ui.components.GiftBurstOverlay
 import com.example.ui.components.GiftCatalogArtwork
 import com.example.ui.components.ReportUserOrRoomDialog
@@ -144,8 +164,31 @@ import kotlinx.coroutines.delay
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.TimeZone
 
 private const val OFFICIAL_BOT_UID = "VIBEPLAY_OFFICIAL_BOT"
+
+private fun formatInboxTimestamp(timestamp: Timestamp?): String {
+    val date = timestamp?.toDate() ?: return ""
+    val zone = TimeZone.getTimeZone("Asia/Kolkata")
+    val now = java.util.Calendar.getInstance(zone)
+    val messageDay = java.util.Calendar.getInstance(zone).apply { time = date }
+    val isToday = now.get(java.util.Calendar.YEAR) == messageDay.get(java.util.Calendar.YEAR) &&
+        now.get(java.util.Calendar.DAY_OF_YEAR) == messageDay.get(java.util.Calendar.DAY_OF_YEAR)
+    val weekStartNow = (now.clone() as java.util.Calendar).apply {
+        set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+        set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        add(java.util.Calendar.DAY_OF_YEAR, -(get(java.util.Calendar.DAY_OF_WEEK) - java.util.Calendar.SUNDAY))
+    }
+    val weekStartMessage = (messageDay.clone() as java.util.Calendar).apply {
+        set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+        set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        add(java.util.Calendar.DAY_OF_YEAR, -(get(java.util.Calendar.DAY_OF_WEEK) - java.util.Calendar.SUNDAY))
+    }
+    val isThisWeek = weekStartNow.timeInMillis == weekStartMessage.timeInMillis
+    val pattern = when { isToday -> "h:mm a"; isThisWeek -> "EEEE h:mm a"; else -> "dd/MM/yyyy h:mm a" }
+    return SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = zone }.format(date)
+}
 
 private fun respondRelationshipInviteFree(
     firestore: FirebaseFirestore,
@@ -330,8 +373,9 @@ fun InboxScreen(
     onLeaveGroup: (Conversation) -> Unit = {},
     onTogglePinConversation: (conversationId: String, pin: Boolean) -> Unit = { _, _ -> },
     activeGifts: List<GiftCatalogItem> = VibeCatalogDefaults.defaultGifts,
-    onSendGift: (Conversation, GiftCatalogItem, Long) -> Unit = { _, _, _ -> },
+    onSendGift: (Conversation, GiftCatalogItem, Long, String?) -> Unit = { _, _, _, _ -> },
     observeMessages: (String) -> Flow<List<DirectMessage>>,
+    loadOlderMessages: suspend (String, DirectMessage) -> List<DirectMessage> = { _, _ -> emptyList() },
     onSendMessage: (Conversation, String, String?, DirectMessage?) -> Unit,
     onMarkConversationRead: (Conversation) -> Unit,
     onMarkNotificationRead: (String) -> Unit,
@@ -343,19 +387,81 @@ fun InboxScreen(
 ) {
     var showNewChatSheet by remember { mutableStateOf(false) }
     var showCreateGroupSheet by remember { mutableStateOf(false) }
-    var showNotificationsSheet by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var showVisitorsScreen by remember { mutableStateOf(false) }
     var unreadVisitorCount by remember { mutableStateOf(0) }
     var familyChatId by remember { mutableStateOf<String?>(null) }
     var familyChatName by remember { mutableStateOf("Family") }
     var familyChatCover by remember { mutableStateOf("") }
+    var familyChatLastMessageAt by remember { mutableStateOf<Timestamp?>(null) }
     var familyChatOpen by remember { mutableStateOf(false) }
     var conversationMenuId by remember { mutableStateOf<String?>(null) }
     var hiddenConversationIds by remember(currentUser.userId) { mutableStateOf<Set<String>>(emptySet()) }
     var hiddenConversationAt by remember(currentUser.userId) { mutableStateOf<Map<String, Timestamp>>(emptyMap()) }
     var mutedConversationIds by remember(currentUser.userId) { mutableStateOf<Set<String>>(emptySet()) }
     var isFamilyChatPinned by remember(currentUser.userId) { mutableStateOf(false) }
+    val notificationContext = LocalContext.current
+    val messageNotificationPrefs = remember(currentUser.userId) {
+        notificationContext.getSharedPreferences("yuna_notification_settings_${currentUser.userId}", Context.MODE_PRIVATE)
+    }
+    var messageNotificationsEnabled by remember(currentUser.userId) {
+        mutableStateOf(messageNotificationPrefs.getBoolean("messages_enabled", true))
+    }
+    DisposableEffect(currentUser.userId, conversations, messageNotificationsEnabled) {
+        val db = FirebaseFirestore.getInstance()
+        val regs = mutableListOf<com.google.firebase.firestore.ListenerRegistration>()
+        conversations.forEach { conversation ->
+            val reg = db.collection("conversations").document(conversation.id)
+                .collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) return@addSnapshotListener
+                    val doc = snapshot?.documents?.firstOrNull() ?: return@addSnapshotListener
+                    val msgId = doc.id
+                    val senderId = doc.getString("senderId").orEmpty()
+                    val type = doc.getString("type").orEmpty()
+                    val firstSnapshotKey = "inbox_seen_${conversation.id}"
+                    val seenId = messageNotificationPrefs.getString(firstSnapshotKey, null)
+                    if (seenId == null) {
+                        messageNotificationPrefs.edit().putString(firstSnapshotKey, msgId).apply()
+                    } else if (seenId != msgId) {
+                        messageNotificationPrefs.edit().putString(firstSnapshotKey, msgId).apply()
+                        if (messageNotificationsEnabled && senderId != currentUser.userId && type == "TEXT") {
+                            val sender = doc.getString("senderName").orEmpty().ifBlank { "New message" }
+                            val body = doc.getString("text").orEmpty().ifBlank { "You received a message" }
+                            showYunaMessageNotification(notificationContext, conversation.id.hashCode(), sender,
+                                if (conversation.isGroupChat) "${conversation.groupName}: $body" else body)
+                        }
+                    }
+                }
+            regs += reg
+        }
+        onDispose { regs.forEach { it.remove() } }
+    }
+    DisposableEffect(familyChatId, currentUser.userId, messageNotificationsEnabled) {
+        val id = familyChatId ?: return@DisposableEffect onDispose { }
+        val reg = FirebaseFirestore.getInstance().collection("families").document(id)
+            .collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) return@addSnapshotListener
+                val doc = snapshot?.documents?.firstOrNull() ?: return@addSnapshotListener
+                val msgId = doc.id
+                val seenId = messageNotificationPrefs.getString("family_seen_$id", null)
+                if (seenId == null) {
+                    messageNotificationPrefs.edit().putString("family_seen_$id", msgId).apply()
+                } else if (seenId != msgId) {
+                    messageNotificationPrefs.edit().putString("family_seen_$id", msgId).apply()
+                    val senderId = doc.getString("senderId").orEmpty()
+                    val type = doc.getString("type").orEmpty()
+                    if (messageNotificationsEnabled && senderId != currentUser.userId && type == "TEXT") {
+                        val sender = doc.getString("senderName").orEmpty().ifBlank { "Family member" }
+                        val body = doc.getString("text").orEmpty().ifBlank { "You received a message" }
+                        showYunaMessageNotification(notificationContext, ("family:$id").hashCode(), sender, "$familyChatName: $body")
+                    }
+                }
+            }
+        onDispose { reg.remove() }
+    }
+
 
     // Per-user inbox preferences: hiding or muting a chat never changes it for other participants.
     DisposableEffect(currentUser.userId) {
@@ -413,6 +519,16 @@ fun InboxScreen(
             membershipListener.remove()
             familyListener?.remove()
         }
+    }
+
+    DisposableEffect(familyChatId) {
+        val id = familyChatId ?: return@DisposableEffect onDispose { familyChatLastMessageAt = null }
+        val listener = FirebaseFirestore.getInstance().collection("families").document(id)
+            .collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1)
+            .addSnapshotListener { snapshot, error ->
+                if (error == null) familyChatLastMessageAt = snapshot?.documents?.firstOrNull()?.getTimestamp("createdAt")
+            }
+        onDispose { listener.remove() }
     }
 
     DisposableEffect(familyChatId, currentUser.userId, hiddenConversationAt) {
@@ -486,12 +602,13 @@ fun InboxScreen(
             blockedUserIds = blockedUserIds,
             isPinned = selectedConversation.id in pinnedConversationIds,
             observeMessages = observeMessages,
+            loadOlderMessages = loadOlderMessages,
             onBack = { onSelectConversation(null) },
             onSendMessage = { text, imageUri, replyTo -> onSendMessage(selectedConversation, text, imageUri, replyTo) },
             onMarkRead = { onMarkConversationRead(selectedConversation) },
             onTogglePin = { pin -> onTogglePinConversation(selectedConversation.id, pin) },
             activeGifts = activeGifts,
-            onSendGift = { gift, quantity -> onSendGift(selectedConversation, gift, quantity) },
+            onSendGift = { gift, quantity, recipientId -> onSendGift(selectedConversation, gift, quantity, recipientId) },
             onInspectPeer = { peerId -> onOpenUserById(peerId) },
             onAddGroupMembers = { newMembers -> onAddGroupMembers(selectedConversation, newMembers) },
             onRemoveGroupMember = { targetUid -> onRemoveGroupMember(selectedConversation, targetUid) },
@@ -503,7 +620,6 @@ fun InboxScreen(
         return
     }
 
-    val unreadNotifications = notifications.count { !it.read }
     val pinnedSet = remember(pinnedConversationIds) { pinnedConversationIds.toSet() }
     val visibleConversations = remember(
         conversations,
@@ -567,17 +683,31 @@ fun InboxScreen(
                     Text("Visitors", color = VibeCyan, fontWeight = FontWeight.SemiBold)
                 }
                 IconButton(
-                    onClick = { showNotificationsSheet = true },
+                    onClick = {
+                        messageNotificationsEnabled = !messageNotificationsEnabled
+                        messageNotificationPrefs.edit()
+                            .putBoolean("messages_enabled", messageNotificationsEnabled)
+                            .apply()
+                        YunaMessagingService.syncToken(notificationContext, currentUser.userId)
+                    },
                     modifier = Modifier.testTag("inbox_notifications_button")
                 ) {
-                    BadgedBox(
-                        badge = {
-                            if (unreadNotifications > 0) {
-                                Badge { Text("$unreadNotifications") }
+                    Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Filled.Notifications,
+                            contentDescription = if (messageNotificationsEnabled) "Turn notifications off" else "Turn notifications on"
+                        )
+                        if (!messageNotificationsEnabled) {
+                            Canvas(modifier = Modifier.matchParentSize()) {
+                                drawLine(
+                                    color = Color.Black,
+                                    start = androidx.compose.ui.geometry.Offset(size.width * 0.08f, size.height * 0.90f),
+                                    end = androidx.compose.ui.geometry.Offset(size.width * 0.92f, size.height * 0.10f),
+                                    strokeWidth = 3.dp.toPx(),
+                                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                )
                             }
                         }
-                    ) {
-                        Icon(Icons.Filled.Notifications, contentDescription = "Notifications")
                     }
                 }
                 IconButton(
@@ -651,6 +781,12 @@ fun InboxScreen(
                         Text("♥  $familyChatName  [Family]", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("Open Family group chat", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    Text(
+                        text = formatInboxTimestamp(familyChatLastMessageAt),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Open Family chat", tint = VibeEmerald)
                 }
             }
@@ -814,7 +950,7 @@ fun InboxScreen(
                                     avatarUrl = displayAvatar,
                                     username = displayName,
                                     size = 64.dp,
-                                    vipLevel = if (conv.isGroupChat) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
+                                    vipLevel = 0L,
                                     online = isOnline
                                 )
                                 if (conv.isGroupChat) {
@@ -841,20 +977,19 @@ fun InboxScreen(
                                 verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 Row(
+                                    modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     VipShiningNameText(
                                         text = displayName,
-                                        vipLevel = if (conv.isGroupChat) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
+                                        vipLevel = if (conv.isGroupChat || isOfficialBot) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
                                         style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
+                                        shimmerDurationMillis = 2300,
                                         modifier = Modifier.weight(1f, fill = false)
                                     )
-                                    if (!conv.isGroupChat) {
-                                        VipMiniBadge(peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
-                                    }
                                     if (isOfficialBot) {
                                         Surface(
                                             shape = RoundedCornerShape(50),
@@ -911,7 +1046,20 @@ fun InboxScreen(
                                         .background(VibePink)
                                 )
                             }
-                            Box {
+                            Column(
+                                modifier = Modifier.width(92.dp).fillMaxHeight(),
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = formatInboxTimestamp(conv.updatedAt),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Box {
                                 DropdownMenu(
                                     expanded = conversationMenuId == conv.id,
                                     onDismissRequest = { conversationMenuId = null },
@@ -982,6 +1130,7 @@ fun InboxScreen(
                                         }
                                     )
                                 }
+                                }
                             }
                         }
                     }
@@ -1026,27 +1175,6 @@ fun InboxScreen(
         )
     }
 
-    if (showNotificationsSheet) {
-        NotificationsCenterSheet(
-            currentUserId = currentUser.userId,
-            notifications = notifications,
-            onMarkRead = onMarkNotificationRead,
-            onMarkAllRead = onMarkAllNotificationsRead,
-            onOpenRoomById = { roomId ->
-                showNotificationsSheet = false
-                onOpenRoomById(roomId)
-            },
-            onOpenConversationById = { convId ->
-                showNotificationsSheet = false
-                onSelectConversation(convId)
-            },
-            onOpenUserById = { uid ->
-                showNotificationsSheet = false
-                onOpenUserById(uid)
-            },
-            onDismiss = { showNotificationsSheet = false }
-        )
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -1059,12 +1187,13 @@ private fun ChatDetailScreen(
     blockedUserIds: List<String>,
     isPinned: Boolean,
     observeMessages: (String) -> Flow<List<DirectMessage>>,
+    loadOlderMessages: suspend (String, DirectMessage) -> List<DirectMessage>,
     onBack: () -> Unit,
     onSendMessage: (String, String?, DirectMessage?) -> Unit,
     onMarkRead: () -> Unit,
     onTogglePin: (Boolean) -> Unit,
     activeGifts: List<GiftCatalogItem>,
-    onSendGift: (GiftCatalogItem, Long) -> Unit,
+    onSendGift: (GiftCatalogItem, Long, String?) -> Unit,
     onInspectPeer: (String) -> Unit,
     onAddGroupMembers: (List<UserProfile>) -> Unit,
     onRemoveGroupMember: (String) -> Unit,
@@ -1137,6 +1266,40 @@ private fun ChatDetailScreen(
     }
 
     val messages by observeMessages(conversation.id).collectAsStateWithLifecycle(initialValue = emptyList())
+    var olderMessages by remember(conversation.id) { mutableStateOf<List<DirectMessage>>(emptyList()) }
+    var loadingOlder by remember(conversation.id) { mutableStateOf(false) }
+    var hasMoreOlder by remember(conversation.id) { mutableStateOf(true) }
+    var olderLoadError by remember(conversation.id) { mutableStateOf("") }
+    var olderLoadRequest by remember(conversation.id) { mutableStateOf(0) }
+    LaunchedEffect(conversation.id, olderLoadRequest) {
+        if (olderLoadRequest > 0 && !loadingOlder && hasMoreOlder) {
+            val oldest = (olderMessages + messages).minWithOrNull(
+                compareBy<DirectMessage> { it.createdAt?.seconds ?: Long.MAX_VALUE }
+                    .thenBy { it.createdAt?.nanoseconds ?: Int.MAX_VALUE }
+            )
+            if (oldest != null) {
+                loadingOlder = true
+                olderLoadError = ""
+                try {
+                    val page = loadOlderMessages(conversation.id, oldest)
+                    if (page.isEmpty()) hasMoreOlder = false
+                    else olderMessages = (olderMessages + page).distinctBy { it.id }
+                } catch (error: Exception) {
+                    olderLoadError = error.localizedMessage ?: "Could not load older messages."
+                } finally {
+                    loadingOlder = false
+                }
+            } else hasMoreOlder = false
+        }
+    }
+    val allMessages = remember(messages, olderMessages) {
+        (olderMessages + messages).distinctBy { it.id }
+            .sortedWith(compareBy<DirectMessage> { it.createdAt?.seconds ?: Long.MAX_VALUE }
+                .thenBy { it.createdAt?.nanoseconds ?: Int.MAX_VALUE })
+    }
+    val visibleMessages = remember(allMessages, currentUser.userId) {
+        allMessages.filterNot { currentUser.userId in it.deletedFor }
+    }
     val listState = rememberLazyListState()
     var inputText by remember { mutableStateOf("") }
     var pendingImageUri by remember { mutableStateOf<String?>(null) }
@@ -1144,7 +1307,11 @@ private fun ChatDetailScreen(
     var showReportDialog by remember { mutableStateOf(false) }
     var showGroupInfoSheet by remember { mutableStateOf(false) }
     var showGiftPicker by remember { mutableStateOf(false) }
+    var showGiftRecipientPicker by remember { mutableStateOf(false) }
     var selectedGiftQuantity by remember { mutableStateOf(1L) }
+    var selectedGiftCategory by remember { mutableStateOf("All") }
+    var selectedInboxGift by remember { mutableStateOf<GiftCatalogItem?>(null) }
+    var selectedGiftRecipientId by remember(conversation.id) { mutableStateOf(conversation.participantIds.firstOrNull { it != currentUser.userId }.orEmpty()) }
     var inboxGiftBurst by remember(conversation.id) { mutableStateOf<GiftBurstEvent?>(null) }
     var selectedActionMessage by remember { mutableStateOf<DirectMessage?>(null) }
     var replyTarget by remember { mutableStateOf<DirectMessage?>(null) }
@@ -1192,6 +1359,7 @@ private fun ChatDetailScreen(
             batch.set(msg, mapOf("participantIds" to conversation.participantIds, "senderId" to currentUser.userId,
                 "senderName" to currentUser.username, "senderAvatarUrl" to currentUser.avatarUrl, "senderGender" to currentUser.gender,
                 "type" to "VOICE", "text" to "", "voiceData" to encoded, "voiceDurationMs" to duration,
+                "chatBubbleId" to currentUser.activeChatBubbleId,
                 "read" to false, "createdAt" to FieldValue.serverTimestamp()))
             batch.update(conv, mapOf("lastMessage" to "Voice note", "lastSenderId" to currentUser.userId,
                 "unreadBy" to conversation.participantIds.filter { it != currentUser.userId }, "updatedAt" to FieldValue.serverTimestamp()))
@@ -1385,71 +1553,44 @@ private fun ChatDetailScreen(
             }
         }
 
-        if (!isGroup && !isOfficialBot) {
-            Surface(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp),
-                shape = RoundedCornerShape(14.dp),
-                color = VibeCyan.copy(alpha = 0.08f),
-                border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.28f))
-            ) {
-                Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Familiarity", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Text("%,d".format(Locale.US, pairFamiliarity), color = VibeCyan, fontWeight = FontWeight.ExtraBold)
-                    }
-                    androidx.compose.material3.LinearProgressIndicator(
-                        progress = { (pairFamiliarity.coerceAtMost(10000L) / 10000f) },
-                        modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
-                        color = VibeCyan,
-                        trackColor = VibeCyan.copy(alpha = 0.16f)
-                    )
-                    when {
-                        pairTagStatus == "ACTIVE" -> Text(
-                            "Relationship connected · ${pairTagType.lowercase().replaceFirstChar { it.uppercase() }}",
-                            modifier = Modifier.padding(top = 6.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = VibeEmerald,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        pairTagStatus == "WAITING_FAMILIARITY" -> Text(
-                            "Invitation accepted. Reach 10,000 familiarity through gifts to connect your tag.",
-                            modifier = Modifier.padding(top = 6.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        pairFamiliarity < 10000L -> Text(
-                            "Familiarity is not enough. Send gifts to each other and reach 10,000 familiarity to unlock your Relationship Tag.",
-                            modifier = Modifier.padding(top = 6.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        else -> Text(
-                            "10,000 familiarity reached. Accept the relationship invitation to connect your tag.",
-                            modifier = Modifier.padding(top = 6.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = VibeEmerald
-                        )
-                    }
-                }
-            }
-        }
-
+        Box(
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            item(key = "load_older_messages") {
+                if (hasMoreOlder) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { if (!loadingOlder) olderLoadRequest++ },
+                            enabled = !loadingOlder,
+                            modifier = Modifier.testTag("dm_load_older_button")
+                        ) {
+                            if (loadingOlder) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            else Text("Load 10 older messages")
+                        }
+                        if (olderLoadError.isNotBlank()) {
+                            Text(olderLoadError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                } else if (visibleMessages.isNotEmpty()) {
+                    Text("You're all caught up", modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall)
+                }
+            }
             itemsIndexed(
-                messages.filterNot { currentUser.userId in it.deletedFor },
+                visibleMessages,
                 key = { index, msg -> msg.id.ifBlank { "dm_${index}_${msg.senderId}_${msg.text.hashCode()}" } }
-            ) { _, msg ->
+            ) { messageIndex, msg ->
                 val isOfficialBotMessage = msg.senderId == OFFICIAL_BOT_UID
                 if (msg.type == "SYSTEM" && !isOfficialBotMessage) {
                     Box(
@@ -1489,10 +1630,20 @@ private fun ChatDetailScreen(
                     senderProfile?.gender ?: if (isMine) currentUser.gender else "UNSPECIFIED"
                 }
 
-                val timeText = remember(msg.createdAt) {
-                    msg.createdAt?.toDate()?.let {
-                        SimpleDateFormat("HH:mm", Locale.getDefault()).format(it)
-                    } ?: ""
+                val previousTimestamp = visibleMessages.getOrNull(messageIndex - 1)?.createdAt
+                val currentTimestamp = msg.createdAt
+                val shouldShowTimestamp = previousTimestamp == null || currentTimestamp == null ||
+                    currentTimestamp.toDate().time - previousTimestamp.toDate().time > 60_000L
+                val timeText = if (shouldShowTimestamp) formatInboxTimestamp(currentTimestamp) else ""
+                if (timeText.isNotBlank()) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = timeText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 3.dp)
+                        )
+                    }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1514,16 +1665,19 @@ private fun ChatDetailScreen(
                         }
                     }
                     Box(modifier = Modifier.wrapContentSize(Alignment.BottomEnd)) {
+                    val hasEquippedChatBubble = msg.chatBubbleId.isNotBlank() && msg.type in setOf("TEXT", "VOICE")
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = if (hasEquippedChatBubble) RoundedCornerShape(4.dp) else RoundedCornerShape(18.dp),
                         color = when {
+                            hasEquippedChatBubble -> Color.Transparent
                             isMine -> VibeViolet
                             isOfficialBotMessage -> VibeGold.copy(alpha = 0.10f)
                             else -> MaterialTheme.colorScheme.surfaceVariant
                         },
-                        modifier = Modifier.widthIn(max = 210.dp).combinedClickable(onClick = {}, onLongClick = { if (!isOfficialBotMessage) selectedActionMessage = msg })
+                        modifier = Modifier.widthIn(max = if (hasEquippedChatBubble) 270.dp else 210.dp)
+                            .combinedClickable(onClick = {}, onLongClick = { if (!isOfficialBotMessage) selectedActionMessage = msg })
                     ) {
-                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Column(modifier = Modifier.padding(if (hasEquippedChatBubble) 0.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             if (msg.senderId.isNotBlank() && !isMine) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -1539,7 +1693,6 @@ private fun ChatDetailScreen(
                                         vipLevel = senderVipLevel,
                                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                                     )
-                                    VipMiniBadge(senderVipLevel)
                                 }
                             }
                             if (msg.replyToId.isNotBlank()) {
@@ -1589,36 +1742,71 @@ private fun ChatDetailScreen(
                                 }
                             }
                             if (msg.type == "VOICE" && msg.voiceData.isNotBlank()) {
-                                val voiceTint = if (isMine) Color.White else VibeCyan
-                                Row(
-                                    modifier = Modifier.widthIn(min = 220.dp, max = 290.dp).padding(vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                val voiceBubbleName = when (msg.chatBubbleId) {
+                                    "star_witch" -> "yuna_bubble_sakura"
+                                    "fire_dragon" -> "yuna_bubble_planet"
+                                    "neon_diamonds" -> "yuna_bubble_moon"
+                                    "cute_chick_kitty" -> "yuna_bubble_kitten"
+                                    "cyber_mecha" -> "yuna_bubble_butterfly"
+                                    "steampunk_brass" -> "yuna_bubble_music"
+                                    else -> ""
+                                }
+                                val voiceContext = androidx.compose.ui.platform.LocalContext.current
+                                val voiceBubbleRes = if (voiceBubbleName.isBlank()) 0 else voiceContext.resources.getIdentifier(voiceBubbleName, "drawable", voiceContext.packageName)
+                                val useVoiceBubble = voiceBubbleRes != 0
+                                val bubblePanelColor = when (msg.chatBubbleId) {
+                                    "star_witch" -> Color(0xFFECE3F5)
+                                    "fire_dragon" -> Color(0xFF9B351F)
+                                    "neon_diamonds" -> Color(0xFF32105F)
+                                    "cute_chick_kitty" -> Color(0xFFFFF3D6)
+                                    "cyber_mecha" -> Color(0xFF163B50)
+                                    "steampunk_brass" -> Color(0xFFE8D2AA)
+                                    else -> Color.Transparent
+                                }
+                                val voiceTint = if (useVoiceBubble) Color.White else if (isMine) Color.White else VibeCyan
+                                Box(
+                                    modifier = if (useVoiceBubble) Modifier.width(220.dp).height(68.dp) else Modifier.widthIn(min = 220.dp, max = 290.dp).padding(vertical = 2.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    IconButton(
-                                        onClick = { if (playingVoice == msg.id) { voicePlayer?.pause(); playingVoice = null } else playVoice(msg) },
-                                        modifier = Modifier.size(42.dp).background(voiceTint.copy(alpha = 0.14f), CircleShape)
-                                    ) {
-                                        Icon(if (playingVoice == msg.id) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-                                            contentDescription = if (playingVoice == msg.id) "Pause voice note" else "Play voice note",
-                                            tint = voiceTint)
+                                    if (useVoiceBubble) {
+                                        Image(painter = painterResource(voiceBubbleRes), contentDescription = null,
+                                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                                        ChatBubbleCornerMotion(msg.chatBubbleId, Modifier.align(Alignment.TopEnd).padding(end = 5.dp, top = 3.dp))
+    
                                     }
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth().height(28.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                    Row(
+                                        modifier = if (useVoiceBubble) Modifier.fillMaxSize().padding(horizontal = 42.dp, vertical = 22.dp)
+                                            else Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                    ) {
+                                        IconButton(
+                                            onClick = { if (playingVoice == msg.id) { voicePlayer?.pause(); playingVoice = null } else playVoice(msg) },
+                                            modifier = Modifier.size(if (useVoiceBubble) 28.dp else 42.dp)
+                                                .background(voiceTint.copy(alpha = 0.12f), CircleShape)
                                         ) {
-                                            listOf(8, 15, 11, 21, 13, 25, 17, 10, 22, 14, 8, 19, 24, 12, 17, 9, 21, 13, 7, 16).forEach { bar ->
-                                                Box(Modifier.weight(1f).height(bar.dp).clip(CircleShape).background(voiceTint.copy(alpha = 0.85f)))
-                                            }
+                                            Icon(if (playingVoice == msg.id) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                                contentDescription = if (playingVoice == msg.id) "Pause voice note" else "Play voice note",
+                                                tint = voiceTint)
                                         }
-                                        val totalMs = msg.voiceDurationMs.coerceAtLeast(1000L)
-                                        val elapsedMs = if (playingVoice == msg.id) voiceProgressMs.coerceAtMost(totalMs) else 0L
-                                        val remainingMs = (totalMs - elapsedMs).coerceAtLeast(0L)
-                                        LinearProgressIndicator(progress = { (elapsedMs.toFloat() / totalMs).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(3.dp), color = voiceTint, trackColor = voiceTint.copy(alpha = .2f))
-                                        Text("${String.format(Locale.US, "%d:%02d", elapsedMs / 60000L, (elapsedMs / 1000L) % 60L)} / ${String.format(Locale.US, "%d:%02d", remainingMs / 60000L, (remainingMs / 1000L) % 60L)}",
-                                            style = MaterialTheme.typography.labelSmall, color = voiceTint.copy(alpha = 0.85f))
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().height(if (useVoiceBubble) 20.dp else 28.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                listOf(8, 15, 11, 21, 13, 25, 17, 10, 22, 14, 8, 19, 24, 12, 17, 9, 21, 13, 7, 16).forEach { bar ->
+                                                    Box(Modifier.weight(1f).height((bar * if (useVoiceBubble) 0.72f else 1f).dp).clip(CircleShape).background(voiceTint.copy(alpha = 0.85f)))
+                                                }
+                                            }
+                                            val totalMs = msg.voiceDurationMs.coerceAtLeast(1000L)
+                                            val elapsedMs = if (playingVoice == msg.id) voiceProgressMs.coerceAtMost(totalMs) else 0L
+                                            val remainingMs = (totalMs - elapsedMs).coerceAtLeast(0L)
+                                            LinearProgressIndicator(progress = { (elapsedMs.toFloat() / totalMs).coerceIn(0f, 1f) },
+                                                modifier = Modifier.fillMaxWidth().height(2.dp), color = voiceTint, trackColor = voiceTint.copy(alpha = .2f))
+                                            Text(String.format(Locale.US, "%d:%02d", remainingMs / 60000L, (remainingMs / 1000L) % 60L),
+                                                style = MaterialTheme.typography.labelSmall, color = voiceTint.copy(alpha = 0.85f))
+                                        }
                                     }
                                 }
                             }
@@ -1660,18 +1848,44 @@ private fun ChatDetailScreen(
                                 }
                             }
                             if (msg.text.isNotBlank()) {
-                                Text(
-                                    text = msg.text,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            if (timeText.isNotEmpty()) {
-                                Text(
-                                    text = timeText,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (isMine) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                if (msg.type == "TEXT" && msg.chatBubbleId.isNotBlank()) {
+                                    val bubbleDrawableName = when (msg.chatBubbleId) {
+                                        "star_witch" -> "yuna_bubble_sakura"
+                                        "fire_dragon" -> "yuna_bubble_planet"
+                                        "neon_diamonds" -> "yuna_bubble_moon"
+                                        "cute_chick_kitty" -> "yuna_bubble_kitten"
+                                        "cyber_mecha" -> "yuna_bubble_butterfly"
+                                        "steampunk_brass" -> "yuna_bubble_music"
+                                        else -> ""
+                                    }
+                                    val bubbleContext = androidx.compose.ui.platform.LocalContext.current
+                                    val bubbleRes = if (bubbleDrawableName.isBlank()) 0 else bubbleContext.resources.getIdentifier(bubbleDrawableName, "drawable", bubbleContext.packageName)
+                                    if (bubbleRes != 0) {
+                                        // Grow naturally for short messages, then wrap longer messages at the max width.
+                                        val bubbleWidth = (76 + msg.text.length * 5).coerceIn(104, 280).dp
+                                        val charsPerLine = (bubbleWidth.value * 0.76f / 8.2f).coerceAtLeast(9f)
+                                        val explicitLines = msg.text.count { it == '\n' } + 1
+                                        val estimatedLines = maxOf(explicitLines, ceil(msg.text.length / charsPerLine).toInt()).coerceIn(1, 14)
+                                        val bubbleHeight = (30 + estimatedLines * 25).coerceIn(56, 380).dp
+                                        Box(Modifier.width(bubbleWidth).height(bubbleHeight), contentAlignment = Alignment.Center) {
+                                            Image(painter = painterResource(bubbleRes), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                                            Text(
+                                                text = msg.text,
+                                                modifier = Modifier.fillMaxWidth(0.72f).padding(horizontal = 2.dp, vertical = 20.dp),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = Color.White,
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 10,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            ChatBubbleCornerMotion(msg.chatBubbleId, Modifier.align(Alignment.TopEnd).padding(end = 5.dp, top = 3.dp))
+                                        }
+                                    } else {
+                                        Text(msg.text, style = MaterialTheme.typography.bodyLarge, color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface)
+                                    }
+                                } else {
+                                    Text(msg.text, style = MaterialTheme.typography.bodyLarge, color = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface)
+                                }
                             }
                         }
                     }
@@ -1793,6 +2007,17 @@ private fun ChatDetailScreen(
                 }
             }
         }
+        if (!isGroup && !isOfficialBot) {
+            Box(
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 14.dp)
+            ) {
+                FamiliarityHeartIndicator(
+                    value = pairFamiliarity,
+                    modifier = Modifier.size(width = 76.dp, height = 70.dp)
+                )
+            }
+        }
+        }
         if (voiceRecording) {
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).testTag("chat_voice_recording_panel"),
@@ -1845,9 +2070,9 @@ private fun ChatDetailScreen(
                 modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_voice_note_button")) {
                 Icon(Icons.Filled.Mic, contentDescription = "Record voice note", tint = VibeCyan)
             }
-            if (!isGroup) {
+            if (!isOfficialBot) {
                 IconButton(
-                    onClick = { showGiftPicker = true },
+                    onClick = { selectedGiftRecipientId = conversation.participantIds.firstOrNull { it != currentUser.userId }.orEmpty(); showGiftPicker = true },
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
@@ -1892,84 +2117,180 @@ private fun ChatDetailScreen(
     }
 
 
-    if (showGiftPicker && !isGroup) {
+    if (showGiftPicker && !isOfficialBot) {
+        val categories = listOf("All", "Daily", "Love", "Premium", "VIP")
+        val recipients = remember(isGroup, conversation, activeUsers, peerId, peerProfile) {
+            if (isGroup) conversation.participantIds.filter { it != currentUser.userId }.mapNotNull { memberId ->
+                val profile = activeUsers.firstOrNull { it.userId == memberId }
+                Triple(memberId, profile?.username ?: conversation.participantNames[memberId].orEmpty().ifBlank { "Member" },
+                    profile?.avatarUrl ?: conversation.participantAvatars[memberId].orEmpty())
+            } else listOf(Triple(peerId, headerTitle, headerAvatar))
+        }
+        val visibleGifts = remember(activeGifts, selectedGiftCategory) {
+            if (selectedGiftCategory == "All") activeGifts else activeGifts.filter { it.category.equals(selectedGiftCategory, ignoreCase = true) }
+        }
+        LaunchedEffect(visibleGifts) {
+            if (selectedInboxGift !in visibleGifts) selectedInboxGift = visibleGifts.firstOrNull()
+        }
         ModalBottomSheet(
             onDismissRequest = { showGiftPicker = false },
-            containerColor = Color(0xFF17131F)
+            containerColor = Color(0xFF17131F),
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            dragHandle = {
+                Box(Modifier.padding(top = 9.dp, bottom = 5.dp).size(width = 42.dp, height = 4.dp)
+                    .background(Color(0xFF77717F), RoundedCornerShape(50)))
+            }
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.47f)
+                    .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Text("Send a gift to $headerTitle", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("Your current balance: ${currentUser.coinBalance} coins", style = MaterialTheme.typography.bodySmall, color = VibeGold)
-                Text("Combo quantity", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(1L, 5L, 10L, 50L, 99L).forEach { quantity ->
-                        OutlinedButton(
-                            onClick = { selectedGiftQuantity = quantity },
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = if (selectedGiftQuantity == quantity) VibeCyan else MaterialTheme.colorScheme.onSurface
-                            ),
-                            border = BorderStroke(
-                                1.dp,
-                                if (selectedGiftQuantity == quantity) VibeCyan else MaterialTheme.colorScheme.outline
-                            )
+                if (isGroup) {
+                    Row(
+                        Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(8.dp))
+                            .clickable { showGiftRecipientPicker = true }
+                            .background(Color(0xFF24202D)).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text("Choose a gifts recipient >", color = Color.White,
+                            style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        recipients.firstOrNull { it.first == selectedGiftRecipientId }?.let { member ->
+                            VibeAvatar(avatarUrl = member.third, username = member.second, size = 32.dp,
+                                modifier = Modifier.border(2.dp, VibePink, CircleShape).padding(2.dp))
+                        }
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                        VibeAvatar(avatarUrl = headerAvatar, username = headerTitle, size = 32.dp,
+                            modifier = Modifier.border(2.dp, VibePink, CircleShape).padding(2.dp))
+                    }
+                }
+
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp), contentPadding = PaddingValues(horizontal = 2.dp)) {
+                    items(categories) { category ->
+                        Column(
+                            modifier = Modifier.clickable { selectedGiftCategory = category }.padding(vertical = 5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("${quantity}x", fontWeight = if (selectedGiftQuantity == quantity) FontWeight.Bold else FontWeight.Normal)
+                            Text(category, color = if (selectedGiftCategory == category) VibePink else Color(0xFFAAA2B5),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selectedGiftCategory == category) FontWeight.Bold else FontWeight.Normal)
+                            if (selectedGiftCategory == category) Spacer(Modifier.padding(top = 3.dp).width(23.dp).height(2.dp).background(VibePink, RoundedCornerShape(2.dp)))
                         }
                     }
                 }
-                Text("Selected combo is sent as one gift transaction.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().height(360.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentPadding = PaddingValues(top = 2.dp, bottom = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    items(activeGifts, key = { it.id }) { gift ->
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = Color(0xFF25202D),
-                            border = BorderStroke(1.dp, VibePink.copy(alpha = 0.28f)),
+                    items(visibleGifts, key = { it.id }) { gift ->
+                        val chosen = selectedInboxGift?.id == gift.id
+                        Column(
                             modifier = Modifier.fillMaxWidth()
+                                .background(if (chosen) Color(0xFF393047).copy(alpha = 0.8f) else Color.Transparent, RoundedCornerShape(9.dp))
+                                .border(if (chosen) 1.dp else 0.dp, if (chosen) VibePink else Color.Transparent, RoundedCornerShape(9.dp))
+                                .clickable { selectedInboxGift = gift }
+                                .padding(vertical = 3.dp, horizontal = 2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                GiftCatalogArtwork(gift = gift, modifier = Modifier.size(48.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(gift.name, fontWeight = FontWeight.SemiBold)
-                                    val comboCost = gift.coinCost.toLong() * selectedGiftQuantity
-                                    Text(
-                                        "${gift.coinCost} coins each · ${comboCost} coins total",
-                                        color = VibeGold,
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                }
-                                val comboCost = gift.coinCost.toLong() * selectedGiftQuantity
-                                Button(
-                                    onClick = {
-                                        onSendGift(gift, selectedGiftQuantity)
-                                        showGiftPicker = false
-                                        selectedGiftQuantity = 1L
-                                    },
-                                    enabled = comboCost <= currentUser.coinBalance,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                                ) {
-                                    Text(if (comboCost <= currentUser.coinBalance) "Send ${selectedGiftQuantity}x" else "Not enough")
-                                }
+                            GiftCatalogArtwork(gift = gift, modifier = Modifier.size(54.dp))
+                            Text(gift.name, color = Color(0xFFF4EDF8), style = MaterialTheme.typography.labelSmall, maxLines = 1, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("🪙", fontSize = 11.sp)
+                                Text("${gift.coinCost}", color = Color.White, style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
                 }
+
+                val chosenGift = selectedInboxGift
+                val totalCost = (chosenGift?.coinCost ?: 0L) * selectedGiftQuantity
+                var comboMenuExpanded by remember { mutableStateOf(false) }
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Surface(shape = RoundedCornerShape(9.dp), color = Color(0xFF302A3A)) {
+                        Row(Modifier.padding(horizontal = 7.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("🪙", fontSize = 15.sp)
+                            Spacer(Modifier.width(3.dp))
+                            Text("${currentUser.coinBalance}", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Surface(
+                            shape = RoundedCornerShape(9.dp), color = Color(0xFF302A3A),
+                            modifier = Modifier.clickable { comboMenuExpanded = true }.testTag("inbox_gift_combo_selector")
+                        ) {
+                            Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("${selectedGiftQuantity}x", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                Text("⌃", color = Color(0xFFAAA2B5), style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                        DropdownMenu(expanded = comboMenuExpanded, onDismissRequest = { comboMenuExpanded = false }, containerColor = Color(0xFF302A3A)) {
+                            listOf(1L, 5L, 10L, 50L, 99L).forEach { qty ->
+                                DropdownMenuItem(
+                                    text = { Text("${qty}x", color = if (selectedGiftQuantity == qty) VibePink else Color.White,
+                                        fontWeight = if (selectedGiftQuantity == qty) FontWeight.Bold else FontWeight.Normal) },
+                                    onClick = { selectedGiftQuantity = qty; comboMenuExpanded = false }
+                                )
+                            }
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            if (chosenGift != null) {
+                                val recipient = if (isGroup) selectedGiftRecipientId else peerId
+                                onSendGift(chosenGift, selectedGiftQuantity, recipient)
+                                showGiftPicker = false
+                                selectedGiftQuantity = 1L
+                            }
+                        },
+                        enabled = chosenGift != null && totalCost <= currentUser.coinBalance &&
+                            (!isGroup || recipients.any { it.first == selectedGiftRecipientId }),
+                        colors = ButtonDefaults.buttonColors(containerColor = VibePink),
+                        contentPadding = PaddingValues(horizontal = 13.dp, vertical = 0.dp),
+                        modifier = Modifier.height(42.dp).testTag("inbox_confirm_send_gift_button")
+                    ) { Text("SEND", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge) }
+                }
             }
         }
+    }
+
+    if (showGiftRecipientPicker) {
+        val groupRecipients = conversation.participantIds.filter { it != currentUser.userId }.mapNotNull { memberId ->
+            val profile = activeUsers.firstOrNull { it.userId == memberId }
+            Triple(memberId, profile?.username ?: conversation.participantNames[memberId].orEmpty().ifBlank { "Member" },
+                profile?.avatarUrl ?: conversation.participantAvatars[memberId].orEmpty())
+        }
+        AlertDialog(
+            onDismissRequest = { showGiftRecipientPicker = false },
+            title = { Text("Choose a gifts recipient") },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(groupRecipients, key = { it.first }) { member ->
+                        Row(Modifier.fillMaxWidth().clickable {
+                            selectedGiftRecipientId = member.first
+                            showGiftRecipientPicker = false
+                        }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            VibeAvatar(avatarUrl = member.third, username = member.second, size = 42.dp)
+                            Text(member.second, color = Color.White)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showGiftRecipientPicker = false }) { Text("Close") } }
+        )
     }
 
     GiftBurstOverlay(event = inboxGiftBurst, onFinished = { inboxGiftBurst = null }, modifier = Modifier.fillMaxSize())
@@ -3034,6 +3355,7 @@ fun FamilyInboxChatScreen(
             "senderAvatarUrl" to currentUser.avatarUrl, "text" to clean,
             "type" to "TEXT", "createdAt" to FieldValue.serverTimestamp()
         )
+        currentUser.activeChatBubbleId.takeIf { it.isNotBlank() }?.let { payload["chatBubbleId"] = it }
         if (target != null) {
             payload["replyToId"] = target["messageId"] as? String ?: ""
             payload["replyToSenderId"] = target["senderId"] as? String ?: ""
@@ -3093,13 +3415,27 @@ fun FamilyInboxChatScreen(
                         if (!mine) Text(item["senderName"] as? String ?: "Family member",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val bubbleId = item["chatBubbleId"] as? String ?: ""
+                        val bubbleDrawableName = when (bubbleId) {
+                            "star_witch" -> "yuna_bubble_sakura"
+                            "fire_dragon" -> "yuna_bubble_planet"
+                            "neon_diamonds" -> "yuna_bubble_moon"
+                            "cute_chick_kitty" -> "yuna_bubble_kitten"
+                            "cyber_mecha" -> "yuna_bubble_butterfly"
+                            "steampunk_brass" -> "yuna_bubble_music"
+                            else -> ""
+                        }
+                        val bubbleContext = androidx.compose.ui.platform.LocalContext.current
+                        val bubbleDrawableId = if (item["type"] == "TEXT" && bubbleDrawableName.isNotBlank()) bubbleContext.resources.getIdentifier(bubbleDrawableName, "drawable", bubbleContext.packageName) else 0
                         Box {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = if (mine) VibeViolet else MaterialTheme.colorScheme.surfaceVariant,
+                            color = if (bubbleDrawableId != 0) Color.Transparent else if (mine) VibeViolet else MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { activeMenuId = id })
                         ) {
-                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Box {
+                                if (bubbleDrawableId != 0) Image(painter = painterResource(bubbleDrawableId), contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
+                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 val replyText = item["replyToText"] as? String ?: ""
                                 if (replyText.isNotBlank()) Text("↪ ${item["replyToSenderName"] ?: "Member"}: $replyText",
                                     style = MaterialTheme.typography.labelSmall, color = if (mine) Color.White.copy(alpha = .8f) else Color.Gray)
@@ -3190,6 +3526,7 @@ fun FamilyInboxChatScreen(
                         }
                         }
                     }
+                    }
                     if (mine) {
                         Spacer(Modifier.width(7.dp))
                         VibeAvatar(
@@ -3260,5 +3597,112 @@ private fun formatVisitorAge(visitedAtMillis: Long): String {
     } else {
         val days = elapsed / (24L * 60L * 60L * 1000L)
         "$days day" + if (days == 1L) " ago" else "s ago"
+    }
+}
+
+
+private fun showYunaMessageNotification(context: Context, notificationId: Int, title: String, body: String) {
+    if (android.os.Build.VERSION.SDK_INT >= 33 &&
+        androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+    ) return
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    val channelId = "yuna_message_notifications"
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+        val channel = NotificationChannel(channelId, "Messages", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Private, group and family chat messages"
+            enableVibration(true)
+            setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI, null)
+        }
+        manager.createNotificationChannel(channel)
+    }
+    val builder = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+        android.app.Notification.Builder(context, channelId)
+    } else {
+        @Suppress("DEPRECATION")
+        android.app.Notification.Builder(context).setPriority(android.app.Notification.PRIORITY_HIGH)
+            .setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)
+    }
+    val notification = builder
+        .setSmallIcon(android.R.drawable.ic_dialog_email)
+        .setContentTitle(title.take(80))
+        .setContentText(body.take(180))
+        .setStyle(android.app.Notification.BigTextStyle().bigText(body.take(400)))
+        .setAutoCancel(true)
+        .setCategory(android.app.Notification.CATEGORY_MESSAGE)
+        .build()
+    manager.notify(notificationId, notification)
+}
+
+
+@Composable
+private fun FamiliarityHeartIndicator(value: Long, modifier: Modifier = Modifier) {
+    val progress = (value.coerceIn(0L, 10_000L) / 10_000f)
+    val complete = value >= 10_000L
+    val waveTransition = rememberInfiniteTransition(label = "familiarity-heart-water")
+    val wavePhase by waveTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * Math.PI.toFloat()),
+        animationSpec = infiniteRepeatable(tween(1900), RepeatMode.Restart),
+        label = "familiarity-heart-wave"
+    )
+    val glow by waveTransition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 0.95f,
+        animationSpec = infiniteRepeatable(tween(1250), RepeatMode.Reverse),
+        label = "familiarity-heart-glow"
+    )
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val heart = Path().apply {
+                moveTo(w * 0.5f, h * 0.91f)
+                cubicTo(w * 0.43f, h * 0.83f, w * 0.07f, h * 0.57f, w * 0.07f, h * 0.32f)
+                cubicTo(w * 0.07f, h * 0.10f, w * 0.34f, h * 0.04f, w * 0.5f, h * 0.25f)
+                cubicTo(w * 0.66f, h * 0.04f, w * 0.93f, h * 0.10f, w * 0.93f, h * 0.32f)
+                cubicTo(w * 0.93f, h * 0.57f, w * 0.57f, h * 0.83f, w * 0.5f, h * 0.91f)
+                close()
+            }
+            drawPath(heart, Brush.linearGradient(listOf(Color(0xFF38205D), Color(0xFF151E43))))
+            clipPath(heart) {
+                val waterTop = h * (0.87f - progress * 0.77f)
+                val wave = Path().apply {
+                    moveTo(0f, waterTop)
+                    for (step in 0..24) {
+                        val x = w * step / 24f
+                        val y = waterTop + kotlin.math.sin(step / 24f * 2f * Math.PI.toFloat() + wavePhase) * (if (complete) 0f else 2.2f)
+                        lineTo(x, y)
+                    }
+                    lineTo(w, h)
+                    lineTo(0f, h)
+                    close()
+                }
+                drawPath(wave, Brush.verticalGradient(listOf(Color(0xFF8DEBFF), Color(0xFF42A8D8), Color(0xFF7160C9))))
+                if (complete) {
+                    val points = listOf(0.22f to 0.30f, 0.76f to 0.25f, 0.82f to 0.55f, 0.27f to 0.62f)
+                    points.forEach { (x, y) ->
+                        val px = w * x
+                        val py = h * y
+                        drawCircle(Color.White.copy(alpha = glow), radius = 2.2.dp.toPx(), center = androidx.compose.ui.geometry.Offset(px, py))
+                        drawLine(Color.White.copy(alpha = glow), androidx.compose.ui.geometry.Offset(px - 4.dp.toPx(), py), androidx.compose.ui.geometry.Offset(px + 4.dp.toPx(), py), strokeWidth = 1.dp.toPx())
+                        drawLine(Color.White.copy(alpha = glow), androidx.compose.ui.geometry.Offset(px, py - 4.dp.toPx()), androidx.compose.ui.geometry.Offset(px, py + 4.dp.toPx()), strokeWidth = 1.dp.toPx())
+                    }
+                }
+            }
+            drawPath(
+                heart,
+                Brush.linearGradient(listOf(Color(0xFFFFD6F0), Color(0xFF8DEBFF), Color(0xFFB18BFF))),
+                style = Stroke(width = 2.2.dp.toPx())
+            )
+        }
+        Text(
+            text = "%,d".format(Locale.US, value.coerceAtLeast(0L)),
+            color = Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.padding(top = 3.dp)
+        )
     }
 }

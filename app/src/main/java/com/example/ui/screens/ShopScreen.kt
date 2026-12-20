@@ -1,9 +1,15 @@
 package com.example.ui.screens
 
+import coil.ImageLoader
+import coil.decode.GifDecoder
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+
 import com.example.ui.util.formatCoinBalance
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.width
@@ -38,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.example.R
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +57,7 @@ import com.example.data.model.ShopCosmeticItem
 import com.example.ui.components.VibeCoinIcon
 import com.example.ui.components.VibeAvatar
 import com.example.ui.components.VipMiniBadge
+import com.example.ui.components.VipBadgeArtwork
 import com.example.ui.components.premiumShimmer
 import com.example.ui.theme.VibeGold
 import com.example.ui.theme.VibeViolet
@@ -60,11 +68,24 @@ fun ShopScreen(
     onBack: () -> Unit,
     onUpgradeVip: (Int) -> Unit,
     onPurchase: (String, String) -> Unit,
-    onEquip: (String, String?) -> Unit
+    onEquip: (String, String?) -> Unit,
+    initialTab: Int = 0
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    // Open the Shop directly on Frames so VIP users immediately see their matching Golden Banner.
+    var selectedTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
     var selectedDecorationTab by remember { mutableIntStateOf(0) }
-    val visibleFrames = VibeShopCatalog.frames
+    // One GIF-capable loader is shared by every frame card on this Shop screen.
+    val appContext = LocalContext.current.applicationContext
+    val frameGifImageLoader = remember(appContext) {
+        ImageLoader.Builder(appContext)
+            .components { add(GifDecoder.Factory()) }
+            .build()
+    }
+    // Normalize legacy VIP values to the same 1–8 range used by Profile.
+    val effectiveVipLevel = if (profile.isVipActive) profile.vipLevel.coerceIn(1L, 10L) else 0L
+    // Show only the Golden Banner matching this user's active VIP tier.
+    // Do not expose other VIP tiers in this user's Shop.
+    val visibleFrames = VibeShopCatalog.frames.filter { it.id.startsWith("uploaded_frame_") }
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
@@ -110,7 +131,8 @@ fun ShopScreen(
                     1 -> "Chat bubble decorations"
                     else -> "Entrance decorations"
                 }
-                else -> "Profile titles · equip up to 3 at once"
+                2 -> "Profile titles · equip up to 6 at once"
+                else -> "Profile titles · equip up to 6 at once"
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -131,14 +153,6 @@ fun ShopScreen(
                         items(VibeCatalogDefaults.vipTiers, key = { "vip_${it.level}" }) { tier ->
                             val color = Color(tier.badgeColorHex)
                             val owned = profile.isVipActive && profile.vipLevel >= tier.level
-                            val badgeRes = when (tier.level) {
-                                in 1..12 -> listOf(
-                                    R.drawable.v1, R.drawable.v2, R.drawable.v3, R.drawable.v4,
-                                    R.drawable.v5, R.drawable.v6, R.drawable.v7, R.drawable.v8,
-                                    R.drawable.v9, R.drawable.v10, R.drawable.v11, R.drawable.v12
-                                )[tier.level - 1]
-                                else -> R.drawable.v12
-                            }
                             Surface(
                                 modifier = Modifier.width(310.dp),
                                 shape = RoundedCornerShape(28.dp),
@@ -152,11 +166,9 @@ fun ShopScreen(
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     Text("YUNA • EXCLUSIVE MEMBERSHIP", color = color, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
-                                    Image(
-                                        painter = painterResource(badgeRes),
-                                        contentDescription = "${tier.title} badge",
-                                        modifier = Modifier.size(176.dp).premiumShimmer(),
-                                        contentScale = ContentScale.Fit
+                                    VipBadgeArtwork(
+                                        vipLevel = tier.level,
+                                        modifier = Modifier.size(176.dp).premiumShimmer()
                                     )
                                     Text(tier.title, color = color, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
                                     Text("30 DAYS OF PREMIUM STATUS", color = Color(0xFF756A78), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
@@ -174,32 +186,13 @@ fun ShopScreen(
                                     ) {
                                         Text(if (owned) "OWNED" else if (profile.coinBalance >= tier.coinPrice) "PURCHASE VIP" else "NEED ${tier.coinPrice - profile.coinBalance} MORE COINS", fontWeight = FontWeight.ExtraBold)
                                     }
-                                    Text("Swipe left or right • ${tier.level}/12", color = Color(0xFF8B8190), style = MaterialTheme.typography.labelSmall)
+                                    Text("Swipe left or right • ${tier.level}/10", color = Color(0xFF8B8190), style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }
                     }
                 }
                 1 -> if (selectedDecorationTab == 0) {
-                    if (profile.vibeId.trim().uppercase().removePrefix("VP-") == "102033") {
-                        item(key = "official_admin_frame_toggle") {
-                            val equipped = profile.officialFrameEquipped
-                            FrameGridCard(
-                                modifier = Modifier.fillMaxWidth(0.48f),
-                                title = "Official Frame",
-                                price = 0L,
-                                accent = Color(0xFF8B2BFF),
-                                status = if (equipped) "Unequip" else "Equip",
-                                enabled = true,
-                                onClick = {
-                                    onEquip("FRAME", if (equipped) "__unequip_super_admin_frame" else "super_admin_frame")
-                                },
-                                avatarUrl = profile.avatarUrl,
-                                frameColorArgb = 0xFF8B2BFF,
-                                officialFramePreview = true
-                            )
-                        }
-                    }
                     items(visibleFrames.chunked(4)) { frameRow ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -207,42 +200,83 @@ fun ShopScreen(
                         verticalAlignment = Alignment.Top
                     ) {
                         frameRow.forEach { item ->
-                            val owned = profile.isFrameActive(item.id)
+                            val isVipEliteFrame = item.id == "vip_elite_frame_14"
+                            val owned = if (isVipEliteFrame) {
+                                profile.isVipActive && effectiveVipLevel == 14L
+                            } else profile.isFrameActive(item.id)
                             val equipped = profile.activeFrameId == item.id && owned
+                            val requiredVipLevel = if (item.id.startsWith("vip_gold_banner_") || item.id.startsWith("vip_elite_frame_")) {
+                                item.id.substringAfterLast('_').toLongOrNull()
+                            } else null
+                            val hasRequiredVip = requiredVipLevel == null ||
+                                (profile.isVipActive && effectiveVipLevel == requiredVipLevel)
                             FrameGridCard(
                                 modifier = Modifier.weight(1f),
-                                title = if (item.id == "purple_music") "Purple Music" else if (item.id == "newcomer_frame") "NEWCOMER" else item.title,
+                                title = if (item.id.startsWith("uploaded_frame_")) "" else if (item.id == "purple_music") "Purple Music" else if (item.id == "newcomer_frame") "NEWCOMER" else if (isVipEliteFrame) "VIP ELITE" else item.title,
                                 price = item.coinPrice,
-                                showPrice = item.id != "newcomer_frame",
-                                subtitle = if (item.id == "newcomer_frame") "FREE • 7 DAYS • NO COINS" else null,
+                                showPrice = !isVipEliteFrame && item.id != "newcomer_frame",
+                                subtitle = when (item.id) {
+                                    "newcomer_frame" -> "FREE • 7 DAYS • NO COINS"
+                                    "vip_elite_frame_14" -> "EXCLUSIVE • FREE WITH VIP ELITE"
+                                    else -> null
+                                },
                                 accent = Color(item.colorArgb),
                                 status = when {
                                     equipped -> if (item.id == "newcomer_frame") "Unequip" else "Equipped"
                                     item.id == "newcomer_frame" && !owned -> "FREE"
                                     owned -> "Equip"
+                                    !hasRequiredVip && requiredVipLevel == effectiveVipLevel -> "VIP expired"
+                                    !hasRequiredVip -> "Only VIP $requiredVipLevel"
+                                    isVipEliteFrame -> "Equip"
                                     else -> "Buy"
                                 },
                                 enabled = if (item.id == "newcomer_frame") owned else
-                                    (equipped || owned || profile.coinBalance >= item.coinPrice),
+                                    hasRequiredVip && (equipped || isVipEliteFrame || owned || profile.coinBalance >= item.coinPrice),
                                 onClick = {
                                     when {
                                         item.id == "newcomer_frame" && !owned -> Unit
                                         equipped -> onEquip("FRAME", null)
-                                        owned -> onEquip("FRAME", item.id)
+                                        isVipEliteFrame || owned -> onEquip("FRAME", item.id)
                                         else -> onPurchase("FRAME", item.id)
                                     }
                                 },
                                 avatarUrl = profile.avatarUrl,
                                 frameColorArgb = item.colorArgb,
-                                newcomerFramePreview = item.id == "newcomer_frame"
+                                frameArtworkName = item.id.replace("uploaded_frame_", "yuna_frame_"),
+                                frameGifImageLoader = frameGifImageLoader
                             )
                         }
                         repeat(4 - frameRow.size) { Spacer(modifier = Modifier.weight(1f)) }
                     }
                 }
                 } else if (selectedDecorationTab == 1) {
-                    item {
-                        Text("Chat Bubble decorations will appear here.", modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    items(VibeShopCatalog.chatBubbles.chunked(2), key = { row -> row.first().id }) { bubbleRow ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            bubbleRow.forEach { bubble ->
+                                val owned = bubble.id in profile.ownedChatBubbleIds
+                                val equipped = profile.activeChatBubbleId == bubble.id
+                                val drawableId = when (bubble.id) {
+                                    "star_witch" -> R.drawable.yuna_bubble_sakura
+                                    "fire_dragon" -> R.drawable.yuna_bubble_planet
+                                    "neon_diamonds" -> R.drawable.yuna_bubble_moon
+                                    "cute_chick_kitty" -> R.drawable.yuna_bubble_kitten
+                                    "cyber_mecha" -> R.drawable.yuna_bubble_butterfly
+                                    "steampunk_brass" -> R.drawable.yuna_bubble_music
+                                    else -> 0
+                                }
+                                Surface(Modifier.weight(1f), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), border = BorderStroke(1.dp, Color(bubble.colorArgb).copy(alpha = 0.45f))) {
+                                    Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        if (drawableId != 0) Image(painterResource(drawableId), contentDescription = bubble.title, modifier = Modifier.fillMaxWidth().height(116.dp), contentScale = ContentScale.Fit)
+                                        Text(bubble.title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(if (owned) "Owned" else "${bubble.coinPrice} Coins", color = VibeGold, style = MaterialTheme.typography.bodySmall)
+                                        Button(onClick = { if (owned) onEquip("CHAT_BUBBLE", if (equipped) null else bubble.id) else onPurchase("CHAT_BUBBLE", bubble.id) }, modifier = Modifier.fillMaxWidth(), enabled = owned || profile.coinBalance >= bubble.coinPrice) {
+                                            Text(when { equipped -> "Remove"; owned -> "Wear"; else -> "Buy" })
+                                        }
+                                    }
+                                }
+                            }
+                            repeat(2 - bubbleRow.size) { Spacer(Modifier.weight(1f)) }
+                        }
                     }
                 } else {
                     item {
@@ -251,9 +285,16 @@ fun ShopScreen(
                 }
             }
             if (selectedTab == 2) {
+                // Only count equipped titles that actually exist in the current shop.
+                // Legacy/stale IDs must not falsely fill all six visible slots.
+                val shopTitleIds = VibeShopCatalog.titles.mapTo(hashSetOf()) { it.id }
+                val validEquippedTitleIds = profile.equippedTitleIds
+                    .filter { it in shopTitleIds && profile.isTitleActive(it) }
+                    .distinct()
+                val validEquippedTitleCount = validEquippedTitleIds.size
                 item(key = "title_equipped_count") {
                     Text(
-                        "Equipped: ${profile.equippedTitleIds.size.coerceAtMost(3)}/3",
+                        "Equipped: ${validEquippedTitleCount.coerceAtMost(6)}/6",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(bottom = 2.dp)
@@ -267,17 +308,20 @@ fun ShopScreen(
                     ) {
                         titleRow.forEach { title ->
                             val owned = profile.isTitleActive(title.id)
-                            val equipped = title.id in profile.equippedTitleIds
-                            val titleSlotsFull = profile.equippedTitleIds.size >= 3 && !equipped
+                            val equipped = title.id in validEquippedTitleIds
+                            val titleSlotsFull = validEquippedTitleCount >= 6 && !equipped
                             val artwork = when (title.id) {
-                                "diamond_soul" -> R.drawable.diamond_soul
-                                "heart_keeper" -> R.drawable.heart_keeper
-                                "meowians" -> R.drawable.meowians
-                                "power_speaker" -> R.drawable.power_speaker_transparent
-                                "royal_elite" -> R.drawable.royal_elite_transparent
-                                "star_voyager" -> R.drawable.star_voyager
-                                "vibe_icon" -> R.drawable.vibe_icon
-                                "voice_legend" -> R.drawable.voice_legend
+                                "boss" -> R.drawable.boss
+                                "diamond_duchess" -> R.drawable.diamond_duchess
+                                "elite_ruler" -> R.drawable.elite_ruler
+                                "pk_king" -> R.drawable.pk_king
+                                "pk_queen" -> R.drawable.pk_queen
+                                "pure_love" -> R.drawable.pure_love
+                                "royal_phantom" -> R.drawable.royal_phantom
+                                "singer" -> R.drawable.singer
+                                "super_rich" -> R.drawable.super_rich
+                                "vibe_master" -> R.drawable.vibe_master
+                                "vip_member" -> R.drawable.vip_member
                                 else -> 0
                             }
                             TitleShopCard(
@@ -286,7 +330,7 @@ fun ShopScreen(
                                 artworkRes = artwork,
                                 price = title.coinPrice,
                                 accent = Color(title.colorArgb),
-                                status = if (equipped) "Unequip" else if (titleSlotsFull) "3/3 Full" else if (owned) "Equip" else "Buy",
+                                status = if (equipped) "Remove" else if (titleSlotsFull) "6/6 Full" else if (owned) "Wear" else "Buy",
                                 enabled = equipped || (owned && !titleSlotsFull) || (!owned && profile.coinBalance >= title.coinPrice),
                                 onClick = {
                                     if (owned) onEquip("TITLE", title.id)
@@ -400,6 +444,8 @@ private fun FrameGridCard(
     onClick: () -> Unit,
     avatarUrl: String,
     frameColorArgb: Long,
+    frameArtworkName: String? = null,
+    frameGifImageLoader: ImageLoader,
     officialFramePreview: Boolean = false,
     newcomerFramePreview: Boolean = false
 ) {
@@ -414,21 +460,29 @@ private fun FrameGridCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            VibeAvatar(
-                avatarUrl = avatarUrl,
-                username = "Preview",
-                size = 48.dp,
-                frameColorArgb = frameColorArgb,
-                newcomerFrame = newcomerFramePreview
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = accent,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                minLines = 2
-            )
+            Box(
+                modifier = Modifier.size(78.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                VibeAvatar(
+                    avatarUrl = avatarUrl,
+                    username = "Preview",
+                    size = 48.dp,
+                    frameColorArgb = frameColorArgb,
+                    newcomerFrame = newcomerFramePreview,
+                    frameArtworkId = frameArtworkName
+                )
+            }
+            if (title.isNotBlank()) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = accent,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    minLines = 2
+                )
+            }
             if (title == "Purple Music") {
                 Text("3D", style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.ExtraBold)
             }

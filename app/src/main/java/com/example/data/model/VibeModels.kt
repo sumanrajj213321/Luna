@@ -124,6 +124,8 @@ data class UserProfile(
     val titleExpiresAt: Map<String, Timestamp> = emptyMap(),
     val ownedFrameIds: List<String> = emptyList(),
     val activeFrameId: String = "",
+    val ownedChatBubbleIds: List<String> = emptyList(),
+    val activeChatBubbleId: String = "",
     val officialFrameEquipped: Boolean = false,
     val frameExpiresAt: Map<String, Timestamp> = emptyMap(),
     val newcomerFrameGrantedAt: Timestamp? = null,
@@ -158,16 +160,26 @@ data class UserProfile(
     val isVipActive: Boolean
         get() = vipLevel > 0L && (vipExpiresAt?.toDate()?.after(java.util.Date()) == true)
 
+    // Legacy title purchases may have no expiry entry. Treat a missing expiry as
+    // legacy-owned; only an explicit expiry timestamp in the past makes it inactive.
     fun isTitleActive(itemId: String): Boolean =
         itemId.isNotBlank() && itemId in ownedTitleIds &&
-            titleExpiresAt[itemId]?.toDate()?.after(java.util.Date()) == true
+            (titleExpiresAt[itemId]?.toDate()?.after(java.util.Date()) ?: true)
 
+    // Only currently owned, unexpired titles count as equipped. This prevents
+    // stale/legacy active IDs from filling all six slots or reserving profile space.
     val equippedTitleIds: List<String>
-        get() = (activeTitleIds.ifEmpty { listOf(activeTitleId).filter { it.isNotBlank() } })
-            .distinct().filter { isTitleActive(it) }.take(6)
+        get() = (activeTitleIds + activeTitleId)
+            .asSequence()
+            .filter { isTitleActive(it) }
+            .distinct()
+            .take(6)
+            .toList()
 
     fun isFrameActive(itemId: String): Boolean =
-        if (itemId == "newcomer_frame") {
+        if (itemId == "vip_elite_frame_14") {
+            false
+        } else if (itemId == "newcomer_frame") {
             newcomerFrameExpiresAt?.toDate()?.after(java.util.Date()) == true
         } else {
             itemId.isNotBlank() && itemId in ownedFrameIds &&
@@ -231,7 +243,7 @@ data class VoiceRoom(
     val category: String = "Chill",
     val coverKey: String = "party_stage",
     val coverUrl: String = "",
-    val roomBackgroundKey: String = "scarlet_moon",
+    val roomBackgroundKey: String = "grey",
     val tags: List<String> = emptyList(),
     val listenerCount: Long = 0L,
     val activeSpeakersCount: Long = 1L,
@@ -536,7 +548,8 @@ data class RoomMessage(
     val createdAt: Timestamp? = null,
     val giftQuantity: Long = 1L,
     val targetSeatUserId: String = "",
-    val emojiId: String = ""
+    val emojiId: String = "",
+    val chatBubbleId: String = ""
 )
 
 @Keep
@@ -615,6 +628,7 @@ data class DirectMessage(
     val replyToText: String = "",
     val voiceData: String = "",
     val voiceDurationMs: Long = 0L,
+    val chatBubbleId: String = "",
     val createdAt: Timestamp? = null
 )
 
@@ -793,20 +807,57 @@ data class ShopCosmeticItem(
 )
 
 object VibeShopCatalog {
+    // Current uploaded title collection (11 original drawable-nodpi assets).
+    // Prices increase by 1,000 coins from 1,000 through 11,000.
     val titles = listOf(
-        ShopCosmeticItem("diamond_soul", "Diamond Soul", 1_000L, 0xFFB9E8FF, "3 days · Profile title"),
-        ShopCosmeticItem("heart_keeper", "Heart Keeper", 1_000L, 0xFFFF9EC8, "3 days · Profile title"),
-        ShopCosmeticItem("meowians", "Meowians", 1_000L, 0xFFD7B5FF, "3 days · Profile title"),
-        ShopCosmeticItem("power_speaker", "Power Speaker", 1_000L, 0xFFFFD27D, "3 days · Profile title"),
-        ShopCosmeticItem("royal_elite", "Royal Elite", 1_000L, 0xFFFFDFA0, "3 days · Profile title"),
-        ShopCosmeticItem("star_voyager", "Star Voyager", 1_000L, 0xFFB8B8FF, "3 days · Profile title"),
-        ShopCosmeticItem("vibe_icon", "Vibe Icon", 1_000L, 0xFFFFA8D1, "3 days · Profile title"),
-        ShopCosmeticItem("voice_legend", "Voice Legend", 1_000L, 0xFF9CEBDB, "3 days · Profile title")
+        ShopCosmeticItem("boss", "Boss", 1_000L, 0xFFFFB84D, "3 days · Profile title"),
+        ShopCosmeticItem("diamond_duchess", "Diamond Duchess", 2_000L, 0xFF9BD7FF, "3 days · Profile title"),
+        ShopCosmeticItem("elite_ruler", "Elite Ruler", 3_000L, 0xFFB69CFF, "3 days · Profile title"),
+        ShopCosmeticItem("pk_king", "PK King", 4_000L, 0xFFFFD166, "3 days · Profile title"),
+        ShopCosmeticItem("pk_queen", "PK Queen", 5_000L, 0xFFFF91C8, "3 days · Profile title"),
+        ShopCosmeticItem("pure_love", "Pure Love", 6_000L, 0xFFFF9EC8, "3 days · Profile title"),
+        ShopCosmeticItem("royal_phantom", "Royal Phantom", 7_000L, 0xFF9D8CFF, "3 days · Profile title"),
+        ShopCosmeticItem("singer", "Singer", 8_000L, 0xFF70D6C3, "3 days · Profile title"),
+        ShopCosmeticItem("super_rich", "Super Rich", 9_000L, 0xFFFFC857, "3 days · Profile title"),
+        ShopCosmeticItem("vibe_master", "Vibe Master", 10_000L, 0xFF65DFA7, "3 days · Profile title"),
+        ShopCosmeticItem("vip_member", "VIP Member", 11_000L, 0xFFE6A5F7, "3 days · Profile title")
     )
     val frames = listOf(
-        ShopCosmeticItem("newcomer_frame", "Newcomer", 0L, 0xFF37B8A4, "FREE · 7 days for every account"),
-        ShopCosmeticItem("purple_music", "Purple Music", 1_000L, 0xFF8B2BFF, "Purple Music frame · 3 days"),
-        ShopCosmeticItem("new_year_2027", "New Year 2027", 500_000L, 0xFF87CEFA, "Sky-blue glitter frame with a shining silver 2027 banner · 30 days")
+        ShopCosmeticItem("uploaded_frame_01", "Profile Frame", 1100L, 0xFFFF6B8A, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_02", "Profile Frame", 1200L, 0xFF8B5CF6, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_03", "Profile Frame", 1300L, 0xFF06B6D4, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_05", "Profile Frame", 1500L, 0xFF10B981, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_06", "Profile Frame", 1600L, 0xFFEC4899, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_07", "Profile Frame", 1700L, 0xFF6366F1, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_08", "Profile Frame", 1800L, 0xFF14B8A6, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_09", "Profile Frame", 1900L, 0xFFFF6B8A, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_10", "Profile Frame", 2000L, 0xFF8B5CF6, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_11", "Profile Frame", 2100L, 0xFF06B6D4, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_12", "Profile Frame", 2200L, 0xFFF59E0B, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_13", "Profile Frame", 2300L, 0xFF10B981, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_14", "Profile Frame", 2400L, 0xFFEC4899, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_15", "Profile Frame", 2500L, 0xFF6366F1, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_16", "Profile Frame", 2600L, 0xFF14B8A6, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_21", "Profile Frame", 3100L, 0xFF10B981, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_22", "Profile Frame", 3200L, 0xFFEC4899, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_23", "Profile Frame", 3300L, 0xFF6366F1, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_26", "Profile Frame", 3600L, 0xFF8B5CF6, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_27", "Profile Frame", 3700L, 0xFF06B6D4, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_28", "Profile Frame", 3800L, 0xFFF59E0B, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_29", "Profile Frame", 3900L, 0xFF10B981, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_30", "Profile Frame", 4000L, 0xFFEC4899, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_32", "Profile Frame", 4200L, 0xFF14B8A6, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_33", "Profile Frame", 4300L, 0xFFFF6B8A, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_35", "Profile Frame", 4500L, 0xFF06B6D4, "Uploaded profile frame · 3 days"),
+        ShopCosmeticItem("uploaded_frame_36", "Profile Frame", 4600L, 0xFFF59E0B, "Uploaded profile frame · 3 days"),
+    )
+    val chatBubbles = listOf(
+        ShopCosmeticItem("star_witch", "Celestial Bloom", 1_500L, 0xFFB98BFF, "3 days · Chat bubble"),
+        ShopCosmeticItem("fire_dragon", "Inferno Crest", 2_000L, 0xFFFF7043, "3 days · Chat bubble"),
+        ShopCosmeticItem("neon_diamonds", "Lunar Prism", 2_500L, 0xFF39D5FF, "3 days · Chat bubble"),
+        ShopCosmeticItem("cute_chick_kitty", "Peach Paws", 1_500L, 0xFFFFA6CE, "3 days · Chat bubble"),
+        ShopCosmeticItem("cyber_mecha", "Cyber Pulse", 2_500L, 0xFF7D9EFF, "3 days · Chat bubble"),
+        ShopCosmeticItem("steampunk_brass", "Brass Symphony", 2_000L, 0xFFD6A15D, "3 days · Chat bubble")
     )
     val badges = listOf(
         ShopCosmeticItem("lucky_star", "Lucky Star", 0L, 0xFF34D399, "A free bright start"),
@@ -876,8 +927,6 @@ object VibeCatalogDefaults {
         VipTier(8, "VIP 8 · Stellar", 600_000L, 0xFFD81B60, "Stellar Burst", listOf("VIP 8 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
         VipTier(9, "VIP 9 · Celestial", 900_000L, 0xFF5E35B1, "Celestial Arrival", listOf("VIP 9 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
         VipTier(10, "VIP 10 · Imperial", 1_300_000L, 0xFF3949AB, "Imperial Lightfall", listOf("VIP 10 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
-        VipTier(11, "VIP 11 · Sovereign", 1_800_000L, 0xFF00838F, "Sovereign Portal", listOf("VIP 11 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
-        VipTier(12, "VIP 12 · Divine", 2_500_000L, 0xFFAD1457, "Divine Galaxy", listOf("VIP 12 Exclusive Badge", "Premium VIP frame", "30-day VIP membership")),
     )
 }
 

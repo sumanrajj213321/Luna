@@ -231,6 +231,11 @@ class UserRepository(
         combine(
             db.collection("users")
                 .whereEqualTo("accountStatus", "ACTIVE")
+                // Explore only renders the first 12 users. Keep a small, recent
+                // candidate window instead of downloading every active account
+                // to every client. This bounds the initial listener read cost.
+                .orderBy("lastSeenAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .limit(50)
                 .snapshots(),
             presenceClock()
         ) { snapshot, nowMillis ->
@@ -612,63 +617,105 @@ class UserRepository(
         val uid = requireUserId()
         val docPath = "users/$uid"
         return try {
-            if (category == "TITLE") {
-                val title = com.example.data.model.VibeShopCatalog.titles.firstOrNull { it.id == itemId }
-                    ?: throw IllegalArgumentException("Invalid title item.")
-                FirebaseFunctions.getInstance("asia-south1")
-                    .getHttpsCallable("purchaseShopTitle")
-                    .call(mapOf("titleId" to itemId))
-                    .await()
-                return Result.success(Unit)
-            }
-            if (category == "BADGE") {
-                val badge = com.example.data.model.VibeShopCatalog.badges.firstOrNull { it.id == itemId }
-                    ?: throw IllegalArgumentException("Invalid badge item.")
+            if (category == "CHAT_BUBBLE") {
+                val prices = mapOf(
+                    "star_witch" to 1500L,
+                    "fire_dragon" to 2000L,
+                    "neon_diamonds" to 2500L,
+                    "cute_chick_kitty" to 1500L,
+                    "cyber_mecha" to 2500L,
+                    "steampunk_brass" to 2000L
+                )
+                val price = prices[itemId] ?: throw IllegalArgumentException("Invalid chat bubble item.")
                 val profileRef = db.collection("users").document(uid)
                 db.runTransaction { transaction ->
                     val snapshot = transaction.get(profileRef)
                     require(snapshot.exists()) { "Profile not found." }
-                    val owned = (snapshot.get("ownedBadgeIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-                    require(itemId !in owned) { "You already own this badge." }
-                    val coins = snapshot.getLong("coinBalance") ?: 0L
-                    require(coins >= badge.coinPrice) { "Insufficient coins. Need ${badge.coinPrice} coins." }
+                    val coinBalance = snapshot.getLong("coinBalance") ?: 0L
+                    require(coinBalance >= price) { "Not enough coins. Need $price coins." }
+                    val owned = (snapshot.get("ownedChatBubbleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                    require(itemId !in owned) { "You already own this chat bubble." }
                     transaction.update(profileRef, mapOf(
-                        "coinBalance" to (coins - badge.coinPrice),
-                        "ownedBadgeIds" to (owned + itemId).distinct(),
+                        "coinBalance" to coinBalance - price,
+                        "ownedChatBubbleIds" to (owned + itemId),
                         "updatedAt" to FieldValue.serverTimestamp()
                     ))
+                    null
                 }.await()
                 return Result.success(Unit)
             }
-            require(category == "FRAME") { "Unsupported shop category." }
-            require(com.example.data.model.VibeShopCatalog.frames.any { it.id == itemId }) {
-                "Invalid frame item."
-            }
-            val frame = com.example.data.model.VibeShopCatalog.frames.first { it.id == itemId }
             val profileRef = db.collection("users").document(uid)
             db.runTransaction { transaction ->
                 val snapshot = transaction.get(profileRef)
                 require(snapshot.exists()) { "Profile not found." }
-                val owned = (snapshot.get("ownedFrameIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-                val expiryMap = (snapshot.get("frameExpiresAt") as? Map<*, *>)?.entries
-                    ?.mapNotNull { (key, value) -> (key as? String)?.let { it to value } }?.toMap()?.toMutableMap()
-                    ?: mutableMapOf()
-                val oldExpiry = expiryMap[itemId] as? Timestamp
-                require(oldExpiry == null || oldExpiry.toDate().time <= System.currentTimeMillis()) {
-                    "You already own this frame."
+                val coinBalance = snapshot.getLong("coinBalance") ?: 0L
+                val now = System.currentTimeMillis()
+                val expiryDuration = 3L * 24 * 60 * 60 * 1000
+                when (category) {
+                    "TITLE" -> {
+                        val item = com.example.data.model.VibeShopCatalog.titles.firstOrNull { it.id == itemId }
+                            ?: throw IllegalArgumentException("Invalid title item.")
+                        val prices = mapOf(
+                            "boss" to 1000L, "diamond_duchess" to 2000L,
+                            "elite_ruler" to 3000L, "pk_king" to 4000L,
+                            "pk_queen" to 5000L, "pure_love" to 6000L,
+                            "royal_phantom" to 7000L, "singer" to 8000L,
+                            "super_rich" to 9000L, "vibe_master" to 10000L,
+                            "vip_member" to 11000L
+                        )
+                        val price = prices[itemId] ?: throw IllegalArgumentException("Invalid title item.")
+                        val expiryMap = (snapshot.get("titleExpiresAt") as? Map<*, *>)
+                            ?.entries?.mapNotNull { (key, value) -> (key as? String)?.let { it to value } }?.toMap()
+                            ?: emptyMap()
+                        val currentExpiry = expiryMap[itemId] as? Timestamp
+                        require(currentExpiry == null || currentExpiry.toDate().time <= now) {
+                            "You already own this title. It expires first."
+                        }
+                        require(coinBalance >= price) { "Not enough coins. Need $price coins." }
+                        val owned = (snapshot.get("ownedTitleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                        val expiry = Timestamp(Date(now + expiryDuration))
+                        transaction.update(profileRef, mapOf(
+                            "coinBalance" to coinBalance - price,
+                            "ownedTitleIds" to if (itemId in owned) owned else owned + itemId,
+                            "titleExpiresAt" to (expiryMap + (itemId to expiry)),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        ))
+                    }
+                    "FRAME" -> {
+                        val item = com.example.data.model.VibeShopCatalog.frames.firstOrNull { it.id == itemId }
+                            ?: throw IllegalArgumentException("Invalid frame item.")
+                        val price = item.coinPrice
+                        val expiryMap = (snapshot.get("frameExpiresAt") as? Map<*, *>)
+                            ?.entries?.mapNotNull { (key, value) -> (key as? String)?.let { it to value } }?.toMap()
+                            ?: emptyMap()
+                        val currentExpiry = expiryMap[itemId] as? Timestamp
+                        require(currentExpiry == null || currentExpiry.toDate().time <= now) {
+                            "You already own this frame. It expires first."
+                        }
+                        require(coinBalance >= price) { "Not enough coins. Need $price coins." }
+                        val owned = (snapshot.get("ownedFrameIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                        val expiryMillis = when {
+                            itemId.startsWith("uploaded_frame_") || itemId == "purple_music" -> expiryDuration
+                            itemId == "new_year_2027" -> 30L * 24 * 60 * 60 * 1000
+                            itemId.startsWith("vip_dragon_") || itemId.startsWith("vip_gold_banner_") ->
+                                (snapshot.get("vipExpiresAt") as? Timestamp)?.toDate()?.time
+                                    ?: throw IllegalArgumentException("An active VIP subscription is required.")
+                            else -> 7L * 24 * 60 * 60 * 1000
+                        }
+                        val expiry = if (itemId.startsWith("vip_dragon_") || itemId.startsWith("vip_gold_banner_"))
+                            Timestamp(Date(expiryMillis)) else Timestamp(Date(now + expiryMillis))
+                        transaction.update(profileRef, mapOf(
+                            "coinBalance" to coinBalance - price,
+                            "ownedFrameIds" to if (itemId in owned) owned else owned + itemId,
+                            "activeFrameId" to itemId,
+                            "frameExpiresAt" to (expiryMap + (itemId to expiry)),
+                            "lastFramePurchaseAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        ))
+                    }
+                    else -> throw IllegalArgumentException("Unsupported shop category.")
                 }
-                val coins = snapshot.getLong("coinBalance") ?: 0L
-                require(coins >= frame.coinPrice) { "Insufficient coins. Need ${frame.coinPrice} coins." }
-                val expiry = Timestamp(java.util.Date(System.currentTimeMillis() + 3L * 24L * 60L * 60L * 1000L))
-                expiryMap[itemId] = expiry
-                transaction.update(profileRef, mapOf(
-                    "coinBalance" to (coins - frame.coinPrice),
-                    "ownedFrameIds" to (owned + itemId).distinct(),
-                    "activeFrameId" to itemId,
-                    "frameExpiresAt" to expiryMap,
-                    "lastFramePurchaseAt" to FieldValue.serverTimestamp(),
-                    "updatedAt" to FieldValue.serverTimestamp()
-                ))
+                Unit
             }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -684,29 +731,64 @@ class UserRepository(
         val docPath = "users/$uid"
         return try {
             val profileRef = db.collection("users").document(uid)
+            if (category == "CHAT_BUBBLE") {
+                db.runTransaction { transaction ->
+                    val snapshot = transaction.get(profileRef)
+                    require(snapshot.exists()) { "Profile not found." }
+                    val owned = (snapshot.get("ownedChatBubbleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                    val bubbleId = itemId?.takeIf { it.isNotBlank() }.orEmpty()
+                    if (bubbleId.isNotEmpty()) {
+                        require(com.example.data.model.VibeShopCatalog.chatBubbles.any { it.id == bubbleId }) { "Invalid chat bubble." }
+                        require(bubbleId in owned) { "Purchase this chat bubble before wearing it." }
+                    }
+                    transaction.update(profileRef, mapOf(
+                        "activeChatBubbleId" to bubbleId,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                }.await()
+                return Result.success(Unit)
+            }
             if (category == "TITLE") {
                 db.runTransaction { transaction ->
                     val snapshot = transaction.get(profileRef)
                     require(snapshot.exists()) { "Profile not found." }
                     val owned = (snapshot.get("ownedTitleIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                    val validShopTitleIds = com.example.data.model.VibeShopCatalog.titles.mapTo(hashSetOf()) { it.id }
                     val expiryMap = snapshot.get("titleExpiresAt") as? Map<*, *> ?: emptyMap<Any, Any>()
                     val now = System.currentTimeMillis()
-                    // Drop expired/invalid legacy entries before toggling. Otherwise an
-                    // expired first title can make Firestore reject a valid new equip.
-                    val storedActive = (snapshot.get("activeTitleIds") as? List<*>)
-                        ?.filterIsInstance<String>()?.distinct()
-                        ?: listOfNotNull(snapshot.getString("activeTitleId")?.takeIf { it.isNotBlank() })
+                    // Ignore legacy/removed title IDs so the transaction uses the same
+                    // six-slot count shown by the current Titles shop.
+                    // Expired or unowned entries must not reserve a slot.
+                    // Merge the legacy primary field with the multi-equip list.
+                    // Some older profile documents have both fields but an incomplete list.
+                    val storedActive = (
+                        (snapshot.get("activeTitleIds") as? List<*>)?.filterIsInstance<String>().orEmpty() +
+                            listOfNotNull(snapshot.getString("activeTitleId")?.takeIf { it.isNotBlank() })
+                        ).filter { it.isNotBlank() }.distinct()
                     val active = storedActive.filter { activeId ->
-                        activeId in owned &&
-                            (expiryMap[activeId] as? Timestamp)?.toDate()?.time?.let { it > now } == true
-                    }.toMutableList()
+                        val expiryValue = expiryMap[activeId]
+                        val expiryTime = when (expiryValue) {
+                            is Timestamp -> expiryValue.toDate().time
+                            is Date -> expiryValue.time
+                            is Number -> expiryValue.toLong()
+                            else -> null
+                        }
+                        activeId in validShopTitleIds && activeId in owned &&
+                            (expiryTime == null || expiryTime > now)
+                    }.distinct().toMutableList()
                     val titleId = itemId?.takeIf { it.isNotBlank() }
                     if (titleId == null) {
                         active.clear()
                     } else {
                         require(com.example.data.model.VibeShopCatalog.titles.any { it.id == titleId }) { "Invalid title." }
-                        val expiry = expiryMap[titleId] as? Timestamp
-                        require(titleId in owned && expiry != null && expiry.toDate().time > System.currentTimeMillis()) {
+                        val expiryValue = expiryMap[titleId]
+                        val expiryTime = when (expiryValue) {
+                            is Timestamp -> expiryValue.toDate().time
+                            is Date -> expiryValue.time
+                            is Number -> expiryValue.toLong()
+                            else -> null
+                        }
+                        require(titleId in owned && (expiryTime == null || expiryTime > System.currentTimeMillis())) {
                             "Purchase this title before equipping it."
                         }
                         if (titleId in active) active.remove(titleId) else {
@@ -765,7 +847,9 @@ class UserRepository(
                 db.runTransaction { transaction ->
                     val snapshot = transaction.get(profileRef)
                     require(snapshot.exists()) { "Profile not found." }
-                    if (frameId.isNotEmpty()) {
+                    if (frameId == "vip_elite_frame_14") {
+                        throw IllegalArgumentException("VIP levels above 10 are no longer available.")
+                    } else if (frameId.isNotEmpty()) {
                         val owned = (snapshot.get("ownedFrameIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
                         val expiryMap = snapshot.get("frameExpiresAt") as? Map<*, *> ?: emptyMap<Any, Any>()
                         val expiry = expiryMap[frameId] as? Timestamp

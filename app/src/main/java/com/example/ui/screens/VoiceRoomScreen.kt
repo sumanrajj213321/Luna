@@ -169,6 +169,8 @@ import com.example.data.model.UserProfile
 import com.example.data.model.VoiceRoom
 import com.example.data.model.VoiceSeat
 import com.example.data.model.VoiceStage
+import com.example.ui.components.ChatBubbleCornerSparkle
+import com.example.ui.components.ChatBubbleCornerMotion
 import com.example.ui.components.GiftBurstOverlay
 import com.example.ui.components.GiftCatalogArtwork
 import com.example.ui.components.FamilyTaillight
@@ -785,7 +787,7 @@ internal fun VoiceRoomStageContent(
         ) {
             // Keep the room owner's selected background visible in normal rooms and PK mode.
             // PK UI is layered above this shared background instead of replacing it.
-            AnimatedRoomBackground(backgroundKey = "sakura", modifier = Modifier.fillMaxSize())
+            AnimatedRoomBackground(backgroundKey = currentRoom.roomBackgroundKey, modifier = Modifier.fillMaxSize())
             if (currentRoom.pkEnabled) {
                 Canvas(Modifier.fillMaxSize()) {
                     val points = listOf(
@@ -905,6 +907,21 @@ internal fun VoiceRoomStageContent(
                                     modifier = Modifier.size(19.dp)
                                 )
                             }
+                        }
+
+                        IconButton(
+                            onClick = {
+                                preselectedGiftRecipientId = null
+                                showGiftSheet = true
+                                keyboardController?.hide()
+                            },
+                            modifier = Modifier.size(36.dp).testTag("room_chat_open_gifts")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CardGiftcard,
+                                contentDescription = "Send a gift in room",
+                                tint = VibeGold
+                            )
                         }
 
                         // Animated reactions are sent to the signed-in user's occupied seat.
@@ -1668,7 +1685,7 @@ internal fun VoiceRoomStageContent(
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 2.dp, vertical = 3.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                verticalAlignment = Alignment.Top,
                                 horizontalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
                                 if (msg.type != "SYSTEM") {
@@ -1688,13 +1705,23 @@ internal fun VoiceRoomStageContent(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                                         ) {
-                                            VipShiningNameText(
-                                                text = msg.senderName.ifBlank { "User" },
-                                                vipLevel = msg.senderVipLevel,
-                                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
+                                            if (msg.senderVipLevel > 0L) {
+                                                VipShiningNameText(
+                                                    text = msg.senderName.ifBlank { "User" },
+                                                    vipLevel = msg.senderVipLevel,
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            } else {
+                                                Text(
+                                                    text = msg.senderName.ifBlank { "User" },
+                                                    color = Color(0xFFB8B8C2),
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
                                             LevelBadge(
                                                 level = msg.senderLevel.coerceAtLeast(1L)
                                             )
@@ -1705,23 +1732,63 @@ internal fun VoiceRoomStageContent(
                                                 VipMiniBadge(msg.senderVipLevel)
                                             }
                                         }
-                                        // Keep the message on its own line beneath the sender name
-                                        // and badges, matching the original room-chat layout.
-                                        Text(
-                                            text = msg.text,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(top = 1.dp)
-                                                .testTag("room_chat_message_text"),
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                fontSize = 14.sp,
-                                                lineHeight = 18.sp,
-                                                fontWeight = FontWeight.Medium
-                                            ),
-                                            color = Color.White,
-                                            maxLines = 3,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                        // Room text bubbles use the same compact, content-sized artwork layout as Inbox.
+                                        if (msg.type == "TEXT" && msg.chatBubbleId.isNotBlank()) {
+                                            val bubbleRes = when (msg.chatBubbleId) {
+                                                "star_witch" -> R.drawable.yuna_bubble_sakura
+                                                "fire_dragon" -> R.drawable.yuna_bubble_planet
+                                                "neon_diamonds" -> R.drawable.yuna_bubble_moon
+                                                "cute_chick_kitty" -> R.drawable.yuna_bubble_kitten
+                                                "cyber_mecha" -> R.drawable.yuna_bubble_butterfly
+                                                "steampunk_brass" -> R.drawable.yuna_bubble_music
+                                                else -> 0
+                                            }
+                                            if (bubbleRes != 0) {
+                                                val bubbleWidth = (70 + msg.text.length * 6).coerceIn(112, 260).dp
+                                                val bubbleHeight = if (msg.text.length > 34) 76.dp else 62.dp
+                                                Box(
+                                                    modifier = Modifier.width(bubbleWidth).height(bubbleHeight).padding(top = 1.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Image(
+                                                        painter = painterResource(bubbleRes),
+                                                        contentDescription = null,
+                                                        modifier = Modifier.fillMaxSize(),
+                                                        contentScale = ContentScale.Fit
+                                                    )
+                                                    ChatBubbleCornerMotion(msg.chatBubbleId, Modifier.align(Alignment.TopEnd).padding(end = 5.dp, top = 3.dp))
+                                                    ChatBubbleCornerSparkle(Modifier.fillMaxSize())
+                                                    Text(
+                                                        msg.text,
+                                                        modifier = Modifier.fillMaxWidth(0.78f).padding(horizontal = 4.dp, vertical = 8.dp)
+                                                            .testTag("room_chat_message_text"),
+                                                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+                                                        color = Color.White,
+                                                        textAlign = TextAlign.Center,
+                                                        maxLines = 4,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            } else {
+                                                Text(msg.text, modifier = Modifier.padding(top = 1.dp).testTag("room_chat_message_text"), style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                            }
+                                        } else {
+                                            Surface(
+                                                modifier = Modifier.padding(top = 2.dp).widthIn(max = 270.dp),
+                                                shape = RoundedCornerShape(16.dp),
+                                                color = Color(0xFF1F2025)
+                                            ) {
+                                                Text(
+                                                    msg.text,
+                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                                                        .testTag("room_chat_message_text"),
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+                                                    color = Color.White,
+                                                    maxLines = 4,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
                                         if (msg.type == "GIFT") {
                                             Text(
                                                 text = "Get Charms +${CharmProgression.fromReceivedGiftCoins(msg.giftCoins)}",
@@ -2167,6 +2234,7 @@ internal fun VoiceRoomStageContent(
         HostSettingsSheet(
             room = currentRoom,
             stage = currentStage,
+            effectiveRoomLevel = roomLevel,
             isOwner = isOwner,
             onDismiss = { showHostSettings = false },
             onSaveSettings = { t, ann, cat, cover, keepCustom, backgroundKey, lock, pwd ->
@@ -3488,13 +3556,24 @@ private fun HostSeatTile(
         }
         if (!hideIdentity) {
             Spacer(modifier = Modifier.height(6.dp))
-            VipShiningNameText(
-                text = seat.occupantName,
-                vipLevel = seat.occupantVipLevel,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (seat.occupantVipLevel > 0L) {
+                VipShiningNameText(
+                    text = seat.occupantName,
+                    vipLevel = seat.occupantVipLevel,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    whiteBaseVipShimmer = true,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else {
+                Text(
+                    text = seat.occupantName,
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }

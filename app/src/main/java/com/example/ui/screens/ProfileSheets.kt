@@ -741,7 +741,7 @@ fun VipMembershipSheet(
                 }
             }
             item {
-                val activeTier = VibeCatalogDefaults.vipTiers.firstOrNull { it.level == profile.vipLevel.coerceAtMost(12L).toInt() }
+                val activeTier = VibeCatalogDefaults.vipTiers.firstOrNull { it.level == profile.vipLevel.coerceIn(0L, 10L).toInt() }
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = if (activeTier != null) VibeGold.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -888,7 +888,9 @@ fun SocialGraphSheet(
     blockedUsers: List<UserProfile> = emptyList(),
     showBlockedTab: Boolean = true,
     showFriendsTab: Boolean = false,
+    showOnlyBlockedTab: Boolean = false,
     onInspectUserById: ((String) -> Unit)? = null,
+    onFollowUser: ((FollowEdge) -> Unit)? = null,
     onUnblockUser: (String) -> Unit = {},
     onDismiss: () -> Unit
 ) {
@@ -896,15 +898,17 @@ fun SocialGraphSheet(
         val followerIds = followers.map { it.peerId }.toSet()
         following.filter { it.peerId in followerIds }
     }
-    val tabCount = (if (showFriendsTab) 1 else 0) + 2 + (if (showBlockedTab) 1 else 0)
+    val tabCount = if (showOnlyBlockedTab) 1 else (if (showFriendsTab) 1 else 0) + 2 + (if (showBlockedTab) 1 else 0)
     val initialIndex = (initialTab + if (showFriendsTab) 1 else 0).coerceIn(0, tabCount - 1)
     var selectedTab by remember(initialTab, showBlockedTab, showFriendsTab) { mutableIntStateOf(initialIndex) }
     var searchQuery by remember { mutableStateOf("") }
     val tabLabels = buildList {
-        if (showFriendsTab) add("Friend")
-        add("Followers")
-        add("Following")
-        if (showBlockedTab) add("Blocked")
+        if (showOnlyBlockedTab) add("Blocked") else {
+            if (showFriendsTab) add("Friend")
+            add("Followers")
+            add("Following")
+            if (showBlockedTab) add("Blocked")
+        }
     }
     val selectedEdges = when (tabLabels.getOrNull(selectedTab)) {
         "Friend" -> friends
@@ -965,7 +969,7 @@ fun SocialGraphSheet(
                     LazyColumn(
                         modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 18.dp),
                         contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (filteredEdges.isEmpty()) {
                             item {
@@ -980,9 +984,21 @@ fun SocialGraphSheet(
                             }
                         } else {
                             items(filteredEdges, key = { "edge_${tabLabels.getOrNull(selectedTab)}_${it.peerId}" }) { edge ->
-                                FollowEdgeRow(edge = edge, onClick = if (onInspectUserById != null) {
-                                    { onDismiss(); onInspectUserById(edge.peerId) }
-                                } else null)
+                                val isMutual = friends.any { it.peerId == edge.peerId }
+                                val tab = tabLabels.getOrNull(selectedTab)
+                                FollowEdgeRow(
+                                    edge = edge,
+                                    onClick = if (onInspectUserById != null) {
+                                        { onDismiss(); onInspectUserById(edge.peerId) }
+                                    } else null,
+                                    trailing = when {
+                                        isMutual -> "mutual"
+                                        tab == "Followers" -> "follow"
+                                        tab == "Following" -> "following"
+                                        else -> null
+                                    },
+                                    onFollow = { onFollowUser?.invoke(edge) }
+                                )
                             }
                         }
                     }
@@ -995,7 +1011,9 @@ fun SocialGraphSheet(
 @Composable
 private fun FollowEdgeRow(
     edge: FollowEdge,
-    onClick: (() -> Unit)?
+    onClick: (() -> Unit)?,
+    trailing: String? = null,
+    onFollow: () -> Unit = {}
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -1005,16 +1023,34 @@ private fun FollowEdgeRow(
             .then(
                 if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
             )
-            .padding(vertical = 4.dp)
+            .padding(vertical = 6.dp)
             .testTag("follow_edge_row_${edge.peerId}")
     ) {
-        VibeAvatar(edge.peerAvatarUrl, edge.peerName, size = 40.dp)
+        VibeAvatar(edge.peerAvatarUrl, edge.peerName, size = 56.dp)
         Text(
             text = edge.peerName,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f, fill = false)
+            modifier = Modifier.weight(1f)
         )
+        when (trailing) {
+            "mutual" -> Text(
+                text = "⇄",
+                color = Color(0xFF9EA4AE),
+                fontSize = 25.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.testTag("mutual_follow_${edge.peerId}")
+            )
+            "follow" -> TextButton(onClick = onFollow) {
+                Text("Follow", color = Color(0xFFFF4D83), fontSize = 15.sp)
+            }
+            "following" -> Text(
+                text = "Following",
+                color = Color(0xFF8E929B),
+                fontSize = 14.sp,
+                modifier = Modifier.testTag("following_state_${edge.peerId}")
+            )
+        }
     }
 }
 
