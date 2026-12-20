@@ -504,26 +504,30 @@ class RoomRepository(
             if (activeListeners.isEmpty()) {
                 flowOf(emptyList())
             } else {
-                val profileFlows = activeListeners.map { listener ->
-                    db.collection("users").document(listener.userId).snapshots()
-                        .map { document ->
-                            val profile = runCatching {
-                                document.toObject(
-                                    UserProfile::class.java,
-                                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-                                )
-                            }.getOrNull()
-                            val activeFrame = profile?.let { user ->
-                                VibeShopCatalog.frames.firstOrNull {
-                                    it.id == user.activeFrameId && user.isFrameActive(it.id)
+                // Batch occupant profile lookups in groups of 10. A separate
+                // document listener per audience member scales poorly in busy rooms.
+                val profileFlows = activeListeners.map { it.userId }.distinct().chunked(10).map { userIds ->
+                    db.collection("users")
+                        .whereIn(FieldPath.documentId(), userIds)
+                        .snapshots()
+                        .map { snapshot ->
+                            snapshot.documents.mapNotNull { document ->
+                                val profile = runCatching {
+                                    document.toObject(
+                                        UserProfile::class.java,
+                                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                                    )
+                                }.getOrNull() ?: return@mapNotNull null
+                                val activeFrame = VibeShopCatalog.frames.firstOrNull {
+                                    it.id == profile.activeFrameId && profile.isFrameActive(it.id)
                                 }
-                            }
-                            listener.userId to activeFrame?.colorArgb
+                                document.id to activeFrame?.colorArgb
+                            }.toMap()
                         }
-                        .catch { emit(listener.userId to null) }
+                        .catch { emit(emptyMap()) }
                 }
-                combine(profileFlows) { frameColors ->
-                    val colorsByUser = frameColors.toMap()
+                combine(profileFlows) { batches ->
+                    val colorsByUser = batches.flatMap { it.entries }.associate { it.toPair() }
                     activeListeners.map { listener ->
                         listener.copy(frameColorArgb = colorsByUser[listener.userId])
                     }
