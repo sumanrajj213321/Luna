@@ -165,9 +165,10 @@ class InboxRepository(
         return session.pageMutex.withLock {
             if (session.reachedBeginning) return@withLock false
             // Wait briefly for the initial newest-10 listener snapshot to establish its cursor.
-            repeat(40) {
-                if (session.initialPageLoaded) return@repeat
+            var waitCount = 0
+            while (!session.initialPageLoaded && waitCount < 40) {
                 kotlinx.coroutines.delay(50L)
+                waitCount++
             }
             val cursor = session.oldestLoadedDocument ?: return@withLock false
             val page = db.collection("conversations").document(conversationId)
@@ -177,7 +178,7 @@ class InboxRepository(
                 .limit(10)
                 .get()
                 .await()
-            if (page.isEmpty) {
+            if (page.documents.isEmpty()) {
                 session.reachedBeginning = true
                 return@withLock false
             }
@@ -186,7 +187,7 @@ class InboxRepository(
                 DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
             )
             session.oldestLoadedDocument = page.documents.lastOrNull()
-            session.reachedBeginning = page.size() < 10
+            session.reachedBeginning = page.documents.size < 10
             session.messages.value = (session.messages.value + older)
                 .associateBy { it.id }
                 .values
