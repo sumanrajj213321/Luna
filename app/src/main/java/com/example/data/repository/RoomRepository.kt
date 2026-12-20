@@ -114,41 +114,21 @@ class RoomRepository(
         }
     }
 
+    // Room documents already maintain listenerCount and activeSpeakersCount as part
+    // of join/leave/seat transactions. Reuse those counters in the browse list rather
+    // than opening three extra listeners (sessions, seats, partner seat) for every
+    // LIVE room. The old fan-out could reach 45 listeners with only 15 LIVE rooms.
     fun observeLiveRooms(): Flow<List<VoiceRoom>> =
         db.collection("rooms").whereEqualTo("status", "LIVE").snapshots()
-            .map { it.toObjects(VoiceRoom::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
-            .flatMapLatest { rooms ->
-                if (rooms.isEmpty()) flowOf(emptyList())
-                else {
-                    val roomCountFlows = rooms.map { room ->
-                        val roomRef = db.collection("rooms").document(room.id)
-                        val sessionsFlow = observeActiveRoomSessionIds(room.id)
-                            .onStart { emit(emptySet()) }
-                        val seatsFlow = roomRef.collection("seats").snapshots()
-                            .map { snap -> snap.documents.mapNotNull { it.getString("occupantId") }.filter { it.isNotBlank() }.toSet() }
-                            .onStart { emit(emptySet()) }
-                        val partnerFlow = roomRef.collection("partner_seat").document("current").snapshots()
-                            .map { snap -> snap.getString("occupantId")?.takeIf { it.isNotBlank() }?.let(::setOf) ?: emptySet() }
-                            .onStart { emit(emptySet()) }
-                        // Count the dedicated Partner Seat as an active speaker without
-                        // changing the strict host + eight regular seat invariant.
-                        combine(sessionsFlow, seatsFlow, partnerFlow) { sessionIds, seatedIds, partnerIds ->
-                            val activeSeats = (seatedIds + partnerIds).intersect(sessionIds)
-                            room.copy(
-                                listenerCount = (sessionIds - activeSeats).size.toLong(),
-                                activeSpeakersCount = activeSeats.size.toLong(),
-                                activeMemberIds = sessionIds.toList()
-                            )
-                        }
-                    }
-                    combine(roomCountFlows) { updated ->
-                        updated.toList().sortedByDescending { (if (it.featured) 100000L else 0L) + it.listenerCount + it.activeSpeakersCount }
-                    }.onStart {
-                        emit(rooms.sortedByDescending { (if (it.featured) 100000L else 0L) + it.listenerCount + it.activeSpeakersCount })
-                    }
+            .map { snapshot ->
+                snapshot.toObjects(
+                    VoiceRoom::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                ).sortedByDescending {
+                    (if (it.featured) 100000L else 0L) +
+                        it.listenerCount + it.activeSpeakersCount
                 }
             }
-
 
     suspend fun heartbeatRoomSession(roomId: String, userId: String): Result<Unit> = runCatching {
         require(userId.isNotBlank() && FirebaseAuth.getInstance().currentUser?.uid == userId) {
