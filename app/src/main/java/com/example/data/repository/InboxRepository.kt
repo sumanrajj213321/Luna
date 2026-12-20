@@ -106,6 +106,8 @@ class InboxRepository(
     fun observeConversations(userId: String): Flow<List<Conversation>> =
         db.collection("conversations")
             .whereArrayContains("participantIds", userId)
+            .orderBy("updatedAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(50)
             .snapshots()
             .map { snapshot ->
                 snapshot.toObjects(Conversation::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
