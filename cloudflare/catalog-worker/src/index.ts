@@ -29,8 +29,15 @@ async function verifyFirebaseToken(request: Request, projectId: string): Promise
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   const parts = token.split(".");
   if (parts.length !== 3) throw new Error("Sign in is required.");
-  const header = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[0])));
-  const claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[1])));
+  let header: { alg?: string; kid?: string };
+  let claims: { aud?: string; iss?: string; sub?: string; exp?: number; iat?: number };
+  try {
+    header = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[0])));
+    claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[1])));
+  } catch {
+    throw new Error("Invalid or expired sign-in token.");
+  }
+
   const now = Math.floor(Date.now() / 1000);
   if (header.alg !== "RS256" || typeof header.kid !== "string" ||
       claims.aud !== projectId || claims.iss !== "https://securetoken.google.com/" + projectId ||
@@ -52,7 +59,7 @@ async function verifyFirebaseToken(request: Request, projectId: string): Promise
   return claims.sub;
 }
 
-const CATALOG_TYPES = new Set(["gift", "frame", "title", "charm", "room_background", "vip"]);
+const CATALOG_TYPES = new Set(["gift", "frame", "title", "badge", "charm", "room_background", "vip"]);
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const headers = cors(request, env);
