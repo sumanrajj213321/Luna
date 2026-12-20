@@ -217,23 +217,11 @@ class VibePlayViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
+    // Gift catalogue entries and prices are curated in-app and are not writable from
+    // Firestore (see firestore.rules). Keep the catalogue local to avoid opening a
+    // Firestore listener and paying repeated reads just to retrieve an "active" flag.
     val activeGiftsCatalog: StateFlow<List<GiftCatalogItem>> =
-        roomRepository.observeActiveGifts()
-            .map { remote ->
-                val curatedById = remote
-                    .filter { gift -> VibeCatalogDefaults.defaultGifts.any { it.id == gift.id } }
-                    .associateBy { it.id }
-                VibeCatalogDefaults.defaultGifts.map { defaultGift ->
-                    val remoteGift = curatedById[defaultGift.id]
-                    // Keep curated prices authoritative so stale Firestore values cannot overwrite them.
-                    defaultGift.copy(active = remoteGift?.active ?: true)
-                }
-            }
-            .catch { error ->
-                unwrapFirestoreError(error)
-                emit(VibeCatalogDefaults.defaultGifts)
-            }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), VibeCatalogDefaults.defaultGifts)
+        MutableStateFlow(VibeCatalogDefaults.defaultGifts)
 
     init {
         retryProfileInit()
