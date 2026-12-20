@@ -2924,10 +2924,17 @@ private fun VisitorsCenterScreen(
                                 if (!loadingOlder) {
                                     loadingOlder = true
                                     notificationScope.launch {
-                                        val older = onLoadOlder(displayedNotifications.last())
-                                        displayedNotifications = (displayedNotifications + older).distinctBy { it.id }
-                                        canLoadOlder = older.size >= 10
-                                        loadingOlder = false
+                                        try {
+                                            val older = onLoadOlder(displayedNotifications.last())
+                                            displayedNotifications = (displayedNotifications + older)
+                                                .distinctBy { it.id }
+                                                .sortedByDescending { it.createdAt?.seconds ?: 0L }
+                                            canLoadOlder = older.size >= 10
+                                        } catch (error: Exception) {
+                                            android.util.Log.w("VibePlay", "Unable to load older notifications", error)
+                                        } finally {
+                                            loadingOlder = false
+                                        }
                                     }
                                 }
                             },
