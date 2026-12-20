@@ -273,14 +273,11 @@ private fun AuthenticatedVibePlayApp(
     val activeUsers by viewModel.activeUsers.collectAsStateWithLifecycle()
     val privateAccount by viewModel.privateAccount.collectAsStateWithLifecycle()
     val followingList by viewModel.followingList.collectAsStateWithLifecycle()
-    val followersList by viewModel.followersList.collectAsStateWithLifecycle()
     val pinnedConversationIds by viewModel.pinnedConversationIds.collectAsStateWithLifecycle()
     val conversations by viewModel.conversations.collectAsStateWithLifecycle()
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
-    val giftHistory by viewModel.giftHistory.collectAsStateWithLifecycle()
     val giftRankings by viewModel.giftRankings.collectAsStateWithLifecycle()
     val activeGifts by viewModel.activeGiftsCatalog.collectAsStateWithLifecycle()
-    val latestGlobalGiftAnnouncement by viewModel.latestGlobalGiftAnnouncement.collectAsStateWithLifecycle()
     val recentRoomIds by viewModel.recentRoomIds.collectAsStateWithLifecycle()
     val darkTheme = false
     val roomEffectsEnabled by viewModel.roomEffectsEnabled.collectAsStateWithLifecycle()
@@ -563,14 +560,7 @@ private fun AuthenticatedVibePlayApp(
                                     gender = it.peerGender
                                 )
                             }
-                            ?: followersList.firstOrNull { it.peerId == targetId }?.let {
-                                UserProfile(
-                                    userId = it.peerId,
-                                    username = it.peerName,
-                                    avatarUrl = it.peerAvatarUrl,
-                                    gender = it.peerGender
-                                )
-                            }
+
                         if (targetId != currentUser.userId) {
                             val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
                             val ownerRef = db.collection("users").document(targetId)
@@ -752,6 +742,7 @@ private fun AuthenticatedVibePlayApp(
                                 }
 
                                 composable("top_gifters") {
+                                    val giftHistory by viewModel.giftHistory.collectAsStateWithLifecycle()
                                     TopGiftersScreen(
                                         recipient = currentUser,
                                         transactions = giftHistory,
@@ -859,6 +850,8 @@ private fun AuthenticatedVibePlayApp(
                                             viewModel.sendInboxGift(conv, currentUser, gift, quantity)
                                         },
                                         observeMessages = { convId -> viewModel.observeDirectMessages(convId) },
+                                        loadOlderMessages = { convId -> viewModel.loadOlderDirectMessages(convId) },
+                                        onLoadOlderNotifications = { oldest -> viewModel.loadOlderNotifications(oldest) },
                                         onSendMessage = { conv, text, imageUri, replyTo ->
                                             viewModel.sendDirectMessage(conv, currentUser, text, imageUri, replyTo)
                                         },
@@ -882,6 +875,8 @@ private fun AuthenticatedVibePlayApp(
                                 }
 
                                 composable(MainTab.Profile.route) {
+                                    val followersList by viewModel.followersList.collectAsStateWithLifecycle()
+                                    val giftHistory by viewModel.giftHistory.collectAsStateWithLifecycle()
                                     ProfileScreen(
                                         profile = currentUser,
                                         darkTheme = darkTheme,
@@ -1059,23 +1054,28 @@ private fun AuthenticatedVibePlayApp(
                         }
                     }
                 }
-                GlobalGiftAnnouncementTicker(
-                    announcement = latestGlobalGiftAnnouncement,
-                    onJoinRoom = { roomId ->
-                        liveRoomsList.firstOrNull { it.id == roomId }?.let { room ->
-                            tryOpenRoom(room)
-                        } ?: run {
-                            activeRoomId = roomId
-                                            navController.navigate("room/$roomId") {
-                                launchSingleTop = true
+                if (currentRoute == MainTab.Home.route) {
+                    val latestGlobalGiftAnnouncement by viewModel.latestGlobalGiftAnnouncement.collectAsStateWithLifecycle()
+                    GlobalGiftAnnouncementTicker(
+                        announcement = latestGlobalGiftAnnouncement,
+                        onJoinRoom = { roomId ->
+                            liveRoomsList.firstOrNull { it.id == roomId }?.let { room ->
+                                tryOpenRoom(room)
+                            } ?: run {
+                                activeRoomId = roomId
+                                navController.navigate("room/$roomId") {
+                                    launchSingleTop = true
+                                }
                             }
-                        }
-                    },
-                    modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
-                )
+                        },
+                        modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
+                    )
+                }
             }
 
             inspectedUser?.let { target ->
+                val followersList by viewModel.followersList.collectAsStateWithLifecycle()
+                val giftHistory by viewModel.giftHistory.collectAsStateWithLifecycle()
                 val isFollowing = followingList.any { it.peerId == target.userId }
                 if (isVoiceRoomScreen && !showFullProfileFromRoom) {
                     RoomQuickProfileDialog(
@@ -1166,6 +1166,7 @@ private fun AuthenticatedVibePlayApp(
                     currentUserId = currentUser.userId,
                     notifications = notifications,
                     onMarkRead = { viewModel.markNotificationRead(it) },
+                    onLoadOlder = { oldest -> viewModel.loadOlderNotifications(oldest) },
                     onMarkAllRead = { viewModel.markAllNotificationsRead(notifications) },
                     onOpenRoomById = { roomId ->
                         showNotificationsSheet = false

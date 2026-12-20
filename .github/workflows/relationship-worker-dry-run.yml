@@ -1,4 +1,4 @@
-name: Relationship Worker (Guarded)
+name: Relationship Worker (Manual, Quota Guarded)
 
 on:
   workflow_dispatch:
@@ -20,8 +20,6 @@ on:
     paths:
       - 'scripts/relationship-worker-dry-run.js'
       - '.github/workflows/relationship-worker-dry-run.yml'
-  schedule:
-    - cron: "17 * * * *"
 
 concurrency:
   group: relationship-worker-main
@@ -41,7 +39,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Install Firebase Admin SDK
         working-directory: functions
@@ -49,12 +47,6 @@ jobs:
 
       - name: Validate worker syntax
         run: node --check scripts/relationship-worker-dry-run.js
-
-      - name: Enforce safe mode for automatic runs
-        if: github.event_name == 'push'
-        run: |
-          echo "Automatic push runs are read-only."
-          echo "RELATIONSHIP_WORKER_MODE=dry-run" >> "$GITHUB_ENV"
 
       - name: Configure free scheduled production processing
         if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
@@ -79,7 +71,11 @@ jobs:
             echo "RELATIONSHIP_WORKER_MODE=dry-run" >> "$GITHUB_ENV"
           fi
 
+      # Running a full collection scan on every push or hourly schedule can
+      # exhaust the Firebase free quota. Keep pushes syntax-only; run the
+      # worker only when an operator explicitly dispatches it.
       - name: Run relationship worker
+        if: github.event_name == 'workflow_dispatch'
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           NODE_PATH: ${{ github.workspace }}/functions/node_modules

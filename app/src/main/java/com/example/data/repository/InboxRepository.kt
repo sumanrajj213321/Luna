@@ -25,7 +25,15 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.tasks.await
 
 private fun familyGiftExpFieldsInbox(family: com.google.firebase.firestore.DocumentSnapshot, coinCost: Long, giftId: String): Map<String, Any> {
@@ -98,19 +106,98 @@ class InboxRepository(
     fun observeConversations(userId: String): Flow<List<Conversation>> =
         db.collection("conversations")
             .whereArrayContains("participantIds", userId)
+            .orderBy("updatedAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(50)
             .snapshots()
             .map { snapshot ->
                 snapshot.toObjects(Conversation::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                     .sortedByDescending { it.updatedAt?.seconds ?: 0L }
             }
 
-    fun observeMessages(conversationId: String): Flow<List<DirectMessage>> =
-        db.collection("conversations").document(conversationId).collection("messages")
-            .snapshots()
-            .map { snapshot ->
-                snapshot.toObjects(DirectMessage::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                    .sortedBy { it.createdAt?.seconds ?: Long.MAX_VALUE }
+    private data class MessagePageSession(
+        val messages: MutableStateFlow<List<DirectMessage>> = MutableStateFlow(emptyList()),
+        val pageMutex: Mutex = Mutex(),
+        @Volatile var oldestLoadedDocument: DocumentSnapshot? = null,
+        @Volatile var initialPageLoaded: Boolean = false,
+        @Volatile var reachedBeginning: Boolean = false
+    )
+
+    // Keep loaded pages in memory while this repository is alive. Firestore's
+    // Android local persistence supplies the disk cache across app restarts.
+    private val messageSessions = ConcurrentHashMap<String, MessagePageSession>()
+
+    private fun messageSession(conversationId: String): MessagePageSession =
+        messageSessions.getOrPut(conversationId) { MessagePageSession() }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeMessages(conversationId: String): Flow<List<DirectMessage>> = callbackFlow {
+        val session = messageSession(conversationId)
+        val stateJob = launch {
+            session.messages.collect { trySend(it).isSuccess }
+        }
+        val registration = db.collection("conversations").document(conversationId)
+            .collection("messages")
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(10)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) return@addSnapshotListener
+                val newest = snapshot.documents
+                if (!session.initialPageLoaded) {
+                    session.oldestLoadedDocument = newest.lastOrNull()
+                    session.initialPageLoaded = true
+                    session.reachedBeginning = newest.size < 10
+                }
+                val incoming = snapshot.toObjects(
+                    DirectMessage::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                )
+                session.messages.value = (session.messages.value + incoming)
+                    .associateBy { it.id }
+                    .values
+                    .sortedBy { it.createdAt?.toDate()?.time ?: Long.MAX_VALUE }
             }
+        awaitClose {
+            stateJob.cancel()
+            registration.remove()
+        }
+    }
+
+    /** Fetch the next 10 older messages. Returns false when there are no more. */
+    suspend fun loadOlderMessages(conversationId: String): Boolean {
+        val session = messageSession(conversationId)
+        return session.pageMutex.withLock {
+            if (session.reachedBeginning) return@withLock false
+            // Wait briefly for the initial newest-10 listener snapshot to establish its cursor.
+            var waitCount = 0
+            while (!session.initialPageLoaded && waitCount < 40) {
+                kotlinx.coroutines.delay(50L)
+                waitCount++
+            }
+            val cursor = session.oldestLoadedDocument ?: return@withLock false
+            val page = db.collection("conversations").document(conversationId)
+                .collection("messages")
+                .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .startAfter(cursor)
+                .limit(10)
+                .get()
+                .await()
+            if (page.documents.isEmpty()) {
+                session.reachedBeginning = true
+                return@withLock false
+            }
+            val older = page.toObjects(
+                DirectMessage::class.java,
+                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+            )
+            session.oldestLoadedDocument = page.documents.lastOrNull()
+            session.reachedBeginning = page.documents.size < 10
+            session.messages.value = (session.messages.value + older)
+                .associateBy { it.id }
+                .values
+                .sortedBy { it.createdAt?.seconds ?: Long.MAX_VALUE }
+            true
+        }
+    }
 
     suspend fun getOrCreateConversation(
         currentUser: UserProfile,

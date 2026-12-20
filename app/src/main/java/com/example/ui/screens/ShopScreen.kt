@@ -34,6 +34,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,12 +57,110 @@ import com.example.data.model.UserProfile
 import com.example.data.model.VibeCatalogDefaults
 import com.example.data.model.VibeShopCatalog
 import com.example.data.model.ShopCosmeticItem
+import com.example.data.model.VipTier
 import com.example.ui.components.VibeCoinIcon
 import com.example.ui.components.VibeAvatar
 import com.example.ui.components.VipMiniBadge
 import com.example.ui.components.premiumShimmer
 import com.example.ui.theme.VibeGold
 import com.example.ui.theme.VibeViolet
+
+
+private const val YUNA_CATALOG_BASE_URL = "https://yuna-catalog.sumanrajj213321.workers.dev"
+
+private suspend fun loadD1ShopItems(type: String): List<ShopCosmeticItem> = withContext(Dispatchers.IO) {
+    val user = Firebase.auth.currentUser ?: throw IllegalStateException("Sign in is required.")
+    val token = user.getIdToken(false).await().token
+        ?: throw IllegalStateException("Could not refresh sign-in token.")
+    val connection = URL("$YUNA_CATALOG_BASE_URL/v1/catalog?type=$type").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 12000
+        connection.readTimeout = 15000
+        connection.setRequestProperty("Authorization", "Bearer $token")
+        connection.setRequestProperty("Accept", "application/json")
+        connection.setRequestProperty("User-Agent", "YunaAndroid/1.0")
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (status !in 200..299) {
+            val message = runCatching { JSONObject(body).optString("error") }.getOrNull().orEmpty()
+            throw IllegalStateException(message.ifBlank { "Catalogue request failed ($status)." })
+        }
+        val rows = JSONObject(body).optJSONArray("items") ?: return@withContext emptyList()
+        buildList {
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                val payload = runCatching { JSONObject(row.optString("payload", "{}")) }.getOrDefault(JSONObject())
+                val colorText = payload.optString("colorArgb", "0xFF8B2BFF").removePrefix("0x").removePrefix("#")
+                val color = runCatching { java.lang.Long.parseUnsignedLong(colorText, 16) }.getOrDefault(0xFF8B2BFFL)
+                add(ShopCosmeticItem(
+                    id = row.optString("id"),
+                    title = row.optString("name"),
+                    coinPrice = row.optLong("price"),
+                    colorArgb = color,
+                    subtitle = payload.optString("subtitle", payload.optString("description", row.optString("category")))
+                ))
+            }
+        }
+    } finally {
+        connection.disconnect()
+    }
+}
+
+
+private suspend fun loadD1VipTiers(): List<VipTier> = withContext(Dispatchers.IO) {
+    val user = Firebase.auth.currentUser ?: throw IllegalStateException("Sign in is required.")
+    val token = user.getIdToken(false).await().token
+        ?: throw IllegalStateException("Could not refresh sign-in token.")
+    val connection = URL("$YUNA_CATALOG_BASE_URL/v1/catalog?type=vip").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 12000
+        connection.readTimeout = 15000
+        connection.setRequestProperty("Authorization", "Bearer $token")
+        connection.setRequestProperty("Accept", "application/json")
+        connection.setRequestProperty("User-Agent", "YunaAndroid/1.0")
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (status !in 200..299) {
+            val message = runCatching { JSONObject(body).optString("error") }.getOrNull().orEmpty()
+            throw IllegalStateException(message.ifBlank { "VIP catalogue request failed ($status)." })
+        }
+        val rows = JSONObject(body).optJSONArray("items") ?: return@withContext emptyList()
+        buildList {
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                val id = row.optString("id")
+                val level = id.removePrefix("vip_").toIntOrNull() ?: continue
+                if (level !in 1..12) continue
+                val payload = runCatching { JSONObject(row.optString("payload", "{}")) }.getOrDefault(JSONObject())
+                val colorText = payload.optString("colorArgb", "0xFF8B2BFF").removePrefix("0x").removePrefix("#")
+                val color = runCatching { java.lang.Long.parseUnsignedLong(colorText, 16) }.getOrDefault(0xFF8B2BFFL)
+                val benefitsJson = payload.optJSONArray("benefits")
+                val benefits = buildList {
+                    if (benefitsJson != null) {
+                        for (benefitIndex in 0 until benefitsJson.length()) {
+                            val benefit = benefitsJson.optString(benefitIndex).trim()
+                            if (benefit.isNotEmpty()) add(benefit)
+                        }
+                    }
+                }
+                add(VipTier(
+                    level = level,
+                    title = row.optString("name"),
+                    coinPrice = row.optLong("price"),
+                    badgeColorHex = color,
+                    entranceEffect = payload.optString("arrival"),
+                    perks = benefits
+                ))
+            }
+        }.sortedBy { it.level }
+    } finally {
+        connection.disconnect()
+    }
+}
 
 @Composable
 fun ShopScreen(
@@ -64,7 +172,25 @@ fun ShopScreen(
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var selectedDecorationTab by remember { mutableIntStateOf(0) }
-    val visibleFrames = VibeShopCatalog.frames
+    var visibleFrames by remember { mutableStateOf(VibeShopCatalog.frames) }
+    var visibleTitles by remember { mutableStateOf(VibeShopCatalog.titles) }
+    var visibleVipTiers by remember { mutableStateOf(VibeCatalogDefaults.vipTiers) }
+    var catalogLoaded by remember { mutableStateOf(false) }
+    var catalogError by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        try {
+            val frames = loadD1ShopItems("frame")
+            val titles = loadD1ShopItems("title")
+            val vipTiers = loadD1VipTiers()
+            if (frames.isNotEmpty()) visibleFrames = frames
+            if (titles.isNotEmpty()) visibleTitles = titles
+            if (vipTiers.isNotEmpty()) visibleVipTiers = vipTiers
+            catalogLoaded = frames.isNotEmpty() && titles.isNotEmpty() && vipTiers.isNotEmpty()
+        } catch (_: Exception) {
+            catalogError = true
+        }
+    }
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
@@ -78,6 +204,11 @@ fun ShopScreen(
                 Text("Meowians Shop", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { VibeCoinIcon(modifier = Modifier.size(20.dp)); Text("${formatCoinBalance(profile.coinBalance)} Coins", color = VibeGold, fontWeight = FontWeight.Bold) }
+        }
+        if (catalogLoaded) {
+            Text("Catalogue synced", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        } else if (catalogError) {
+            Text("Showing saved catalogue while connection is unavailable", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             listOf("VIP", "Decoration", "Titles").forEachIndexed { index, label ->
@@ -128,7 +259,7 @@ fun ShopScreen(
                         contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(VibeCatalogDefaults.vipTiers, key = { "vip_${it.level}" }) { tier ->
+                        items(visibleVipTiers, key = { "vip_${it.level}" }) { tier ->
                             val color = Color(tier.badgeColorHex)
                             val owned = profile.isVipActive && profile.vipLevel >= tier.level
                             val badgeRes = when (tier.level) {
@@ -259,7 +390,7 @@ fun ShopScreen(
                         modifier = Modifier.padding(bottom = 2.dp)
                     )
                 }
-                items(VibeShopCatalog.titles.chunked(3), key = { row -> row.first().id }) { titleRow ->
+                items(visibleTitles.chunked(3), key = { row -> row.first().id }) { titleRow ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(7.dp),

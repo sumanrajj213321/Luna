@@ -95,6 +95,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -141,6 +142,7 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -332,10 +334,12 @@ fun InboxScreen(
     activeGifts: List<GiftCatalogItem> = VibeCatalogDefaults.defaultGifts,
     onSendGift: (Conversation, GiftCatalogItem, Long) -> Unit = { _, _, _ -> },
     observeMessages: (String) -> Flow<List<DirectMessage>>,
+    loadOlderMessages: suspend (String) -> Boolean,
     onSendMessage: (Conversation, String, String?, DirectMessage?) -> Unit,
     onMarkConversationRead: (Conversation) -> Unit,
     onMarkNotificationRead: (String) -> Unit,
     onMarkAllNotificationsRead: () -> Unit = {},
+    onLoadOlderNotifications: suspend (AppNotification) -> List<AppNotification> = { emptyList() },
     onOpenRoomById: (String) -> Unit,
     onOpenUserById: (String) -> Unit = {},
     onBlockUser: (String) -> Unit,
@@ -486,6 +490,7 @@ fun InboxScreen(
             blockedUserIds = blockedUserIds,
             isPinned = selectedConversation.id in pinnedConversationIds,
             observeMessages = observeMessages,
+            loadOlderMessages = loadOlderMessages,
             onBack = { onSelectConversation(null) },
             onSendMessage = { text, imageUri, replyTo -> onSendMessage(selectedConversation, text, imageUri, replyTo) },
             onMarkRead = { onMarkConversationRead(selectedConversation) },
@@ -1032,6 +1037,7 @@ fun InboxScreen(
             notifications = notifications,
             onMarkRead = onMarkNotificationRead,
             onMarkAllRead = onMarkAllNotificationsRead,
+            onLoadOlder = onLoadOlderNotifications,
             onOpenRoomById = { roomId ->
                 showNotificationsSheet = false
                 onOpenRoomById(roomId)
@@ -1059,6 +1065,7 @@ private fun ChatDetailScreen(
     blockedUserIds: List<String>,
     isPinned: Boolean,
     observeMessages: (String) -> Flow<List<DirectMessage>>,
+    loadOlderMessages: suspend (String) -> Boolean,
     onBack: () -> Unit,
     onSendMessage: (String, String?, DirectMessage?) -> Unit,
     onMarkRead: () -> Unit,
@@ -1138,6 +1145,9 @@ private fun ChatDetailScreen(
 
     val messages by observeMessages(conversation.id).collectAsStateWithLifecycle(initialValue = emptyList())
     val listState = rememberLazyListState()
+    val messageLoadScope = androidx.compose.runtime.rememberCoroutineScope()
+    var loadingOlderMessages by remember(conversation.id) { mutableStateOf(false) }
+    var hasOlderMessages by remember(conversation.id) { mutableStateOf(true) }
     var inputText by remember { mutableStateOf("") }
     var pendingImageUri by remember { mutableStateOf<String?>(null) }
     var fullScreenImageUri by remember { mutableStateOf<String?>(null) }
@@ -1446,6 +1456,39 @@ private fun ChatDetailScreen(
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (hasOlderMessages) {
+                item(key = "load_older_messages") {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        TextButton(
+                            enabled = !loadingOlderMessages,
+                            onClick = {
+                                if (!loadingOlderMessages) {
+                                    loadingOlderMessages = true
+                                    val oldIndex = listState.firstVisibleItemIndex
+                                    val oldOffset = listState.firstVisibleItemScrollOffset
+                                    messageLoadScope.launch {
+                                        val loaded = runCatching {
+                                            loadOlderMessages(conversation.id)
+                                        }.getOrDefault(false)
+                                        hasOlderMessages = loaded
+                                        loadingOlderMessages = false
+                                        if (loaded) {
+                                            kotlinx.coroutines.yield()
+                                            listState.scrollToItem(oldIndex + 10, oldOffset)
+                                        }
+                                    }
+                                }
+                            }
+                        ) {
+                            if (loadingOlderMessages) {
+                                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            } else {
+                                Text("Load 10 older messages")
+                            }
+                        }
+                    }
+                }
+            }
             itemsIndexed(
                 messages.filterNot { currentUser.userId in it.deletedFor },
                 key = { index, msg -> msg.id.ifBlank { "dm_${index}_${msg.senderId}_${msg.text.hashCode()}" } }
@@ -2451,12 +2494,21 @@ fun NotificationsCenterSheet(
     onOpenRoomById: (String) -> Unit,
     onOpenConversationById: (String) -> Unit = {},
     onOpenUserById: (String) -> Unit = {},
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onLoadOlder: suspend (AppNotification) -> List<AppNotification> = { emptyList() }
 ) {
     var respondingInviteId by remember { mutableStateOf<String?>(null) }
     var inviteResponseMessage by remember { mutableStateOf("") }
+    var displayedNotifications by remember(currentUserId) { mutableStateOf(notifications) }
+    var loadingOlder by remember { mutableStateOf(false) }
+    var canLoadOlder by remember { mutableStateOf(notifications.size >= 50) }
+    val notificationScope = rememberCoroutineScope()
+    LaunchedEffect(notifications) {
+        displayedNotifications = (notifications + displayedNotifications).distinctBy { it.id }
+            .sortedByDescending { it.createdAt?.seconds ?: 0L }
+    }
     val relationshipFirestore = remember { FirebaseFirestore.getInstance() }
-    val hasUnread = notifications.any { !it.read }
+    val hasUnread = displayedNotifications.any { !it.read }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
         LazyColumn(
             modifier = Modifier
@@ -2483,7 +2535,7 @@ fun NotificationsCenterSheet(
                 }
             }
 
-            if (notifications.isEmpty()) {
+            if (displayedNotifications.isEmpty()) {
                 item {
                     Text(
                         text = "You're all caught up! Followers, gifts, invites & messages appear here.",
@@ -2492,7 +2544,7 @@ fun NotificationsCenterSheet(
                     )
                 }
             } else {
-                items(notifications, key = { it.id }) { item ->
+                items(displayedNotifications, key = { it.id }) { item ->
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = if (!item.read) VibeViolet.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
@@ -2597,6 +2649,35 @@ fun NotificationsCenterSheet(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+                if (canLoadOlder && displayedNotifications.isNotEmpty()) {
+                    item {
+                        TextButton(
+                            onClick = {
+                                if (!loadingOlder) {
+                                    loadingOlder = true
+                                    notificationScope.launch {
+                                        try {
+                                            val older = onLoadOlder(displayedNotifications.last())
+                                            displayedNotifications = (displayedNotifications + older)
+                                                .distinctBy { it.id }
+                                                .sortedByDescending { it.createdAt?.seconds ?: 0L }
+                                            canLoadOlder = older.size >= 10
+                                        } catch (error: Exception) {
+                                            android.util.Log.w("VibePlay", "Unable to load older notifications", error)
+                                        } finally {
+                                            loadingOlder = false
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !loadingOlder,
+                            modifier = Modifier.fillMaxWidth().testTag("load_older_notifications")
+                        ) {
+                            if (loadingOlder) CircularProgressIndicator(modifier = Modifier.size(18.dp))
+                            else Text("Load 10 More")
                         }
                     }
                 }

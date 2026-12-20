@@ -209,31 +209,16 @@ class VibePlayViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), null)
 
-    val giftRankings: StateFlow<List<UserProfile>> =
-        userRepository.observeGiftRankings()
-            .catch { error ->
-                unwrapFirestoreError(error)
-                emit(emptyList())
-            }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
+    // The active-users stream already contains every ACTIVE profile and uses the
+    // same ranking sort. Reuse it instead of opening a second full users collection
+    // listener whenever the rankings UI is visible.
+    val giftRankings: StateFlow<List<UserProfile>> = activeUsers
 
+    // Gift catalogue entries and prices are curated in-app and are not writable from
+    // Firestore (see firestore.rules). Keep the catalogue local to avoid opening a
+    // Firestore listener and paying repeated reads just to retrieve an "active" flag.
     val activeGiftsCatalog: StateFlow<List<GiftCatalogItem>> =
-        roomRepository.observeActiveGifts()
-            .map { remote ->
-                val curatedById = remote
-                    .filter { gift -> VibeCatalogDefaults.defaultGifts.any { it.id == gift.id } }
-                    .associateBy { it.id }
-                VibeCatalogDefaults.defaultGifts.map { defaultGift ->
-                    val remoteGift = curatedById[defaultGift.id]
-                    // Keep curated prices authoritative so stale Firestore values cannot overwrite them.
-                    defaultGift.copy(active = remoteGift?.active ?: true)
-                }
-            }
-            .catch { error ->
-                unwrapFirestoreError(error)
-                emit(VibeCatalogDefaults.defaultGifts)
-            }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), VibeCatalogDefaults.defaultGifts)
+        MutableStateFlow(VibeCatalogDefaults.defaultGifts)
 
     init {
         retryProfileInit()
@@ -527,6 +512,9 @@ class VibePlayViewModel(
                 emit(emptyList())
             }
 
+    suspend fun loadOlderDirectMessages(conversationId: String): Boolean =
+        inboxRepository.loadOlderMessages(conversationId)
+
     fun sendDirectMessage(
         conversation: Conversation,
         sender: UserProfile,
@@ -603,6 +591,9 @@ class VibePlayViewModel(
             inboxRepository.markConversationRead(conversation, currentUserId)
         }
     }
+
+    suspend fun loadOlderNotifications(oldestLoaded: AppNotification): List<AppNotification> =
+        notificationRepository.loadOlderNotifications(currentUserId, oldestLoaded)
 
     fun markNotificationRead(notificationId: String) {
         viewModelScope.launch { notificationRepository.markAsRead(notificationId) }

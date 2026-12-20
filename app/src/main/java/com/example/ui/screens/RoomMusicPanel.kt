@@ -67,6 +67,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.cache.CacheDataSource
+import com.example.YunaApplication
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.core.content.ContextCompat
@@ -219,11 +221,15 @@ internal fun RoomMusicPanel(
                 ?: throw IllegalStateException("Please sign in again.")
             val sourceFactory = DefaultHttpDataSource.Factory()
                 .setDefaultRequestProperties(mapOf("Authorization" to "Bearer $token"))
+            val cacheDataSourceFactory = CacheDataSource.Factory()
+                .setCache((context.applicationContext as YunaApplication).mediaCache)
+                .setUpstreamDataSourceFactory(sourceFactory)
+                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
             val mediaItem = MediaItem.Builder()
                 .setUri(client.streamUrl(track.id, roomId))
                 .setMimeType(track.contentType)
                 .build()
-            val mediaSource = DefaultMediaSourceFactory(sourceFactory)
+            val mediaSource = DefaultMediaSourceFactory(cacheDataSourceFactory)
                 .createMediaSource(mediaItem)
             player.setMediaSource(mediaSource)
             player.prepare()

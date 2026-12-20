@@ -808,6 +808,7 @@ object VibeShopCatalog {
         ShopCosmeticItem("purple_music", "Purple Music", 1_000L, 0xFF8B2BFF, "Purple Music frame · 3 days"),
         ShopCosmeticItem("new_year_2027", "New Year 2027", 500_000L, 0xFF87CEFA, "Sky-blue glitter frame with a shining silver 2027 banner · 30 days")
     )
+
     val badges = listOf(
         ShopCosmeticItem("lucky_star", "Lucky Star", 0L, 0xFF34D399, "A free bright start"),
         ShopCosmeticItem("top_fan", "Top Fan", 5_000L, 0xFFFFC857, "Show your support"),

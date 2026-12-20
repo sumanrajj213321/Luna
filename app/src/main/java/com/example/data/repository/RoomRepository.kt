@@ -31,13 +31,21 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.shareIn
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.combine
@@ -78,6 +86,11 @@ class RoomRepository(
 ) {
     private val createRoomMutex = Mutex()
     private val roomIdRandom = SecureRandom()
+    // Room and seat state are collected independently by RoomViewModel. Share the
+    // expensive room_sessions snapshot between both streams so one room opens one
+    // Firestore listener, while each collector retains the same presence semantics.
+    private val presenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val activeRoomSessions = ConcurrentHashMap<String, SharedFlow<Set<String>>>()
     private class RoomIdCollisionException : IllegalStateException("Room ID collision. Retrying with a new 6-digit ID.")
     constructor(context: Context) : this(
         FirebaseFirestore.getInstance(
@@ -96,59 +109,44 @@ class RoomRepository(
         return bytes.joinToString("") { "%02x".format(it) }
     }
 
-    private fun observeActiveRoomSessionIds(roomId: String): Flow<Set<String>> {
-        val sessions = db.collection("rooms").document(roomId)
-            .collection("room_sessions").snapshots()
-        val clock = flow {
-            while (true) {
-                emit(Unit)
-                delay(15_000L)
-            }
-        }
-        return combine(sessions, clock) { snapshot, _ ->
-            snapshot.documents.filter { doc ->
-                val seenAt = doc.getTimestamp("lastSeenAt")?.toDate()?.time ?: 0L
-                val age = System.currentTimeMillis() - seenAt
-                seenAt > 0L && age <= ROOM_SESSION_STALE_AFTER_MS && age >= -30_000L
-            }.map { it.id }.toSet()
-        }
-    }
-
-    fun observeLiveRooms(): Flow<List<VoiceRoom>> =
-        db.collection("rooms").whereEqualTo("status", "LIVE").snapshots()
-            .map { it.toObjects(VoiceRoom::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
-            .flatMapLatest { rooms ->
-                if (rooms.isEmpty()) flowOf(emptyList())
-                else {
-                    val roomCountFlows = rooms.map { room ->
-                        val roomRef = db.collection("rooms").document(room.id)
-                        val sessionsFlow = observeActiveRoomSessionIds(room.id)
-                            .onStart { emit(emptySet()) }
-                        val seatsFlow = roomRef.collection("seats").snapshots()
-                            .map { snap -> snap.documents.mapNotNull { it.getString("occupantId") }.filter { it.isNotBlank() }.toSet() }
-                            .onStart { emit(emptySet()) }
-                        val partnerFlow = roomRef.collection("partner_seat").document("current").snapshots()
-                            .map { snap -> snap.getString("occupantId")?.takeIf { it.isNotBlank() }?.let(::setOf) ?: emptySet() }
-                            .onStart { emit(emptySet()) }
-                        // Count the dedicated Partner Seat as an active speaker without
-                        // changing the strict host + eight regular seat invariant.
-                        combine(sessionsFlow, seatsFlow, partnerFlow) { sessionIds, seatedIds, partnerIds ->
-                            val activeSeats = (seatedIds + partnerIds).intersect(sessionIds)
-                            room.copy(
-                                listenerCount = (sessionIds - activeSeats).size.toLong(),
-                                activeSpeakersCount = activeSeats.size.toLong(),
-                                activeMemberIds = sessionIds.toList()
-                            )
-                        }
-                    }
-                    combine(roomCountFlows) { updated ->
-                        updated.toList().sortedByDescending { (if (it.featured) 100000L else 0L) + it.listenerCount + it.activeSpeakersCount }
-                    }.onStart {
-                        emit(rooms.sortedByDescending { (if (it.featured) 100000L else 0L) + it.listenerCount + it.activeSpeakersCount })
-                    }
+    private fun observeActiveRoomSessionIds(roomId: String): Flow<Set<String>> =
+        activeRoomSessions.computeIfAbsent(roomId) { _ ->
+            val sessions = db.collection("rooms").document(roomId)
+                .collection("room_sessions").snapshots()
+            val clock = flow {
+                while (true) {
+                    emit(Unit)
+                    delay(15_000L)
                 }
             }
+            combine(sessions, clock) { snapshot, _ ->
+                snapshot.documents.filter { doc ->
+                    val seenAt = doc.getTimestamp("lastSeenAt")?.toDate()?.time ?: 0L
+                    val age = System.currentTimeMillis() - seenAt
+                    seenAt > 0L && age <= ROOM_SESSION_STALE_AFTER_MS && age >= -30_000L
+                }.map { it.id }.toSet()
+            }.shareIn(
+                scope = presenceScope,
+                started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000L),
+                replay = 1
+            )
+        }
 
+    // Room documents already maintain listenerCount and activeSpeakersCount as part
+    // of join/leave/seat transactions. Reuse those counters in the browse list rather
+    // than opening three extra listeners (sessions, seats, partner seat) for every
+    // LIVE room. The old fan-out could reach 45 listeners with only 15 LIVE rooms.
+    fun observeLiveRooms(): Flow<List<VoiceRoom>> =
+        db.collection("rooms").whereEqualTo("status", "LIVE").snapshots()
+            .map { snapshot ->
+                snapshot.toObjects(
+                    VoiceRoom::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                ).sortedByDescending {
+                    (if (it.featured) 100000L else 0L) +
+                        it.listenerCount + it.activeSpeakersCount
+                }
+            }
 
     suspend fun heartbeatRoomSession(roomId: String, userId: String): Result<Unit> = runCatching {
         require(userId.isNotBlank() && FirebaseAuth.getInstance().currentUser?.uid == userId) {
@@ -396,27 +394,40 @@ class RoomRepository(
                 snapshot.toObjects(VoiceSeat::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
             }
         val sessionsFlow = observeActiveRoomSessionIds(roomId)
-        // Seat presence comes from room_sessions; load frame cosmetics for all active
-        // profiles so a delayed global online heartbeat cannot hide an equipped frame.
-        val onlineUsersFlow = db.collection("users")
-            .whereEqualTo("accountStatus", "ACTIVE")
-            .snapshots()
-            .map { snapshot ->
-                snapshot.documents.mapNotNull { document ->
-                    // A malformed legacy profile must not terminate the entire live seat stream.
-                    val profile = runCatching {
-                        document.toObject(UserProfile::class.java)
-                    }.getOrNull() ?: return@mapNotNull null
-                    val activeFrame = VibeShopCatalog.frames.firstOrNull {
-                        it.id == profile.activeFrameId && profile.isFrameActive(it.id)
+        // Frame cosmetics are needed only for users currently occupying these nine seats.
+        // Avoid listening to every ACTIVE user in the entire application.
+        val onlineUsersFlow = seatsFlow.flatMapLatest { seats ->
+            val occupantIds = seats.map { it.occupantId }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .take(9)
+            if (occupantIds.isEmpty()) {
+                flowOf(emptyMap())
+            } else {
+                db.collection("users")
+                    .whereIn(FieldPath.documentId(), occupantIds)
+                    .snapshots()
+                    .map { snapshot ->
+                        snapshot.documents.mapNotNull { document ->
+                            // A malformed legacy profile must not terminate the entire live seat stream.
+                            val profile = runCatching {
+                                document.toObject(UserProfile::class.java)
+                            }.getOrNull() ?: return@mapNotNull null
+                            val activeFrame = VibeShopCatalog.frames.firstOrNull {
+                                it.id == profile.activeFrameId && profile.isFrameActive(it.id)
+                            }
+                            document.id to activeFrame?.colorArgb
+                        }.toMap()
                     }
-                    document.id to (activeFrame?.colorArgb)
-                }.toMap()
+                    // Frame metadata is supplementary; seat occupancy and lock state remain observable
+                    // even if the user lookup temporarily fails.
+                    .catch { emit(emptyMap()) }
             }
-            // Frame metadata is supplementary; seat occupancy and lock state must remain observable
-            // even if the online-users query temporarily fails.
-            .catch { emit(emptyMap()) }
-        return combine(seatsFlow, sessionsFlow, onlineUsersFlow, observeRoom(roomId)) { seats, sessionIds, onlineFrameColors, room ->
+        }
+        // Seat rendering only needs seat documents, active room sessions, and
+        // cosmetics for current occupants. The previous observeRoom(roomId) call
+        // opened another room_sessions listener whose room value was never used.
+        return combine(seatsFlow, sessionsFlow, onlineUsersFlow) { seats, sessionIds, onlineFrameColors ->
             // Room sessions are authoritative for active speakers. The global users/{uid}.online
             // flag can lag behind room presence and must not erase a valid seat or mic controls.
             val activeSessionIds = sessionIds
@@ -510,26 +521,30 @@ class RoomRepository(
             if (activeListeners.isEmpty()) {
                 flowOf(emptyList())
             } else {
-                val profileFlows = activeListeners.map { listener ->
-                    db.collection("users").document(listener.userId).snapshots()
-                        .map { document ->
-                            val profile = runCatching {
-                                document.toObject(
-                                    UserProfile::class.java,
-                                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-                                )
-                            }.getOrNull()
-                            val activeFrame = profile?.let { user ->
-                                VibeShopCatalog.frames.firstOrNull {
-                                    it.id == user.activeFrameId && user.isFrameActive(it.id)
+                // Batch occupant profile lookups in groups of 10. A separate
+                // document listener per audience member scales poorly in busy rooms.
+                val profileFlows = activeListeners.map { it.userId }.distinct().chunked(10).map { userIds ->
+                    db.collection("users")
+                        .whereIn(FieldPath.documentId(), userIds)
+                        .snapshots()
+                        .map { snapshot ->
+                            snapshot.documents.mapNotNull { document ->
+                                val profile = runCatching {
+                                    document.toObject(
+                                        UserProfile::class.java,
+                                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                                    )
+                                }.getOrNull() ?: return@mapNotNull null
+                                val activeFrame = VibeShopCatalog.frames.firstOrNull {
+                                    it.id == profile.activeFrameId && profile.isFrameActive(it.id)
                                 }
-                            }
-                            listener.userId to activeFrame?.colorArgb
+                                document.id to activeFrame?.colorArgb
+                            }.toMap()
                         }
-                        .catch { emit(listener.userId to null) }
+                        .catch { emit(emptyMap()) }
                 }
-                combine(profileFlows) { frameColors ->
-                    val colorsByUser = frameColors.toMap()
+                combine(profileFlows) { batches ->
+                    val colorsByUser = batches.flatMap { it.entries }.associate { it.toPair() }
                     activeListeners.map { listener ->
                         listener.copy(frameColorArgb = colorsByUser[listener.userId])
                     }
@@ -538,48 +553,19 @@ class RoomRepository(
         }
     }
 
+    // The previous Firestore listener did not affect the rendered catalogue:
+    // every missing remote gift was immediately re-added from this canonical list,
+    // and remote fields were overwritten by canonical values. Emit the same list
+    // locally and avoid a permanent snapshot read for every room/inbox observer.
     fun observeActiveGifts(): Flow<List<GiftCatalogItem>> =
-        db.collection("gifts_catalog")
-            .whereEqualTo("active", true)
-            .snapshots()
-            .map { snapshot ->
-                val active = snapshot.toObjects(GiftCatalogItem::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                    .filter { gift -> VibeCatalogDefaults.defaultGifts.any { it.id == gift.id } }
-                    .map { gift ->
-                        when (gift.id) {
-                            "gift_royal_romance" -> gift.copy(coinCost = 55_000L)
-                            "gift_neon_car" -> gift.copy(coinCost = 29_999L)
-                            "gift_ocean_mermaid" -> gift.copy(coinCost = 70_000L)
-                            "gift_royal_cruise" -> gift.copy(coinCost = 69_999L)
-                            else -> gift
-                        }
-                    }
-                val canonicalById = VibeCatalogDefaults.defaultGifts.associateBy { it.id }
-                val normalizedActive = active.mapNotNull { remote ->
-                    canonicalById[remote.id]?.let { canonical ->
-                        remote.copy(
-                            name = canonical.name,
-                            category = canonical.category,
-                            coinCost = canonical.coinCost,
-                            emoji = canonical.emoji,
-                            accentColorHex = canonical.accentColorHex,
-                            active = true
-                        )
-                    }
-                }
-                val allDefaults = VibeCatalogDefaults.defaultGifts.filterNot { item ->
-                    normalizedActive.any { it.id == item.id }
-                }
-                (normalizedActive + allDefaults).sortedBy { it.coinCost }
-            }
-            // A denied or unavailable catalogue read must not blank the gift picker.
-            // Use the curated local catalogue so gifts remain visible offline as well.
-            .catch {
-                emit(VibeCatalogDefaults.defaultGifts.sortedBy { it.coinCost })
-            }
+        flowOf(VibeCatalogDefaults.defaultGifts.sortedBy { it.coinCost })
 
     fun observeRoomGiftTransactions(roomId: String): Flow<List<GiftTransaction>> =
-        db.collection("gift_transactions").whereEqualTo("roomId", roomId).snapshots()
+        db.collection("gift_transactions")
+            .whereEqualTo("roomId", roomId)
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(50)
+            .snapshots()
             .map { snapshot ->
                 snapshot.toObjects(GiftTransaction::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                     .sortedByDescending { it.createdAt?.seconds ?: 0L }
@@ -600,6 +586,8 @@ class RoomRepository(
     fun observeGiftHistory(userId: String): Flow<List<GiftTransaction>> =
         db.collection("gift_transactions")
             .whereArrayContains("participantIds", userId)
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(50)
             .snapshots()
             .map { snapshot ->
                 snapshot.toObjects(GiftTransaction::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
