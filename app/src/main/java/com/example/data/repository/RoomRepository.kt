@@ -37,8 +37,15 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.shareIn
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.combine
@@ -79,6 +86,11 @@ class RoomRepository(
 ) {
     private val createRoomMutex = Mutex()
     private val roomIdRandom = SecureRandom()
+    // Room and seat state are collected independently by RoomViewModel. Share the
+    // expensive room_sessions snapshot between both streams so one room opens one
+    // Firestore listener, while each collector retains the same presence semantics.
+    private val presenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val activeRoomSessions = ConcurrentHashMap<String, SharedFlow<Set<String>>>()
     private class RoomIdCollisionException : IllegalStateException("Room ID collision. Retrying with a new 6-digit ID.")
     constructor(context: Context) : this(
         FirebaseFirestore.getInstance(
@@ -97,23 +109,28 @@ class RoomRepository(
         return bytes.joinToString("") { "%02x".format(it) }
     }
 
-    private fun observeActiveRoomSessionIds(roomId: String): Flow<Set<String>> {
-        val sessions = db.collection("rooms").document(roomId)
-            .collection("room_sessions").snapshots()
-        val clock = flow {
-            while (true) {
-                emit(Unit)
-                delay(15_000L)
+    private fun observeActiveRoomSessionIds(roomId: String): Flow<Set<String>> =
+        activeRoomSessions.getOrPut(roomId) {
+            val sessions = db.collection("rooms").document(roomId)
+                .collection("room_sessions").snapshots()
+            val clock = flow {
+                while (true) {
+                    emit(Unit)
+                    delay(15_000L)
+                }
             }
+            combine(sessions, clock) { snapshot, _ ->
+                snapshot.documents.filter { doc ->
+                    val seenAt = doc.getTimestamp("lastSeenAt")?.toDate()?.time ?: 0L
+                    val age = System.currentTimeMillis() - seenAt
+                    seenAt > 0L && age <= ROOM_SESSION_STALE_AFTER_MS && age >= -30_000L
+                }.map { it.id }.toSet()
+            }.shareIn(
+                scope = presenceScope,
+                started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000L),
+                replay = 1
+            )
         }
-        return combine(sessions, clock) { snapshot, _ ->
-            snapshot.documents.filter { doc ->
-                val seenAt = doc.getTimestamp("lastSeenAt")?.toDate()?.time ?: 0L
-                val age = System.currentTimeMillis() - seenAt
-                seenAt > 0L && age <= ROOM_SESSION_STALE_AFTER_MS && age >= -30_000L
-            }.map { it.id }.toSet()
-        }
-    }
 
     // Room documents already maintain listenerCount and activeSpeakersCount as part
     // of join/leave/seat transactions. Reuse those counters in the browse list rather
