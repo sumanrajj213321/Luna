@@ -4,14 +4,22 @@ This Worker is a read-only catalogue API foundation. It supports gift, frame, ti
 
 ## Database setup
 
-Create a D1 database named `yuna-catalog`, then set its ID in `wrangler.toml` (or use the GitHub deployment workflow). Apply migrations:
+Create a D1 database named `yuna-catalog`; its ID is configured in `wrangler.toml`.
+
+For deployment through GitHub Actions, add these repository Actions secrets:
+- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token with permission to deploy Workers and edit D1 databases for the account.
+- `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID.
+
+Then open **Actions → Deploy Yuna Catalog Worker → Run workflow**. The workflow applies pending D1 migrations remotely and deploys the Worker. Do not paste API tokens into chat or commit them to the repository.
+
+For manual deployment, run:
 
 ```sh
 npx wrangler@4 d1 migrations apply yuna-catalog --remote
 npx wrangler@4 deploy
 ```
 
-The migration creates `catalog_items` and an index for active catalogue reads. Insert approved catalogue rows using parameterized D1 statements; `payload` stores additional display metadata as JSON.
+The migration creates `catalog_items` and an index for active catalogue reads. The migrations seed the current gift/VIP defaults, profile titles and frames, and the 12 badge shop defaults. Migration `0004` rebuilds the catalogue table to add the `badge` type while preserving existing rows.
 
 ## API
 
@@ -23,5 +31,3 @@ The Worker validates Firebase token signature and standard claims against the co
 ## Scope and cost safeguards
 
 D1 free-tier usage is subject to Cloudflare's current account limits and shared account usage. This code does not add a payment method, enable paid services or configure billing. Do not insert live economy or private user data into this database.
-
-The migrations seed the current gift/VIP defaults, profile titles and frames, and the 12 badge shop defaults. Migration `0004` rebuilds the catalogue table to add the `badge` type while preserving existing rows.
