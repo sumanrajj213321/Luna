@@ -34,3 +34,13 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4 deploy
+      - name: Smoke test deployed Worker
+        run: |
+          set -euo pipefail
+          BASE_URL="https://yuna-catalog.sumanrajj213321.workers.dev"
+          HEALTH="$(curl --fail --silent --show-error "$BASE_URL/health")"
+          echo "$HEALTH" | grep -q '"ok":true'
+          STATUS="$(curl --silent --output /tmp/catalog-auth-check.json --write-out '%{http_code}' "$BASE_URL/v1/catalog?type=vip")"
+          test "$STATUS" = "401"
+          grep -q 'Sign in is required' /tmp/catalog-auth-check.json
+          echo "Worker health and unauthenticated access checks passed."
