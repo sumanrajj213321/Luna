@@ -592,6 +592,9 @@ class VibePlayViewModel(
         }
     }
 
+    suspend fun loadOlderNotifications(oldestLoaded: AppNotification): List<AppNotification> =
+        notificationRepository.loadOlderNotifications(currentUserId, oldestLoaded)
+
     fun markNotificationRead(notificationId: String) {
         viewModelScope.launch { notificationRepository.markAsRead(notificationId) }
     }
