@@ -273,11 +273,9 @@ private fun AuthenticatedVibePlayApp(
     val activeUsers by viewModel.activeUsers.collectAsStateWithLifecycle()
     val privateAccount by viewModel.privateAccount.collectAsStateWithLifecycle()
     val followingList by viewModel.followingList.collectAsStateWithLifecycle()
-    val followersList by viewModel.followersList.collectAsStateWithLifecycle()
     val pinnedConversationIds by viewModel.pinnedConversationIds.collectAsStateWithLifecycle()
     val conversations by viewModel.conversations.collectAsStateWithLifecycle()
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
-    val giftHistory by viewModel.giftHistory.collectAsStateWithLifecycle()
     val giftRankings by viewModel.giftRankings.collectAsStateWithLifecycle()
     val activeGifts by viewModel.activeGiftsCatalog.collectAsStateWithLifecycle()
     val latestGlobalGiftAnnouncement by viewModel.latestGlobalGiftAnnouncement.collectAsStateWithLifecycle()
@@ -752,6 +750,7 @@ private fun AuthenticatedVibePlayApp(
                                 }
 
                                 composable("top_gifters") {
+                                    val giftHistory by viewModel.giftHistory.collectAsStateWithLifecycle()
                                     TopGiftersScreen(
                                         recipient = currentUser,
                                         transactions = giftHistory,
@@ -883,6 +882,8 @@ private fun AuthenticatedVibePlayApp(
                                 }
 
                                 composable(MainTab.Profile.route) {
+                                    val followersList by viewModel.followersList.collectAsStateWithLifecycle()
+                                    val giftHistory by viewModel.giftHistory.collectAsStateWithLifecycle()
                                     ProfileScreen(
                                         profile = currentUser,
                                         darkTheme = darkTheme,
