@@ -1,0 +1,16 @@
+name = "yuna-catalog"
+main = "src/index.ts"
+compatibility_date = "2026-11-24"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "vibeplay-anshu"
+ALLOWED_ORIGINS = "*"
+
+[[d1_databases]]
+binding = "CATALOG_DB"
+database_name = "yuna-catalog"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[ observability ]
+enabled = true
