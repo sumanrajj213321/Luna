@@ -1293,10 +1293,6 @@ fun ProfileScreen(
                                 socialInitialTab = 2
                                 showSocialSheet = true
                             }
-                            ProfileSettingsRow(Icons.Filled.CardGiftcard, "Gift History", "See gifts sent and received", VibeCoral) {
-                                showProfileOptions = false
-                                showGiftHistory = true
-                            }
                             ProfileSettingsRow(Icons.Filled.GraphicEq, "Contribute a Song", "Upload a song to the public Music Library", VibePink) {
                                 showProfileOptions = false
                                 showContributeSong = true
