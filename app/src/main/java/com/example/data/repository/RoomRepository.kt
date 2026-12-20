@@ -407,10 +407,19 @@ class RoomRepository(
                     .catch { emit(emptyMap()) }
             }
         }
-        return combine(seatsFlow, sessionsFlow, onlineUsersFlow, observeRoom(roomId)) { seats, sessionIds, onlineFrameColors, room ->
+        // Reuse the room document and session snapshots already observed above.
+        // Calling observeRoom(roomId) here would attach a second room_sessions listener
+        // for every open room screen.
+        val roomFlow = roomRef.snapshots()
+            .map { it.toObject(VoiceRoom::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
+        return combine(seatsFlow, sessionsFlow, onlineUsersFlow, roomFlow) { seats, sessionIds, onlineFrameColors, room ->
             // Room sessions are authoritative for active speakers. The global users/{uid}.online
             // flag can lag behind room presence and must not erase a valid seat or mic controls.
             val activeSessionIds = sessionIds
+            val observedRoom = room?.copy(
+                ownerOnline = room.effectiveOwnerId.isNotBlank() &&
+                    room.effectiveOwnerId in activeSessionIds
+            )
             seats.map { seat ->
                 // Only the dedicated host seat (index 0) is permanent.
                 // Every regular speaker seat must be backed by a live room session,
