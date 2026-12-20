@@ -110,7 +110,7 @@ class RoomRepository(
     }
 
     private fun observeActiveRoomSessionIds(roomId: String): Flow<Set<String>> =
-        activeRoomSessions.getOrPut(roomId) {
+        activeRoomSessions.computeIfAbsent(roomId) { _ ->
             val sessions = db.collection("rooms").document(roomId)
                 .collection("room_sessions").snapshots()
             val clock = flow {
