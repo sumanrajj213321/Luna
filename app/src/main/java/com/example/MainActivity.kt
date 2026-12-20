@@ -851,6 +851,7 @@ private fun AuthenticatedVibePlayApp(
                                         },
                                         observeMessages = { convId -> viewModel.observeDirectMessages(convId) },
                                         loadOlderMessages = { convId -> viewModel.loadOlderDirectMessages(convId) },
+                                        onLoadOlderNotifications = { oldest -> viewModel.loadOlderNotifications(oldest) },
                                         onSendMessage = { conv, text, imageUri, replyTo ->
                                             viewModel.sendDirectMessage(conv, currentUser, text, imageUri, replyTo)
                                         },
@@ -1165,6 +1166,7 @@ private fun AuthenticatedVibePlayApp(
                     currentUserId = currentUser.userId,
                     notifications = notifications,
                     onMarkRead = { viewModel.markNotificationRead(it) },
+                    onLoadOlder = { oldest -> viewModel.loadOlderNotifications(oldest) },
                     onMarkAllRead = { viewModel.markAllNotificationsRead(notifications) },
                     onOpenRoomById = { roomId ->
                         showNotificationsSheet = false
