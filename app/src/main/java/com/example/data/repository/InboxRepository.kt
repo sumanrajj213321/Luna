@@ -115,6 +115,22 @@ class InboxRepository(
                     .sortedBy { it.createdAt?.seconds ?: Long.MAX_VALUE }
             }
 
+    suspend fun loadOlderMessages(conversationId: String, oldestMessage: DirectMessage): List<DirectMessage> {
+        val timestamp = oldestMessage.createdAt ?: return emptyList()
+        val snapshot = db.collection("conversations").document(conversationId).collection("messages")
+            .orderBy("createdAt")
+            .orderBy(com.google.firebase.firestore.FieldPath.documentId())
+            .endBefore(timestamp, oldestMessage.id)
+            .limitToLast(10)
+            .get()
+            .await()
+        return snapshot.toObjects(
+            DirectMessage::class.java,
+            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+        ).sortedWith(compareBy<DirectMessage> { it.createdAt?.seconds ?: Long.MAX_VALUE }
+            .thenBy { it.createdAt?.nanoseconds ?: Int.MAX_VALUE })
+    }
+
     suspend fun getOrCreateConversation(
         currentUser: UserProfile,
         peer: UserProfile
