@@ -52,7 +52,7 @@ async function verifyFirebaseToken(request: Request, projectId: string): Promise
   return claims.sub;
 }
 
-const CATALOG_TYPES = new Set(["gift", "frame", "title", "badge", "charm", "room_background", "vip"]);
+const CATALOG_TYPES = new Set(["gift", "frame", "title", "charm", "room_background", "vip"]);
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const headers = cors(request, env);
