@@ -1,0 +1,29 @@
+name: Validate Yuna Catalog Worker
+
+on:
+  pull_request:
+    paths:
+      - 'cloudflare/catalog-worker/**'
+      - '.github/workflows/validate-catalog-worker.yml'
+  push:
+    branches: [main, 'fix/**']
+    paths:
+      - 'cloudflare/catalog-worker/**'
+      - '.github/workflows/validate-catalog-worker.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate SQL migration and Worker TypeScript
+        working-directory: cloudflare/catalog-worker
+        run: |
+          npx --yes wrangler@4 d1 migrations list yuna-catalog --local
+          npx --yes tsc --noEmit --target ES2022 --module ES2022 --lib ES2022,DOM src/index.ts --types @cloudflare/workers-types
