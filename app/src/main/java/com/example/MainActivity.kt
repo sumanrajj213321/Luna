@@ -859,6 +859,7 @@ private fun AuthenticatedVibePlayApp(
                                             viewModel.sendInboxGift(conv, currentUser, gift, quantity)
                                         },
                                         observeMessages = { convId -> viewModel.observeDirectMessages(convId) },
+                                        loadOlderMessages = { convId -> viewModel.loadOlderDirectMessages(convId) },
                                         onSendMessage = { conv, text, imageUri, replyTo ->
                                             viewModel.sendDirectMessage(conv, currentUser, text, imageUri, replyTo)
                                         },
