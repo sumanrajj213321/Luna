@@ -37,6 +37,8 @@ class NotificationRepository(
     fun observeNotifications(userId: String): Flow<List<AppNotification>> =
         db.collection("notifications")
             .whereEqualTo("recipientId", userId)
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(50)
             .snapshots()
             .map { snapshot ->
                 snapshot.toObjects(AppNotification::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
