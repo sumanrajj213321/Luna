@@ -26,9 +26,9 @@ import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -127,6 +127,7 @@ class InboxRepository(
     private fun messageSession(conversationId: String): MessagePageSession =
         messageSessions.getOrPut(conversationId) { MessagePageSession() }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun observeMessages(conversationId: String): Flow<List<DirectMessage>> = callbackFlow {
         val session = messageSession(conversationId)
         val stateJob = launch {
