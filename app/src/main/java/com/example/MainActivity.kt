@@ -560,14 +560,7 @@ private fun AuthenticatedVibePlayApp(
                                     gender = it.peerGender
                                 )
                             }
-                            ?: followersList.firstOrNull { it.peerId == targetId }?.let {
-                                UserProfile(
-                                    userId = it.peerId,
-                                    username = it.peerName,
-                                    avatarUrl = it.peerAvatarUrl,
-                                    gender = it.peerGender
-                                )
-                            }
+
                         if (targetId != currentUser.userId) {
                             val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
                             val ownerRef = db.collection("users").document(targetId)
@@ -1080,6 +1073,8 @@ private fun AuthenticatedVibePlayApp(
             }
 
             inspectedUser?.let { target ->
+                val followersList by viewModel.followersList.collectAsStateWithLifecycle()
+                val giftHistory by viewModel.giftHistory.collectAsStateWithLifecycle()
                 val isFollowing = followingList.any { it.peerId == target.userId }
                 if (isVoiceRoomScreen && !showFullProfileFromRoom) {
                     RoomQuickProfileDialog(
