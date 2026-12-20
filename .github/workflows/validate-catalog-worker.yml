@@ -22,8 +22,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Validate SQL migration and Worker TypeScript
+      - name: Apply D1 migration locally
         working-directory: cloudflare/catalog-worker
-        run: |
-          npx --yes wrangler@4 d1 migrations list yuna-catalog --local
-          npx --yes tsc --noEmit --target ES2022 --module ES2022 --lib ES2022,DOM src/index.ts --types @cloudflare/workers-types
+        run: npx --yes wrangler@4 d1 migrations apply yuna-catalog --local
+      - name: Validate Worker bundle
+        working-directory: cloudflare/catalog-worker
+        run: npx --yes wrangler@4 deploy --dry-run --outdir .wrangler-dry-run
