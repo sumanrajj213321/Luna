@@ -45,6 +45,19 @@ class NotificationRepository(
                     .sortedByDescending { it.createdAt?.seconds ?: 0L }
             }
 
+    suspend fun loadOlderNotifications(userId: String, oldestLoaded: AppNotification, pageSize: Long = 10): List<AppNotification> {
+        val cursor = oldestLoaded.createdAt ?: return emptyList()
+        return db.collection("notifications")
+            .whereEqualTo("recipientId", userId)
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .startAfter(cursor)
+            .limit(pageSize)
+            .get()
+            .await()
+            .toObjects(AppNotification::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+            .sortedByDescending { it.createdAt?.seconds ?: 0L }
+    }
+
     suspend fun markAsRead(notificationId: String): Result<Unit> {
         val path = "notifications/$notificationId"
         return try {
