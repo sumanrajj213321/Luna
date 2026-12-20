@@ -278,7 +278,6 @@ private fun AuthenticatedVibePlayApp(
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
     val giftRankings by viewModel.giftRankings.collectAsStateWithLifecycle()
     val activeGifts by viewModel.activeGiftsCatalog.collectAsStateWithLifecycle()
-    val latestGlobalGiftAnnouncement by viewModel.latestGlobalGiftAnnouncement.collectAsStateWithLifecycle()
     val recentRoomIds by viewModel.recentRoomIds.collectAsStateWithLifecycle()
     val darkTheme = false
     val roomEffectsEnabled by viewModel.roomEffectsEnabled.collectAsStateWithLifecycle()
@@ -1061,20 +1060,23 @@ private fun AuthenticatedVibePlayApp(
                         }
                     }
                 }
-                GlobalGiftAnnouncementTicker(
-                    announcement = latestGlobalGiftAnnouncement,
-                    onJoinRoom = { roomId ->
-                        liveRoomsList.firstOrNull { it.id == roomId }?.let { room ->
-                            tryOpenRoom(room)
-                        } ?: run {
-                            activeRoomId = roomId
-                                            navController.navigate("room/$roomId") {
-                                launchSingleTop = true
+                if (currentRoute == MainTab.Home.route) {
+                    val latestGlobalGiftAnnouncement by viewModel.latestGlobalGiftAnnouncement.collectAsStateWithLifecycle()
+                    GlobalGiftAnnouncementTicker(
+                        announcement = latestGlobalGiftAnnouncement,
+                        onJoinRoom = { roomId ->
+                            liveRoomsList.firstOrNull { it.id == roomId }?.let { room ->
+                                tryOpenRoom(room)
+                            } ?: run {
+                                activeRoomId = roomId
+                                navController.navigate("room/$roomId") {
+                                    launchSingleTop = true
+                                }
                             }
-                        }
-                    },
-                    modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
-                )
+                        },
+                        modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
+                    )
+                }
             }
 
             inspectedUser?.let { target ->
