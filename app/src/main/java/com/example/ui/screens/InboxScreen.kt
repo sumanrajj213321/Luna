@@ -375,6 +375,7 @@ fun InboxScreen(
     activeGifts: List<GiftCatalogItem> = VibeCatalogDefaults.defaultGifts,
     onSendGift: (Conversation, GiftCatalogItem, Long, String?) -> Unit = { _, _, _, _ -> },
     observeMessages: (String) -> Flow<List<DirectMessage>>,
+    loadOlderMessages: suspend (String, DirectMessage) -> List<DirectMessage> = { _, _ -> emptyList() },
     onSendMessage: (Conversation, String, String?, DirectMessage?) -> Unit,
     onMarkConversationRead: (Conversation) -> Unit,
     onMarkNotificationRead: (String) -> Unit,
@@ -1263,8 +1264,39 @@ private fun ChatDetailScreen(
     }
 
     val messages by observeMessages(conversation.id).collectAsStateWithLifecycle(initialValue = emptyList())
-    val visibleMessages = remember(messages, currentUser.userId) {
-        messages.filterNot { currentUser.userId in it.deletedFor }
+    var olderMessages by remember(conversation.id) { mutableStateOf<List<DirectMessage>>(emptyList()) }
+    var loadingOlder by remember(conversation.id) { mutableStateOf(false) }
+    var hasMoreOlder by remember(conversation.id) { mutableStateOf(true) }
+    var olderLoadError by remember(conversation.id) { mutableStateOf("") }
+    var olderLoadRequest by remember(conversation.id) { mutableStateOf(0) }
+    LaunchedEffect(conversation.id, olderLoadRequest) {
+        if (olderLoadRequest > 0 && !loadingOlder && hasMoreOlder) {
+            val oldest = (olderMessages + messages).minWithOrNull(
+                compareBy<DirectMessage> { it.createdAt?.seconds ?: Long.MAX_VALUE }
+                    .thenBy { it.createdAt?.nanoseconds ?: Int.MAX_VALUE }
+            )
+            if (oldest != null) {
+                loadingOlder = true
+                olderLoadError = ""
+                try {
+                    val page = loadOlderMessages(conversation.id, oldest)
+                    if (page.isEmpty()) hasMoreOlder = false
+                    else olderMessages = (olderMessages + page).distinctBy { it.id }
+                } catch (error: Exception) {
+                    olderLoadError = error.localizedMessage ?: "Could not load older messages."
+                } finally {
+                    loadingOlder = false
+                }
+            } else hasMoreOlder = false
+        }
+    }
+    val allMessages = remember(messages, olderMessages) {
+        (olderMessages + messages).distinctBy { it.id }
+            .sortedWith(compareBy<DirectMessage> { it.createdAt?.seconds ?: Long.MAX_VALUE }
+                .thenBy { it.createdAt?.nanoseconds ?: Int.MAX_VALUE })
+    }
+    val visibleMessages = remember(allMessages, currentUser.userId) {
+        allMessages.filterNot { currentUser.userId in it.deletedFor }
     }
     val listState = rememberLazyListState()
     var inputText by remember { mutableStateOf("") }
@@ -1528,6 +1560,31 @@ private fun ChatDetailScreen(
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            item(key = "load_older_messages") {
+                if (hasMoreOlder) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { if (!loadingOlder) olderLoadRequest++ },
+                            enabled = !loadingOlder,
+                            modifier = Modifier.testTag("dm_load_older_button")
+                        ) {
+                            if (loadingOlder) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            else Text("Load 10 older messages")
+                        }
+                        if (olderLoadError.isNotBlank()) {
+                            Text(olderLoadError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                } else if (visibleMessages.isNotEmpty()) {
+                    Text("You're all caught up", modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall)
+                }
+            }
             itemsIndexed(
                 visibleMessages,
                 key = { index, msg -> msg.id.ifBlank { "dm_${index}_${msg.senderId}_${msg.text.hashCode()}" } }
