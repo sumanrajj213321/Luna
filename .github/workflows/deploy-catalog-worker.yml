@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/deploy-catalog-worker.yml'
+      - 'cloudflare/catalog-worker/**'
 
 permissions:
   contents: read
@@ -14,10 +15,10 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout catalog worker branch
+      - name: Checkout main
         uses: actions/checkout@v4
         with:
-          ref: fix/remove-gifts-catalog-firestore-reads
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 20
