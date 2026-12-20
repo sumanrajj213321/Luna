@@ -33,6 +33,8 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.infiniteRepeatable
@@ -69,6 +71,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DarkMode
@@ -104,6 +107,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -116,12 +120,16 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -129,15 +137,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.service.YunaMessagingService
 import com.example.data.model.FollowEdge
-import com.example.data.model.CharmProgression
-import com.example.ui.components.CharmEmblem
 import com.example.ui.components.GiftCatalogArtwork
 import com.example.ui.components.RoomAvatarImage
 import com.example.data.model.GiftTransaction
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.VibeCatalogDefaults
 import com.example.data.model.LevelProgression
+import com.example.data.model.CharmProgression
 import com.example.data.model.UserProfile
 import com.example.data.model.VoiceRoom
 import com.example.data.model.VibeShopCatalog
@@ -212,6 +220,27 @@ fun ProfileScreen(
     var socialInitialTab by remember { mutableStateOf(0) }
     var showSetupGuide by remember { mutableStateOf(false) }
     var showContributeSong by remember { mutableStateOf(false) }
+    var showNotificationSettings by remember { mutableStateOf(false) }
+    val notificationPrefs = remember(profile.userId) { profileContext.getSharedPreferences("yuna_notification_settings_${profile.userId}", android.content.Context.MODE_PRIVATE) }
+    var messageNotificationsEnabled by remember(profile.userId) { mutableStateOf(notificationPrefs.getBoolean("messages_enabled", true)) }
+    LaunchedEffect(showNotificationSettings, profile.userId) {
+        if (showNotificationSettings) {
+            messageNotificationsEnabled = notificationPrefs.getBoolean("messages_enabled", true)
+        }
+    }
+    LaunchedEffect(profile.userId) {
+        if (com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid == profile.userId) {
+            YunaMessagingService.syncToken(profileContext, profile.userId)
+        }
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        messageNotificationsEnabled = granted
+        notificationPrefs.edit().putBoolean("messages_enabled", granted).apply()
+        if (com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid == profile.userId) YunaMessagingService.syncToken(profileContext, profile.userId)
+    }
+
     var uploadingMoment by remember(profile.userId) { mutableStateOf(false) }
     var coverLoadFailed by remember(profile.coverUrl) { mutableStateOf(false) }
     var familyTaillight by remember(profile.userId) { mutableStateOf("") }
@@ -307,6 +336,11 @@ fun ProfileScreen(
     val (xpInLevel, xpNeededForNextLevel) = LevelProgression.progressInLevel(profile.xp)
     val giftCoinsIn = giftHistory.filter { it.recipientId == profile.userId }.sumOf { it.coinCost }
     val giftCoinsOut = giftHistory.filter { it.senderId == profile.userId }.sumOf { it.coinCost }
+    // Use the same currently-established Charm progression as the Charms screen.
+    // The user-defined Charm count rule will be connected separately later.
+    val profileCharmLevel = CharmProgression.levelFor(
+        CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
+    ).toInt().coerceIn(0, 21)
     var showLinkedRelationship by remember(profile.userId) { mutableStateOf(true) }
     var linkedPartnerId by remember(profile.userId) { mutableStateOf("") }
     var linkedPartnerName by remember(profile.userId) { mutableStateOf("") }
@@ -430,10 +464,17 @@ fun ProfileScreen(
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
 
+        // Grow the header only for title rows that are actually equipped.
+        // The charm banner sits in the identity row above titles and must remain visible
+        // regardless of whether any title artwork is equipped.
+        val equippedTitleCount = profile.equippedTitleIds.map { it.trim().lowercase() }.distinct().count { it in setOf("boss", "diamond_duchess", "elite_ruler", "pk_king", "pk_queen", "pure_love", "royal_phantom", "singer", "super_rich", "vibe_master", "vip_member") }.coerceAtMost(6)
+        val equippedTitleRows = (equippedTitleCount + 2) / 3
+        val profileHeaderHeight = 270.dp + (equippedTitleRows * 46).dp + if (equippedTitleRows == 0) 2.dp else 0.dp
+
         // Full, uncropped cover with a compact identity row beneath it.
         item(key = "profile_cover_header") {
             Box(
-                modifier = Modifier.fillMaxWidth().height(346.dp).padding(horizontal = 14.dp)
+                modifier = Modifier.fillMaxWidth().height(profileHeaderHeight).padding(horizontal = 14.dp)
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth().height(142.dp).background(Color.White)
@@ -472,7 +513,8 @@ fun ProfileScreen(
                     }
                 }
 
-                // Country label sits just below the cover on the right; the level badge stays in its original ID row.
+                // Country label and level badge are stacked at the upper-right,
+                // keeping the level directly below the flag and above the family title.
                 countryOptionForName(profile.location)?.let { country ->
                     Row(
                         modifier = Modifier.align(Alignment.TopEnd).padding(top = 145.dp, end = 8.dp),
@@ -483,7 +525,6 @@ fun ProfileScreen(
                         Text(country.name, color = Color(0xFF9296A8), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-
                 if (linkedTagType.equals("COUPLE", ignoreCase = true) && linkedPartnerId.isNotBlank()) {
                     // Keep the ribbon anchored just above the cover's bottom edge.
                     // The artwork never scales, pulses, or moves; only the partner photo is dynamic.
@@ -491,15 +532,51 @@ fun ProfileScreen(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(top = 72.dp, end = 0.dp)
-                            .width(190.dp)
+                            .width(220.dp)
                             .height(62.dp)
                             .clickable { onOpenRelationships() }
                     ) {
+                        // Keep the original artwork at its exact size so its butterfly/
+                        // heart icon does not enlarge; the wider hit area gives the ribbon
+                        // additional room without scaling the icon.
+                        val ribbonBitmap = ImageBitmap.imageResource(R.drawable.blessing_ribbon)
                         Image(
-                            painter = painterResource(id = R.drawable.blessing_ribbon),
+                            bitmap = ribbonBitmap,
                             contentDescription = "Couple blessing ribbon",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit
+                            modifier = Modifier.fillMaxSize().drawWithCache {
+                                val sourceWidth = ribbonBitmap.width
+                                val sourceHeight = ribbonBitmap.height
+                                // Nine-slice the ribbon: preserve the butterfly and portrait frame,
+                                // and stretch only the blue/gold center so the icon stays unchanged.
+                                val leftCut = (sourceWidth * 0.34f).toInt()
+                                val rightCut = (sourceWidth * 0.72f).toInt()
+                                val leftDest = size.height * leftCut / sourceHeight
+                                val rightDest = size.height * (sourceWidth - rightCut) / sourceHeight
+                                val centerDest = (size.width - leftDest - rightDest).coerceAtLeast(1f)
+                                onDrawWithContent {
+                                    drawImage(
+                                        ribbonBitmap,
+                                        srcOffset = IntOffset.Zero,
+                                        srcSize = IntSize(leftCut, sourceHeight),
+                                        dstOffset = IntOffset.Zero,
+                                        dstSize = IntSize(leftDest.toInt(), size.height.toInt())
+                                    )
+                                    drawImage(
+                                        ribbonBitmap,
+                                        srcOffset = IntOffset(leftCut, 0),
+                                        srcSize = IntSize(rightCut - leftCut, sourceHeight),
+                                        dstOffset = IntOffset(leftDest.toInt(), 0),
+                                        dstSize = IntSize(centerDest.toInt(), size.height.toInt())
+                                    )
+                                    drawImage(
+                                        ribbonBitmap,
+                                        srcOffset = IntOffset(rightCut, 0),
+                                        srcSize = IntSize(sourceWidth - rightCut, sourceHeight),
+                                        dstOffset = IntOffset((leftDest + centerDest).toInt(), 0),
+                                        dstSize = IntSize(rightDest.toInt(), size.height.toInt())
+                                    )
+                                }
+                            }
                         )
                         Box(
                             modifier = Modifier
@@ -534,10 +611,13 @@ fun ProfileScreen(
                     avatarUrl = profile.avatarUrl,
                     username = profile.username,
                     size = 82.dp,
-                    vipLevel = if (profile.isVipActive) profile.vipLevel else 0L,
+                    vipLevel = 0L,
                     online = profile.online && profile.showOnlineStatus,
                     frameColorArgb = null,
                     newcomerFrame = profile.activeFrameId == "newcomer_frame" && profile.isFrameActive("newcomer_frame"),
+                    frameArtworkId = profile.activeFrameId.takeIf {
+                        it.matches(Regex("uploaded_frame_[0-9]{2}")) && profile.isFrameActive(it)
+                    },
                     modifier = Modifier.align(Alignment.TopStart).padding(start = 15.dp, top = 96.dp)
                 )
 
@@ -552,11 +632,113 @@ fun ProfileScreen(
                             text = profile.username,
                             vipLevel = if (profile.isVipActive) profile.vipLevel else 0L,
                             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            maxLines = 1,
+                            shimmerDurationMillis = 2300
+                        )
+                        if (profile.isVipActive) VipMiniBadge(profile.vipLevel, modifier = Modifier.premiumShimmer())
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "ID: " + profile.vibeId.removePrefix("VP-"),
+                            modifier = Modifier.clickable {
+                                clipboardManager.setText(AnnotatedString(profile.vibeId))
+                                onCopyVibeId?.invoke(profile.vibeId)
+                            },
+                            color = Color(0xFF9296A8),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 11.sp,
                             maxLines = 1
                         )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         BiologicalGenderBadge(gender = profile.gender, showGender = true, compact = true, modifier = Modifier.size(20.dp))
-                        if (profile.isVipActive) VipMiniBadge(profile.vipLevel)
-                        if (linkedTagType.isNotBlank() && !linkedTagType.equals("COUPLE", ignoreCase = true)) {
+                        LevelBadge(
+                            level = LevelProgression.levelForXp(profile.xp),
+                            modifier = Modifier.clickable { showLevelInfo = true }
+                        )
+                        if (profileCharmLevel > 0) {
+                            CharmProfileBanner(
+                                level = profileCharmLevel,
+                                totalCharms = CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
+                            )
+                        }
+                    }
+
+                    // Only show the 11 uploaded original title artworks. Old/unknown
+                    // title IDs are intentionally omitted instead of rendering text pills.
+                    val titleArtworks = mapOf(
+                        "boss" to (R.drawable.boss to "Boss"),
+                        "diamond_duchess" to (R.drawable.diamond_duchess to "Diamond Duchess"),
+                        "elite_ruler" to (R.drawable.elite_ruler to "Elite Ruler"),
+                        "pk_king" to (R.drawable.pk_king to "PK King"),
+                        "pk_queen" to (R.drawable.pk_queen to "PK Queen"),
+                        "pure_love" to (R.drawable.pure_love to "Pure Love"),
+                        "royal_phantom" to (R.drawable.royal_phantom to "Royal Phantom"),
+                        "singer" to (R.drawable.singer to "Singer"),
+                        "super_rich" to (R.drawable.super_rich to "Super Rich"),
+                        "vibe_master" to (R.drawable.vibe_master to "Vibe Master"),
+                        "vip_member" to (R.drawable.vip_member to "VIP Member")
+                    )
+                    val normalTitleLimit = 6
+                    val equippedTitles = profile.equippedTitleIds
+                        .map { it.trim().lowercase() }
+                        .distinct()
+                        .mapNotNull { titleId -> titleArtworks[titleId] }
+                        .take(normalTitleLimit)
+                        .toMutableList()
+                    // Official Admin is no longer displayed as a profile title.
+                    if (equippedTitles.isNotEmpty()) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, start = 0.dp, end = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                        ) {
+                            equippedTitles.chunked(3).forEach { titleRow ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    titleRow.forEach { (artwork, titleName) ->
+                                        Box(
+                                            modifier = Modifier.weight(1f).height(38.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Image(
+                                                painter = painterResource(artwork),
+                                                contentDescription = titleName,
+                                                modifier = Modifier.fillMaxWidth().height(38.dp),
+                                                contentScale = ContentScale.FillBounds
+                                            )
+                                            // Tiny, low-opacity glints stay inside the title artwork.
+                                            Text(
+                                                "✦",
+                                                modifier = Modifier.align(Alignment.TopEnd).padding(end = 7.dp, top = 3.dp),
+                                                color = Color.White.copy(alpha = 0.48f),
+                                                fontSize = 7.sp
+                                            )
+                                        }
+                                    }
+                                    repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
+                                }
+                            }
+                        }
+                    }
+                    // Keep the original compact spacing; no empty title row is reserved.
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                            if (linkedTagType.isNotBlank() && !linkedTagType.equals("COUPLE", ignoreCase = true)) {
                             val relationshipLabel = when (linkedTagType.uppercase()) {
                                 "BRO" -> "Bro"
                                 "BESTIE" -> "Bestie"
@@ -571,7 +753,9 @@ fun ProfileScreen(
                                 else -> Color(0xFF8B70E8)
                             }
                             Surface(
-                                modifier = Modifier.clickable { onOpenRelationships() },
+                                modifier = Modifier
+                                    .offset(x = if (profileCharmLevel > 0) (-4).dp else 0.dp)
+                                    .clickable { onOpenRelationships() },
                                 shape = RoundedCornerShape(10.dp),
                                 color = relationshipColor.copy(alpha = 0.12f),
                                 border = BorderStroke(1.dp, relationshipColor.copy(alpha = 0.65f))
@@ -589,74 +773,14 @@ fun ProfileScreen(
                         if (familyTaillight.isNotBlank()) {
                             FamilyTaillight(
                                 name = familyTaillight,
-                                modifier = Modifier.width(112.dp).height(36.dp),
+                                modifier = Modifier
+                                    .offset(x = if (profileCharmLevel > 0 && linkedTagType.isNotBlank()) (-4).dp else 0.dp)
+                                    .width(112.dp).height(36.dp),
                                 textSize = 11.sp,
                                 familyLevel = familyTaillightLevel
                             )
                         }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            "ID: " + profile.vibeId.removePrefix("VP-"),
-                            modifier = Modifier.weight(1f).clickable {
-                                clipboardManager.setText(AnnotatedString(profile.vibeId))
-                                onCopyVibeId?.invoke(profile.vibeId)
-                            },
-                            color = Color(0xFF171717),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        LevelBadge(level = LevelProgression.levelForXp(profile.xp), modifier = Modifier.clickable { showLevelInfo = true })
-                    }
-                    if (profile.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") {
-                        AsyncImage(
-                            model = R.drawable.officially_verified_tag_fixed,
-                            contentDescription = "Officially Verified",
-                            modifier = Modifier
-                                .offset(x = (-42).dp)
-                                .width(238.dp)
-                                .height(34.dp)
-                                .premiumShimmer(),
-                            contentScale = ContentScale.Fit
-                        )
-                    }
 
-                    val titleArtworks = mapOf(
-                        "diamond_soul" to (R.drawable.diamond_soul to "Diamond Soul"),
-                        "heart_keeper" to (R.drawable.heart_keeper to "Heart Keeper"),
-                        "meowians" to (R.drawable.meowians to "Meowians"),
-                        "power_speaker" to (R.drawable.power_speaker_transparent to "Power Speaker"),
-                        "royal_elite" to (R.drawable.royal_elite_transparent to "Royal Elite"),
-                        "star_voyager" to (R.drawable.star_voyager to "Star Voyager"),
-                        "vibe_icon" to (R.drawable.vibe_icon to "Vibe Icon"),
-                        "voice_legend" to (R.drawable.voice_legend to "Voice Legend")
-                    )
-                    val equippedTitleArtworks = profile.equippedTitleIds.distinct().take(3).mapNotNull { titleArtworks[it] }
-                    if (equippedTitleArtworks.isNotEmpty()) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, start = 2.dp, end = 2.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            equippedTitleArtworks.chunked(3).forEach { titleRow ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceEvenly,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    titleRow.forEach { (artwork, titleName) ->
-                                        AsyncImage(
-                                            model = artwork,
-                                            contentDescription = titleName,
-                                            modifier = Modifier.weight(1f).height(42.dp).padding(horizontal = 2.dp),
-                                            contentScale = ContentScale.Fit
-                                        )
-                                    }
-                                    repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
-                                }
-                            }
-                        }
                     }
                 }
 
@@ -702,11 +826,12 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
-                        // 6dp gap between the Verified Singer tag and the first profile tag.
-                        Spacer(modifier = Modifier.height(6.dp))
+                        // Keep profile tags directly below the ID/title area when no title is equipped.
                         if (profile.profileTags.isNotEmpty()) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                modifier = Modifier.fillMaxWidth()
+                                    .padding(top = if (profile.equippedTitleIds.isEmpty()) 2.dp else 0.dp)
+                                    .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(9.dp)
                             ) {
                                 profile.profileTags.take(5).forEach { tag ->
@@ -750,37 +875,25 @@ fun ProfileScreen(
                             // 6dp gap between the profile tags and the charms/stats card.
                             Spacer(modifier = Modifier.height(6.dp))
                         }
-                        run {
-                            val charms = CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
-                            val charmLevel = CharmProgression.levelFor(charms)
-                            Surface(
-                                modifier = Modifier.fillMaxWidth().testTag("profile_stats_panel"),
-                                shape = RoundedCornerShape(18.dp),
-                                color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFFCF7),
-                                border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color(0xFF35DCD2), Color(0xFF9B82E8), Color(0xFFEF91C4))))
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().testTag("profile_stats_panel"),
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (darkTheme) Color(0xFF21152F) else Color(0xFFFFFCF7),
+                            border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color(0xFF35DCD2), Color(0xFF9B82E8), Color(0xFFEF91C4))))
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        modifier = Modifier.weight(1.25f).clickable(onClick = onOpenCharmLevels).testTag("profile_charms_card"),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.Center
-                                    ) {
-                                        CharmEmblem(level = charmLevel.toInt().coerceAtLeast(1), size = 20.dp)
-                                        Spacer(Modifier.width(5.dp))
-                                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                            Text("CHARMS", style = MaterialTheme.typography.labelSmall, color = if (darkTheme) Color(0xFF65FFF0) else Color(0xFF71318F), fontWeight = FontWeight.Black, letterSpacing = 0.6.sp)
-                                            Text(charms.toString(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Black, maxLines = 1)
-                                            Text("Lv.${charmLevel.coerceAtLeast(1)} · ${CharmProgression.nameForLevel(charmLevel.coerceAtLeast(1))}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                                        }
-                                    }
-                                    Box(Modifier.width(1.dp).height(46.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
-                                    ProfileStat(value = profile.followersCount.toString(), label = "Followers", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 0; showSocialSheet = true }.testTag("profile_followers_stat"))
-                                    Box(Modifier.width(1.dp).height(46.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
-                                    ProfileStat(value = profile.followingCount.toString(), label = "Following", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 1; showSocialSheet = true }.testTag("profile_following_stat"))
-                                }
+                                ProfileStat(
+                                    value = formatGiftCount(profile.totalGiftCoinsReceived.coerceAtLeast(0L)),
+                                    label = "Total Gifts",
+                                    modifier = Modifier.weight(1f).testTag("profile_total_gifts_stat")
+                                )
+                                Box(Modifier.width(1.dp).height(38.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
+                                ProfileStat(value = formatGiftCount(profile.followersCount.coerceAtLeast(0L)), label = "Followers", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 0; showSocialSheet = true }.testTag("profile_followers_stat"))
+                                Box(Modifier.width(1.dp).height(38.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
+                                ProfileStat(value = formatGiftCount(profile.followingCount.coerceAtLeast(0L)), label = "Following", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 1; showSocialSheet = true }.testTag("profile_following_stat"))
                             }
                         }
     
@@ -1171,40 +1284,22 @@ fun ProfileScreen(
                                 showProfileOptions = false
                                 showEditSheet = true
                             }
-                            ProfileSettingsRow(Icons.Filled.Star, if (profile.isVipActive) "VIP ${profile.vipLevel.coerceAtMost(12L)} Active" else "Unlock VIP", "Manage your VIP membership", VibePink) {
-                                showProfileOptions = false
-                                showVipSheet = true
-                            }
                             ProfileSettingsRow(Icons.Filled.AutoAwesome, "VibePlay Shop", "Frames, badges and profile items", VibeGold) {
                                 showProfileOptions = false
                                 onOpenShop()
                             }
-                            ProfileSettingsRow(Icons.Filled.Group, "Relationships", "Manage your relationship connections", VibePink) {
+                            ProfileSettingsRow(Icons.Filled.Block, "Block List", "View blocked users and unblock them", VibeViolet) {
                                 showProfileOptions = false
-                                onOpenRelationships()
-                            }
-                            ProfileSettingsRow(Icons.Filled.Group, "Followers, Following & Blocked", "View your social connections", VibeViolet) {
-                                showProfileOptions = false
-                                socialInitialTab = 0
+                                socialInitialTab = 2
                                 showSocialSheet = true
-                            }
-                            ProfileSettingsRow(Icons.Filled.CardGiftcard, "Gift History", "See gifts sent and received", VibeCoral) {
-                                showProfileOptions = false
-                                showGiftHistory = true
                             }
                             ProfileSettingsRow(Icons.Filled.GraphicEq, "Contribute a Song", "Upload a song to the public Music Library", VibePink) {
                                 showProfileOptions = false
                                 showContributeSong = true
                             }
-                            ProfileSettingsRow(Icons.Filled.Notifications, "Notifications Center", "View your notifications", VibeCyan) {
+                            ProfileSettingsRow(Icons.Filled.Notifications, "Notification", "Turn message notifications on or off", VibeCyan) {
                                 showProfileOptions = false
-                                onOpenNotifications()
-                            }
-                            if (canManageEvents) {
-                                ProfileSettingsRow(Icons.Filled.WorkspacePremium, "Admin Panel", "Manage VibePlay events and banners", VibeViolet) {
-                                    showProfileOptions = false
-                                    onOpenAdmin()
-                                }
+                                showNotificationSettings = true
                             }
                             Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
                                 Row(
@@ -1214,7 +1309,7 @@ fun ProfileScreen(
                                 ) {
                                     Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibePink)
                                     Column(Modifier.weight(1f)) {
-                                        Text("Stage Gift & VIP Animations", fontWeight = FontWeight.SemiBold, color = Color(0xFF21172B))
+                                        Text("Stage gifts and VIP animations", fontWeight = FontWeight.SemiBold, color = Color(0xFF21172B))
                                         Text("Show animated effects in voice rooms", style = MaterialTheme.typography.bodySmall, color = Color(0xFF817889))
                                     }
                                     Switch(checked = roomEffectsEnabled, onCheckedChange = onToggleRoomEffects)
@@ -1230,6 +1325,37 @@ fun ProfileScreen(
                 }
             }
         }
+
+    if (showNotificationSettings) {
+        AlertDialog(
+            onDismissRequest = { showNotificationSettings = false },
+            title = { Text("Notification") },
+            text = {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Message notifications")
+                    Switch(
+                        checked = messageNotificationsEnabled,
+                        onCheckedChange = { enabled ->
+                            if (!enabled) {
+                                messageNotificationsEnabled = false
+                                notificationPrefs.edit().putBoolean("messages_enabled", false).apply()
+                                YunaMessagingService.syncToken(profileContext, profile.userId)
+                            } else if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                                androidx.core.content.ContextCompat.checkSelfPermission(profileContext, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                            ) {
+                                notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                messageNotificationsEnabled = true
+                                notificationPrefs.edit().putBoolean("messages_enabled", true).apply()
+                                YunaMessagingService.syncToken(profileContext, profile.userId)
+                            }
+                        }
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { showNotificationSettings = false }) { Text("Done") } }
+        )
+    }
 
     if (showLevelInfo) {
         val currentLevel = LevelProgression.levelForXp(profile.xp)
@@ -1303,9 +1429,44 @@ fun ProfileScreen(
             following = followingList,
             followers = followersList,
             blockedUsers = blockedUsers,
-            showBlockedTab = false,
-            showFriendsTab = true,
+            showBlockedTab = true,
+            showFriendsTab = false,
+            showOnlyBlockedTab = true,
             onInspectUserById = onInspectUserById,
+            onFollowUser = { edge ->
+                val db = FirebaseFirestore.getInstance()
+                val uid = profile.userId
+                if (uid.isNotBlank() && edge.peerId.isNotBlank() && uid != edge.peerId) {
+                    val myUser = db.collection("users").document(uid)
+                    val targetUser = db.collection("users").document(edge.peerId)
+                    val myFollowing = myUser.collection("following").document(edge.peerId)
+                    val theirFollower = targetUser.collection("followers").document(uid)
+                    db.runTransaction { tx ->
+                        val mine = tx.get(myFollowing)
+                        val theirs = tx.get(theirFollower)
+                        if (!mine.exists()) {
+                            tx.set(myFollowing, mapOf(
+                                "peerId" to edge.peerId,
+                                "peerName" to edge.peerName,
+                                "peerAvatarUrl" to edge.peerAvatarUrl,
+                                "peerGender" to edge.peerGender,
+                                "createdAt" to FieldValue.serverTimestamp()
+                            ))
+                            tx.update(myUser, "followingCount", FieldValue.increment(1L))
+                        }
+                        if (!theirs.exists()) {
+                            tx.set(theirFollower, mapOf(
+                                "peerId" to uid,
+                                "peerName" to profile.username,
+                                "peerAvatarUrl" to profile.avatarUrl,
+                                "peerGender" to profile.gender,
+                                "createdAt" to FieldValue.serverTimestamp()
+                            ))
+                            tx.update(targetUser, "followersCount", FieldValue.increment(1L))
+                        }
+                    }
+                }
+            },
             onUnblockUser = onUnblockUser,
             onDismiss = { showSocialSheet = false }
         )
@@ -1441,11 +1602,29 @@ private fun compressMomentPhoto(context: android.content.Context, uri: Uri): Byt
 
 private fun formatGiftCount(value: Long): String {
     if (value < 1_000L) return value.toString()
-    val scaled = when {
-        value >= 1_000_000L -> value / 1_000_000.0
-        else -> value / 1_000.0
+
+    val displayValue = when {
+        value >= 999_950_000L && value < 1_000_000_000L -> 1_000_000_000L
+        value >= 999_950L && value < 1_000_000L -> 1_000_000L
+        else -> value
     }
-    val suffix = if (value >= 1_000_000L) "M" else "K"
+    val divisor: Double
+    val suffix: String
+    when {
+        displayValue >= 1_000_000_000L -> {
+            divisor = 1_000_000_000.0
+            suffix = "B"
+        }
+        displayValue >= 1_000_000L -> {
+            divisor = 1_000_000.0
+            suffix = "M"
+        }
+        else -> {
+            divisor = 1_000.0
+            suffix = "K"
+        }
+    }
+    val scaled = displayValue / divisor
     val digits = if (scaled >= 100.0 || scaled % 1.0 == 0.0) 0 else 1
     return "%.${digits}f%s".format(java.util.Locale.US, scaled, suffix)
 }
@@ -1607,7 +1786,7 @@ private fun RelationshipProfileTagCard(
                         tagLevel,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
                         color = if (isCouple) Color(0xFFFFE7F1) else Color(0xFFFFE6A6),
-                        fontSize = 9.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.5.sp
                     )
@@ -1909,3 +2088,158 @@ private suspend fun <T> awaitMomentTask(task: Task<T>): T =
 // Keep profile content compact directly below the singer badge.
 
 // Super Admin profile frame wiring is restricted to official Vibe ID 102033.
+
+/** Shows exactly one active Charm banner. A level change disposes the previous
+ * drawable composition immediately so an older level can never remain stacked. */
+@Composable
+private fun CharmProfileBanner(level: Int, totalCharms: Long) {
+    val rank = level.coerceIn(1, 21)
+    val countText = formatGiftCount(totalCharms.coerceAtLeast(0L))
+
+    // Keep the original compact purple-banner silhouette, with a distinct
+    // level-specific hue. The uploaded large charm artwork is intentionally
+    // not rendered in this banner; the level is a small foreground circle.
+    val bannerColors = when (rank) {
+        1 -> listOf(Color(0xFF3B087C), Color(0xFF650CC0), Color(0xFF35106D))
+        2 -> listOf(Color(0xFF064B43), Color(0xFF087F70), Color(0xFF033B36))
+        3 -> listOf(Color(0xFF063B83), Color(0xFF0878C9), Color(0xFF052B69))
+        4 -> listOf(Color(0xFF8A3B06), Color(0xFFCA6B0B), Color(0xFF713006))
+        5 -> listOf(Color(0xFF7A1234), Color(0xFFC52B55), Color(0xFF5D0D2A))
+        6 -> listOf(Color(0xFF07546B), Color(0xFF078CA6), Color(0xFF063B55))
+        7 -> listOf(Color(0xFF40520A), Color(0xFF819D18), Color(0xFF304008))
+        8 -> listOf(Color(0xFF4B246F), Color(0xFF8746B5), Color(0xFF35194F))
+        9 -> listOf(Color(0xFF075B48), Color(0xFF0A9A73), Color(0xFF034333))
+        10 -> listOf(Color(0xFF24527C), Color(0xFF4A91C7), Color(0xFF173B63))
+        11 -> listOf(Color(0xFF751B20), Color(0xFFC53B3B), Color(0xFF541216))
+        12 -> listOf(Color(0xFF4B286D), Color(0xFF9560B9), Color(0xFF321B50))
+        13 -> listOf(Color(0xFF8A300D), Color(0xFFD65A16), Color(0xFF672007))
+        14 -> listOf(Color(0xFF176078), Color(0xFF42A9C1), Color(0xFF10465D))
+        15 -> listOf(Color(0xFF315B20), Color(0xFF6F9D37), Color(0xFF234217))
+        16 -> listOf(Color(0xFF8A176A), Color(0xFFD13A9E), Color(0xFF64104C))
+        17 -> listOf(Color(0xFF4C3C8C), Color(0xFF8170D0), Color(0xFF30245F))
+        18 -> listOf(Color(0xFF075D91), Color(0xFF12A5D0), Color(0xFF06436D))
+        19 -> listOf(Color(0xFF9A3D08), Color(0xFFE47712), Color(0xFF6D2706))
+        20 -> listOf(Color(0xFF34415D), Color(0xFF697D9D), Color(0xFF202D48))
+        else -> listOf(Color(0xFF17645E), Color(0xFF31A69A), Color(0xFF0D4745))
+    }
+
+    Box(
+        modifier = Modifier
+            .width(92.dp)
+            .height(37.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .width(72.dp)
+                .height(21.dp),
+            shape = RoundedCornerShape(
+                topStart = 15.dp,
+                bottomStart = 15.dp,
+                topEnd = 16.dp,
+                bottomEnd = 16.dp
+            ),
+            color = Color.Transparent,
+            border = BorderStroke(
+                1.4.dp,
+                Brush.horizontalGradient(
+                    listOf(Color(0xFFFFE6A0), Color(0xFFD99A35), Color(0xFFFFD875))
+                )
+            )
+        ) {
+            Box(
+                modifier = Modifier
+                    .background(Brush.horizontalGradient(bannerColors))
+                    .padding(horizontal = 18.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = countText,
+                    color = Color(0xFFFFF2D2),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        }
+
+        // Screenshot-matched compact gold winged emerald crest with crown.
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .size(width = 37.dp, height = 37.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                val gold = Color(0xFFFFC64B)
+                val paleGold = Color(0xFFFFF0A6)
+                val deepGold = Color(0xFF9A4C08)
+
+                // Layered feather-like wings, flaring out from the shield.
+                val leftWing = Path().apply {
+                    moveTo(w * .39f, h * .37f)
+                    cubicTo(w * .27f, h * .20f, w * .12f, h * .12f, w * .04f, h * .22f)
+                    cubicTo(w * .08f, h * .39f, w * .19f, h * .55f, w * .37f, h * .65f)
+                    close()
+                }
+                val rightWing = Path().apply {
+                    moveTo(w * .61f, h * .37f)
+                    cubicTo(w * .73f, h * .20f, w * .88f, h * .12f, w * .96f, h * .22f)
+                    cubicTo(w * .92f, h * .39f, w * .81f, h * .55f, w * .63f, h * .65f)
+                    close()
+                }
+                val wingBrush = Brush.linearGradient(listOf(paleGold, gold, deepGold))
+                drawPath(leftWing, wingBrush)
+                drawPath(rightWing, wingBrush)
+                drawPath(leftWing, deepGold, style = Stroke(width = 1.dp.toPx()))
+                drawPath(rightWing, deepGold, style = Stroke(width = 1.dp.toPx()))
+                for (i in 0..3) {
+                    val t = i * .065f
+                    val y = h * (.25f + t)
+                    drawLine(paleGold, Offset(w * .10f, y), Offset(w * (.34f - t), h * (.43f + t)), strokeWidth = 1.7.dp.toPx())
+                    drawLine(paleGold, Offset(w * .90f, y), Offset(w * (.66f + t), h * (.43f + t)), strokeWidth = 1.7.dp.toPx())
+                }
+
+                // Deep emerald shield with double gold edging.
+                val shield = Path().apply {
+                    moveTo(w * .29f, h * .30f)
+                    lineTo(w * .71f, h * .30f)
+                    lineTo(w * .79f, h * .56f)
+                    lineTo(w * .50f, h * .88f)
+                    lineTo(w * .21f, h * .56f)
+                    close()
+                }
+                drawPath(shield, Brush.verticalGradient(listOf(bannerColors[1], bannerColors[0], bannerColors[2])))
+                drawPath(shield, deepGold, style = Stroke(width = 3.dp.toPx()))
+                drawPath(shield, paleGold, style = Stroke(width = 1.2.dp.toPx()))
+
+                // Ornate three-point crown above the shield.
+                val crown = Path().apply {
+                    moveTo(w * .30f, h * .28f)
+                    lineTo(w * .25f, h * .12f)
+                    lineTo(w * .40f, h * .20f)
+                    lineTo(w * .50f, h * .04f)
+                    lineTo(w * .60f, h * .20f)
+                    lineTo(w * .75f, h * .12f)
+                    lineTo(w * .70f, h * .28f)
+                    close()
+                }
+                drawPath(crown, Brush.verticalGradient(listOf(paleGold, gold, deepGold)))
+                drawPath(crown, deepGold, style = Stroke(width = 1.dp.toPx()))
+                drawCircle(paleGold, radius = 2.dp.toPx(), center = Offset(w * .50f, h * .20f))
+                drawCircle(paleGold, radius = 1.6.dp.toPx(), center = Offset(w * .50f, h * .92f))
+            }
+            Text(
+                text = rank.toString(),
+                color = Color(0xFFFFF2B8),
+                fontSize = if (rank >= 10) 10.sp else 12.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1
+            )
+        }
+    }
+}

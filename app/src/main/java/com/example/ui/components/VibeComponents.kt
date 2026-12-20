@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import android.graphics.BitmapFactory
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -91,6 +92,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Path
 import kotlin.math.cos
@@ -156,6 +158,49 @@ import kotlinx.coroutines.tasks.await
  * Shared VibePlay coin artwork. The single and pile variants use the same
  * glossy gold face, raised rim and curved C emblem.
  */
+@Composable
+fun ChatBubbleCornerSparkle(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "bubble_corner_sparkle")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 5200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "bubble_sparkle_phase"
+    )
+    Canvas(modifier = modifier) {
+        val pulse = 0.45f + 0.55f * kotlin.math.abs(kotlin.math.sin(phase * Math.PI * 2.0)).toFloat()
+        val unit = size.minDimension
+        val left = Offset(unit * 0.12f, unit * 0.18f)
+        val right = Offset(size.width - unit * 0.13f, size.height - unit * 0.17f)
+        fun sparkle(center: Offset, radius: Float, color: Color, alpha: Float) {
+            val path = Path().apply {
+                moveTo(center.x, center.y - radius)
+                quadraticTo(center.x + radius * 0.18f, center.y - radius * 0.18f, center.x + radius, center.y)
+                quadraticTo(center.x + radius * 0.18f, center.y + radius * 0.18f, center.x, center.y + radius)
+                quadraticTo(center.x - radius * 0.18f, center.y + radius * 0.18f, center.x - radius, center.y)
+                quadraticTo(center.x - radius * 0.18f, center.y - radius * 0.18f, center.x, center.y - radius)
+                close()
+            }
+            drawPath(path, color.copy(alpha = alpha))
+        }
+        val gold = Color(0xFFFFD98A)
+        val pink = Color(0xFFFFB7D5)
+        sparkle(Offset(left.x + unit * 0.12f, left.y + unit * 0.04f), unit * 0.035f, gold, pulse)
+        sparkle(Offset(right.x - unit * 0.10f, right.y - unit * 0.03f), unit * 0.028f, gold, 1f - pulse * 0.35f)
+        // Tiny four-petal flower ornaments, drawn as shapes rather than emoji.
+        val flower = Offset(left.x + unit * 0.02f, left.y + unit * 0.11f)
+        val petal = unit * 0.018f
+        for (angle in listOf(0f, 90f, 180f, 270f)) {
+            val rad = Math.toRadians(angle.toDouble())
+            drawCircle(pink.copy(alpha = 0.72f * pulse), petal, Offset(flower.x + kotlin.math.cos(rad).toFloat() * petal, flower.y + kotlin.math.sin(rad).toFloat() * petal))
+        }
+        drawCircle(Color(0xFFFFE8A8).copy(alpha = pulse), petal * 0.48f, flower)
+    }
+}
+
 @Composable
 fun VibeCoinIcon(modifier: Modifier = Modifier, pile: Boolean = false) {
     Canvas(modifier = modifier) {
@@ -266,7 +311,8 @@ fun VibeAvatar(
     modifier: Modifier = Modifier,
     frameColorArgb: Long? = null,
     newcomerFrame: Boolean = false,
-    userId: String? = null
+    userId: String? = null,
+    frameArtworkId: String? = null
 ) {
     val firestoreAvatar = avatarUrl.startsWith("firestore-avatar://")
     val firestoreAvatarUid = if (firestoreAvatar) avatarUrl.removePrefix("firestore-avatar://").substringBefore("?") else ""
@@ -275,6 +321,95 @@ fun VibeAvatar(
     var avatarLoadFailed by remember(avatarUrl) { mutableStateOf(false) }
     var avatarRetryCount by remember(avatarUrl) { mutableStateOf(0) }
     val avatarContext = LocalContext.current
+    val uploadedFrameRes = when (frameArtworkId) {
+            "uploaded_frame_01", "yuna_frame_01" -> R.drawable.yuna_frame_01
+            "uploaded_frame_02", "yuna_frame_02" -> R.drawable.yuna_frame_02
+            "uploaded_frame_03", "yuna_frame_03" -> R.drawable.yuna_frame_03
+            "uploaded_frame_04", "yuna_frame_04" -> R.drawable.yuna_frame_04
+            "uploaded_frame_05", "yuna_frame_05" -> R.drawable.yuna_frame_05
+            "uploaded_frame_06", "yuna_frame_06" -> R.drawable.yuna_frame_06
+            "uploaded_frame_07", "yuna_frame_07" -> R.drawable.yuna_frame_07
+            "uploaded_frame_08", "yuna_frame_08" -> R.drawable.yuna_frame_08
+            "uploaded_frame_09", "yuna_frame_09" -> R.drawable.yuna_frame_09
+            "uploaded_frame_10", "yuna_frame_10" -> R.drawable.yuna_frame_10
+            "uploaded_frame_11", "yuna_frame_11" -> R.drawable.yuna_frame_11
+            "uploaded_frame_12", "yuna_frame_12" -> R.drawable.yuna_frame_12
+            "uploaded_frame_13", "yuna_frame_13" -> R.drawable.yuna_frame_13
+            "uploaded_frame_14", "yuna_frame_14" -> R.drawable.yuna_frame_14
+            "uploaded_frame_15", "yuna_frame_15" -> R.drawable.yuna_frame_15
+            "uploaded_frame_16", "yuna_frame_16" -> R.drawable.yuna_frame_16
+            "uploaded_frame_17", "yuna_frame_17" -> R.drawable.yuna_frame_17
+            "uploaded_frame_18", "yuna_frame_18" -> R.drawable.yuna_frame_18
+            "uploaded_frame_19", "yuna_frame_19" -> R.drawable.yuna_frame_19
+            "uploaded_frame_20", "yuna_frame_20" -> R.drawable.yuna_frame_20
+            "uploaded_frame_21", "yuna_frame_21" -> R.drawable.yuna_frame_21
+            "uploaded_frame_22", "yuna_frame_22" -> R.drawable.yuna_frame_22
+            "uploaded_frame_23", "yuna_frame_23" -> R.drawable.yuna_frame_23
+            "uploaded_frame_24", "yuna_frame_24" -> R.drawable.yuna_frame_24
+            "uploaded_frame_25", "yuna_frame_25" -> R.drawable.yuna_frame_25
+            "uploaded_frame_26", "yuna_frame_26" -> R.drawable.yuna_frame_26
+            "uploaded_frame_27", "yuna_frame_27" -> R.drawable.yuna_frame_27
+            "uploaded_frame_28", "yuna_frame_28" -> R.drawable.yuna_frame_28
+            "uploaded_frame_29", "yuna_frame_29" -> R.drawable.yuna_frame_29
+            "uploaded_frame_30", "yuna_frame_30" -> R.drawable.yuna_frame_30
+            "uploaded_frame_31", "yuna_frame_31" -> R.drawable.yuna_frame_31
+            "uploaded_frame_32", "yuna_frame_32" -> R.drawable.yuna_frame_32
+            "uploaded_frame_33", "yuna_frame_33" -> R.drawable.yuna_frame_33
+            "uploaded_frame_34", "yuna_frame_34" -> R.drawable.yuna_frame_34
+            "uploaded_frame_35", "yuna_frame_35" -> R.drawable.yuna_frame_35
+            "uploaded_frame_36", "yuna_frame_36" -> R.drawable.yuna_frame_36
+            "uploaded_frame_37", "yuna_frame_37" -> R.drawable.yuna_frame_37
+            "uploaded_frame_38", "yuna_frame_38" -> R.drawable.yuna_frame_38
+        else -> 0
+    }
+    // Uploaded frame assets have different transparent margins and opening sizes.
+    // Keep the avatar circle unchanged and calibrate artwork scale per frame.
+    val uploadedFrameScale = when (frameArtworkId) {
+        "uploaded_frame_01", "yuna_frame_01" -> 1.52f
+        "uploaded_frame_02", "yuna_frame_02" -> 1.48f
+        "uploaded_frame_03", "yuna_frame_03" -> 1.54f
+        "uploaded_frame_04", "yuna_frame_04" -> 1.50f
+        "uploaded_frame_05", "yuna_frame_05" -> 1.52f
+        "uploaded_frame_06", "yuna_frame_06" -> 1.50f
+        "uploaded_frame_07", "yuna_frame_07" -> 1.50f
+        "uploaded_frame_08", "yuna_frame_08" -> 1.52f
+        "uploaded_frame_09", "yuna_frame_09" -> 1.50f
+        "uploaded_frame_10", "yuna_frame_10" -> 1.48f
+        "uploaded_frame_11", "yuna_frame_11" -> 1.50f
+        "uploaded_frame_12", "yuna_frame_12" -> 1.50f
+        "uploaded_frame_13", "yuna_frame_13" -> 1.52f
+        "uploaded_frame_14", "yuna_frame_14" -> 1.50f
+        "uploaded_frame_15", "yuna_frame_15" -> 1.48f
+        "uploaded_frame_16", "yuna_frame_16" -> 1.52f
+        "uploaded_frame_17", "yuna_frame_17" -> 1.48f
+        "uploaded_frame_18", "yuna_frame_18" -> 1.50f
+        "uploaded_frame_19", "yuna_frame_19" -> 1.52f
+        "uploaded_frame_20", "yuna_frame_20" -> 1.50f
+        "uploaded_frame_21", "yuna_frame_21" -> 1.48f
+        "uploaded_frame_22", "yuna_frame_22" -> 1.50f
+        "uploaded_frame_23", "yuna_frame_23" -> 1.52f
+        "uploaded_frame_24", "yuna_frame_24" -> 1.50f
+        "uploaded_frame_25", "yuna_frame_25" -> 1.48f
+        "uploaded_frame_26", "yuna_frame_26" -> 1.50f
+        "uploaded_frame_27", "yuna_frame_27" -> 1.48f
+        "uploaded_frame_28", "yuna_frame_28" -> 1.50f
+        "uploaded_frame_29", "yuna_frame_29" -> 1.52f
+        "uploaded_frame_30", "yuna_frame_30" -> 1.48f
+        "uploaded_frame_31", "yuna_frame_31" -> 1.50f
+        "uploaded_frame_32", "yuna_frame_32" -> 1.48f
+        "uploaded_frame_33", "yuna_frame_33" -> 1.52f
+        "uploaded_frame_34", "yuna_frame_34" -> 1.48f
+        "uploaded_frame_35", "yuna_frame_35" -> 1.50f
+        "uploaded_frame_36", "yuna_frame_36" -> 1.48f
+        "uploaded_frame_37", "yuna_frame_37" -> 1.50f
+        "uploaded_frame_38", "yuna_frame_38" -> 1.48f
+        else -> 1.50f
+    }
+    val uploadedFrameLoader = remember(avatarContext) {
+        ImageLoader.Builder(avatarContext)
+            .components { add(GifDecoder.Factory()) }
+            .build()
+    }
 
     LaunchedEffect(avatarUrl) {
         if (firestoreAvatar && firestoreAvatarUid.isNotBlank()) {
@@ -329,7 +464,7 @@ fun VibeAvatar(
             avatarLoadFailed = false
         }
     }
-    val displayVipLevel = vipLevel.coerceIn(0L, 12L)
+    val displayVipLevel = vipLevel.coerceIn(0L, 10L)
     val isNeonCyanFrame = frameColorArgb == 0xFF22D3EEL
     val isAuroraFrame = frameColorArgb == 0xFF34D399L
     val isRoseGoldFrame = frameColorArgb == 0xFFF472B6L
@@ -337,6 +472,41 @@ fun VibeAvatar(
     val isGalaxyFrame = frameColorArgb == 0xFFA78BFAL
     val isNewYear2027Frame = frameColorArgb == 0xFF87CEFA
     val isPurpleMusicFrame = frameColorArgb == 0xFF8B2BFFL
+    val isVipEliteAnimatedFrame = frameColorArgb == 0xFFEF4A25L
+    val luxuryVipLevel = when (frameColorArgb) {
+        0xFFFF5A36L -> 1
+        0xFFE83252L -> 2
+        0xFF9B5CFFL -> 3
+        0xFF398BFFL -> 4
+        0xFF20C997L -> 5
+        0xFFD18BFFL -> 6
+        0xFF42D9E8L -> 7
+        0xFFFFC247L -> 8
+        else -> null
+    }
+    val isLuxuryVipFrame = luxuryVipLevel != null
+    val bannerVipLevel = when (frameColorArgb) {
+        0xFFD4AF37L -> 1
+        0xFFC9A227L -> 2
+        0xFFE0B84FL -> 3
+        0xFFB8860BL -> 4
+        0xFFF2C14EL -> 5
+        0xFFAA771CL -> 6
+        0xFFE6BE65L -> 7
+        0xFF967117L -> 8
+        else -> null
+    }
+    val dragonVipLevel = when (frameColorArgb) {
+        0xFFB87333L -> 1
+        0xFF8C5A2BL -> 2
+        0xFF6F42C1L -> 3
+        0xFF2563EBL -> 4
+        0xFF0F9D78L -> 5
+        0xFF9333EAL -> 6
+        0xFF0891B2L -> 7
+        0xFFCA8A04L -> 8
+        else -> null
+    }
     val vipColor = remember(displayVipLevel) {
         val tier = VibeCatalogDefaults.vipTiers.firstOrNull { it.level == displayVipLevel.toInt() }
         if (tier != null) Color(tier.badgeColorHex) else null
@@ -376,7 +546,7 @@ fun VibeAvatar(
         modifier = modifier
             .size(size)
             .drawBehind {
-                if (frameColorArgb != null && !isNeonCyanFrame) {
+                if (frameColorArgb != null && uploadedFrameRes == 0 && !isNeonCyanFrame && !isLuxuryVipFrame) {
                     val frameColor = Color(frameColorArgb)
                     val centerX = this.size.width / 2f
                     val centerY = this.size.height / 2f
@@ -413,11 +583,11 @@ fun VibeAvatar(
                 .fillMaxSize()
                 .clip(CircleShape)
                 .border(
-                    width = if (isNeonCyanFrame) 0.dp else if (frameColorArgb != null || speaking || vipLevel > 0) 3.5.dp else 1.5.dp,
+                    width = if (uploadedFrameRes != 0 || isNeonCyanFrame || isLuxuryVipFrame) 0.dp else if (frameColorArgb != null || speaking || vipLevel > 0) 3.5.dp else 1.5.dp,
                     brush = borderBrush,
                     shape = CircleShape
                 )
-                .padding(if (isNeonCyanFrame) 0.dp else 2.5.dp)
+                .padding(if (uploadedFrameRes != 0 || isNeonCyanFrame) 0.dp else 2.5.dp)
                 .clip(CircleShape)
                 .background(
                     Brush.linearGradient(
@@ -484,6 +654,18 @@ fun VibeAvatar(
                 }
             }
         }
+        if (uploadedFrameRes != 0) {
+            AsyncImage(
+                model = ImageRequest.Builder(avatarContext)
+                    .data(uploadedFrameRes)
+                    .crossfade(false)
+                    .build(),
+                imageLoader = uploadedFrameLoader,
+                contentDescription = "Equipped profile frame",
+                modifier = Modifier.align(Alignment.Center).requiredSize(size * uploadedFrameScale),
+                contentScale = ContentScale.Fit
+            )
+        }
         if (newcomerFrame) {
             val newcomerFrameLoader = remember(avatarContext) {
                 ImageLoader.Builder(avatarContext)
@@ -524,6 +706,23 @@ fun VibeAvatar(
 
         // The official admin frame is a separate animated asset. Keep it independent
         // from the Purple Music color so the shared violet accent cannot select it.
+        if (isVipEliteAnimatedFrame) {
+            val vipEliteFrameLoader = remember(avatarContext) {
+                ImageLoader.Builder(avatarContext)
+                    .components { add(GifDecoder.Factory()) }
+                    .build()
+            }
+            AsyncImage(
+                model = ImageRequest.Builder(avatarContext)
+                    .data(R.drawable.vip_elite_frame)
+                    .crossfade(false)
+                    .build(),
+                imageLoader = vipEliteFrameLoader,
+                contentDescription = "VIP Elite animated avatar frame",
+                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.25f),
+                contentScale = ContentScale.Fit
+            )
+        }
         if (isNeonCyanFrame) {
             NeonAuroraFrameOverlay(
                 modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.55f),
@@ -545,6 +744,29 @@ fun VibeAvatar(
         if (isRoseGoldFrame) {
             RoseGoldFrameOverlay(Modifier.align(Alignment.Center).requiredSize(size * 1.55f), pulseAlpha)
         }
+        if (dragonVipLevel != null) {
+            VipDragonFrameOverlay(
+                vipLevel = dragonVipLevel,
+                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.72f),
+                pulseAlpha = pulseAlpha
+            )
+        }
+        if (bannerVipLevel != null) {
+            LuxuryVipFrameOverlay(
+                vipLevel = bannerVipLevel,
+                avatarSize = size,
+                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.68f),
+                pulseAlpha = pulseAlpha
+            )
+        }
+        if (luxuryVipLevel != null) {
+            LuxuryVipFrameOverlay(
+                vipLevel = luxuryVipLevel,
+                avatarSize = size,
+                modifier = Modifier.align(Alignment.Center).requiredSize(size * 1.68f),
+                pulseAlpha = pulseAlpha
+            )
+        }
         if (online) {
             Box(
                 modifier = Modifier
@@ -560,6 +782,246 @@ fun VibeAvatar(
     }
 }
 
+
+@Composable
+private fun LuxuryVipFrameOverlay(
+    vipLevel: Int,
+    avatarSize: Dp,
+    modifier: Modifier = Modifier,
+    pulseAlpha: Float
+) {
+    // A continuous travelling highlight gives the gold artwork visible motion
+    // while keeping the original frame illustration and transparent centre intact.
+    val motion = rememberInfiniteTransition(label = "luxury_gold_frame_motion_$vipLevel")
+    val sweepAngle by motion.animateFloat(
+        initialValue = -90f,
+        targetValue = 270f,
+        animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing)),
+        label = "luxury_gold_frame_sweep"
+    )
+    val shimmerPhase by motion.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * Math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(2100, easing = LinearEasing)),
+        label = "luxury_gold_frame_shimmer"
+    )
+
+    Box(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
+        Image(
+            painter = painterResource(R.drawable.vip_luxury_gold_frame),
+            contentDescription = "Animated luxury gold VIP $vipLevel frame",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit
+        )
+        Canvas(Modifier.fillMaxSize()) {
+            val cx = size.width / 2f
+            val cy = size.height * 0.49f
+            val radius = size.minDimension * 0.315f
+            val glowAlpha = (0.35f + 0.45f * (0.5f + 0.5f * kotlin.math.sin(shimmerPhase))) * pulseAlpha
+
+            // A travelling gold-white arc moves around the frame perimeter.
+            drawArc(
+                brush = Brush.sweepGradient(
+                    listOf(
+                        Color.Transparent,
+                        Color(0xFFFFB52E).copy(alpha = glowAlpha),
+                        Color(0xFFFFF4C2).copy(alpha = 0.95f),
+                        Color(0xFFFFB52E).copy(alpha = glowAlpha),
+                        Color.Transparent
+                    )
+                ),
+                startAngle = sweepAngle,
+                sweepAngle = 64f,
+                useCenter = false,
+                topLeft = Offset(cx - radius, cy - radius),
+                size = androidx.compose.ui.geometry.Size(radius * 2f, radius * 2f),
+                style = Stroke(width = 3.2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            )
+
+            // Four moving sparkle points follow the rotating highlight.
+            for (index in 0..3) {
+                val angle = Math.toRadians((sweepAngle + index * 90f).toDouble())
+                val point = Offset(
+                    cx + kotlin.math.cos(angle).toFloat() * radius,
+                    cy + kotlin.math.sin(angle).toFloat() * radius
+                )
+                val sparkle = 0.55f + 0.45f * kotlin.math.sin(shimmerPhase + index).toFloat()
+                drawCircle(
+                    Color(0xFFFFF4C2).copy(alpha = sparkle.coerceIn(0.15f, 1f)),
+                    (1.5f + sparkle * 1.4f).dp.toPx(),
+                    point
+                )
+            }
+        }
+
+        // VIP number remains the same; only the frame's light effects move.
+        Text(
+            text = "VIP $vipLevel",
+            color = Color(0xFFFFE6A0),
+            fontSize = (avatarSize.value * 0.18f).coerceIn(8f, 17f).sp,
+            fontWeight = FontWeight.Black,
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .offset(y = -(avatarSize * 0.31f))
+                .drawBehind {
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(
+                            listOf(Color.Transparent, Color(0x99FFB52E).copy(alpha = pulseAlpha), Color.Transparent)
+                        )
+                    )
+                }
+        )
+    }
+}
+
+
+@Composable
+private fun VipDragonFrameOverlay(
+    vipLevel: Int,
+    modifier: Modifier = Modifier,
+    pulseAlpha: Float
+) {
+    val palette = listOf(
+        Color(0xFFB87333), Color(0xFF8C5A2B), Color(0xFF6F42C1), Color(0xFF2563EB),
+        Color(0xFF0F9D78), Color(0xFF9333EA), Color(0xFF0891B2), Color(0xFFCA8A04)
+    )
+    val accent = palette[(vipLevel - 1).coerceIn(0, 7)]
+    val motion = rememberInfiniteTransition(label = "vip_dragon_motion_$vipLevel")
+    val phase by motion.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * Math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing)),
+        label = "vip_flame_phase"
+    )
+    val sweepAngle by motion.animateFloat(
+        initialValue = -45f,
+        targetValue = 315f,
+        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing)),
+        label = "vip_fire_sweep"
+    )
+    val gemPulse by motion.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(780, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "vip_crown_gem_pulse"
+    )
+    Box(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
+        Canvas(Modifier.fillMaxSize()) {
+            val cx = size.width / 2f
+            val cy = size.height * 0.49f
+            val r = size.minDimension * 0.285f
+            val wave = kotlin.math.sin(phase)
+            val glow = accent.copy(alpha = 0.30f + pulseAlpha * 0.48f)
+            val hot = Color(0xFFFFF2C4).copy(alpha = 0.45f + gemPulse * 0.5f)
+
+            // Multi-layer transparent ring: the avatar photo remains visible through the centre.
+            drawCircle(glow, r + 3.dp.toPx(), Offset(cx, cy), style = Stroke(4.dp.toPx()))
+            drawCircle(accent.copy(alpha = 0.9f), r, Offset(cx, cy), style = Stroke(1.8.dp.toPx()))
+            drawCircle(Color.White.copy(alpha = 0.42f * pulseAlpha), r - 4.dp.toPx(), Offset(cx, cy), style = Stroke(0.9.dp.toPx()))
+
+            // Mirrored dragon bodies with animated flame whiskers and breathing glow.
+            for (side in listOf(-1f, 1f)) {
+                val breathe = wave * r * 0.035f
+                val dragon = Path().apply {
+                    moveTo(cx + side * r * 0.98f, cy - r * 0.55f)
+                    cubicTo(
+                        cx + side * r * (1.60f + wave * 0.035f), cy - r * 1.24f - breathe,
+                        cx + side * r * (1.82f + wave * 0.025f), cy - r * 0.10f,
+                        cx + side * r * 1.12f, cy + r * 0.12f
+                    )
+                    cubicTo(
+                        cx + side * r * (1.58f - wave * 0.035f), cy + r * 0.62f,
+                        cx + side * r * 1.08f, cy + r * 1.08f + breathe,
+                        cx + side * r * 0.78f, cy + r * 0.72f
+                    )
+                }
+                drawPath(dragon, glow, style = Stroke(7.dp.toPx()))
+                drawPath(dragon, accent, style = Stroke(2.4.dp.toPx()))
+                drawPath(dragon, hot.copy(alpha = 0.5f), style = Stroke(0.9.dp.toPx()))
+
+                // Three moving flame tongues along each dragon's outer edge.
+                for (i in 0..2) {
+                    val t = phase + i * 1.7f + if (side < 0f) 0.8f else 0f
+                    val baseX = cx + side * r * (1.18f + i * 0.12f)
+                    val baseY = cy - r * 0.48f + i * r * 0.48f
+                    val flick = kotlin.math.sin(t) * r * 0.12f
+                    val flame = Path().apply {
+                        moveTo(baseX, baseY + r * 0.16f)
+                        cubicTo(
+                            baseX + side * (r * 0.22f + flick), baseY - r * 0.02f,
+                            baseX + side * (r * 0.10f - flick), baseY - r * 0.28f,
+                            baseX + side * flick, baseY - r * (0.48f + 0.05f * kotlin.math.cos(t))
+                        )
+                    }
+                    drawPath(flame, accent.copy(alpha = 0.72f), style = Stroke(2.4.dp.toPx()))
+                    drawPath(flame, hot.copy(alpha = 0.7f), style = Stroke(0.8.dp.toPx()))
+                }
+
+                // Scales, eye glint, and three lower claws.
+                for (i in 0..3) {
+                    val y = cy - r * 0.34f + i * r * 0.31f
+                    drawLine(accent.copy(alpha = 0.9f), Offset(cx + side * r * 1.04f, y), Offset(cx + side * r * 1.34f, y + r * 0.13f), 2.dp.toPx())
+                }
+                drawCircle(hot, 2.1.dp.toPx(), Offset(cx + side * r * 1.11f, cy - r * 0.48f))
+                for (i in 0..2) {
+                    val x = cx + side * (r * (0.82f + i * 0.13f))
+                    val y = cy + r * 1.00f
+                    val claw = Path().apply {
+                        moveTo(x, y)
+                        quadraticTo(x + side * r * 0.13f, y + r * 0.04f, x + side * r * (0.15f + i * 0.015f), y + r * (0.22f + wave * 0.025f))
+                    }
+                    drawPath(claw, accent, style = Stroke(2.2.dp.toPx()))
+                }
+            }
+
+            // Crown with a pulsing centre jewel and animated glint.
+            val crown = Path().apply {
+                moveTo(cx - r * 0.55f, cy - r * 0.92f)
+                lineTo(cx - r * 0.62f, cy - r * 1.38f)
+                lineTo(cx - r * 0.20f, cy - r * 1.12f)
+                lineTo(cx, cy - r * 1.55f)
+                lineTo(cx + r * 0.20f, cy - r * 1.12f)
+                lineTo(cx + r * 0.62f, cy - r * 1.38f)
+                lineTo(cx + r * 0.55f, cy - r * 0.92f)
+                close()
+            }
+            drawPath(crown, accent.copy(alpha = 0.96f), style = Stroke(3.5.dp.toPx()))
+            drawPath(crown, hot, style = Stroke(1.dp.toPx()))
+            val gem = Offset(cx, cy - r * 1.13f)
+            drawCircle(accent.copy(alpha = 0.25f + gemPulse * 0.35f), r * 0.19f, gem)
+            drawCircle(hot, r * 0.095f * gemPulse, gem)
+            drawCircle(Color.White.copy(alpha = gemPulse), r * 0.035f, Offset(gem.x - r * 0.035f, gem.y - r * 0.035f))
+
+            // Rotating fire sweep around the avatar ring.
+            drawArc(
+                brush = Brush.sweepGradient(listOf(Color.Transparent, accent, hot, accent, Color.Transparent)),
+                startAngle = sweepAngle,
+                sweepAngle = 86f,
+                useCenter = false,
+                topLeft = Offset(cx - r - 6.dp.toPx(), cy - r - 6.dp.toPx()),
+                size = androidx.compose.ui.geometry.Size((r + 6.dp.toPx()) * 2f, (r + 6.dp.toPx()) * 2f),
+                style = Stroke(width = 4.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            )
+
+            // Sparks travel around the frame rather than staying fixed in place.
+            for (i in 0..15) {
+                val a = Math.toRadians((i * 22.5) + sweepAngle * (if (i % 2 == 0) 1.0 else -0.72))
+                val radius = r * (1.40f + (i % 4) * 0.075f)
+                val drift = kotlin.math.sin(phase + i) * r * 0.045f
+                val point = Offset(
+                    cx + kotlin.math.cos(a).toFloat() * (radius + drift),
+                    cy + kotlin.math.sin(a).toFloat() * (radius + drift)
+                )
+                val alpha = (0.28f + 0.72f * (0.5f + 0.5f * kotlin.math.sin(phase + i))).coerceIn(0f, 1f)
+                drawCircle(accent.copy(alpha = alpha), (1.2f + (i % 3) * 0.65f) * density, point)
+                if (i % 3 == 0) drawCircle(Color.White.copy(alpha = alpha * 0.8f), 0.8.dp.toPx(), point)
+            }
+        }
+
+    }
+}
 @Composable
 private fun NeonAuroraFrameOverlay(
     modifier: Modifier = Modifier,
@@ -906,10 +1368,12 @@ fun VipShiningNameText(
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
-    textAlign: TextAlign? = null
+    textAlign: TextAlign? = null,
+    whiteBaseVipShimmer: Boolean = false,
+    shimmerDurationMillis: Int = 1900
 ) {
     if (vipLevel > 0L) {
-        val displayVipLevel = vipLevel.coerceIn(1L, 12L)
+        val displayVipLevel = vipLevel.coerceIn(1L, 10L)
         val tier = VibeCatalogDefaults.vipTiers.firstOrNull { it.level == displayVipLevel.toInt() }
         val tierColor = tier?.let { Color(it.badgeColorHex) } ?: VibeViolet
         val shimmer = rememberInfiniteTransition(label = "vip_name_tier_shimmer")
@@ -917,19 +1381,30 @@ fun VipShiningNameText(
             initialValue = -260f,
             targetValue = 260f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+                animation = tween(durationMillis = shimmerDurationMillis.coerceAtLeast(1), easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Restart
             ),
             label = "vip_name_shimmer_offset"
         )
         val tierShimmerBrush = Brush.linearGradient(
-            colors = listOf(
-                tierColor.copy(alpha = 0.62f),
-                tierColor,
-                Color.White.copy(alpha = 0.96f),
-                tierColor.copy(alpha = 0.78f),
-                tierColor
-            ),
+            colors = if (whiteBaseVipShimmer) {
+                listOf(
+                    Color.White,
+                    tierColor.copy(alpha = 0.55f),
+                    tierColor,
+                    Color.White,
+                    tierColor.copy(alpha = 0.72f),
+                    Color.White
+                )
+            } else {
+                listOf(
+                    tierColor.copy(alpha = 0.62f),
+                    tierColor,
+                    Color.White.copy(alpha = 0.96f),
+                    tierColor.copy(alpha = 0.78f),
+                    tierColor
+                )
+            },
             start = Offset(shimmerOffset, 0f),
             end = Offset(shimmerOffset + 260f, 90f)
         )
@@ -954,9 +1429,9 @@ fun VipShiningNameText(
 }
 
 private val vipRoyalPalette = listOf(
-    Color(0xFFE85D75), Color(0xFFFF9F43), Color(0xFFFFD166), Color(0xFF55C98B),
-    Color(0xFF36BDE8), Color(0xFF5C7CFA), Color(0xFF9B6BDB), Color(0xFFE879C6),
-    Color(0xFFB87333), Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFFFFC857),
+    Color(0xFF3CCFCF), Color(0xFFE84D91), Color(0xFF43B581), Color(0xFFFF9A3C),
+    Color(0xFFFFC247), Color(0xFF7955D9), Color(0xFFB64DE3), Color(0xFF4AA7E8),
+    Color(0xFFD64B58), Color(0xFF8A5AE8)
 )
 
 private fun vipTierLabel(level: Long): String = "VIP $level"
@@ -964,11 +1439,11 @@ private fun vipTierLabel(level: Long): String = "VIP $level"
 private fun vipTierColor(level: Long): Color =
     VibeCatalogDefaults.vipTiers.firstOrNull { it.level == level.toInt() }
         ?.let { Color(it.badgeColorHex) }
-        ?: vipRoyalPalette[(level.coerceIn(1L, 12L) - 1L).toInt()]
+        ?: vipRoyalPalette[(level.coerceIn(1L, 10L) - 1L).toInt()]
 
 @Composable
 fun VipBadgePill(vipLevel: Long, modifier: Modifier = Modifier, compact: Boolean = false) {
-    val level = vipLevel.coerceIn(0L, 12L)
+    val level = vipLevel.coerceIn(0L, 10L)
     if (level <= 0L) return
     val accent = vipTierColor(level)
     val deep = Color(0xFF211331)
@@ -1031,27 +1506,71 @@ fun Modifier.premiumShimmer(): Modifier {
 }
 
 @Composable
-fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
-    val level = vipLevel.coerceIn(1L, 12L).toInt()
+fun VipBadgeArtwork(vipLevel: Int, modifier: Modifier = Modifier) {
+    val level = vipLevel.coerceIn(1, 10)
     val badgeRes = when (level) {
-        1 -> R.drawable.v1
-        2 -> R.drawable.v2
-        3 -> R.drawable.v3
-        4 -> R.drawable.v4
-        5 -> R.drawable.v5
-        6 -> R.drawable.v6
-        7 -> R.drawable.v7
-        8 -> R.drawable.v8
-        9 -> R.drawable.v9
-        10 -> R.drawable.v10
-        11 -> R.drawable.v11
-        else -> R.drawable.v12
+        1 -> R.drawable.vip1mostnew
+        2 -> R.drawable.vip2mostnew
+        3 -> R.drawable.vip3mostnew
+        4 -> R.drawable.vip4mostnew
+        5 -> R.drawable.vip5mostnew
+        6 -> R.drawable.vip6mostnew
+        7 -> R.drawable.vip7mostnew
+        8 -> R.drawable.vip8mostnew
+        9 -> R.drawable.vip9mostnew
+        else -> R.drawable.vip10mostnew
     }
-    Image(
-        painter = painterResource(badgeRes),
-        contentDescription = "VIP $level badge",
-        modifier = modifier.size(width = 54.dp, height = 44.dp).premiumShimmer(),
-        contentScale = ContentScale.Fit
+    val context = LocalContext.current
+    // The supplied VIP artwork is JPEG, so its black canvas is baked into the
+    // pixels. Key only neutral near-black pixels to alpha; preserve navy blues.
+    val transparentBitmap = remember(context, badgeRes) {
+        val decoded = BitmapFactory.decodeResource(context.resources, badgeRes)
+        decoded?.copy(android.graphics.Bitmap.Config.ARGB_8888, true)?.also { bitmap ->
+            val pixels = IntArray(bitmap.width * bitmap.height)
+            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            for (index in pixels.indices) {
+                val pixel = pixels[index]
+                val red = android.graphics.Color.red(pixel)
+                val green = android.graphics.Color.green(pixel)
+                val blue = android.graphics.Color.blue(pixel)
+                val darkest = minOf(red, green, blue)
+                val brightest = maxOf(red, green, blue)
+                val spread = brightest - darkest
+                if (brightest <= 18 && spread <= 14) {
+                    pixels[index] = android.graphics.Color.TRANSPARENT
+                } else if (brightest <= 42 && spread <= 12) {
+                    val fade = ((brightest - 18) / 24f).coerceIn(0f, 1f)
+                    pixels[index] = android.graphics.Color.argb(
+                        (android.graphics.Color.alpha(pixel) * fade).toInt(),
+                        red, green, blue
+                    )
+                }
+            }
+            bitmap.setPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        }
+    }
+    if (transparentBitmap != null) {
+        Image(
+            bitmap = transparentBitmap.asImageBitmap(),
+            contentDescription = "VIP $level badge",
+            modifier = modifier,
+            contentScale = ContentScale.Fit
+        )
+    } else {
+        Image(
+            painter = painterResource(badgeRes),
+            contentDescription = "VIP $level badge",
+            modifier = modifier,
+            contentScale = ContentScale.Fit
+        )
+    }
+}
+
+@Composable
+fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
+    VipBadgeArtwork(
+        vipLevel = vipLevel.coerceIn(1L, 10L).toInt(),
+        modifier = modifier.size(32.dp)
     )
 }
 
@@ -2756,7 +3275,7 @@ fun VipEntranceOverlay(
         modifier = modifier.testTag("vip_entrance_overlay")
     ) {
         user?.let { vip ->
-            val displayVipLevel = vip.vipLevel.coerceIn(0L, 12L)
+            val displayVipLevel = vip.vipLevel.coerceIn(0L, 8L)
             val tier = VibeCatalogDefaults.vipTiers.firstOrNull { it.level == displayVipLevel.toInt() }
             val accent = tier?.let { Color(it.badgeColorHex) } ?: VibeGold
             Surface(

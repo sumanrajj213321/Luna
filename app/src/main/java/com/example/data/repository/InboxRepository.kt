@@ -16,6 +16,7 @@ import com.example.data.model.DirectMessage
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.LevelProgression
 import com.example.data.model.UserProfile
+import com.example.service.ChatPushNotifier
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -106,11 +107,29 @@ class InboxRepository(
 
     fun observeMessages(conversationId: String): Flow<List<DirectMessage>> =
         db.collection("conversations").document(conversationId).collection("messages")
+            .orderBy("createdAt")
+            .limitToLast(10)
             .snapshots()
             .map { snapshot ->
                 snapshot.toObjects(DirectMessage::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                     .sortedBy { it.createdAt?.seconds ?: Long.MAX_VALUE }
             }
+
+    suspend fun loadOlderMessages(conversationId: String, oldestMessage: DirectMessage): List<DirectMessage> {
+        val timestamp = oldestMessage.createdAt ?: return emptyList()
+        val snapshot = db.collection("conversations").document(conversationId).collection("messages")
+            .orderBy("createdAt")
+            .orderBy(com.google.firebase.firestore.FieldPath.documentId())
+            .endBefore(timestamp, oldestMessage.id)
+            .limitToLast(10)
+            .get()
+            .await()
+        return snapshot.toObjects(
+            DirectMessage::class.java,
+            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+        ).sortedWith(compareBy<DirectMessage> { it.createdAt?.seconds ?: Long.MAX_VALUE }
+            .thenBy { it.createdAt?.nanoseconds ?: Int.MAX_VALUE })
+    }
 
     suspend fun getOrCreateConversation(
         currentUser: UserProfile,
@@ -280,6 +299,7 @@ class InboxRepository(
                 "senderGender" to sender.gender,
                 "type" to if (isImage) "IMAGE" else "TEXT",
                 "text" to cleanText,
+                "chatBubbleId" to if (!isImage) sender.activeChatBubbleId.takeIf { it.isNotBlank() }.orEmpty() else "",
                 "read" to false,
                 "createdAt" to FieldValue.serverTimestamp()
             )
@@ -332,6 +352,7 @@ class InboxRepository(
                 )
             }
             batch.commit().await()
+            if (!isImage) ChatPushNotifier.notify("conversation", conversation.id, msgRef.id)
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -370,14 +391,15 @@ class InboxRepository(
         conversation: Conversation,
         sender: UserProfile,
         gift: GiftCatalogItem,
-        quantity: Long = 1L
+        quantity: Long = 1L,
+        recipientIdOverride: String? = null
     ): Result<Unit> {
         val path = "conversations/${conversation.id}/messages"
         return try {
             val uid = requireUserId()
             check(uid == sender.userId)
-            require(!conversation.isGroupChat) { "Gifts are currently available in direct chats only." }
-            val recipientId = conversation.participantIds.firstOrNull { it != uid }
+            val recipientId = recipientIdOverride?.takeIf { it in conversation.participantIds && it != uid }
+                ?: conversation.participantIds.firstOrNull { it != uid }
                 ?: throw IllegalArgumentException("Recipient not found.")
             val recipientName = conversation.participantNames[recipientId].orEmpty().ifBlank { "VibeUser" }
             val safeQty = quantity.coerceIn(1L, 999L)

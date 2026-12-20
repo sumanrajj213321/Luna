@@ -147,6 +147,7 @@ fun RoomGiftStoreSheet(
         if (selectedGift !in visibleGifts) selectedGift = visibleGifts.firstOrNull()
     }
     var selectedQuantity by remember { mutableStateOf(1L) }
+    var showInsufficientCoins by remember { mutableStateOf(false) }
     PreloadGiftVideo(selectedGift)
     val giftSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -315,15 +316,19 @@ fun RoomGiftStoreSheet(
                 Button(
                     onClick = {
                         if (giftToSend != null) {
-                            if (sendToAll) stageRecipients.forEach { onSendGift(it.userId, it.username, giftToSend, selectedQuantity) }
-                            else if (recipientToSend != null) {
-                                onSendGift(recipientToSend.userId, recipientToSend.username, giftToSend, selectedQuantity)
-                                onComboAvailable(recipientToSend.userId, recipientToSend.username, giftToSend)
+                            if (currentUser.coinBalance < totalCost) {
+                                showInsufficientCoins = true
+                            } else if (canAfford) {
+                                if (sendToAll) stageRecipients.forEach { onSendGift(it.userId, it.username, giftToSend, selectedQuantity) }
+                                else if (recipientToSend != null) {
+                                    onSendGift(recipientToSend.userId, recipientToSend.username, giftToSend, selectedQuantity)
+                                    onComboAvailable(recipientToSend.userId, recipientToSend.username, giftToSend)
+                                }
+                                onDismiss()
                             }
-                            onDismiss()
                         }
                     },
-                    enabled = canAfford,
+                    enabled = giftToSend != null && stageRecipients.isNotEmpty() && (sendToAll || recipientToSend != null),
                     colors = ButtonDefaults.buttonColors(containerColor = VibePink),
                     contentPadding = PaddingValues(horizontal = 13.dp, vertical = 0.dp),
                     modifier = Modifier.height(42.dp).testTag("confirm_send_gift_button")
@@ -333,6 +338,17 @@ fun RoomGiftStoreSheet(
             }
         }
     }
+    if (showInsufficientCoins) {
+        AlertDialog(
+            onDismissRequest = { showInsufficientCoins = false },
+            title = { Text("Not enough coins") },
+            confirmButton = {
+                TextButton(onClick = { showInsufficientCoins = false }) {
+                    Text("OK")
+                }
+            }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -340,6 +356,7 @@ fun RoomGiftStoreSheet(
 fun HostSettingsSheet(
     room: VoiceRoom,
     stage: VoiceStage,
+    effectiveRoomLevel: Long,
     isOwner: Boolean = true,
     onDismiss: () -> Unit,
     onSaveSettings: (title: String, announcement: String, category: String, coverKey: String, keepCustomCover: Boolean, backgroundKey: String, locked: Boolean, newPassword: String?) -> Unit,
@@ -355,7 +372,9 @@ fun HostSettingsSheet(
     var selectedCategory by remember(room.category) { mutableStateOf(RoomCategory.fromString(room.category)) }
     var selectedCoverKey by remember(room.coverKey) { mutableStateOf(room.coverKey) }
     var keepCustomCover by remember(room.coverUrl) { mutableStateOf(room.coverUrl.isNotBlank()) }
-    var selectedBackgroundKey by remember(room.id) { mutableStateOf("sakura") }
+    var selectedBackgroundKey by remember(room.id, room.roomBackgroundKey) {
+        mutableStateOf(AnimatedRoomBackgroundPresets.find(room.roomBackgroundKey).key)
+    }
     var locked by remember(room.locked) { mutableStateOf(room.locked) }
     var changePassword by remember { mutableStateOf(false) }
     var newPassword by remember { mutableStateOf("") }
@@ -517,19 +536,38 @@ fun HostSettingsSheet(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Room Background", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Text("Sakura is the room background and will be shown to everyone in this room.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Column(
-                        Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .border(2.dp, VibeCyan, RoundedCornerShape(14.dp))
-                            .padding(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        AnimatedRoomBackground(
-                            backgroundKey = "sakura",
-                            modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp))
-                        )
-                        Text("Sakura", style = MaterialTheme.typography.labelMedium, color = VibeCyan, fontWeight = FontWeight.Bold)
+                    Text("Grey is always unlocked. One new random background unlocks at each room level from 1 to 15; all 16 are unlocked from level 15 onward.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(AnimatedRoomBackgroundPresets.entries, key = { it.key }) { preset ->
+                            // Match the room header's effective level, including ledger-backed EXP fallback.
+                            val unlocked = AnimatedRoomBackgroundPresets.isUnlocked(preset.key, room.id, effectiveRoomLevel)
+                            val selected = selectedBackgroundKey == preset.key
+                            Column(
+                                modifier = Modifier.width(142.dp).clip(RoundedCornerShape(12.dp))
+                                    .then(if (selected) Modifier.border(2.dp, VibeCyan, RoundedCornerShape(12.dp)) else Modifier)
+                                    .clickable(enabled = unlocked) { selectedBackgroundKey = preset.key }
+                                    .padding(6.dp).testTag("room_background_${preset.key}"),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(9.dp))) {
+                                    AnimatedRoomBackground(preset.key, Modifier.fillMaxSize())
+                                    if (!unlocked) {
+                                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                Icon(Icons.Filled.Lock, contentDescription = "Locked", tint = Color.White)
+                                                Text("Level ${AnimatedRoomBackgroundPresets.unlockLevel(preset.key, room.id)}", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    } else if (selected) {
+                                        Icon(Icons.Filled.Check, contentDescription = "Selected", tint = VibeCyan, modifier = Modifier.align(Alignment.TopEnd).padding(5.dp))
+                                    }
+                                }
+                                Text(preset.label, style = MaterialTheme.typography.labelMedium,
+                                    color = if (selected) VibeCyan else MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
                     }
                 }
             }
@@ -577,7 +615,7 @@ fun HostSettingsSheet(
                             selectedCategory.label,
                             selectedCoverKey,
                             keepCustomCover,
-                            "sakura",
+                            selectedBackgroundKey,
                             locked,
                             if (changePassword) newPassword else null
                         )

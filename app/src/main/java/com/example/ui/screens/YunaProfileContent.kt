@@ -180,7 +180,7 @@ fun YunaProfileContent(
                     "MALE", "BOY" -> Icon(Icons.Default.Male, null, tint = Color(0xFF2563EB), modifier = Modifier.size(23.dp).graphicsLayer { scaleX = 1.08f; scaleY = 1.08f })
                 }
                 if ((state.vipLevel ?: 0) > 0) {
-                    VipMiniBadge((state.vipLevel ?: 0).coerceIn(1, 12).toLong())
+                    VipMiniBadge((state.vipLevel ?: 1).coerceIn(1, 10).toLong())
                 }
                 Spacer(Modifier.weight(1f))
                 Surface(shape = RoundedCornerShape(10.dp), color = Color(0xFFE7D8F7)) {

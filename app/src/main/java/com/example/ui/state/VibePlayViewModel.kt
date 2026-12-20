@@ -454,7 +454,7 @@ class VibePlayViewModel(
                     val detail = firestoreError?.localizedMessage
                         ?: error.localizedMessage
                         ?: "No error details returned"
-                    val itemLabel = when (category) { "BADGE" -> "Badge"; "TITLE" -> "Title"; else -> "Frame" }
+                    val itemLabel = when (category) { "BADGE" -> "Badge"; "TITLE" -> "Title"; "CHAT_BUBBLE" -> "Chat Bubble"; else -> "Profile Frame" }
                     _statusMessage.value = "$itemLabel purchase failed [$code] · $itemId: $detail"
                     Log.e(TAG, "$itemLabel purchase failed: category=$category itemId=$itemId code=$code", error)
                 }
@@ -527,6 +527,9 @@ class VibePlayViewModel(
                 emit(emptyList())
             }
 
+    suspend fun loadOlderDirectMessages(conversationId: String, oldestMessage: DirectMessage): List<DirectMessage> =
+        inboxRepository.loadOlderMessages(conversationId, oldestMessage)
+
     fun sendDirectMessage(
         conversation: Conversation,
         sender: UserProfile,
@@ -545,9 +548,9 @@ class VibePlayViewModel(
         }
     }
 
-    fun sendInboxGift(conversation: Conversation, sender: UserProfile, gift: GiftCatalogItem, quantity: Long = 1L) {
+    fun sendInboxGift(conversation: Conversation, sender: UserProfile, gift: GiftCatalogItem, quantity: Long = 1L, recipientId: String? = null) {
         viewModelScope.launch {
-            inboxRepository.sendInboxGift(conversation, sender, gift, quantity)
+            inboxRepository.sendInboxGift(conversation, sender, gift, quantity, recipientId)
                 .onSuccess { _statusMessage.value = "Gift sent successfully" }
                 .onFailure { _statusMessage.value = it.localizedMessage ?: "Failed to send gift" }
         }

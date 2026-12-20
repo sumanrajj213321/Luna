@@ -318,12 +318,27 @@ class RoomViewModel(
                         }
                         var firstSnapshot = true
                         roomRepository.observeRoomMessages(roomId, joinedAt)
+                            .retryWhen { cause, attempt ->
+                                if (cause is CancellationException) {
+                                    false
+                                } else {
+                                    val root = unwrapFirestoreError(cause)
+                                    Log.w(TAG, "Room chat stream failed; retaining last messages and retrying", root)
+                                    _roomError.value = root.localizedMessage
+                                        ?: "Room messages temporarily unavailable. Reconnecting..."
+                                    val backoffMs = (1_000L shl attempt.toInt().coerceIn(0, 5)).coerceAtMost(30_000L)
+                                    delay(backoffMs)
+                                    true
+                                }
+                            }
                             .catch { error ->
+                                if (error is CancellationException) throw error
                                 val root = unwrapFirestoreError(error)
-                                Log.w(TAG, "Room chat stream failed", root)
+                                Log.w(TAG, "Room chat stream stopped", root)
                                 _roomError.value = root.localizedMessage
                                     ?: "Room messages could not be loaded."
-                                emit(emptyList())
+                                // Preserve the last successful message snapshot. A transient
+                                // Firestore quota/network failure must not blank the room chat.
                             }
                             .collect { incoming ->
                                 if (firstSnapshot) {
