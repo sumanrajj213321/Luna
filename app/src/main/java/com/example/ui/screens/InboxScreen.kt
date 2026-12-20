@@ -2652,6 +2652,35 @@ fun NotificationsCenterSheet(
                         }
                     }
                 }
+                if (canLoadOlder && displayedNotifications.isNotEmpty()) {
+                    item {
+                        TextButton(
+                            onClick = {
+                                if (!loadingOlder) {
+                                    loadingOlder = true
+                                    notificationScope.launch {
+                                        try {
+                                            val older = onLoadOlder(displayedNotifications.last())
+                                            displayedNotifications = (displayedNotifications + older)
+                                                .distinctBy { it.id }
+                                                .sortedByDescending { it.createdAt?.seconds ?: 0L }
+                                            canLoadOlder = older.size >= 10
+                                        } catch (error: Exception) {
+                                            android.util.Log.w("VibePlay", "Unable to load older notifications", error)
+                                        } finally {
+                                            loadingOlder = false
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !loadingOlder,
+                            modifier = Modifier.fillMaxWidth().testTag("load_older_notifications")
+                        ) {
+                            if (loadingOlder) CircularProgressIndicator(modifier = Modifier.size(18.dp))
+                            else Text("Load 10 More")
+                        }
+                    }
+                }
             }
         }
     }
@@ -2914,35 +2943,6 @@ private fun VisitorsCenterScreen(
                                     )
                                 }
                             }
-                        }
-                    }
-                }
-                if (canLoadOlder && displayedNotifications.isNotEmpty()) {
-                    item {
-                        TextButton(
-                            onClick = {
-                                if (!loadingOlder) {
-                                    loadingOlder = true
-                                    notificationScope.launch {
-                                        try {
-                                            val older = onLoadOlder(displayedNotifications.last())
-                                            displayedNotifications = (displayedNotifications + older)
-                                                .distinctBy { it.id }
-                                                .sortedByDescending { it.createdAt?.seconds ?: 0L }
-                                            canLoadOlder = older.size >= 10
-                                        } catch (error: Exception) {
-                                            android.util.Log.w("VibePlay", "Unable to load older notifications", error)
-                                        } finally {
-                                            loadingOlder = false
-                                        }
-                                    }
-                                }
-                            },
-                            enabled = !loadingOlder,
-                            modifier = Modifier.fillMaxWidth().testTag("load_older_notifications")
-                        ) {
-                            if (loadingOlder) CircularProgressIndicator(modifier = Modifier.size(18.dp))
-                            else Text("Load 10 More")
                         }
                     }
                 }
