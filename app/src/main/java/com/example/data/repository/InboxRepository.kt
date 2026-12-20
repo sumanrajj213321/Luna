@@ -152,7 +152,7 @@ class InboxRepository(
                 session.messages.value = (session.messages.value + incoming)
                     .associateBy { it.id }
                     .values
-                    .sortedBy { it.createdAt?.seconds ?: Long.MAX_VALUE }
+                    .sortedBy { it.createdAt?.toDate()?.time ?: Long.MAX_VALUE }
             }
         awaitClose {
             stateJob.cancel()
