@@ -209,13 +209,10 @@ class VibePlayViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), null)
 
-    val giftRankings: StateFlow<List<UserProfile>> =
-        userRepository.observeGiftRankings()
-            .catch { error ->
-                unwrapFirestoreError(error)
-                emit(emptyList())
-            }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
+    // The active-users stream already contains every ACTIVE profile and uses the
+    // same ranking sort. Reuse it instead of opening a second full users collection
+    // listener whenever the rankings UI is visible.
+    val giftRankings: StateFlow<List<UserProfile>> = activeUsers
 
     // Gift catalogue entries and prices are curated in-app and are not writable from
     // Firestore (see firestore.rules). Keep the catalogue local to avoid opening a
