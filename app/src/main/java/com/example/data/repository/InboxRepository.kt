@@ -108,7 +108,7 @@ class InboxRepository(
     fun observeMessages(conversationId: String): Flow<List<DirectMessage>> =
         db.collection("conversations").document(conversationId).collection("messages")
             .orderBy("createdAt")
-            .limitToLast(100)
+            .limitToLast(10)
             .snapshots()
             .map { snapshot ->
                 snapshot.toObjects(DirectMessage::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
