@@ -553,45 +553,12 @@ class RoomRepository(
         }
     }
 
+    // The previous Firestore listener did not affect the rendered catalogue:
+    // every missing remote gift was immediately re-added from this canonical list,
+    // and remote fields were overwritten by canonical values. Emit the same list
+    // locally and avoid a permanent snapshot read for every room/inbox observer.
     fun observeActiveGifts(): Flow<List<GiftCatalogItem>> =
-        db.collection("gifts_catalog")
-            .whereEqualTo("active", true)
-            .snapshots()
-            .map { snapshot ->
-                val active = snapshot.toObjects(GiftCatalogItem::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                    .filter { gift -> VibeCatalogDefaults.defaultGifts.any { it.id == gift.id } }
-                    .map { gift ->
-                        when (gift.id) {
-                            "gift_royal_romance" -> gift.copy(coinCost = 55_000L)
-                            "gift_neon_car" -> gift.copy(coinCost = 29_999L)
-                            "gift_ocean_mermaid" -> gift.copy(coinCost = 70_000L)
-                            "gift_royal_cruise" -> gift.copy(coinCost = 69_999L)
-                            else -> gift
-                        }
-                    }
-                val canonicalById = VibeCatalogDefaults.defaultGifts.associateBy { it.id }
-                val normalizedActive = active.mapNotNull { remote ->
-                    canonicalById[remote.id]?.let { canonical ->
-                        remote.copy(
-                            name = canonical.name,
-                            category = canonical.category,
-                            coinCost = canonical.coinCost,
-                            emoji = canonical.emoji,
-                            accentColorHex = canonical.accentColorHex,
-                            active = true
-                        )
-                    }
-                }
-                val allDefaults = VibeCatalogDefaults.defaultGifts.filterNot { item ->
-                    normalizedActive.any { it.id == item.id }
-                }
-                (normalizedActive + allDefaults).sortedBy { it.coinCost }
-            }
-            // A denied or unavailable catalogue read must not blank the gift picker.
-            // Use the curated local catalogue so gifts remain visible offline as well.
-            .catch {
-                emit(VibeCatalogDefaults.defaultGifts.sortedBy { it.coinCost })
-            }
+        flowOf(VibeCatalogDefaults.defaultGifts.sortedBy { it.coinCost })
 
     fun observeRoomGiftTransactions(roomId: String): Flow<List<GiftTransaction>> =
         db.collection("gift_transactions")
