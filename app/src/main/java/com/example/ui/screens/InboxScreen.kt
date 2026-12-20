@@ -141,6 +141,7 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -332,6 +333,7 @@ fun InboxScreen(
     activeGifts: List<GiftCatalogItem> = VibeCatalogDefaults.defaultGifts,
     onSendGift: (Conversation, GiftCatalogItem, Long) -> Unit = { _, _, _ -> },
     observeMessages: (String) -> Flow<List<DirectMessage>>,
+    loadOlderMessages: suspend (String) -> Boolean,
     onSendMessage: (Conversation, String, String?, DirectMessage?) -> Unit,
     onMarkConversationRead: (Conversation) -> Unit,
     onMarkNotificationRead: (String) -> Unit,
@@ -486,6 +488,7 @@ fun InboxScreen(
             blockedUserIds = blockedUserIds,
             isPinned = selectedConversation.id in pinnedConversationIds,
             observeMessages = observeMessages,
+            loadOlderMessages = loadOlderMessages,
             onBack = { onSelectConversation(null) },
             onSendMessage = { text, imageUri, replyTo -> onSendMessage(selectedConversation, text, imageUri, replyTo) },
             onMarkRead = { onMarkConversationRead(selectedConversation) },
@@ -1059,6 +1062,7 @@ private fun ChatDetailScreen(
     blockedUserIds: List<String>,
     isPinned: Boolean,
     observeMessages: (String) -> Flow<List<DirectMessage>>,
+    loadOlderMessages: suspend (String) -> Boolean,
     onBack: () -> Unit,
     onSendMessage: (String, String?, DirectMessage?) -> Unit,
     onMarkRead: () -> Unit,
@@ -1138,6 +1142,9 @@ private fun ChatDetailScreen(
 
     val messages by observeMessages(conversation.id).collectAsStateWithLifecycle(initialValue = emptyList())
     val listState = rememberLazyListState()
+    val messageLoadScope = androidx.compose.runtime.rememberCoroutineScope()
+    var loadingOlderMessages by remember(conversation.id) { mutableStateOf(false) }
+    var hasOlderMessages by remember(conversation.id) { mutableStateOf(true) }
     var inputText by remember { mutableStateOf("") }
     var pendingImageUri by remember { mutableStateOf<String?>(null) }
     var fullScreenImageUri by remember { mutableStateOf<String?>(null) }
@@ -1446,6 +1453,39 @@ private fun ChatDetailScreen(
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (hasOlderMessages) {
+                item(key = "load_older_messages") {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        TextButton(
+                            enabled = !loadingOlderMessages,
+                            onClick = {
+                                if (!loadingOlderMessages) {
+                                    loadingOlderMessages = true
+                                    val oldIndex = listState.firstVisibleItemIndex
+                                    val oldOffset = listState.firstVisibleItemScrollOffset
+                                    messageLoadScope.launch {
+                                        val loaded = runCatching {
+                                            loadOlderMessages(conversation.id)
+                                        }.getOrDefault(false)
+                                        hasOlderMessages = loaded
+                                        loadingOlderMessages = false
+                                        if (loaded) {
+                                            kotlinx.coroutines.yield()
+                                            listState.scrollToItem(oldIndex + 10, oldOffset)
+                                        }
+                                    }
+                                }
+                            }
+                        ) {
+                            if (loadingOlderMessages) {
+                                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            } else {
+                                Text("Load 10 older messages")
+                            }
+                        }
+                    }
+                }
+            }
             itemsIndexed(
                 messages.filterNot { currentUser.userId in it.deletedFor },
                 key = { index, msg -> msg.id.ifBlank { "dm_${index}_${msg.senderId}_${msg.text.hashCode()}" } }
