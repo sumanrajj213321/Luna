@@ -231,6 +231,7 @@ class UserRepository(
         combine(
             db.collection("users")
                 .whereEqualTo("accountStatus", "ACTIVE")
+                .whereEqualTo("online", true)
                 .snapshots(),
             presenceClock()
         ) { snapshot, nowMillis ->
