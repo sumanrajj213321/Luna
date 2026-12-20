@@ -809,6 +809,20 @@ object VibeShopCatalog {
         ShopCosmeticItem("new_year_2027", "New Year 2027", 500_000L, 0xFF87CEFA, "Sky-blue glitter frame with a shining silver 2027 banner · 30 days")
     )
 
+    val badges = listOf(
+        ShopCosmeticItem("lucky_star", "Lucky Star", 0L, 0xFF34D399, "A free bright start"),
+        ShopCosmeticItem("top_fan", "Top Fan", 5_000L, 0xFFFFC857, "Show your support"),
+        ShopCosmeticItem("social_star", "Social Star", 8_000L, 0xFFFF6FAE, "A badge for social vibes"),
+        ShopCosmeticItem("explorer", "Explorer", 12_000L, 0xFF45B7F0, "Always discovering"),
+        ShopCosmeticItem("dreamer", "Dreamer", 15_000L, 0xFF9B7BFF, "Made of big dreams"),
+        ShopCosmeticItem("super_star", "Super Star", 18_000L, 0xFF36C9E8, "Shine on every profile"),
+        ShopCosmeticItem("friendship", "Friendship", 20_000L, 0xFFFF984F, "Celebrate good connections"),
+        ShopCosmeticItem("party_king", "Party King", 22_000L, 0xFFFF5D73, "Bring the room to life"),
+        ShopCosmeticItem("fashion_icon", "Fashion Icon", 25_000L, 0xFFC084FC, "Stand out in style"),
+        ShopCosmeticItem("royal", "Royal", 28_000L, 0xFFD4AF37, "A royal signature"),
+        ShopCosmeticItem("legend_badge", "Legend", 30_000L, 0xFFFFB347, "A lasting VibePlay mark"),
+        ShopCosmeticItem("vibeplay_star", "VibePlay Star", 35_000L, 0xFF8B7CFF, "The signature badge")
+    )
 }
 
 object VibeCatalogDefaults {
