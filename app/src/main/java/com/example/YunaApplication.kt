@@ -5,7 +5,6 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
-import com.example.R
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 
@@ -19,9 +18,8 @@ class YunaApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
 
-        // Configure the app's named Firestore database before repositories create it.
-        val databaseId = getString(R.string.firestore_database_id)
-        val firestore = FirebaseFirestore.getInstance(databaseId)
+        // Configure the default Firestore database before repositories create it.
+        val firestore = FirebaseFirestore.getInstance()
         firestore.firestoreSettings = FirebaseFirestoreSettings.Builder()
             .setPersistenceEnabled(true)
             .setCacheSizeBytes(FIRESTORE_CACHE_SIZE_BYTES)
