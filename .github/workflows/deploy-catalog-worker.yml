@@ -2,6 +2,10 @@ name: Deploy Yuna Catalog Worker
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-catalog-worker.yml'
 
 permissions:
   contents: read
