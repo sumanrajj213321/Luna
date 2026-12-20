@@ -515,6 +515,9 @@ class VibePlayViewModel(
                 emit(emptyList())
             }
 
+    suspend fun loadOlderDirectMessages(conversationId: String): Boolean =
+        inboxRepository.loadOlderMessages(conversationId)
+
     fun sendDirectMessage(
         conversation: Conversation,
         sender: UserProfile,
