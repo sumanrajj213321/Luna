@@ -26,11 +26,14 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
@@ -115,7 +118,6 @@ class InboxRepository(
     private data class MessagePageSession(
         val messages: MutableStateFlow<List<DirectMessage>> = MutableStateFlow(emptyList()),
         val pageMutex: Mutex = Mutex(),
-        @Volatile var listener: ListenerRegistration? = null,
         @Volatile var oldestLoadedDocument: DocumentSnapshot? = null,
         @Volatile var initialPageLoaded: Boolean = false,
         @Volatile var reachedBeginning: Boolean = false
@@ -128,35 +130,36 @@ class InboxRepository(
     private fun messageSession(conversationId: String): MessagePageSession =
         messageSessions.getOrPut(conversationId) { MessagePageSession() }
 
-    fun observeMessages(conversationId: String): Flow<List<DirectMessage>> = flow {
+    fun observeMessages(conversationId: String): Flow<List<DirectMessage>> = callbackFlow {
         val session = messageSession(conversationId)
-        if (session.listener == null) synchronized(session) {
-            if (session.listener == null) {
-                session.listener = db.collection("conversations").document(conversationId)
-                    .collection("messages")
-                    .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
-                    .limit(10)
-                    .addSnapshotListener { snapshot, error ->
-                        if (error != null || snapshot == null) return@addSnapshotListener
-                        val newest = snapshot.documents
-                        if (!session.initialPageLoaded) {
-                            session.oldestLoadedDocument = newest.lastOrNull()
-                            session.initialPageLoaded = true
-                            session.reachedBeginning = newest.size < 10
-                        }
-                        val incoming = snapshot.toObjects(
-                            DirectMessage::class.java,
-                            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-                        )
-                        val merged = (session.messages.value + incoming)
-                            .associateBy { it.id }
-                            .values
-                            .sortedBy { it.createdAt?.seconds ?: Long.MAX_VALUE }
-                        session.messages.value = merged
-                    }
-            }
+        val stateJob = launch {
+            session.messages.collect { trySend(it).isSuccess }
         }
-        emitAll(session.messages)
+        val registration = db.collection("conversations").document(conversationId)
+            .collection("messages")
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(10)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) return@addSnapshotListener
+                val newest = snapshot.documents
+                if (!session.initialPageLoaded) {
+                    session.oldestLoadedDocument = newest.lastOrNull()
+                    session.initialPageLoaded = true
+                    session.reachedBeginning = newest.size < 10
+                }
+                val incoming = snapshot.toObjects(
+                    DirectMessage::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                )
+                session.messages.value = (session.messages.value + incoming)
+                    .associateBy { it.id }
+                    .values
+                    .sortedBy { it.createdAt?.seconds ?: Long.MAX_VALUE }
+            }
+        awaitClose {
+            stateJob.cancel()
+            registration.remove()
+        }
     }
 
     /** Fetch the next 10 older messages. Returns false when there are no more. */
