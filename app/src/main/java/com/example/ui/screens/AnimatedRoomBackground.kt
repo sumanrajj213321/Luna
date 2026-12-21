@@ -27,24 +27,26 @@ import coil.compose.AsyncImage
 import coil.decode.GifDecoder
 import com.example.R
 
-data class AnimatedRoomBackgroundPreset(val key: String, val label: String, val colors: List<Color>, val style: String = "network")
+data class AnimatedRoomBackgroundPreset(val key: String, val label: String, val colors: List<Color>, val style: String = "network", unlockLevel: Int = 1)
 
 object AnimatedRoomBackgroundPresets {
     val entries = listOf(
-        AnimatedRoomBackgroundPreset("aurora_luxe", "Aurora Luxe", listOf(Color(0xFF061A2D), Color(0xFF142C55), Color(0xFF38265F), Color(0xFF071B2D))),
-        AnimatedRoomBackgroundPreset("royal_gold", "Royal Gold", listOf(Color(0xFF100D18), Color(0xFF332414), Color(0xFF80602B), Color(0xFF120E18))),
-        AnimatedRoomBackgroundPreset("rose_velvet", "Rose Velvet", listOf(Color(0xFF210C20), Color(0xFF5A183D), Color(0xFF9C3B68), Color(0xFF180D22))),
-        AnimatedRoomBackgroundPreset("emerald_palace", "Emerald Palace", listOf(Color(0xFF061B19), Color(0xFF0D4940), Color(0xFF94723A), Color(0xFF071B20))),
-        AnimatedRoomBackgroundPreset("ocean_sapphire", "Ocean Sapphire", listOf(Color(0xFF041526), Color(0xFF06466A), Color(0xFF167B91), Color(0xFF06182D))),
-        AnimatedRoomBackgroundPreset("cosmic_amethyst", "Cosmic Amethyst", listOf(Color(0xFF150B2B), Color(0xFF3D1B68), Color(0xFF7045A0), Color(0xFF100B2C))),
-        AnimatedRoomBackgroundPreset("obsidian_silver", "Obsidian Silver", listOf(Color(0xFF080B12), Color(0xFF252C3B), Color(0xFF596273), Color(0xFF090D16))),
-        AnimatedRoomBackgroundPreset("celestial_tides", "Celestial Tides", listOf(Color(0xFF031B35), Color(0xFF075477), Color(0xFF1A9CA3), Color(0xFF041329)), "tides"),
-        AnimatedRoomBackgroundPreset("royal_bloom", "Royal Bloom", listOf(Color(0xFF260B27), Color(0xFF70254F), Color(0xFFC16C83), Color(0xFF170D29)), "bloom"),
-        AnimatedRoomBackgroundPreset("cosmic_orbit", "Cosmic Orbit", listOf(Color(0xFF090D2B), Color(0xFF252A68), Color(0xFF5A4BA1), Color(0xFF07091B)), "orbit"),
-        AnimatedRoomBackgroundPreset("golden_cascade", "Golden Cascade", listOf(Color(0xFF211506), Color(0xFF66451A), Color(0xFFC08A37), Color(0xFF100D12)), "cascade"),
-        AnimatedRoomBackgroundPreset("crystal_circuit", "Crystal Circuit", listOf(Color(0xFF061B1B), Color(0xFF123F46), Color(0xFF398B91), Color(0xFF06111D)), "circuit"),
-        AnimatedRoomBackgroundPreset("scarlet_moon", "Scarlet Moon", listOf(Color(0xFF16070B), Color(0xFF5A1524), Color(0xFF9A3445), Color(0xFF10080D))),
-        AnimatedRoomBackgroundPreset("sakura", "Sakura", listOf(Color(0xFF26152C), Color(0xFF70405D), Color(0xFFB77B91), Color(0xFF1B1226)))
+        AnimatedRoomBackgroundPreset("grey", "Grey", listOf(Color(0xFF33343A), Color(0xFF777982), Color(0xFFB9BBC2), Color(0xFF292A30)), unlockLevel = 1),
+        AnimatedRoomBackgroundPreset("aurora_luxe", "Aurora Luxe", listOf(Color(0xFF061A2D), Color(0xFF142C55), Color(0xFF38265F), Color(0xFF071B2D)), unlockLevel = 10),
+        AnimatedRoomBackgroundPreset("royal_gold", "Royal Gold", listOf(Color(0xFF100D18), Color(0xFF332414), Color(0xFF80602B), Color(0xFF120E18)), unlockLevel = 12),
+        AnimatedRoomBackgroundPreset("rose_velvet", "Rose Velvet", listOf(Color(0xFF210C20), Color(0xFF5A183D), Color(0xFF9C3B68), Color(0xFF180D22)), unlockLevel = 9),
+        AnimatedRoomBackgroundPreset("emerald_palace", "Emerald Palace", listOf(Color(0xFF061B19), Color(0xFF0D4940), Color(0xFF94723A), Color(0xFF071B20)), unlockLevel = 7),
+        AnimatedRoomBackgroundPreset("ocean_sapphire", "Ocean Sapphire", listOf(Color(0xFF041526), Color(0xFF06466A), Color(0xFF167B91), Color(0xFF06182D)), unlockLevel = 1),
+        AnimatedRoomBackgroundPreset("cosmic_amethyst", "Cosmic Amethyst", listOf(Color(0xFF150B2B), Color(0xFF3D1B68), Color(0xFF7045A0), Color(0xFF100B2C)), unlockLevel = 11),
+        AnimatedRoomBackgroundPreset("obsidian_silver", "Obsidian Silver", listOf(Color(0xFF080B12), Color(0xFF252C3B), Color(0xFF596273), Color(0xFF090D16)), unlockLevel = 13),
+        AnimatedRoomBackgroundPreset("celestial_tides", "Celestial Tides", listOf(Color(0xFF031B35), Color(0xFF075477), Color(0xFF1A9CA3), Color(0xFF041329)), "tides", unlockLevel = 4),
+        AnimatedRoomBackgroundPreset("royal_bloom", "Royal Bloom", listOf(Color(0xFF260B27), Color(0xFF70254F), Color(0xFFC16C83), Color(0xFF170D29)), "bloom", unlockLevel = 5),
+        AnimatedRoomBackgroundPreset("cosmic_orbit", "Cosmic Orbit", listOf(Color(0xFF090D2B), Color(0xFF252A68), Color(0xFF5A4BA1), Color(0xFF07091B)), "orbit", unlockLevel = 15),
+        AnimatedRoomBackgroundPreset("golden_cascade", "Golden Cascade", listOf(Color(0xFF211506), Color(0xFF66451A), Color(0xFFC08A37), Color(0xFF100D12)), "cascade", unlockLevel = 8),
+        AnimatedRoomBackgroundPreset("crystal_circuit", "Crystal Circuit", listOf(Color(0xFF061B1B), Color(0xFF123F46), Color(0xFF398B91), Color(0xFF06111D)), "circuit", unlockLevel = 14),
+        AnimatedRoomBackgroundPreset("scarlet_moon", "Scarlet Moon", listOf(Color(0xFF16070B), Color(0xFF5A1524), Color(0xFF9A3445), Color(0xFF10080D)), unlockLevel = 3),
+        AnimatedRoomBackgroundPreset("sakura", "Sakura", listOf(Color(0xFF26152C), Color(0xFF70405D), Color(0xFFB77B91), Color(0xFF1B1226)), unlockLevel = 2)
+        AnimatedRoomBackgroundPreset("star_voyager", "Star Voyager", listOf(Color(0xFF07152C), Color(0xFF152B52), Color(0xFF425A86), Color(0xFF050B1B)), unlockLevel = 6),
     )
 
     fun find(key: String): AnimatedRoomBackgroundPreset =
@@ -58,13 +60,18 @@ object AnimatedRoomBackgroundPresets {
 @Composable
 fun AnimatedRoomBackground(backgroundKey: String, modifier: Modifier = Modifier) {
     val preset = AnimatedRoomBackgroundPresets.find(backgroundKey)
-    if (preset.key == "scarlet_moon" || preset.key == "sakura") {
+    if (preset.key == "scarlet_moon" || preset.key == "sakura" || preset.key == "star_voyager") {
         val context = LocalContext.current
         val imageLoader = remember(context) {
-            ImageLoader.Builder(context).components { add(GifDecoder.Factory()) }.build()
+            ImageLoader.Builder(context).components { add(GifDecoder.Factory() }.build()
+        }
+        val imageModel = when (preset.key) {
+            "scarlet_moon" -> R.drawable.scarlet_moon
+            "star_voyager" -> R.drawable.star_voyager
+            else -> R.drawable.yuna_sakura_8_flowers_8_petals_small
         }
         AsyncImage(
-            model = if (preset.key == "scarlet_moon") R.drawable.scarlet_moon else R.drawable.yuna_sakura_8_flowers_8_petals_small,
+            model = imageModel,
             imageLoader = imageLoader,
             contentDescription = "Room background: " + preset.label,
             modifier = modifier,
