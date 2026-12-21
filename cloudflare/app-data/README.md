@@ -1,0 +1,42 @@
+# Yuna app-data migration foundation
+
+This database is intentionally separate from `yuna-catalog`. The catalogue Worker and its D1 database remain unchanged.
+
+## What this migration does first
+
+- Preserves Firestore document IDs, collection names, parent paths, timestamps, and REST-format field JSON in `app_documents`.
+- Adds indexes for per-user and collection/time lookups.
+- Adds an idempotency table for retry-safe transactional operations.
+- Adds a coin-ledger table for auditable balance changes.
+- Tracks import batches so an import can be validated before any app cutover.
+
+## Important boundaries
+
+1. This is a schema foundation, **not a live cutover**. The Android app still reads/writes Firestore.
+2. Do not delete or disable Firestore. Keep it as the source of truth until the D1 import, API, app integration, and reconciliation all pass.
+3. The current catalogue Worker is read-only and is not reused for user data.
+4. Do not put a service-account key, access token, user export, or private message content in this repository.
+5. Firestore REST-format fields must be decoded by a typed converter; do not cast integer values through JavaScript Number where values may exceed Number.MAX_SAFE_INTEGER.
+6. Coin balance changes, gift sends, and ownership purchases must be implemented as authenticated, idempotent D1 transactions. Never trust client-supplied sender IDs, prices, balances, or recipient ownership.
+7. Firestore subcollections are not represented by a top-level collection export unless they were explicitly traversed. Inventory and migrate them separately.
+8. Presence, voice-seat state, and chat delivery need a realtime design; D1 alone does not provide Firestore snapshot listeners.
+
+## Next implementation stages
+
+- Preflight the private export locally: collection counts, duplicate IDs, parent paths, missing required IDs, and subcollection coverage. Do not print personal field values.
+- Create a dedicated `yuna-app-data` D1 database and bind it as `APP_DATA_DB` only to a new app-data Worker.
+- Add Firebase ID-token verification and per-document authorization before any read/write route.
+- Import in idempotent batches; verify per-collection counts and deterministic checksums.
+- Implement transactional coin/gift/ownership APIs and cursor-paginated history APIs.
+- Migrate app repositories behind a feature flag; validate with dual-read comparisons before switching writes.
+- Retain rollback to Firestore until production reconciliation is complete.
+
+## Apply
+
+From `cloudflare/app-data`, after creating the separate D1 database and updating its database ID in a new `wrangler.toml`:
+
+```bash
+wrangler d1 migrations apply yuna-app-data --remote
+```
+
+Do not run this against `yuna-catalog`.
