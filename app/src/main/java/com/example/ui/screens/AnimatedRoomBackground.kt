@@ -45,7 +45,7 @@ object AnimatedRoomBackgroundPresets {
         AnimatedRoomBackgroundPreset("golden_cascade", "Golden Cascade", listOf(Color(0xFF211506), Color(0xFF66451A), Color(0xFFC08A37), Color(0xFF100D12)), "cascade", unlockLevel = 8),
         AnimatedRoomBackgroundPreset("crystal_circuit", "Crystal Circuit", listOf(Color(0xFF061B1B), Color(0xFF123F46), Color(0xFF398B91), Color(0xFF06111D)), "circuit", unlockLevel = 14),
         AnimatedRoomBackgroundPreset("scarlet_moon", "Scarlet Moon", listOf(Color(0xFF16070B), Color(0xFF5A1524), Color(0xFF9A3445), Color(0xFF10080D)), unlockLevel = 3),
-        AnimatedRoomBackgroundPreset("sakura", "Sakura", listOf(Color(0xFF26152C), Color(0xFF70405D), Color(0xFFB77B91), Color(0xFF1B1226)), unlockLevel = 2)
+        AnimatedRoomBackgroundPreset("sakura", "Sakura", listOf(Color(0xFF26152C), Color(0xFF70405D), Color(0xFFB77B91), Color(0xFF1B1226)), unlockLevel = 2),
         AnimatedRoomBackgroundPreset("star_voyager", "Star Voyager", listOf(Color(0xFF07152C), Color(0xFF152B52), Color(0xFF425A86), Color(0xFF050B1B)), unlockLevel = 6),
     )
 
@@ -63,7 +63,7 @@ fun AnimatedRoomBackground(backgroundKey: String, modifier: Modifier = Modifier)
     if (preset.key == "scarlet_moon" || preset.key == "sakura" || preset.key == "star_voyager") {
         val context = LocalContext.current
         val imageLoader = remember(context) {
-            ImageLoader.Builder(context).components { add(GifDecoder.Factory() }.build()
+            ImageLoader.Builder(context).components { add(GifDecoder.Factory()) }.build()
         }
         val imageModel = when (preset.key) {
             "scarlet_moon" -> R.drawable.scarlet_moon
