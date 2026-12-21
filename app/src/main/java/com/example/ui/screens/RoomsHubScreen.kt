@@ -48,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +69,14 @@ import com.example.data.model.RoomCategory
 import com.example.data.model.RoomCoverPreset
 import com.example.data.model.UserProfile
 import com.example.data.model.VoiceRoom
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import com.example.ui.components.VoiceRoomCard
 import com.example.ui.components.VibeAvatar
 import com.example.ui.components.RoomCoverImage
@@ -76,6 +85,41 @@ import com.example.ui.state.UiState
 import com.example.ui.theme.VibeCyan
 import com.example.ui.theme.VibePink
 import com.example.ui.theme.VibeViolet
+
+private const val ROOM_CATALOG_BASE_URL = "https://yuna-catalog.sumanrajj213321.workers.dev"
+
+private data class D1RoomCover(val key: String, val label: String)
+
+private suspend fun loadD1RoomCovers(): List<D1RoomCover> = withContext(Dispatchers.IO) {
+    val user = Firebase.auth.currentUser ?: throw IllegalStateException("Sign in is required.")
+    val token = user.getIdToken(false).await().token
+        ?: throw IllegalStateException("Could not refresh sign-in token.")
+    val connection = URL("$ROOM_CATALOG_BASE_URL/v1/catalog?type=room_background").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 12000
+        connection.readTimeout = 15000
+        connection.setRequestProperty("Authorization", "Bearer $token")
+        connection.setRequestProperty("Accept", "application/json")
+        connection.setRequestProperty("User-Agent", "YunaAndroid/1.0")
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (status !in 200..299) throw IllegalStateException("Room catalogue request failed ($status).")
+        val rows = JSONObject(body).optJSONArray("items") ?: return@withContext emptyList()
+        val validKeys = RoomCoverPreset.entries.map { it.key }.toSet()
+        buildList {
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                val key = row.optString("id").trim()
+                val label = row.optString("name").trim()
+                if (key in validKeys && label.isNotBlank()) add(D1RoomCover(key, label))
+            }
+        }.distinctBy { it.key }.sortedBy { cover -> RoomCoverPreset.entries.indexOfFirst { it.key == cover.key } }
+    } finally {
+        connection.disconnect()
+    }
+}
 
 @Composable
 fun RoomsHubScreen(
@@ -100,6 +144,8 @@ fun RoomsHubScreen(
     var announcement by remember { mutableStateOf("Welcome! Respect everyone & have fun.") }
     var category by remember { mutableStateOf(RoomCategory.CHILL) }
     var coverPreset by remember { mutableStateOf(RoomCoverPreset.PARTY_STAGE) }
+    var d1RoomCovers by remember { mutableStateOf<List<D1RoomCover>>(emptyList()) }
+    LaunchedEffect(Unit) { d1RoomCovers = runCatching { loadD1RoomCovers() }.getOrDefault(emptyList()) }
     var locked by remember { mutableStateOf(false) }
     var usePassword by remember { mutableStateOf(false) }
     var roomPassword by remember { mutableStateOf("") }
@@ -428,8 +474,10 @@ fun RoomsHubScreen(
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
+                    val availableCovers = if (d1RoomCovers.isNotEmpty()) d1RoomCovers else RoomCoverPreset.entries.map { D1RoomCover(it.key, it.label) }
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(RoomCoverPreset.entries) { preset ->
+                        items(availableCovers, key = { it.key }) { cover ->
+                            val preset = RoomCoverPreset.fromKey(cover.key)
                             val selected = coverPreset == preset
                             Box(
                                 modifier = Modifier
@@ -457,7 +505,7 @@ fun RoomsHubScreen(
                                         .padding(horizontal = 6.dp, vertical = 3.dp)
                                 ) {
                                     Text(
-                                        text = preset.label,
+                                        text = cover.label,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (selected) VibeCyan else Color.White,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
