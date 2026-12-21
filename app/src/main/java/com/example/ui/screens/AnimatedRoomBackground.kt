@@ -27,7 +27,7 @@ import coil.compose.AsyncImage
 import coil.decode.GifDecoder
 import com.example.R
 
-data class AnimatedRoomBackgroundPreset(val key: String, val label: String, val colors: List<Color>, val style: String = "network", unlockLevel: Int = 1)
+data class AnimatedRoomBackgroundPreset(val key: String, val label: String, val colors: List<Color>, val style: String = "network", val unlockLevel: Int = 1)
 
 object AnimatedRoomBackgroundPresets {
     val entries = listOf(
