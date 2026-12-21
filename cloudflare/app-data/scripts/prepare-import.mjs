@@ -24,14 +24,27 @@ if (!collections || typeof collections !== "object" || Array.isArray(collections
 
 const sqlString = value => "'" + String(value ?? "").replaceAll("'", "''") + "'";
 const nullable = value => value == null || value === "" ? "NULL" : sqlString(value);
-const timestamp = value => typeof value === "string" ? value : null;
-
 function decodeString(fields, names) {
   for (const name of names) {
     const field = fields?.[name];
     if (field && typeof field === "object") {
       if (typeof field.stringValue === "string") return field.stringValue;
       if (typeof field.referenceValue === "string") return field.referenceValue;
+    }
+  }
+  return null;
+}
+
+function decodeTimestamp(fields, names) {
+  for (const name of names) {
+    const field = fields?.[name];
+    const raw = field?.timestampValue;
+    if (typeof raw === "string" && !Number.isNaN(Date.parse(raw))) {
+      return new Date(raw).toISOString();
+    }
+    // Some exports store timestamps as ordinary ISO strings.
+    if (typeof field?.stringValue === "string" && !Number.isNaN(Date.parse(field.stringValue))) {
+      return new Date(field.stringValue).toISOString();
     }
   }
   return null;
@@ -71,8 +84,11 @@ for (const [collectionKey, docs] of Object.entries(collections)) {
     const fields = doc.fields ?? {};
     const body = JSON.stringify(doc);
     const owner = decodeString(fields, ["uid", "userId", "ownerUid", "senderId"]);
-    const created = timestamp(decodeString(fields, ["createdAt", "created_at"]));
-    const updated = timestamp(decodeString(fields, ["updatedAt", "updated_at"]));
+    if (!fields || typeof fields !== "object" || Array.isArray(fields)) {
+      throw new Error("Document fields must be a Firestore fields object.");
+    }
+    const created = decodeTimestamp(fields, ["createdAt", "created_at"]);
+    const updated = decodeTimestamp(fields, ["updatedAt", "updated_at"]);
     all.push(
       "INSERT INTO app_documents (collection, document_id, parent_path, owner_uid, created_at, updated_at, body_json, source_update_time, migration_batch_id) VALUES (" +
       [collection, id, parentPath, owner, created, updated, body, doc.updateTime ?? null, batchId].map((v, i) => i === 6 ? sqlString(v) : nullable(v)).join(", ") +
