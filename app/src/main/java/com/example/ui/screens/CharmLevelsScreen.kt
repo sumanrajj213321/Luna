@@ -29,6 +29,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.tasks.await
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -52,16 +62,53 @@ private val CharmInk = Color(0xFF25243A)
 private val CharmMuted = Color(0xFF9699B3)
 private val CharmGold = Color(0xFFFFD84D)
 
+private const val YUNA_CHARM_CATALOG_URL = "https://yuna-catalog.sumanrajj213321.workers.dev"
+
+suspend fun loadD1CharmMilestones(): List<Long> = withContext(Dispatchers.IO) {
+    val user = Firebase.auth.currentUser ?: throw IllegalStateException("Sign in is required.")
+    val token = user.getIdToken(false).await().token ?: throw IllegalStateException("Missing sign-in token.")
+    val connection = URL("$YUNA_CHARM_CATALOG_URL/v1/catalog?type=charm").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 12000
+        connection.readTimeout = 15000
+        connection.setRequestProperty("Authorization", "Bearer $token")
+        connection.setRequestProperty("Accept", "application/json")
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        check(status in 200..299) { "Charm catalogue request failed ($status)." }
+        val rows = JSONObject(body).optJSONArray("items") ?: return@withContext emptyList()
+        val parsed = buildList {
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                val payload = runCatching { JSONObject(row.optString("payload", "{}")) }.getOrDefault(JSONObject())
+                val threshold = payload.optLong("threshold", 0L)
+                if (threshold > 0L) add(row.optInt("sortOrder", index) to threshold)
+            }
+        }.sortedBy { it.first }.map { it.second }
+        if (parsed.size == CharmProgression.milestones.size) parsed else emptyList()
+    } finally {
+        connection.disconnect()
+    }
+}
+
 @Composable
 fun CharmLevelsScreen(
     profile: UserProfile,
     onBack: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var milestones by remember { mutableStateOf(CharmProgression.milestones) }
+    LaunchedEffect(Unit) {
+        runCatching { loadD1CharmMilestones() }
+            .onSuccess { remote -> if (remote.isNotEmpty()) milestones = remote }
+            .onFailure { android.util.Log.w("CharmLevels", "Using local charm milestones", it) }
+    }
     val charms = CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
-    val level = CharmProgression.levelFor(charms)
-    val nextGoal = CharmProgression.nextMilestone(charms)
-    val previousGoal = CharmProgression.previousMilestone(charms)
+    val level = milestones.indexOfLast { charms >= it }.let { if (it < 0) 0L else it + 1L }
+    val nextGoal = milestones.firstOrNull { charms < it }
+    val previousGoal = milestones.lastOrNull { charms >= it } ?: 0L
     val progress = if (nextGoal == null) 1f else
         ((charms - previousGoal).toFloat() / (nextGoal - previousGoal).toFloat()).coerceIn(0f, 1f)
 
@@ -200,12 +247,12 @@ fun CharmLevelsScreen(
                 item {
                     Text("Active Charms", fontSize = 21.sp, color = Color.Black, fontWeight = FontWeight.Bold)
                 }
-                itemsIndexed(CharmProgression.milestones.filter { charms >= it }) { index, milestone ->
+                itemsIndexed(milestones.filter { charms >= it }) { index, milestone ->
                     Row(
                         modifier = Modifier.fillMaxWidth().background(Color(0xFFF6F4FA), RoundedCornerShape(14.dp)).padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.dp)) { val charmIndex = CharmProgression.milestones.indexOf(milestone) + 1; CharmEmblem(level = charmIndex, size = 40.dp, showLevel = false) }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.dp)) { val charmIndex = milestones.indexOf(milestone) + 1; CharmEmblem(level = charmIndex, size = 40.dp, showLevel = false) }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(CharmProgression.nameForLevel(CharmProgression.milestones.indexOf(milestone) + 1L), fontWeight = FontWeight.Bold, color = CharmInk)
@@ -214,7 +261,7 @@ fun CharmLevelsScreen(
                         Text("ACTIVE", color = Color(0xFF2AA876), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                if (charms < (CharmProgression.milestones.firstOrNull() ?: 1L)) {
+                if (charms < (milestones.firstOrNull() ?: 1L)) {
                     item { Text("No Charm Level unlocked yet. Receive room gifts to unlock your first icon.", color = CharmMuted) }
                 }
             }
