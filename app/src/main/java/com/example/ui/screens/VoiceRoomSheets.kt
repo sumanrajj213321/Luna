@@ -364,7 +364,7 @@ private suspend fun loadD1RoomBackgroundKeys(): List<String> = withContext(Dispa
             for (index in 0 until rows.length()) {
                 val row = rows.optJSONObject(index) ?: continue
                 val key = row.optString("id").trim()
-                if (key == "sakura") add(key)
+                if (AnimatedRoomBackgroundPresets.entries.any { it.key == key }) add(key)
             }
         }.distinct()
     } finally { connection.disconnect() }
