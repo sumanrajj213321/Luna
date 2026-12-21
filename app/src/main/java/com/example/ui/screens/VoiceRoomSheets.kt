@@ -396,7 +396,7 @@ fun HostSettingsSheet(
     var keepCustomCover by remember(room.coverUrl) { mutableStateOf(room.coverUrl.isNotBlank()) }
     var selectedBackgroundKey by remember(room.id, room.roomBackgroundKey) { mutableStateOf(room.roomBackgroundKey.ifBlank { "sakura" }) }
     var d1BackgroundOptions by remember(room.id) {
-        mutableStateOf(AnimatedRoomBackgroundPresets.entries.mapIndexed { index, preset -> RoomBackgroundOption(preset.key, index + 1) })
+        mutableStateOf(AnimatedRoomBackgroundPresets.entries.map { preset -> RoomBackgroundOption(preset.key, preset.unlockLevel) })
     }
     LaunchedEffect(room.id) {
         runCatching { loadD1RoomBackgroundOptions() }
@@ -571,12 +571,12 @@ fun HostSettingsSheet(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Room Background", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Text("Choose an available animated room background. It will be shown to everyone in this room.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Grey is always unlocked. One new random background unlocks at each room level from 1 to 15; all 16 are unlocked from level 15 onward.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(d1BackgroundOptions, key = { it.key }) { option ->
                             val backgroundKey = option.key
                             val selected = selectedBackgroundKey == backgroundKey
-                            val unlocked = roomLevel >= option.unlockLevel.toLong()
+                            val unlocked = backgroundKey == "grey" || roomLevel >= option.unlockLevel.toLong()
                             Column(
                                 Modifier.width(170.dp).clip(RoundedCornerShape(14.dp))
                                     .border(if (selected) 2.dp else 1.dp, if (selected) VibeCyan else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
@@ -593,7 +593,7 @@ fun HostSettingsSheet(
                                     }
                                 }
                                 Text(AnimatedRoomBackgroundPresets.find(backgroundKey).label, style = MaterialTheme.typography.labelMedium, color = if (selected) VibeCyan else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
-                                if (!unlocked) Text("Unlocks at Room Level " + option.unlockLevel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (backgroundKey != "grey") Text("Level " + option.unlockLevel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
