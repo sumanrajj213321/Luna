@@ -64,3 +64,19 @@ test("rejects duplicate full document paths", () => {
   assert.match(result.stderr, /Duplicate document path detected/);
   fs.rmSync(root, { recursive: true, force: true });
 });
+
+test("uses a deterministic batch ID for identical exports", () => {
+  const fixture = {
+    users: [{ name: "projects/test/databases/(default)/documents/users/u1", fields: { displayName: { stringValue: "Test" } } }]
+  };
+  const first = runExport(fixture);
+  const second = runExport(fixture);
+  assert.equal(first.result.status, 0, first.result.stderr);
+  assert.equal(second.result.status, 0, second.result.stderr);
+  const a = JSON.parse(fs.readFileSync(path.join(first.output, "preflight-summary.json"), "utf8"));
+  const b = JSON.parse(fs.readFileSync(path.join(second.output, "preflight-summary.json"), "utf8"));
+  assert.equal(a.batchId, b.batchId);
+  assert.equal(a.sha256, b.sha256);
+  fs.rmSync(first.root, { recursive: true, force: true });
+  fs.rmSync(second.root, { recursive: true, force: true });
+});
