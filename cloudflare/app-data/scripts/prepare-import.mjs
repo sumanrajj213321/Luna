@@ -18,6 +18,8 @@ if (!input || !outputDir) {
 
 const source = JSON.parse(fs.readFileSync(input, "utf8"));
 const collections = source.collections;
+const sourceDigest = crypto.createHash("sha256").update(fs.readFileSync(input)).digest("hex");
+const batchId = "firestore-" + sourceDigest.slice(0, 20);
 if (!collections || typeof collections !== "object" || Array.isArray(collections)) {
   throw new Error("Expected a Firestore REST export with a top-level collections object.");
 }
@@ -98,7 +100,6 @@ for (const [collectionKey, docs] of Object.entries(collections)) {
 
 fs.mkdirSync(outputDir, { recursive: true });
 const digest = crypto.createHash("sha256").update(all.join("\n")).digest("hex");
-const batchId = "firestore-" + digest.slice(0, 20);
 const batchHeader =
   "INSERT INTO migration_batches (batch_id, source_project, status, document_count, notes) VALUES (" +
   [batchId, source.projectId ?? "unknown", "staged", all.length, "Prepared locally; validate before cutover."].map(nullable).join(", ") +
