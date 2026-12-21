@@ -1,0 +1,107 @@
+export interface Env {
+  APP_DATA_DB: D1Database;
+  FIREBASE_PROJECT_ID: string;
+  ALLOWED_ORIGINS?: string;
+}
+
+function headersFor(request: Request, env: Env): Headers {
+  const origin = request.headers.get("Origin") || "";
+  const allowed = (env.ALLOWED_ORIGINS || "").split(",").map(v => v.trim()).filter(Boolean);
+  const h = new Headers();
+  h.set("Access-Control-Allow-Origin", allowed.includes("*") ? "*" : allowed.includes(origin) ? origin : "null");
+  h.set("Access-Control-Allow-Methods", "POST, OPTIONS, GET");
+  h.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  h.set("Vary", "Origin");
+  return h;
+}
+function reply(data: unknown, status: number, h: Headers): Response {
+  h.set("Content-Type", "application/json; charset=utf-8");
+  h.set("Cache-Control", "no-store");
+  return new Response(JSON.stringify(data), { status, headers: h });
+}
+function b64url(s: string): Uint8Array {
+  const v = s.replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(v.padEnd(Math.ceil(v.length / 4) * 4, "="));
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+async function adminUid(request: Request, project: string): Promise<string> {
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new Error("Sign-in required");
+  const head = JSON.parse(new TextDecoder().decode(b64url(parts[0])));
+  const claims = JSON.parse(new TextDecoder().decode(b64url(parts[1])));
+  const now = Math.floor(Date.now() / 1000);
+  if (head.alg !== "RS256" || !head.kid || claims.aud !== project ||
+      claims.iss !== "https://securetoken.google.com/" + project ||
+      typeof claims.sub !== "string" || !claims.sub ||
+      typeof claims.exp !== "number" || claims.exp <= now ||
+      typeof claims.iat !== "number" || claims.iat > now + 60) throw new Error("Invalid sign-in token");
+  const res = await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com", { cf: { cacheTtl: 3600 } });
+  if (!res.ok) throw new Error("Token verification unavailable");
+  const keys = await res.json() as { keys: (JsonWebKey & { kid?: string })[] };
+  const jwk = keys.keys.find(k => k.kid === head.kid);
+  if (!jwk) throw new Error("Invalid sign-in key");
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  if (!await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64url(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]))) throw new Error("Invalid sign-in token");
+  if (claims.admin !== true && claims.role !== "admin") throw new Error("Admin permission required");
+  return claims.sub;
+}
+function docParts(collection: string, doc: any): { id: string; parent: string } {
+  const name = typeof doc?.name === "string" ? doc.name : "";
+  const marker = "/documents/";
+  const pos = name.indexOf(marker);
+  if (pos >= 0) {
+    const path = name.slice(pos + marker.length).replace(/^\/+|\/+$/g, "");
+    const bits = path.split("/");
+    if (bits.length < 2 || bits.length % 2 !== 0) throw new Error("Invalid Firestore document path");
+    return { id: bits[bits.length - 1], parent: bits.slice(0, -1).join("/") };
+  }
+  const id = doc?.id ?? doc?.documentId;
+  if (typeof id !== "string" || !id) throw new Error("Document ID missing");
+  return { id, parent: "" };
+}
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const h = headersFor(request, env);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+    const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/health") return reply({ ok: true, service: "yuna-app-data-import" }, 200, h);
+    if (request.method !== "POST" || url.pathname !== "/v1/migration/import") return reply({ error: "Not found" }, 404, h);
+    try {
+      const uid = await adminUid(request, env.FIREBASE_PROJECT_ID);
+      const length = Number(request.headers.get("Content-Length") || "0");
+      if (length > 12 * 1024 * 1024) return reply({ error: "Backup exceeds 12 MB limit" }, 413, h);
+      const source = await request.json() as { collections?: Record<string, any[]>; projectId?: string };
+      if (!source || !source.collections || typeof source.collections !== "object") return reply({ error: "Expected Firestore export with collections object" }, 400, h);
+      const rows: D1PreparedStatement[] = [];
+      const counts: Record<string, number> = {};
+      for (const [collection, docs] of Object.entries(source.collections)) {
+        if (!Array.isArray(docs)) continue;
+        counts[collection] = docs.length;
+        for (const doc of docs) {
+          const { id, parent } = docParts(collection, doc);
+          const fields = doc?.fields ?? {};
+          const owner = typeof fields?.uid?.stringValue === "string" ? fields.uid.stringValue :
+            typeof fields?.userId?.stringValue === "string" ? fields.userId.stringValue : null;
+          rows.push(env.APP_DATA_DB.prepare(
+            "INSERT INTO app_documents (collection, parent_path, document_id, owner_uid, created_at, updated_at, body_json, source_update_time, migration_batch_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(collection, parent_path, document_id) DO UPDATE SET owner_uid=excluded.owner_uid, created_at=excluded.created_at, updated_at=excluded.updated_at, body_json=excluded.body_json, source_update_time=excluded.source_update_time, migration_batch_id=excluded.migration_batch_id"
+          ).bind(collection, parent, id, owner, doc.createTime ?? null, doc.updateTime ?? null, JSON.stringify(doc), doc.updateTime ?? null, "firestore-backup-v1"));
+        }
+      }
+      let written = 0;
+      for (let i = 0; i < rows.length; i += 75) {
+        await env.APP_DATA_DB.batch(rows.slice(i, i + 75));
+        written += Math.min(75, rows.length - i);
+      }
+      await env.APP_DATA_DB.prepare(
+        "INSERT INTO migration_batches (id, source, status, document_count, collection_counts_json, created_by, created_at) VALUES (?, ?, 'validated', ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET status='validated', document_count=excluded.document_count, collection_counts_json=excluded.collection_counts_json"
+      ).bind("firestore-backup-v1", source.projectId || "firestore-export", written, JSON.stringify(counts), uid).run();
+      return reply({ ok: true, written, collections: counts, batchId: "firestore-backup-v1" }, 200, h);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Import failed";
+      const status = message.includes("Admin permission") ? 403 : message.includes("Sign-in") || message.includes("token") || message.includes("key") ? 401 : 400;
+      return reply({ error: message }, status, h);
+    }
+  }
+};
