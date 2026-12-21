@@ -44,7 +44,22 @@ async function adminUid(request: Request, project: string): Promise<string> {
   if (!jwk) throw new Error("Invalid sign-in key");
   const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
   if (!await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64url(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]))) throw new Error("Invalid sign-in token");
-  if (claims.admin !== true && claims.role !== "admin") throw new Error("Admin permission required");
+  // Match the app's existing trusted Super Admin rule: the authenticated
+  // user's own Firestore profile must contain the approved official Vibe ID.
+  // Keep custom claims as an additional supported authorization path.
+  if (claims.admin === true || claims.role === "admin") return claims.sub;
+  const profileUrl = "https://firestore.googleapis.com/v1/projects/" +
+    encodeURIComponent(project) + "/databases/(default)/documents/users/" +
+    encodeURIComponent(claims.sub);
+  const profileResponse = await fetch(profileUrl, {
+    headers: { Authorization: "Bearer " + token },
+    cf: { cacheTtl: 0 }
+  });
+  if (!profileResponse.ok) throw new Error("Admin profile verification failed");
+  const profile = await profileResponse.json() as { fields?: { vibeId?: { stringValue?: string } } };
+  const vibeId = String(profile.fields?.vibeId?.stringValue || "")
+    .trim().toUpperCase().replace(/^VP-/, "");
+  if (vibeId !== "102033") throw new Error("Admin permission required");
   return claims.sub;
 }
 function docParts(collection: string, doc: any): { id: string; parent: string } {
