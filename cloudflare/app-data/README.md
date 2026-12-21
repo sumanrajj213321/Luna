@@ -4,7 +4,7 @@ This database is intentionally separate from `yuna-catalog`. The catalogue Worke
 
 ## What this migration does first
 
-- Preserves Firestore document IDs, collection names, parent paths, timestamps, and REST-format field JSON in `app_documents`.
+- Preserves Firestore document IDs, collection names, parent paths, timestamps, and REST-format field JSON in `app_documents`. The composite key includes `parent_path`, so same-named documents in different subcollections do not collide.
 - Adds indexes for per-user and collection/time lookups.
 - Adds an idempotency table for retry-safe transactional operations.
 - Adds a coin-ledger table for auditable balance changes.
@@ -16,7 +16,7 @@ This database is intentionally separate from `yuna-catalog`. The catalogue Worke
 2. Do not delete or disable Firestore. Keep it as the source of truth until the D1 import, API, app integration, and reconciliation all pass.
 3. The current catalogue Worker is read-only and is not reused for user data.
 4. Do not put a service-account key, access token, user export, or private message content in this repository.
-5. Firestore REST-format fields must be decoded by a typed converter; do not cast integer values through JavaScript Number where values may exceed Number.MAX_SAFE_INTEGER.
+5. Firestore REST-format fields must be decoded by a typed converter; do not cast integer values through JavaScript Number where values may exceed Number.MAX_SAFE_INTEGER. The ledger stores `amount_decimal` as decimal text so large coin amounts are not rounded or truncated; validate and perform decimal-safe arithmetic in the API.
 6. Coin balance changes, gift sends, and ownership purchases must be implemented as authenticated, idempotent D1 transactions. Never trust client-supplied sender IDs, prices, balances, or recipient ownership.
 7. Firestore subcollections are not represented by a top-level collection export unless they were explicitly traversed. Inventory and migrate them separately.
 8. Presence, voice-seat state, and chat delivery need a realtime design; D1 alone does not provide Firestore snapshot listeners.
