@@ -69,11 +69,18 @@ export default {
     if (request.method !== "GET" || url.pathname !== "/v1/catalog") return json({ error: "Not found" }, 404, headers);
     try {
       await verifyFirebaseToken(request, env.FIREBASE_PROJECT_ID);
-      const type = url.searchParams.get("type") || "";
-      if (!CATALOG_TYPES.has(type)) return json({ error: "Unsupported catalog type" }, 400, headers);
+      const requestedTypes = (url.searchParams.get("types") || url.searchParams.get("type") || "")
+        .split(",").map(value => value.trim()).filter(Boolean);
+      const types = [...new Set(requestedTypes)];
+      if (types.length === 0 || types.length > CATALOG_TYPES.size || types.some(type => !CATALOG_TYPES.has(type))) {
+        return json({ error: "Unsupported catalog type" }, 400, headers);
+      }
+      const placeholders = types.map((_, index) => `?${index + 1}`).join(", ");
       const result = await env.CATALOG_DB.prepare(
-        "SELECT id, catalog_type AS type, name, category, price, sort_order AS sortOrder, payload FROM catalog_items WHERE catalog_type = ?1 AND active = 1 ORDER BY sort_order ASC, id ASC LIMIT 500"
-      ).bind(type).all();
+        `SELECT id, catalog_type AS type, name, category, price, sort_order AS sortOrder, payload
+         FROM catalog_items WHERE catalog_type IN (${placeholders}) AND active = 1
+         ORDER BY catalog_type ASC, sort_order ASC, id ASC LIMIT 500`
+      ).bind(...types).all();
       return json({ items: result.results || [] }, 200, headers);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Request failed";
