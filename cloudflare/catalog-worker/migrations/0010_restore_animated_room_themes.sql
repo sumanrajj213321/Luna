@@ -3,8 +3,8 @@
 INSERT OR REPLACE INTO catalog_items
 (id,catalog_type,name,category,price,sort_order,active,payload)
 VALUES
-('aurora_luxe','room_background','Aurora Luxe','Animated Room Background',0,1,'1','{"assetKey":"aurora_luxe"}'),
-('royal_gold','room_background','Royal Gold','Animated Room Background',0,2,1,'{"assetKey":"royal_gold"}'),
+('aurora_luxe','room_background','Aurora Luxe','Animated Room Background',0,13,'1','{"assetKey":"aurora_luxe"}'),
+('royal_gold','room_background','Royal Gold','Animated Room Background',0,14,1,'{"assetKey":"royal_gold"}'),
 ('rose_velvet','room_background','Rose Velvet','Animated Room Background',0,3,1,'{"assetKey":"rose_velvet"}'),
 ('emerald_palace','room_background','Emerald Palace','Animated Room Background',0,4,1,'{"assetKey":"emerald_palace"}'),
 ('ocean_sapphire','room_background','Ocean Sapphire','Animated Room Background',0,5,1,'{"assetKey":"ocean_sapphire"}'),
