@@ -345,7 +345,9 @@ fun RoomGiftStoreSheet(
 
 private const val YUNA_ROOM_BACKGROUND_CATALOG_URL = "https://yuna-catalog.sumanrajj213321.workers.dev"
 
-private suspend fun loadD1RoomBackgroundKeys(): List<String> = withContext(Dispatchers.IO) {
+private data class RoomBackgroundOption(val key: String, val unlockLevel: Int)
+
+private suspend fun loadD1RoomBackgroundOptions(): List<RoomBackgroundOption> = withContext(Dispatchers.IO) {
     val user = Firebase.auth.currentUser ?: throw IllegalStateException("Sign in is required.")
     val token = user.getIdToken(false).await().token ?: throw IllegalStateException("Missing sign-in token.")
     val connection = URL(YUNA_ROOM_BACKGROUND_CATALOG_URL + "/v1/catalog?type=room_background").openConnection() as HttpURLConnection
@@ -364,9 +366,11 @@ private suspend fun loadD1RoomBackgroundKeys(): List<String> = withContext(Dispa
             for (index in 0 until rows.length()) {
                 val row = rows.optJSONObject(index) ?: continue
                 val key = row.optString("id").trim()
-                if (AnimatedRoomBackgroundPresets.entries.any { it.key == key }) add(key)
+                if (AnimatedRoomBackgroundPresets.entries.any { it.key == key }) {
+                    add(RoomBackgroundOption(key, row.optInt("unlockLevel", 1).coerceIn(1, 20)))
+                }
             }
-        }.distinct()
+        }.distinctBy { it.key }.sortedBy { it.unlockLevel }
     } finally { connection.disconnect() }
 }
 @OptIn(ExperimentalMaterial3Api::class)
@@ -375,6 +379,7 @@ fun HostSettingsSheet(
     room: VoiceRoom,
     stage: VoiceStage,
     isOwner: Boolean = true,
+    roomLevel: Long = 1L,
     onDismiss: () -> Unit,
     onSaveSettings: (title: String, announcement: String, category: String, coverKey: String, keepCustomCover: Boolean, backgroundKey: String, locked: Boolean, newPassword: String?) -> Unit,
     onUploadCover: (Uri) -> Unit = {},
@@ -390,10 +395,19 @@ fun HostSettingsSheet(
     var selectedCoverKey by remember(room.coverKey) { mutableStateOf(room.coverKey) }
     var keepCustomCover by remember(room.coverUrl) { mutableStateOf(room.coverUrl.isNotBlank()) }
     var selectedBackgroundKey by remember(room.id, room.roomBackgroundKey) { mutableStateOf(room.roomBackgroundKey.ifBlank { "sakura" }) }
-    var d1BackgroundKeys by remember(room.id) { mutableStateOf(listOf(room.roomBackgroundKey.ifBlank { "sakura" }, "sakura").distinct()) }
-    LaunchedEffect(Unit) {
-        runCatching { loadD1RoomBackgroundKeys() }
-            .onSuccess { remote -> if (remote.isNotEmpty()) d1BackgroundKeys = (remote + room.roomBackgroundKey).filter { it.isNotBlank() }.distinct() }
+    var d1BackgroundOptions by remember(room.id) {
+        mutableStateOf(AnimatedRoomBackgroundPresets.entries.mapIndexed { index, preset -> RoomBackgroundOption(preset.key, index + 1) })
+    }
+    LaunchedEffect(room.id) {
+        runCatching { loadD1RoomBackgroundOptions() }
+            .onSuccess { remote ->
+                if (remote.isNotEmpty()) {
+                    val known = remote.map { it.key }.toSet()
+                    val saved = room.roomBackgroundKey.takeIf { it.isNotBlank() && AnimatedRoomBackgroundPresets.entries.any { preset -> preset.key == it } }
+                    d1BackgroundOptions = (remote + listOfNotNull(saved?.let { key -> RoomBackgroundOption(key, 1) }).filter { it.key !in known })
+                        .distinctBy { it.key }.sortedBy { it.unlockLevel }
+                }
+            }
             .onFailure { android.util.Log.w("HostSettings", "Using local room background fallback", it) }
     }
     var locked by remember(room.locked) { mutableStateOf(room.locked) }
@@ -559,17 +573,27 @@ fun HostSettingsSheet(
                     Text("Room Background", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                     Text("Choose an available animated room background. It will be shown to everyone in this room.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(d1BackgroundKeys, key = { it }) { backgroundKey ->
+                        items(d1BackgroundOptions, key = { it.key }) { option ->
+                            val backgroundKey = option.key
                             val selected = selectedBackgroundKey == backgroundKey
+                            val unlocked = roomLevel >= option.unlockLevel.toLong()
                             Column(
                                 Modifier.width(170.dp).clip(RoundedCornerShape(14.dp))
                                     .border(if (selected) 2.dp else 1.dp, if (selected) VibeCyan else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
-                                    .clickable { selectedBackgroundKey = backgroundKey }.padding(6.dp)
+                                    .clickable(enabled = unlocked) { selectedBackgroundKey = backgroundKey }.padding(6.dp)
                                     .testTag("room_background_" + backgroundKey),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                AnimatedRoomBackground(backgroundKey = backgroundKey, modifier = Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(10.dp)))
+                                Box {
+                                    AnimatedRoomBackground(backgroundKey = backgroundKey, modifier = Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(10.dp)))
+                                    if (!unlocked) {
+                                        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.58f)), contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Filled.Lock, contentDescription = "Locked", tint = Color.White)
+                                        }
+                                    }
+                                }
                                 Text(AnimatedRoomBackgroundPresets.find(backgroundKey).label, style = MaterialTheme.typography.labelMedium, color = if (selected) VibeCyan else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                                if (!unlocked) Text("Unlocks at Room Level " + option.unlockLevel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
