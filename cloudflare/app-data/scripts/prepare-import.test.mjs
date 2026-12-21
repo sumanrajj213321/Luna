@@ -80,3 +80,20 @@ test("uses a deterministic batch ID for identical exports", () => {
   fs.rmSync(first.root, { recursive: true, force: true });
   fs.rmSync(second.root, { recursive: true, force: true });
 });
+
+test("accepts exports with collection arrays at the top level", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "yuna-d1-direct-"));
+  const input = path.join(root, "export.json");
+  const output = path.join(root, "out");
+  fs.writeFileSync(input, JSON.stringify({
+    users: [{ name: "projects/test/databases/(default)/documents/users/u1", fields: {} }],
+    rooms: [{ name: "projects/test/databases/(default)/documents/rooms/r1", fields: {} }]
+  }));
+  const result = spawnSync(process.execPath, [script, input, output], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const summary = JSON.parse(fs.readFileSync(path.join(output, "preflight-summary.json"), "utf8"));
+  assert.equal(summary.totalDocuments, 2);
+  assert.equal(summary.collections.users, 1);
+  assert.equal(summary.collections.rooms, 1);
+  fs.rmSync(root, { recursive: true, force: true });
+});
