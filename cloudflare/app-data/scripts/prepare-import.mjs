@@ -69,7 +69,6 @@ function documentParts(collectionKey, doc) {
   return { collection, parentPath, id };
 }
 
-const batchId = "firestore-" + new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14);
 const all = [];
 const seen = new Set();
 const counts = {};
@@ -99,6 +98,7 @@ for (const [collectionKey, docs] of Object.entries(collections)) {
 
 fs.mkdirSync(outputDir, { recursive: true });
 const digest = crypto.createHash("sha256").update(all.join("\n")).digest("hex");
+const batchId = "firestore-" + digest.slice(0, 20);
 const batchHeader =
   "INSERT INTO migration_batches (batch_id, source_project, status, document_count, notes) VALUES (" +
   [batchId, source.projectId ?? "unknown", "staged", all.length, "Prepared locally; validate before cutover."].map(nullable).join(", ") +
