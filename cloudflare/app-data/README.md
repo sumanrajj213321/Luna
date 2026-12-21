@@ -23,13 +23,23 @@ This database is intentionally separate from `yuna-catalog`. The catalogue Worke
 
 ## Next implementation stages
 
-- Preflight the private export locally: collection counts, duplicate IDs, parent paths, missing required IDs, and subcollection coverage. Do not print personal field values.
+- Preflight the private export locally: collection counts, duplicate document paths, parent paths, missing required IDs, and subcollection coverage. `scripts/prepare-import.mjs` now creates 100-document SQL batches plus a counts-only SHA-256 summary. Keep the export and generated SQL files local; never commit them.
 - Create a dedicated `yuna-app-data` D1 database and bind it as `APP_DATA_DB` only to a new app-data Worker.
 - Add Firebase ID-token verification and per-document authorization before any read/write route.
 - Import in idempotent batches; verify per-collection counts and deterministic checksums.
 - Implement transactional coin/gift/ownership APIs and cursor-paginated history APIs.
 - Migrate app repositories behind a feature flag; validate with dual-read comparisons before switching writes.
 - Retain rollback to Firestore until production reconciliation is complete.
+
+## Prepare the private export locally
+
+Run from the repository root (Node.js 18+):
+
+```bash
+node cloudflare/app-data/scripts/prepare-import.mjs /path/to/firestore-backup.json ./d1-import
+```
+
+Review `d1-import/preflight-summary.json` for collection counts and the total document count. The generated SQL files contain user data: keep the directory private and do not commit or share it. The script only prepares batches; it does not connect to Cloudflare or perform a live import.
 
 ## Apply
 
