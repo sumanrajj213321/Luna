@@ -1,0 +1,8 @@
+name = "yuna-app-data-migrations"
+compatibility_date = "2026-11-24"
+
+[[d1_databases]]
+binding = "APP_DATA_DB"
+database_name = "yuna-app-data"
+database_id = "8d442ecd-11fd-4299-be0a-46a80b69098c"
+migrations_dir = "migrations"
