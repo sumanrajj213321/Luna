@@ -39,7 +39,7 @@ Run from the repository root (Node.js 18+):
 node cloudflare/app-data/scripts/prepare-import.mjs /path/to/firestore-backup.json ./d1-import
 ```
 
-Review `d1-import/preflight-summary.json` for collection counts and the total document count. The generated SQL files contain user data: keep the directory private and do not commit or share it. The script only prepares batches; it does not connect to Cloudflare or perform a live import.
+Review `d1-import/preflight-summary.json` for collection counts and the total document count. The generated SQL files contain user data: keep the directory private and do not commit or share it. The script only prepares batches; it does not connect to Cloudflare or perform a live import. Run the regression checks with `node --test cloudflare/app-data/scripts/prepare-import.test.mjs`.
 
 ## Apply
 
