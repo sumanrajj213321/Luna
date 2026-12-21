@@ -68,11 +68,17 @@ import com.example.ui.theme.VibeViolet
 
 private const val YUNA_CATALOG_BASE_URL = "https://yuna-catalog.sumanrajj213321.workers.dev"
 
-private suspend fun loadD1ShopItems(type: String): List<ShopCosmeticItem> = withContext(Dispatchers.IO) {
+private data class D1ShopCatalog(
+    val frames: List<ShopCosmeticItem>,
+    val titles: List<ShopCosmeticItem>,
+    val vipTiers: List<VipTier>
+)
+
+private suspend fun loadD1ShopCatalog(): D1ShopCatalog = withContext(Dispatchers.IO) {
     val user = Firebase.auth.currentUser ?: throw IllegalStateException("Sign in is required.")
     val token = user.getIdToken(false).await().token
         ?: throw IllegalStateException("Could not refresh sign-in token.")
-    val connection = URL("$YUNA_CATALOG_BASE_URL/v1/catalog?type=$type").openConnection() as HttpURLConnection
+    val connection = URL("$YUNA_CATALOG_BASE_URL/v1/catalog?types=frame,title,vip").openConnection() as HttpURLConnection
     try {
         connection.requestMethod = "GET"
         connection.connectTimeout = 12000
@@ -87,76 +93,52 @@ private suspend fun loadD1ShopItems(type: String): List<ShopCosmeticItem> = with
             val message = runCatching { JSONObject(body).optString("error") }.getOrNull().orEmpty()
             throw IllegalStateException(message.ifBlank { "Catalogue request failed ($status)." })
         }
-        val rows = JSONObject(body).optJSONArray("items") ?: return@withContext emptyList()
-        buildList {
-            for (index in 0 until rows.length()) {
-                val row = rows.optJSONObject(index) ?: continue
-                val payload = runCatching { JSONObject(row.optString("payload", "{}")) }.getOrDefault(JSONObject())
-                val colorText = payload.optString("colorArgb", "0xFF8B2BFF").removePrefix("0x").removePrefix("#")
-                val color = runCatching { java.lang.Long.parseUnsignedLong(colorText, 16) }.getOrDefault(0xFF8B2BFFL)
-                add(ShopCosmeticItem(
-                    id = row.optString("id"),
-                    title = row.optString("name"),
-                    coinPrice = row.optLong("price"),
-                    colorArgb = color,
-                    subtitle = payload.optString("subtitle", payload.optString("description", row.optString("category")))
-                ))
-            }
-        }
-    } finally {
-        connection.disconnect()
-    }
-}
-
-
-private suspend fun loadD1VipTiers(): List<VipTier> = withContext(Dispatchers.IO) {
-    val user = Firebase.auth.currentUser ?: throw IllegalStateException("Sign in is required.")
-    val token = user.getIdToken(false).await().token
-        ?: throw IllegalStateException("Could not refresh sign-in token.")
-    val connection = URL("$YUNA_CATALOG_BASE_URL/v1/catalog?type=vip").openConnection() as HttpURLConnection
-    try {
-        connection.requestMethod = "GET"
-        connection.connectTimeout = 12000
-        connection.readTimeout = 15000
-        connection.setRequestProperty("Authorization", "Bearer $token")
-        connection.setRequestProperty("Accept", "application/json")
-        connection.setRequestProperty("User-Agent", "YunaAndroid/1.0")
-        val status = connection.responseCode
-        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (status !in 200..299) {
-            val message = runCatching { JSONObject(body).optString("error") }.getOrNull().orEmpty()
-            throw IllegalStateException(message.ifBlank { "VIP catalogue request failed ($status)." })
-        }
-        val rows = JSONObject(body).optJSONArray("items") ?: return@withContext emptyList()
-        buildList {
-            for (index in 0 until rows.length()) {
-                val row = rows.optJSONObject(index) ?: continue
-                val id = row.optString("id")
-                val level = id.removePrefix("vip_").toIntOrNull() ?: continue
-                if (level !in 1..12) continue
-                val payload = runCatching { JSONObject(row.optString("payload", "{}")) }.getOrDefault(JSONObject())
-                val colorText = payload.optString("colorArgb", "0xFF8B2BFF").removePrefix("0x").removePrefix("#")
-                val color = runCatching { java.lang.Long.parseUnsignedLong(colorText, 16) }.getOrDefault(0xFF8B2BFFL)
-                val benefitsJson = payload.optJSONArray("benefits")
-                val benefits = buildList {
-                    if (benefitsJson != null) {
-                        for (benefitIndex in 0 until benefitsJson.length()) {
-                            val benefit = benefitsJson.optString(benefitIndex).trim()
-                            if (benefit.isNotEmpty()) add(benefit)
+        val rows = JSONObject(body).optJSONArray("items") ?: return@withContext D1ShopCatalog(emptyList(), emptyList(), emptyList())
+        val frames = mutableListOf<ShopCosmeticItem>()
+        val titles = mutableListOf<ShopCosmeticItem>()
+        val vipTiers = mutableListOf<VipTier>()
+        for (index in 0 until rows.length()) {
+            val row = rows.optJSONObject(index) ?: continue
+            val type = row.optString("type")
+            val id = row.optString("id")
+            val payload = runCatching { JSONObject(row.optString("payload", "{}")) }.getOrDefault(JSONObject())
+            val colorText = payload.optString("colorArgb", "0xFF8B2BFF").removePrefix("0x").removePrefix("#")
+            val color = runCatching { java.lang.Long.parseUnsignedLong(colorText, 16) }.getOrDefault(0xFF8B2BFFL)
+            when (type) {
+                "frame", "title" -> {
+                    val item = ShopCosmeticItem(
+                        id = id,
+                        title = row.optString("name"),
+                        coinPrice = row.optLong("price"),
+                        colorArgb = color,
+                        subtitle = payload.optString("subtitle", payload.optString("description", row.optString("category")))
+                    )
+                    if (type == "frame") frames.add(item) else titles.add(item)
+                }
+                "vip" -> {
+                    val level = id.removePrefix("vip_").toIntOrNull() ?: continue
+                    if (level !in 1..12) continue
+                    val benefitsJson = payload.optJSONArray("benefits")
+                    val benefits = buildList {
+                        if (benefitsJson != null) {
+                            for (benefitIndex in 0 until benefitsJson.length()) {
+                                val benefit = benefitsJson.optString(benefitIndex).trim()
+                                if (benefit.isNotEmpty()) add(benefit)
+                            }
                         }
                     }
+                    vipTiers.add(VipTier(
+                        level = level,
+                        title = row.optString("name"),
+                        coinPrice = row.optLong("price"),
+                        badgeColorHex = color,
+                        entranceEffect = payload.optString("arrival"),
+                        perks = benefits
+                    ))
                 }
-                add(VipTier(
-                    level = level,
-                    title = row.optString("name"),
-                    coinPrice = row.optLong("price"),
-                    badgeColorHex = color,
-                    entranceEffect = payload.optString("arrival"),
-                    perks = benefits
-                ))
             }
-        }.sortedBy { it.level }
+        }
+        D1ShopCatalog(frames, titles, vipTiers.sortedBy { it.level })
     } finally {
         connection.disconnect()
     }
@@ -180,13 +162,11 @@ fun ShopScreen(
 
     LaunchedEffect(Unit) {
         try {
-            val frames = loadD1ShopItems("frame")
-            val titles = loadD1ShopItems("title")
-            val vipTiers = loadD1VipTiers()
-            if (frames.isNotEmpty()) visibleFrames = frames
-            if (titles.isNotEmpty()) visibleTitles = titles
-            if (vipTiers.isNotEmpty()) visibleVipTiers = vipTiers
-            catalogLoaded = frames.isNotEmpty() && titles.isNotEmpty() && vipTiers.isNotEmpty()
+            val catalog = loadD1ShopCatalog()
+            if (catalog.frames.isNotEmpty()) visibleFrames = catalog.frames
+            if (catalog.titles.isNotEmpty()) visibleTitles = catalog.titles
+            if (catalog.vipTiers.isNotEmpty()) visibleVipTiers = catalog.vipTiers
+            catalogLoaded = catalog.frames.isNotEmpty() && catalog.titles.isNotEmpty() && catalog.vipTiers.isNotEmpty()
         } catch (_: Exception) {
             catalogError = true
         }
