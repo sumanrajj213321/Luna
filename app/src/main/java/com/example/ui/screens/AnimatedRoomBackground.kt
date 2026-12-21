@@ -13,9 +13,13 @@ import com.example.R
 data class AnimatedRoomBackgroundPreset(val key: String, val label: String)
 
 object AnimatedRoomBackgroundPresets {
-    // Sakura is the only room background. Legacy keys resolve to this asset.
-    val entries = listOf(AnimatedRoomBackgroundPreset("sakura", "Sakura"))
-    fun find(key: String): AnimatedRoomBackgroundPreset = entries.first()
+    // Keep these keys aligned with the active D1 room_background catalogue.
+    val entries = listOf(
+        AnimatedRoomBackgroundPreset("scarlet_moon", "Scarlet Moon"),
+        AnimatedRoomBackgroundPreset("sakura", "Sakura")
+    )
+    fun find(key: String): AnimatedRoomBackgroundPreset =
+        entries.firstOrNull { it.key == key } ?: entries.first()
 }
 
 @Composable
@@ -36,11 +40,17 @@ fun AnimatedRoomBackground(
             .build()
     }
 
+    val preset = AnimatedRoomBackgroundPresets.find(backgroundKey)
+    val imageModel = when (preset.key) {
+        "scarlet_moon" -> R.drawable.scarlet_moon
+        else -> R.drawable.yuna_sakura_8_flowers_8_petals_small
+    }
+
     AsyncImage(
-        model = R.drawable.yuna_sakura_8_flowers_8_petals_small,
+        model = imageModel,
         imageLoader = gifImageLoader,
-        onError = { state -> android.util.Log.e("SakuraRoomBackground", "Unable to load Sakura GIF", state.result.throwable) },
-        contentDescription = "Sakura room background",
+        onError = { state -> android.util.Log.e("RoomBackground", "Unable to load room background", state.result.throwable) },
+        contentDescription = "Room background: " + preset.label,
         modifier = modifier,
         contentScale = contentScale
     )
