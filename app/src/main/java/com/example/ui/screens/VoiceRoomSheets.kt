@@ -1,6 +1,14 @@
 package com.example.ui.screens
 
 import android.net.Uri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.tasks.await
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -335,6 +343,32 @@ fun RoomGiftStoreSheet(
     }
 }
 
+private const val YUNA_ROOM_BACKGROUND_CATALOG_URL = "https://yuna-catalog.sumanrajj213321.workers.dev"
+
+private suspend fun loadD1RoomBackgroundKeys(): List<String> = withContext(Dispatchers.IO) {
+    val user = Firebase.auth.currentUser ?: throw IllegalStateException("Sign in is required.")
+    val token = user.getIdToken(false).await().token ?: throw IllegalStateException("Missing sign-in token.")
+    val connection = URL(YUNA_ROOM_BACKGROUND_CATALOG_URL + "/v1/catalog?type=room_background").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 12000
+        connection.readTimeout = 15000
+        connection.setRequestProperty("Authorization", "Bearer " + token)
+        connection.setRequestProperty("Accept", "application/json")
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        check(status in 200..299) { "Room background catalogue request failed ($status)." }
+        val rows = JSONObject(body).optJSONArray("items") ?: return@withContext emptyList()
+        buildList {
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                val key = row.optString("id").trim()
+                if (key == "sakura") add(key)
+            }
+        }.distinct()
+    } finally { connection.disconnect() }
+}
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HostSettingsSheet(
@@ -356,6 +390,12 @@ fun HostSettingsSheet(
     var selectedCoverKey by remember(room.coverKey) { mutableStateOf(room.coverKey) }
     var keepCustomCover by remember(room.coverUrl) { mutableStateOf(room.coverUrl.isNotBlank()) }
     var selectedBackgroundKey by remember(room.id) { mutableStateOf("sakura") }
+    var d1BackgroundKeys by remember { mutableStateOf(listOf("sakura")) }
+    LaunchedEffect(Unit) {
+        runCatching { loadD1RoomBackgroundKeys() }
+            .onSuccess { remote -> if (remote.isNotEmpty()) d1BackgroundKeys = remote }
+            .onFailure { android.util.Log.w("HostSettings", "Using local room background fallback", it) }
+    }
     var locked by remember(room.locked) { mutableStateOf(room.locked) }
     var changePassword by remember { mutableStateOf(false) }
     var newPassword by remember { mutableStateOf("") }
@@ -517,19 +557,21 @@ fun HostSettingsSheet(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Room Background", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Text("Sakura is the room background and will be shown to everyone in this room.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Column(
-                        Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .border(2.dp, VibeCyan, RoundedCornerShape(14.dp))
-                            .padding(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        AnimatedRoomBackground(
-                            backgroundKey = "sakura",
-                            modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp))
-                        )
-                        Text("Sakura", style = MaterialTheme.typography.labelMedium, color = VibeCyan, fontWeight = FontWeight.Bold)
+                    Text("Choose an available animated room background. It will be shown to everyone in this room.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(d1BackgroundKeys, key = { it }) { backgroundKey ->
+                            val selected = selectedBackgroundKey == backgroundKey
+                            Column(
+                                Modifier.width(170.dp).clip(RoundedCornerShape(14.dp))
+                                    .border(if (selected) 2.dp else 1.dp, if (selected) VibeCyan else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+                                    .clickable { selectedBackgroundKey = backgroundKey }.padding(6.dp)
+                                    .testTag("room_background_" + backgroundKey),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                AnimatedRoomBackground(backgroundKey = backgroundKey, modifier = Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(10.dp)))
+                                Text("Sakura", style = MaterialTheme.typography.labelMedium, color = if (selected) VibeCyan else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                            }
+                        }
                     }
                 }
             }
@@ -577,7 +619,7 @@ fun HostSettingsSheet(
                             selectedCategory.label,
                             selectedCoverKey,
                             keepCustomCover,
-                            "sakura",
+                            selectedBackgroundKey,
                             locked,
                             if (changePassword) newPassword else null
                         )
