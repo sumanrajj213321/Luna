@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS app_documents (
   body_json TEXT NOT NULL CHECK (json_valid(body_json)),
   source_update_time TEXT,
   migration_batch_id TEXT,
-  PRIMARY KEY (collection, document_id),
+  PRIMARY KEY (collection, parent_path, document_id),
   FOREIGN KEY (migration_batch_id) REFERENCES migration_batches(batch_id)
 );
 
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS app_ledger (
   transaction_id TEXT PRIMARY KEY,
   actor_uid TEXT NOT NULL,
   transaction_type TEXT NOT NULL,
-  amount INTEGER NOT NULL,
+  amount_decimal TEXT NOT NULL CHECK (length(amount_decimal) > 0),
   currency TEXT NOT NULL DEFAULT 'coins',
   reference_type TEXT,
   reference_id TEXT,
