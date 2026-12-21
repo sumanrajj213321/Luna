@@ -77,7 +77,7 @@ export default {
       }
       const placeholders = types.map((_, index) => `?${index + 1}`).join(", ");
       const result = await env.CATALOG_DB.prepare(
-        `SELECT id, catalog_type AS type, name, category, price, sort_order AS sortOrder, payload
+        `SELECT id, catalog_type AS type, name, category, price, sort_order AS sortOrder, unlock_level AS unlockLevel, payload
          FROM catalog_items WHERE catalog_type IN (${placeholders}) AND active = 1
          ORDER BY catalog_type ASC, sort_order ASC, id ASC LIMIT 500`
       ).bind(...types).all();
