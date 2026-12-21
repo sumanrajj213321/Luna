@@ -1,5 +1,10 @@
-name = "yuna-app-data-migrations"
+name = "yuna-app-data-import"
+main = "src/index.ts"
 compatibility_date = "2026-11-24"
+
+[vars]
+FIREBASE_PROJECT_ID = "vibeplay-anshu"
+ALLOWED_ORIGINS = "*"
 
 [[d1_databases]]
 binding = "APP_DATA_DB"
