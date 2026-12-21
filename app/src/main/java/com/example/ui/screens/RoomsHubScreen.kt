@@ -94,7 +94,7 @@ private suspend fun loadD1RoomCovers(): List<D1RoomCover> = withContext(Dispatch
     val user = Firebase.auth.currentUser ?: throw IllegalStateException("Sign in is required.")
     val token = user.getIdToken(false).await().token
         ?: throw IllegalStateException("Could not refresh sign-in token.")
-    val connection = URL("$ROOM_CATALOG_BASE_URL/v1/catalog?type=room_background").openConnection() as HttpURLConnection
+    val connection = URL("$ROOM_CATALOG_BASE_URL/v1/catalog?type=room_cover").openConnection() as HttpURLConnection
     try {
         connection.requestMethod = "GET"
         connection.connectTimeout = 12000
