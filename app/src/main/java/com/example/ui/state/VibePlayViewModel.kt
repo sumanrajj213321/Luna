@@ -37,6 +37,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.tasks.await
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 class VibePlayViewModel(
     private val currentUserId: String,
@@ -214,14 +220,68 @@ class VibePlayViewModel(
     // listener whenever the rankings UI is visible.
     val giftRankings: StateFlow<List<UserProfile>> = activeUsers
 
-    // Gift catalogue entries and prices are curated in-app and are not writable from
-    // Firestore (see firestore.rules). Keep the catalogue local to avoid opening a
-    // Firestore listener and paying repeated reads just to retrieve an "active" flag.
-    val activeGiftsCatalog: StateFlow<List<GiftCatalogItem>> =
-        MutableStateFlow(VibeCatalogDefaults.defaultGifts)
+    // D1 is the read-only source for gift catalogue metadata. Keep the curated
+    // local list as an immediate offline fallback; never open a Firestore catalogue listener.
+    private val _activeGiftsCatalog = MutableStateFlow(VibeCatalogDefaults.defaultGifts)
+    val activeGiftsCatalog: StateFlow<List<GiftCatalogItem>> = _activeGiftsCatalog.asStateFlow()
 
     init {
         retryProfileInit()
+        loadD1GiftCatalog()
+    }
+
+    private fun loadD1GiftCatalog() {
+        viewModelScope.launch {
+            try {
+                val user = firebaseUser ?: return@launch
+                val token = user.getIdToken(false).await().token
+                    ?: throw IllegalStateException("Could not refresh sign-in token.")
+                val items = withContext(Dispatchers.IO) {
+                    val connection = URL("https://yuna-catalog.sumanrajj213321.workers.dev/v1/catalog?type=gift")
+                        .openConnection() as HttpURLConnection
+                    try {
+                        connection.requestMethod = "GET"
+                        connection.connectTimeout = 12_000
+                        connection.readTimeout = 15_000
+                        connection.setRequestProperty("Authorization", "Bearer $token")
+                        connection.setRequestProperty("Accept", "application/json")
+                        connection.setRequestProperty("User-Agent", "YunaAndroid/1.0")
+                        val status = connection.responseCode
+                        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                        if (status !in 200..299) {
+                            val message = runCatching { JSONObject(body).optString("error") }.getOrNull().orEmpty()
+                            throw IllegalStateException(message.ifBlank { "Gift catalogue request failed ($status)." })
+                        }
+                        val rows = JSONObject(body).optJSONArray("items") ?: return@withContext emptyList()
+                        buildList {
+                            for (index in 0 until rows.length()) {
+                                val row = rows.optJSONObject(index) ?: continue
+                                val id = row.optString("id").takeIf { it.isNotBlank() } ?: continue
+                                val payload = runCatching {
+                                    JSONObject(row.optString("payload", "{}"))
+                                }.getOrDefault(JSONObject())
+                                add(
+                                    GiftCatalogItem(
+                                        id = id,
+                                        name = row.optString("name"),
+                                        category = row.optString("category", "Popular").ifBlank { "Popular" },
+                                        coinCost = row.optLong("price").coerceAtLeast(0L),
+                                        emoji = payload.optString("emoji"),
+                                        accentColorHex = payload.optString("accentColorHex", "#EC4899")
+                                    )
+                                )
+                            }
+                        }
+                    } finally {
+                        connection.disconnect()
+                    }
+                }
+                if (items.isNotEmpty()) _activeGiftsCatalog.value = items
+            } catch (error: Exception) {
+                Log.w(TAG, "D1 gift catalogue unavailable; keeping local fallback", error)
+            }
+        }
     }
 
     fun retryProfileInit() {
