@@ -365,7 +365,10 @@ private suspend fun loadD1RoomBackgroundOptions(): List<RoomBackgroundOption> = 
         buildList {
             for (index in 0 until rows.length()) {
                 val row = rows.optJSONObject(index) ?: continue
-                val key = row.optString("id").trim()
+                val payload = row.optJSONObject("payload")
+                    ?: runCatching { JSONObject(row.optString("payload", "{}")) }.getOrNull()
+                val key = payload?.optString("assetKey")?.takeIf { !it.isNullOrBlank() }
+                    ?: row.optString("id").trim()
                 if (AnimatedRoomBackgroundPresets.entries.any { it.key == key }) {
                     add(RoomBackgroundOption(key, row.optInt("unlockLevel", 1).coerceIn(1, 20)))
                 }
