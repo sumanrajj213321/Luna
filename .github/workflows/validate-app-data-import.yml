@@ -1,0 +1,28 @@
+name: Validate D1 Import Preparation
+
+on:
+  push:
+    paths:
+      - "cloudflare/app-data/**"
+      - ".github/workflows/validate-app-data-import.yml"
+  pull_request:
+    paths:
+      - "cloudflare/app-data/**"
+      - ".github/workflows/validate-app-data-import.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  import-preflight-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run import preflight regression tests
+        run: node --test cloudflare/app-data/scripts/prepare-import.test.mjs
