@@ -76,6 +76,7 @@ export default {
       if (!source || !source.collections || typeof source.collections !== "object") return reply({ error: "Expected Firestore export with collections object" }, 400, h);
       const rows: D1PreparedStatement[] = [];
       const counts: Record<string, number> = {};
+      const sourceProject = typeof source.projectId === "string" && source.projectId ? source.projectId : "unknown";
       for (const [collection, docs] of Object.entries(source.collections)) {
         if (!Array.isArray(docs)) continue;
         counts[collection] = docs.length;
@@ -89,14 +90,17 @@ export default {
           ).bind(collection, parent, id, owner, doc.createTime ?? null, doc.updateTime ?? null, JSON.stringify(doc), doc.updateTime ?? null, "firestore-backup-v1"));
         }
       }
+      await env.APP_DATA_DB.prepare(
+        "INSERT INTO migration_batches (batch_id, source_project, source_database, status, document_count, notes) VALUES (?, ?, '(default)', 'staged', ?, ?) ON CONFLICT(batch_id) DO UPDATE SET source_project=excluded.source_project, document_count=excluded.document_count, notes=excluded.notes"
+      ).bind("firestore-backup-v1", sourceProject, rows.length, "Authenticated Firestore export import").run();
       let written = 0;
       for (let i = 0; i < rows.length; i += 75) {
         await env.APP_DATA_DB.batch(rows.slice(i, i + 75));
         written += Math.min(75, rows.length - i);
       }
       await env.APP_DATA_DB.prepare(
-        "INSERT INTO migration_batches (id, source, status, document_count, collection_counts_json, created_by, created_at) VALUES (?, ?, 'validated', ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET status='validated', document_count=excluded.document_count, collection_counts_json=excluded.collection_counts_json"
-      ).bind("firestore-backup-v1", source.projectId || "firestore-export", written, JSON.stringify(counts), uid).run();
+        "UPDATE migration_batches SET status='validated', document_count=?, validated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'), notes=? WHERE batch_id=?"
+      ).bind(written, JSON.stringify(counts), "firestore-backup-v1").run();
       return reply({ ok: true, written, collections: counts, batchId: "firestore-backup-v1" }, 200, h);
     } catch (e) {
       const message = e instanceof Error ? e.message : "Import failed";
