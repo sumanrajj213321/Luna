@@ -72,12 +72,17 @@ export default {
       const uid = await adminUid(request, env.FIREBASE_PROJECT_ID);
       const length = Number(request.headers.get("Content-Length") || "0");
       if (length > 12 * 1024 * 1024) return reply({ error: "Backup exceeds 12 MB limit" }, 413, h);
-      const source = await request.json() as { collections?: Record<string, any[]>; projectId?: string };
-      if (!source || !source.collections || typeof source.collections !== "object") return reply({ error: "Expected Firestore export with collections object" }, 400, h);
+      const source = await request.json() as { collections?: Record<string, any[]>; projectId?: string; [key: string]: any };
+      if (!source || typeof source !== "object" || Array.isArray(source)) return reply({ error: "Expected a Firestore export object" }, 400, h);
+      // Accept wrapped exports and the locally prepared top-level collection-map format.
+      const collections = source.collections && typeof source.collections === "object" && !Array.isArray(source.collections)
+        ? source.collections
+        : Object.fromEntries(Object.entries(source).filter(([key, value]) => key !== "projectId" && Array.isArray(value)));
+      if (Object.keys(collections).length === 0) return reply({ error: "No collection arrays found in Firestore export" }, 400, h);
       const rows: D1PreparedStatement[] = [];
       const counts: Record<string, number> = {};
-      const sourceProject = typeof source.projectId === "string" && source.projectId ? source.projectId : "unknown";
-      for (const [collection, docs] of Object.entries(source.collections)) {
+      const sourceProject = typeof source.projectId === "string" && source.projectId ? source.projectId : "vibeplay-anshu";
+      for (const [collection, docs] of Object.entries(collections)) {
         if (!Array.isArray(docs)) continue;
         counts[collection] = docs.length;
         for (const doc of docs) {
