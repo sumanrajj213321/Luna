@@ -389,11 +389,11 @@ fun HostSettingsSheet(
     var selectedCategory by remember(room.category) { mutableStateOf(RoomCategory.fromString(room.category)) }
     var selectedCoverKey by remember(room.coverKey) { mutableStateOf(room.coverKey) }
     var keepCustomCover by remember(room.coverUrl) { mutableStateOf(room.coverUrl.isNotBlank()) }
-    var selectedBackgroundKey by remember(room.id) { mutableStateOf("sakura") }
-    var d1BackgroundKeys by remember { mutableStateOf(listOf("sakura")) }
+    var selectedBackgroundKey by remember(room.id, room.roomBackgroundKey) { mutableStateOf(room.roomBackgroundKey.ifBlank { "sakura" }) }
+    var d1BackgroundKeys by remember(room.id) { mutableStateOf(listOf(room.roomBackgroundKey.ifBlank { "sakura" }, "sakura").distinct()) }
     LaunchedEffect(Unit) {
         runCatching { loadD1RoomBackgroundKeys() }
-            .onSuccess { remote -> if (remote.isNotEmpty()) d1BackgroundKeys = remote }
+            .onSuccess { remote -> if (remote.isNotEmpty()) d1BackgroundKeys = (remote + room.roomBackgroundKey).filter { it.isNotBlank() }.distinct() }
             .onFailure { android.util.Log.w("HostSettings", "Using local room background fallback", it) }
     }
     var locked by remember(room.locked) { mutableStateOf(room.locked) }
@@ -569,7 +569,7 @@ fun HostSettingsSheet(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 AnimatedRoomBackground(backgroundKey = backgroundKey, modifier = Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(10.dp)))
-                                Text("Sakura", style = MaterialTheme.typography.labelMedium, color = if (selected) VibeCyan else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                                Text(AnimatedRoomBackgroundPresets.find(backgroundKey).label, style = MaterialTheme.typography.labelMedium, color = if (selected) VibeCyan else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                             }
                         }
                     }
