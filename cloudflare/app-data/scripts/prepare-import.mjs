@@ -17,7 +17,7 @@ if (!input || !outputDir) {
 }
 
 const source = JSON.parse(fs.readFileSync(input, "utf8"));
-const collections = source.collections;
+const collections = source.collections ?? Object.fromEntries(Object.entries(source).filter(([, value]) => Array.isArray(value)));
 const sourceDigest = crypto.createHash("sha256").update(fs.readFileSync(input)).digest("hex");
 const batchId = "firestore-" + sourceDigest.slice(0, 20);
 if (!collections || typeof collections !== "object" || Array.isArray(collections)) {
