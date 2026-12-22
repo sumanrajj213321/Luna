@@ -95,7 +95,43 @@ export default {
         const total = await env.APP_DATA_DB.prepare("SELECT COUNT(*) AS count FROM app_documents WHERE migration_batch_id=?").bind("firestore-backup-v1").first() as { count?: number } | null;
         const collections = await env.APP_DATA_DB.prepare("SELECT collection,COUNT(*) AS count FROM app_documents WHERE migration_batch_id=? GROUP BY collection ORDER BY collection").bind("firestore-backup-v1").all();
         const storedDocuments = Number(total?.count || 0);
-        return reply({ ok: !!batch && storedDocuments === Number(batch.document_count || 0), batch, storedDocuments, collections: collections.results || [] }, 200, h);
+        let expectedCollections: Record<string, number> = {};
+        let notesValid = false;
+        try {
+          const parsed = JSON.parse(String(batch?.notes || ""));
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            expectedCollections = Object.fromEntries(
+              Object.entries(parsed).filter((entry): entry is [string, number] =>
+                typeof entry[0] === "string" && typeof entry[1] === "number" &&
+                Number.isSafeInteger(entry[1]) && entry[1] >= 0
+              )
+            );
+            notesValid = Object.keys(expectedCollections).length > 0;
+          }
+        } catch {
+          notesValid = false;
+        }
+        const actualCollections = Object.fromEntries(
+          (collections.results || []).map((row: any) => [String(row.collection), Number(row.count)])
+        ) as Record<string, number>;
+        const collectionNames = new Set([...Object.keys(expectedCollections), ...Object.keys(actualCollections)]);
+        const collectionMismatches = [...collectionNames]
+          .filter(name => (expectedCollections[name] ?? 0) !== (actualCollections[name] ?? 0))
+          .map(name => ({ collection: name, expected: expectedCollections[name] ?? 0, actual: actualCollections[name] ?? 0 }));
+        const expectedTotal = Object.values(expectedCollections).reduce((sum, count) => sum + count, 0);
+        const totalMatches = !!batch && storedDocuments === Number(batch.document_count || 0) &&
+          (!notesValid || expectedTotal === Number(batch.document_count || 0));
+        const collectionMatches = notesValid && collectionMismatches.length === 0;
+        const ok = !!batch && batch.status === "validated" && totalMatches && collectionMatches;
+        return reply({
+          ok, batch, storedDocuments, expectedCollections, actualCollections,
+          collectionMismatches, checks: {
+            batchValidated: batch?.status === "validated",
+            totalMatches,
+            collectionNotesValid: notesValid,
+            collectionMatches
+          }
+        }, 200, h);
       } catch (e) {
         const message = e instanceof Error ? e.message : "Verification failed";
         const status = message.includes("Admin permission") ? 403 : message.includes("Sign-in") || message.includes("token") || message.includes("key") ? 401 : 400;
