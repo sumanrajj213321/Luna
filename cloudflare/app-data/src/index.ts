@@ -25,6 +25,34 @@ function b64url(s: string): Uint8Array {
   const raw = atob(v.padEnd(Math.ceil(v.length / 4) * 4, "="));
   return Uint8Array.from(raw, c => c.charCodeAt(0));
 }
+async function authenticatedUid(request: Request, project: string): Promise<string> {
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new Error("Sign-in required");
+  let head: any;
+  let claims: any;
+  try {
+    head = JSON.parse(new TextDecoder().decode(b64url(parts[0])));
+    claims = JSON.parse(new TextDecoder().decode(b64url(parts[1])));
+  } catch {
+    throw new Error("Invalid sign-in token");
+  }
+  const now = Math.floor(Date.now() / 1000);
+  if (head.alg !== "RS256" || !head.kid || claims.aud !== project ||
+      claims.iss !== "https://securetoken.google.com/" + project ||
+      typeof claims.sub !== "string" || !claims.sub ||
+      typeof claims.exp !== "number" || claims.exp <= now ||
+      typeof claims.iat !== "number" || claims.iat > now + 60) throw new Error("Invalid sign-in token");
+  const res = await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com", { cf: { cacheTtl: 3600 } });
+  if (!res.ok) throw new Error("Token verification unavailable");
+  const keys = await res.json() as { keys: (JsonWebKey & { kid?: string })[] };
+  const jwk = keys.keys.find(k => k.kid === head.kid);
+  if (!jwk) throw new Error("Invalid sign-in key");
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  if (!await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64url(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]))) throw new Error("Invalid sign-in token");
+  return claims.sub;
+}
 async function adminUid(request: Request, project: string): Promise<string> {
   const auth = request.headers.get("Authorization") || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
@@ -88,6 +116,22 @@ export default {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") return reply({ ok: true, service: "yuna-app-data-import" }, 200, h);
     if (request.method === "GET" && url.pathname === "/admin") return new Response(ADMIN_HTML, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+    if (request.method === "GET" && url.pathname === "/v1/app/me") {
+      try {
+        const uid = await authenticatedUid(request, env.FIREBASE_PROJECT_ID);
+        const row = await env.APP_DATA_DB.prepare(
+          "SELECT body_json, updated_at FROM app_documents WHERE collection=? AND parent_path=? AND document_id=? ORDER BY CASE WHEN migration_batch_id=? THEN 0 ELSE 1 END LIMIT 1"
+        ).bind("users", "", uid, "firestore-backup-v1").first() as { body_json?: string; updated_at?: string } | null;
+        if (!row?.body_json) return reply({ error: "Profile not found in D1", code: "PROFILE_NOT_MIGRATED" }, 404, h);
+        let document: unknown;
+        try { document = JSON.parse(row.body_json); } catch { return reply({ error: "Stored profile is invalid" }, 500, h); }
+        return reply({ ok: true, uid, document, updatedAt: row.updated_at || null }, 200, h);
+      } catch (e) {
+        const message = e instanceof Error ? e.message : "Request failed";
+        const status = message.includes("Sign-in") || message.includes("token") || message.includes("key") ? 401 : 400;
+        return reply({ error: message }, status, h);
+      }
+    }
     if (request.method === "POST" && url.pathname === "/v1/migration/verify") {
       try {
         await adminUid(request, env.FIREBASE_PROJECT_ID);
