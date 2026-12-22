@@ -124,7 +124,7 @@ export default {
         const collectionMatches = notesValid && collectionMismatches.length === 0;
         const ok = !!batch && batch.status === "validated" && totalMatches && collectionMatches;
         return reply({
-          ok, batch, storedDocuments, expectedCollections, actualCollections,
+          ok, batch, storedDocuments, collections: collections.results || [], expectedCollections, actualCollections,
           collectionMismatches, checks: {
             batchValidated: batch?.status === "validated",
             totalMatches,
