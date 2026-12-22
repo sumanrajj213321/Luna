@@ -51,6 +51,8 @@ async function adminUid(request: Request, project: string): Promise<string> {
   if (claims.admin === true || claims.role === "admin") return claims.sub;
   // Explicitly allow the verified owner Firebase UID; this avoids depending on a profile field projection that may be absent in older user documents.
   if (claims.sub === "1fLIHgOyAJV6LNbHBXNeVg9JR6v1") return claims.sub;
+  // Google sign-in for the verified owner account is an additional explicit admin path.
+  if (claims.email_verified === true && String(claims.email || "").toLowerCase() === "sumanrajj213321@gmail.com") return claims.sub;
   const profileUrl = "https://firestore.googleapis.com/v1/projects/" +
     encodeURIComponent(project) + "/databases/(default)/documents/users/" +
     encodeURIComponent(claims.sub);
