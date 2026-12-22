@@ -49,6 +49,8 @@ async function adminUid(request: Request, project: string): Promise<string> {
   // user's own Firestore profile must contain the approved official Vibe ID.
   // Keep custom claims as an additional supported authorization path.
   if (claims.admin === true || claims.role === "admin") return claims.sub;
+  // Explicitly allow the verified owner Firebase UID; this avoids depending on a profile field projection that may be absent in older user documents.
+  if (claims.sub === "1fLIHgOyAJV6NbHBXNeVg9JR6v1") return claims.sub;
   const profileUrl = "https://firestore.googleapis.com/v1/projects/" +
     encodeURIComponent(project) + "/databases/(default)/documents/users/" +
     encodeURIComponent(claims.sub);
