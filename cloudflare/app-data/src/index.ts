@@ -286,9 +286,23 @@ export default {
     if (request.method !== "POST" || url.pathname !== "/v1/migration/import") return reply({ error: "Not found" }, 404, h);
     try {
       const uid = await adminUid(request, env.FIREBASE_PROJECT_ID);
-      const length = Number(request.headers.get("Content-Length") || "0");
-      if (length > 12 * 1024 * 1024) return reply({ error: "Backup exceeds 12 MB limit" }, 413, h);
-      const source = await request.json() as { collections?: Record<string, any[]>; projectId?: string; [key: string]: any };
+      const maxBackupBytes = 12 * 1024 * 1024;
+      const declaredLength = Number(request.headers.get("Content-Length") || "0");
+      if (Number.isFinite(declaredLength) && declaredLength > maxBackupBytes) {
+        return reply({ error: "Backup exceeds 12 MB limit" }, 413, h);
+      }
+      // Content-Length can be absent on streamed/chunked requests. Enforce the
+      // same limit on the actual UTF-8 body before parsing JSON.
+      const rawBody = await request.text();
+      if (new TextEncoder().encode(rawBody).byteLength > maxBackupBytes) {
+        return reply({ error: "Backup exceeds 12 MB limit" }, 413, h);
+      }
+      let source: { collections?: Record<string, any[]>; projectId?: string; [key: string]: any };
+      try {
+        source = JSON.parse(rawBody);
+      } catch {
+        return reply({ error: "Backup must contain valid JSON" }, 400, h);
+      }
       if (!source || typeof source !== "object" || Array.isArray(source)) return reply({ error: "Expected a Firestore export object" }, 400, h);
       // Accept wrapped exports and the locally prepared top-level collection-map format.
       const collections = source.collections && typeof source.collections === "object" && !Array.isArray(source.collections)
