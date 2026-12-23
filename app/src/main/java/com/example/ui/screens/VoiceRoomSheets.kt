@@ -68,6 +68,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -107,6 +108,9 @@ import com.example.ui.theme.VibeEmerald
 import com.example.ui.theme.VibeGold
 import com.example.ui.theme.VibePink
 import com.example.ui.theme.VibeViolet
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -137,7 +141,21 @@ fun RoomGiftStoreSheet(
     }
     var sendToAll by remember(stageRecipients, initialRecipientId) { mutableStateOf(false) }
     val giftOptions = remember(gifts) { gifts.distinctBy { it.id } }
-    val giftCategories = remember { listOf("All", "Daily", "Love", "Premium", "VIP") }
+    val giftCategories = remember { listOf("All", "Daily", "Love", "Premium", "VIP", "Bag") }
+    var familyBagItems by remember(currentUser.userId) { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    DisposableEffect(currentUser.userId) {
+        val uid = currentUser.userId.ifBlank { FirebaseAuth.getInstance().currentUser?.uid.orEmpty() }
+        var registration: ListenerRegistration? = null
+        if (uid.isNotBlank()) {
+            registration = FirebaseFirestore.getInstance().collection("users").document(uid)
+                .collection("familyGiftBag").addSnapshotListener { snapshot, _ ->
+                    familyBagItems = snapshot?.documents?.map { doc ->
+                        (doc.data ?: emptyMap()).toMutableMap().apply { put("_docId", doc.id) }
+                    } ?: emptyList()
+                }
+        }
+        onDispose { registration?.remove() }
+    }
     var selectedCategory by remember { mutableStateOf("All") }
     val visibleGifts = remember(giftOptions, selectedCategory) {
         if (selectedCategory == "All") giftOptions else giftOptions.filter { it.category.equals(selectedCategory, ignoreCase = true) }
@@ -220,6 +238,40 @@ fun RoomGiftStoreSheet(
                 }
             }
 
+            // Bag displays rewards claimed from Family; it is part of this Room Gifts panel.
+            if (selectedCategory == "Bag") {
+                if (familyBagItems.isEmpty()) {
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        Text("Your Family Bag is empty", color = Color(0xFFAAA2B5), style = MaterialTheme.typography.bodyMedium)
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(4),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        contentPadding = PaddingValues(top = 2.dp, bottom = 3.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        items(familyBagItems, key = { it["_docId"]?.toString().orEmpty() }) { item ->
+                            val giftId = item["giftId"]?.toString().orEmpty()
+                            val gift = remember(giftId, giftOptions) {
+                                giftOptions.firstOrNull { it.id == giftId }
+                                    ?: VibeCatalogDefaults.defaultGifts.firstOrNull { it.id == giftId }
+                            }
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp, horizontal = 2.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                if (gift != null) GiftCatalogArtwork(gift = gift, modifier = Modifier.size(54.dp))
+                                else Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibeGold, modifier = Modifier.size(54.dp))
+                                Text(item["giftName"]?.toString() ?: gift?.name ?: "Family Reward", color = Color(0xFFF4EDF8), style = MaterialTheme.typography.labelSmall, maxLines = 1, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+                                Text("Qty: ${item["quantity"] ?: 1}", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+            } else {
             // Open four-column gift gallery without individual card backgrounds.
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
@@ -248,6 +300,7 @@ fun RoomGiftStoreSheet(
                         }
                     }
                 }
+            }
             }
 
             val giftToSend = selectedGift
