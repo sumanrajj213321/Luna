@@ -214,6 +214,15 @@ fun ProfileScreen(
     var showProfileOptions by remember { mutableStateOf(false) }
     var showVipSheet by remember { mutableStateOf(false) }
     var showGiftHistory by remember { mutableStateOf(false) }
+    var giftRecordPrivate by remember(profile.userId) { mutableStateOf(false) }
+    DisposableEffect(profile.userId) {
+        val registration = FirebaseFirestore.getInstance()
+            .collection("users").document(profile.userId)
+            .addSnapshotListener { snapshot, _ ->
+                giftRecordPrivate = snapshot?.getBoolean("giftRecordPrivate") ?: false
+            }
+        onDispose { registration.remove() }
+    }
     var showLevelInfo by remember { mutableStateOf(false) }
     var selectedGiftPrice by remember { mutableStateOf<GiftCatalogItem?>(null) }
     var showSocialSheet by remember { mutableStateOf(false) }
@@ -888,7 +897,9 @@ fun ProfileScreen(
                                 ProfileStat(
                                     value = formatGiftCount(profile.totalGiftCoinsReceived.coerceAtLeast(0L)),
                                     label = "Total Gifts",
-                                    modifier = Modifier.weight(1f).testTag("profile_total_gifts_stat")
+                                    modifier = Modifier.weight(1f)
+                                        .clickable(enabled = isOwnProfile || !giftRecordPrivate) { showGiftHistory = true }
+                                        .testTag("profile_total_gifts_stat")
                                 )
                                 Box(Modifier.width(1.dp).height(38.dp).background(if (darkTheme) Color(0xFFB45CFF) else Color(0xFFE8B4CE)))
                                 ProfileStat(value = formatGiftCount(profile.followersCount.coerceAtLeast(0L)), label = "Followers", modifier = Modifier.weight(1f).clickable(enabled = isOwnProfile) { socialInitialTab = 0; showSocialSheet = true }.testTag("profile_followers_stat"))
@@ -1418,6 +1429,14 @@ fun ProfileScreen(
         GiftHistorySheet(
             transactions = giftHistory,
             currentUserId = profile.userId,
+            allUsers = allUsers,
+            isOwnProfile = isOwnProfile,
+            isPrivate = giftRecordPrivate,
+            onPrivateChange = { makePrivate ->
+                giftRecordPrivate = makePrivate
+                FirebaseFirestore.getInstance().collection("users").document(profile.userId)
+                    .update("giftRecordPrivate", makePrivate)
+            },
             onDismiss = { showGiftHistory = false }
         )
     }
@@ -1430,8 +1449,8 @@ fun ProfileScreen(
             followers = followersList,
             blockedUsers = blockedUsers,
             showBlockedTab = true,
-            showFriendsTab = false,
-            showOnlyBlockedTab = true,
+            showFriendsTab = true,
+            showOnlyBlockedTab = false,
             onInspectUserById = onInspectUserById,
             onFollowUser = { edge ->
                 val db = FirebaseFirestore.getInstance()
