@@ -416,23 +416,16 @@ class InboxRepository(
                 val senderSnap = tx.get(senderRef)
                 val recipientSnap = tx.get(recipientRef)
                 val conversationSnap = tx.get(conversationRef)
-                val senderFamilyRef = db.collection("users").document(uid).collection("family").document("current")
-                val senderFamily = tx.get(senderFamilyRef)
-                val familyId = senderFamily.getString("familyId").orEmpty()
-
-                // Recipient family/current is private to the recipient. Use the
-                // signed-in-readable family memberIds projection instead of
-                // attempting a cross-user read that aborts the gift transaction.
-                val candidateFamilyRef = familyId.takeIf { it.isNotBlank() }
-                    ?.let { db.collection("families").document(it) }
-                val candidateFamilySnap = candidateFamilyRef?.let { tx.get(it) }
-                val familyMemberIds = candidateFamilySnap?.get("memberIds") as? List<*> ?: emptyList<Any>()
-                val familyRef = if (candidateFamilySnap?.exists() == true && recipientId in familyMemberIds) {
-                    candidateFamilyRef
-                } else {
-                    null
-                }
-                val familySnap = if (familyRef != null) candidateFamilySnap else null
+                // Credit the recipient's Family, not the sender's. The public
+                // families collection exposes memberIds, so resolve the family
+                // containing the recipient without reading their private pointer.
+                val recipientFamilyQuery = db.collection("families")
+                    .whereArrayContains("memberIds", recipientId)
+                    .limit(1)
+                val recipientFamilyMatches = tx.get(recipientFamilyQuery)
+                val familySnap = recipientFamilyMatches.documents.firstOrNull()
+                val familyRef = familySnap?.reference
+                val familyId = familySnap?.id.orEmpty()
                 check(senderSnap.exists() && recipientSnap.exists() && conversationSnap.exists()) {
                     "Chat or recipient profile is unavailable."
                 }
