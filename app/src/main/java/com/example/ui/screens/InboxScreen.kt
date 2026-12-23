@@ -3246,6 +3246,14 @@ fun FamilyInboxChatScreen(
     var recordingStartedAt by remember { mutableStateOf(0L) }
     var playingMessageId by remember { mutableStateOf<String?>(null) }
     var player by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
+    var familyMembers by remember(familyId) { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var showFamilyGiftPicker by remember { mutableStateOf(false) }
+    var selectedFamilyGift by remember { mutableStateOf<GiftCatalogItem?>(null) }
+    var selectedFamilyGiftRecipient by remember { mutableStateOf<String?>(null) }
+    var selectedFamilyGiftQuantity by remember { mutableStateOf(1L) }
+    var selectedFamilyGiftCategory by remember { mutableStateOf("All") }
+    var sendingFamilyGift by remember { mutableStateOf(false) }
+    val familyGiftCatalog = remember { VibeCatalogDefaults.defaultGifts.filter { it.active && it.coinCost > 0L } }
 
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null && !sending) {
@@ -3361,6 +3369,11 @@ fun FamilyInboxChatScreen(
     }
 
     DisposableEffect(familyId) {
+        val memberListener = db.collection("families").document(familyId).collection("members")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) sendError = error.localizedMessage ?: "Could not load Family members."
+                else familyMembers = snapshot?.documents?.mapNotNull { doc -> doc.data?.plus("userId" to doc.id) }.orEmpty()
+            }
         val listener = db.collection("families").document(familyId).collection("messages")
             .orderBy("createdAt", Query.Direction.ASCENDING).limitToLast(100)
             .addSnapshotListener { snapshot, error ->
@@ -3369,6 +3382,7 @@ fun FamilyInboxChatScreen(
             }
         onDispose {
             listener.remove()
+            memberListener.remove()
             try { recorder?.release() } catch (_: Exception) {}
             try { player?.release() } catch (_: Exception) {}
         }
@@ -3394,6 +3408,84 @@ fun FamilyInboxChatScreen(
         db.collection("families").document(familyId).collection("messages").add(payload)
             .addOnSuccessListener { messageText = ""; replyTarget = null; sending = false }
             .addOnFailureListener { sending = false; sendError = it.localizedMessage ?: "Message could not be sent." }
+    }
+
+    fun sendFamilyChatGift(gift: GiftCatalogItem) {
+        val recipientId = selectedFamilyGiftRecipient ?: return
+        val recipient = familyMembers.firstOrNull { it["userId"] == recipientId } ?: run {
+            sendError = "Choose a Family member first."; return
+        }
+        if (sendingFamilyGift) return
+        val quantity = selectedFamilyGiftQuantity.coerceIn(1L, 99L)
+        val totalCost = gift.coinCost * quantity
+        if (totalCost <= 0L || currentUser.coinBalance < totalCost) { sendError = "Not enough coins."; return }
+        sendingFamilyGift = true
+        val familyRef = db.collection("families").document(familyId)
+        val senderRef = db.collection("users").document(currentUser.userId)
+        val recipientRef = db.collection("users").document(recipientId)
+        val senderMemberRef = familyRef.collection("members").document(currentUser.userId)
+        val recipientMemberRef = familyRef.collection("members").document(recipientId)
+        val membershipRef = senderRef.collection("family").document("current")
+        val transactionRef = db.collection("gift_transactions").document()
+        val messageRef = familyRef.collection("messages").document()
+        db.runTransaction { tx ->
+            val familySnap = tx.get(familyRef)
+            val senderSnap = tx.get(senderRef)
+            val recipientSnap = if (recipientId == currentUser.userId) senderSnap else tx.get(recipientRef)
+            val senderMember = tx.get(senderMemberRef)
+            val recipientMember = if (recipientId == currentUser.userId) senderMember else tx.get(recipientMemberRef)
+            val membership = tx.get(membershipRef)
+            check(familySnap.exists() && senderSnap.exists() && recipientSnap.exists() && senderMember.exists() &&
+                recipientMember.exists() && membership.getString("familyId") == familyId) { "Both accounts must be members of this Family." }
+            val memberIds = familySnap.get("memberIds") as? List<*> ?: emptyList<Any>()
+            check(recipientId in memberIds) { "Recipient is no longer in this Family." }
+            val balance = senderSnap.getLong("coinBalance") ?: 0L
+            require(balance >= totalCost) { "Not enough coins. Need $totalCost coins." }
+            val senderXp = senderSnap.getLong("xp") ?: 0L
+            val senderUpdates = mutableMapOf<String, Any>(
+                "coinBalance" to balance - totalCost,
+                "totalGiftsSent" to ((senderSnap.getLong("totalGiftsSent") ?: 0L) + quantity),
+                "totalGiftCoinsSent" to ((senderSnap.getLong("totalGiftCoinsSent") ?: 0L) + totalCost),
+                "xp" to senderXp + totalCost / 5L,
+                "level" to com.example.data.model.LevelProgression.levelForXp(senderXp + totalCost / 5L),
+                "lastGiftTransactionId" to transactionRef.id, "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (recipientId == currentUser.userId) {
+                senderUpdates["totalGiftsReceived"] = (senderSnap.getLong("totalGiftsReceived") ?: 0L) + quantity
+                senderUpdates["totalGiftCoinsReceived"] = (senderSnap.getLong("totalGiftCoinsReceived") ?: 0L) + totalCost
+                tx.update(senderRef, senderUpdates)
+            } else {
+                tx.update(senderRef, senderUpdates)
+                val recipientXp = recipientSnap.getLong("xp") ?: 0L
+                tx.update(recipientRef, mapOf(
+                    "totalGiftsReceived" to ((recipientSnap.getLong("totalGiftsReceived") ?: 0L) + quantity),
+                    "totalGiftCoinsReceived" to ((recipientSnap.getLong("totalGiftCoinsReceived") ?: 0L) + totalCost),
+                    "xp" to recipientXp + totalCost / 5L,
+                    "level" to com.example.data.model.LevelProgression.levelForXp(recipientXp + totalCost / 5L),
+                    "lastGiftTransactionId" to transactionRef.id, "updatedAt" to FieldValue.serverTimestamp()
+                ))
+            }
+            tx.update(familyRef, familyGiftExpFieldsScreen(familySnap, totalCost, transactionRef.id))
+            val recipientName = recipient["username"] as? String ?: "Family member"
+            tx.set(transactionRef, mapOf(
+                "senderId" to currentUser.userId, "senderName" to currentUser.username,
+                "recipientId" to recipientId, "recipientName" to recipientName, "roomId" to "",
+                "familyId" to familyId, "source" to "FAMILY_CHAT", "giftId" to gift.id,
+                "giftName" to gift.name, "coinCost" to totalCost, "quantity" to quantity,
+                "participantIds" to listOf(currentUser.userId, recipientId), "createdAt" to FieldValue.serverTimestamp()
+            ))
+            tx.set(messageRef, mapOf(
+                "senderId" to currentUser.userId, "senderName" to currentUser.username,
+                "senderAvatarUrl" to currentUser.avatarUrl, "recipientId" to recipientId, "recipientName" to recipientName,
+                "text" to "Sent ${gift.name} to $recipientName!", "type" to "GIFT", "giftId" to gift.id,
+                "giftName" to gift.name, "giftCoins" to totalCost, "giftQuantity" to quantity,
+                "giftTransactionId" to transactionRef.id, "createdAt" to FieldValue.serverTimestamp()
+            ))
+        }.addOnSuccessListener {
+            sendingFamilyGift = false; showFamilyGiftPicker = false; selectedFamilyGift = null; sendError = null
+        }.addOnFailureListener { e ->
+            sendingFamilyGift = false; sendError = e.localizedMessage ?: "Family gift could not be sent."
+        }
     }
 
     val familyChatListState = rememberLazyListState()
@@ -3605,12 +3697,95 @@ fun FamilyInboxChatScreen(
             OutlinedTextField(value = messageText, onValueChange = { messageText = it.take(1000) },
                 modifier = Modifier.weight(1f), placeholder = { Text("Message your Family...") },
                 shape = RoundedCornerShape(24.dp), maxLines = 4)
+            IconButton(
+                onClick = { showFamilyGiftPicker = true; sendError = null },
+                enabled = !sendingFamilyGift,
+                modifier = Modifier.size(44.dp).clip(CircleShape)
+                    .background(Color(0xFFFFC857).copy(alpha = 0.18f))
+                    .testTag("family_chat_send_gift_button")
+            ) {
+                Icon(Icons.Filled.CardGiftcard, contentDescription = "Send Family gift", tint = Color(0xFFE0A52E))
+            }
             IconButton(onClick = { recordPermission.launch(android.Manifest.permission.RECORD_AUDIO) },
                 modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("family_chat_voice_note_button")) {
                 Icon(Icons.Filled.Mic, contentDescription = "Record voice note", tint = VibeCyan)
             }
             IconButton(enabled = messageText.isNotBlank() && !sending, onClick = ::sendFamilyText) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send Family message", tint = VibeEmerald)
+            }
+        }
+    }
+
+    if (showFamilyGiftPicker) {
+        val categories = listOf("All", "Daily", "Love", "Premium", "VIP")
+        val visibleGifts = if (selectedFamilyGiftCategory == "All") familyGiftCatalog
+            else familyGiftCatalog.filter { it.category.equals(selectedFamilyGiftCategory, ignoreCase = true) }
+        LaunchedEffect(visibleGifts) { if (selectedFamilyGift !in visibleGifts) selectedFamilyGift = visibleGifts.firstOrNull() }
+        ModalBottomSheet(
+            onDismissRequest = { if (!sendingFamilyGift) showFamilyGiftPicker = false },
+            containerColor = Color(0xFF17131F),
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 650.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("Send Family Gift", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                var recipientMenu by remember { mutableStateOf(false) }
+                val chosenRecipient = familyMembers.firstOrNull { it["userId"] == selectedFamilyGiftRecipient }
+                Box {
+                    Surface(color = Color(0xFF302A3A), shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth().clickable { recipientMenu = true }) {
+                        Text(chosenRecipient?.get("username") as? String ?: "Choose Family member",
+                            color = Color.White, modifier = Modifier.padding(13.dp))
+                    }
+                    DropdownMenu(expanded = recipientMenu, onDismissRequest = { recipientMenu = false }, containerColor = Color(0xFF302A3A)) {
+                        familyMembers.filter { it["userId"] != currentUser.userId }.forEach { member ->
+                            DropdownMenuItem(text = { Text(member["username"] as? String ?: "Member", color = Color.White) },
+                                onClick = { selectedFamilyGiftRecipient = member["userId"] as? String; recipientMenu = false })
+                        }
+                    }
+                }
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    items(categories) { category ->
+                        Text(category, color = if (selectedFamilyGiftCategory == category) Color(0xFFE7C878) else Color(0xFFAAA2B5),
+                            modifier = Modifier.clickable { selectedFamilyGiftCategory = category }.padding(vertical = 6.dp),
+                            fontWeight = if (selectedFamilyGiftCategory == category) FontWeight.Bold else FontWeight.Normal)
+                    }
+                }
+                LazyVerticalGrid(columns = GridCells.Fixed(4), modifier = Modifier.fillMaxWidth().height(300.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    items(visibleGifts, key = { it.id }) { gift ->
+                        val chosen = selectedFamilyGift?.id == gift.id
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
+                            .background(if (chosen) Color(0xFF393047) else Color.Transparent)
+                            .border(if (chosen) 1.dp else 0.dp, if (chosen) Color(0xFFE7C878) else Color.Transparent, RoundedCornerShape(9.dp))
+                            .clickable { selectedFamilyGift = gift }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            GiftCatalogArtwork(gift = gift, modifier = Modifier.size(52.dp))
+                            Text(gift.name, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${gift.coinCost} Coins", color = Color(0xFFE7C878), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    var quantityMenu by remember { mutableStateOf(false) }
+                    Box {
+                        TextButton(onClick = { quantityMenu = true }) { Text("${selectedFamilyGiftQuantity}x ▾", color = Color.White) }
+                        DropdownMenu(expanded = quantityMenu, onDismissRequest = { quantityMenu = false }, containerColor = Color(0xFF302A3A)) {
+                            listOf(1L, 5L, 10L, 50L, 99L).forEach { q ->
+                                DropdownMenuItem(text = { Text("${q}x", color = Color.White) },
+                                    onClick = { selectedFamilyGiftQuantity = q; quantityMenu = false })
+                            }
+                        }
+                    }
+                    val total = (selectedFamilyGift?.coinCost ?: 0L) * selectedFamilyGiftQuantity
+                    Text("Balance: ${currentUser.coinBalance}", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                    Button(enabled = selectedFamilyGift != null && selectedFamilyGiftRecipient != null &&
+                        selectedFamilyGiftRecipient != currentUser.userId && total <= currentUser.coinBalance && !sendingFamilyGift,
+                        onClick = { selectedFamilyGift?.let(::sendFamilyChatGift) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9B18E8))) {
+                        Text(if (sendingFamilyGift) "SENDING…" else "SEND")
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
             }
         }
     }
