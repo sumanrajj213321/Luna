@@ -21,6 +21,7 @@ android {
     versionName = "1.0"
     val musicApiBaseUrl = providers.gradleProperty("MUSIC_API_BASE_URL").orElse("https://vibeplay-music.sumanrajj213321.workers.dev").get()
     buildConfigField("String", "MUSIC_API_BASE_URL", "\"${musicApiBaseUrl}\"")
+    buildConfigField("String", "APP_DATA_API_BASE_URL", "\"https://yuna-app-data-import.sumanrajj213321.workers.dev/\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     buildConfigField("String", "LIVEKIT_URL", "\"\"")
