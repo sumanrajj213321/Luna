@@ -1668,8 +1668,13 @@ service cloud.firestore {
           return isSignedIn() &&
             get(/databases/$(database)/documents/families/$(familyId)).data.ownerId == request.auth.uid;
         }
+        function canReviewFamilyRequests() {
+          return isFamilyOwner() ||
+            (isSignedIn() &&
+             get(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role == 'Co-Leader');
+        }
         allow get, list: if isSignedIn() &&
-          (request.auth.uid == userId || isFamilyOwner());
+          (request.auth.uid == userId || canReviewFamilyRequests());
         allow create: if isSignedIn() &&
           request.auth.uid == userId &&
           !exists(/databases/$(database)/documents/users/$(userId)/family/current) &&
@@ -1681,7 +1686,7 @@ service cloud.firestore {
           request.resource.data.keys().hasOnly(['userId', 'username', 'avatarUrl', 'status', 'createdAt', 'updatedAt']) &&
           request.resource.data.createdAt == request.time &&
           request.resource.data.updatedAt == request.time;
-        allow update: if isFamilyOwner() &&
+        allow update: if canReviewFamilyRequests() &&
           resource.data.status == 'PENDING' &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'updatedAt']) &&
           request.resource.data.status in ['APPROVED', 'REJECTED'] &&
@@ -2599,7 +2604,22 @@ service cloud.firestore {
            (request.resource.data.role == 'Member' &&
             existsAfter(/databases/$(database)/documents/users/$(userId)/family/current) &&
             getAfter(/databases/$(database)/documents/users/$(userId)/family/current).data.familyId == familyId));
-        allow update, delete: if false;
+        function canManageTarget() {
+          let family = get(/databases/$(database)/documents/families/$(familyId)).data;
+          let actorRole = family.ownerId == request.auth.uid ? 'Leader' :
+            get(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role;
+          return isSignedIn() && userId != family.ownerId && (
+            actorRole == 'Leader' ||
+            (actorRole == 'Co-Leader' && resource.data.role in ['Admin', 'Member']) ||
+            (actorRole == 'Admin' && resource.data.role == 'Member')
+          );
+        }
+        allow update: if canManageTarget() &&
+          request.resource.data.userId == resource.data.userId &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'familyTitle', 'updatedAt']) &&
+          request.resource.data.role in ['Co-Leader', 'Admin', 'Member'] &&
+          request.resource.data.updatedAt == request.time;
+        allow delete: if canManageTarget();
       }
     }
 
@@ -2617,7 +2637,23 @@ service cloud.firestore {
           (existsAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)) &&
            request.auth.uid in getAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)).data.memberIds &&
            existsAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)/members/$(userId))));
-      allow update, delete: if false;
+      function canManageFamilyMembership() {
+        let family = get(/databases/$(database)/documents/families/$(resource.data.familyId)).data;
+        let actorRole = family.ownerId == request.auth.uid ? 'Leader' :
+          get(/databases/$(database)/documents/families/$(resource.data.familyId)/members/$(request.auth.uid)).data.role;
+        let targetRole = get(/databases/$(database)/documents/families/$(resource.data.familyId)/members/$(userId)).data.role;
+        return isSignedIn() && userId != family.ownerId && (
+          actorRole == 'Leader' ||
+          (actorRole == 'Co-Leader' && targetRole in ['Admin', 'Member']) ||
+          (actorRole == 'Admin' && targetRole == 'Member')
+        );
+      }
+      allow update: if canManageFamilyMembership() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'updatedAt']) &&
+        request.resource.data.role == getAfter(/databases/$(database)/documents/families/$(resource.data.familyId)/members/$(userId)).data.role &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if canManageFamilyMembership() &&
+        !existsAfter(/databases/$(database)/documents/families/$(resource.data.familyId)/members/$(userId));
     }
 
     match /relationship_gift_events/{eventId} {
