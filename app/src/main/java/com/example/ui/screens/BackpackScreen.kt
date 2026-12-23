@@ -22,6 +22,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,11 +65,16 @@ fun BackpackScreen(
     val titles = VibeShopCatalog.titles.filter { profile.isTitleActive(it.id) }
     val bubbles = VibeShopCatalog.chatBubbles.filter { it.id in profile.ownedChatBubbleIds }
     var familyGifts by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var bagRecipients by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var selectedBagGift by remember { mutableStateOf<Map<String, Any>?>(null) }
+    var bagError by remember { mutableStateOf<String?>(null) }
+    var sendingBagGift by remember { mutableStateOf(false) }
+    val db = remember { FirebaseFirestore.getInstance() }
+    val uid = profile.userId.ifBlank { FirebaseAuth.getInstance().currentUser?.uid.orEmpty() }
     DisposableEffect(profile.userId) {
-        val uid = profile.userId.ifBlank { FirebaseAuth.getInstance().currentUser?.uid.orEmpty() }
         var registration: ListenerRegistration? = null
         if (uid.isNotBlank()) {
-            registration = FirebaseFirestore.getInstance().collection("users").document(uid)
+            registration = db.collection("users").document(uid)
                 .collection("familyGiftBag").addSnapshotListener { snapshot, _ ->
                     familyGifts = snapshot?.documents?.map { doc -> (doc.data ?: emptyMap<String, Any>()) + ("_bagItemId" to doc.id) }?.filter { ((it["quantity"] as? Number)?.toLong() ?: 0L) > 0L } ?: emptyList()
                 }
@@ -75,6 +82,61 @@ fun BackpackScreen(
         onDispose { registration?.remove() }
     }
 
+    fun loadBagRecipients(gift: Map<String, Any>) {
+        val familyId = gift["familyId"]?.toString().orEmpty()
+        if (familyId.isBlank() || uid.isBlank()) { bagError = "Family information is missing."; return }
+        db.collection("families").document(familyId).collection("members").get()
+            .addOnSuccessListener { snap ->
+                bagRecipients = snap.documents.mapNotNull { doc -> if (doc.id == uid) null else (doc.data ?: emptyMap()) + ("userId" to doc.id) }
+                selectedBagGift = gift
+                bagError = if (bagRecipients.isEmpty()) "No other family members found." else null
+            }.addOnFailureListener { bagError = it.localizedMessage ?: "Could not load Family members." }
+    }
+
+    fun sendBagGift(gift: Map<String, Any>, recipient: Map<String, Any>) {
+        if (sendingBagGift) return
+        val recipientId = recipient["userId"]?.toString().orEmpty()
+        val familyId = gift["familyId"]?.toString().orEmpty()
+        val giftId = gift["giftId"]?.toString().orEmpty()
+        val giftName = gift["giftName"]?.toString() ?: "Family Gift"
+        val unitValue = (gift["coinValue"] as? Number)?.toLong() ?: 0L
+        val bagItemId = gift["_bagItemId"]?.toString().orEmpty()
+        if (recipientId.isBlank() || familyId.isBlank() || giftId.isBlank() || bagItemId.isBlank() || unitValue <= 0L) { bagError = "This bag item is invalid."; return }
+        sendingBagGift = true
+        val familyRef = db.collection("families").document(familyId)
+        val senderRef = db.collection("users").document(uid)
+        val recipientRef = db.collection("users").document(recipientId)
+        val bagRef = senderRef.collection("familyGiftBag").document(bagItemId)
+        val senderMemberRef = familyRef.collection("members").document(uid)
+        val recipientMemberRef = familyRef.collection("members").document(recipientId)
+        val membershipRef = senderRef.collection("family").document("current")
+        val txRef = db.collection("gift_transactions").document()
+        val messageRef = familyRef.collection("messages").document()
+        db.runTransaction { tx ->
+            val family = tx.get(familyRef); val sender = tx.get(senderRef); val target = tx.get(recipientRef)
+            val bag = tx.get(bagRef); val senderMember = tx.get(senderMemberRef); val recipientMember = tx.get(recipientMemberRef); val membership = tx.get(membershipRef)
+            check(family.exists() && sender.exists() && target.exists() && bag.exists()) { "Family, profile or bag item is unavailable." }
+            check(senderMember.exists() && recipientMember.exists() && membership.getString("familyId") == familyId) { "Both users must belong to this Family." }
+            val ids = family.get("memberIds") as? List<*> ?: emptyList<Any>()
+            check(uid in ids && recipientId in ids) { "Recipient is not in this Family." }
+            check(bag.getString("familyId") == familyId && bag.getString("giftId") == giftId) { "Bag item does not match this Family gift." }
+            val quantity = bag.getLong("quantity") ?: 0L
+            check(quantity >= 1L && (bag.getLong("coinValue") ?: 0L) == unitValue) { "This gift is no longer available." }
+            val senderXp = sender.getLong("xp") ?: 0L; val targetXp = target.getLong("xp") ?: 0L
+            val accumulated = (family.getLong("familyExpRemainderCoins") ?: 0L) + unitValue
+            val total = (family.getLong("familyExpTotal") ?: 0L) + accumulated / 10L
+            val thresholds = listOf(40000L,80000L,160000L,300000L,600000L,1000000L,1400000L,1800000L,2400000L,3100000L,4000000L,5100000L,6500000L,8200000L,10400000L,13100000L,16500000L,20700000L,26000000L,32600000L)
+            var remaining = total; var level = 1
+            thresholds.forEach { threshold -> if (remaining >= threshold && level < 30) { remaining -= threshold; level++ } }
+            tx.update(bagRef, "quantity", quantity - 1L)
+            tx.update(senderRef, mapOf("totalGiftsSent" to ((sender.getLong("totalGiftsSent") ?: 0L) + 1L), "totalGiftCoinsSent" to ((sender.getLong("totalGiftCoinsSent") ?: 0L) + unitValue), "xp" to (senderXp + unitValue / 5L), "level" to com.example.data.model.LevelProgression.levelForXp(senderXp + unitValue / 5L), "lastGiftTransactionId" to txRef.id, "updatedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
+            tx.update(recipientRef, mapOf("totalGiftsReceived" to ((target.getLong("totalGiftsReceived") ?: 0L) + 1L), "totalGiftCoinsReceived" to ((target.getLong("totalGiftCoinsReceived") ?: 0L) + unitValue), "xp" to (targetXp + unitValue / 5L), "level" to com.example.data.model.LevelProgression.levelForXp(targetXp + unitValue / 5L), "lastGiftTransactionId" to txRef.id, "updatedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
+            tx.update(familyRef, mapOf("familyExpTotal" to total, "familyExpRemainderCoins" to (accumulated % 10L), "familyLevel" to level, "familyLevelExp" to remaining, "familyLevelRequiredExp" to if (level >= 30) 0L else thresholds[level - 1], "lastFamilyGiftTransactionId" to txRef.id, "updatedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
+            tx.set(txRef, mapOf("senderId" to uid, "senderName" to profile.username, "recipientId" to recipientId, "recipientName" to (recipient["username"]?.toString() ?: "Family member"), "roomId" to "", "giftId" to giftId, "giftName" to giftName, "coinCost" to unitValue, "quantity" to 1L, "participantIds" to listOf(uid, recipientId), "familyId" to familyId, "source" to "FAMILY_BAG", "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
+            tx.set(messageRef, mapOf("senderId" to uid, "senderName" to profile.username, "senderAvatarUrl" to profile.avatarUrl, "recipientId" to recipientId, "recipientName" to (recipient["username"]?.toString() ?: "Family member"), "text" to "Sent " + giftName + " from Family Gift Bag.", "type" to "GIFT", "giftId" to giftId, "giftName" to giftName, "giftCoins" to unitValue, "giftQuantity" to 1L, "giftTransactionId" to txRef.id, "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
+        }.addOnSuccessListener { sendingBagGift = false; selectedBagGift = null; bagError = null }
+         .addOnFailureListener { sendingBagGift = false; bagError = it.localizedMessage ?: "Gift could not be sent." }
+    }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -118,6 +180,7 @@ fun BackpackScreen(
                             Text(gift["giftName"]?.toString() ?: "Family Gift", style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
                             Text("Coins: ${gift["coinValue"] ?: 0}", style = MaterialTheme.typography.bodySmall)
                             Text("Qty: ${gift["quantity"] ?: 1}", style = MaterialTheme.typography.bodySmall)
+                            Button(onClick = { loadBagRecipients(gift) }, modifier = Modifier.fillMaxWidth(), enabled = !sendingBagGift) { Text("Send") }
                         }
                     }
                 }
@@ -226,4 +289,6 @@ fun BackpackScreen(
             }
         }
     }
+    bagError?.let { message -> AlertDialog(onDismissRequest = { bagError = null }, title = { Text("Family Gift Bag") }, text = { Text(message) }, confirmButton = { TextButton(onClick = { bagError = null }) { Text("OK") } }) }
+    selectedBagGift?.let { gift -> AlertDialog(onDismissRequest = { if (!sendingBagGift) selectedBagGift = null }, title = { Text("Choose Family member") }, text = { Column { Text("Send ${gift["giftName"] ?: "gift"} without spending coins."); bagRecipients.forEach { member -> TextButton(onClick = { sendBagGift(gift, member) }, enabled = !sendingBagGift) { Text(member["username"]?.toString() ?: "Family member") } }; if (sendingBagGift) Text("Sending…") } }, confirmButton = { TextButton(onClick = { if (!sendingBagGift) selectedBagGift = null }) { Text("Close") } }) }
 }
