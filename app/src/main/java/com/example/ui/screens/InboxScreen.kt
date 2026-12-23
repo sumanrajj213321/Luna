@@ -63,6 +63,7 @@ import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Image
@@ -3518,13 +3519,29 @@ fun FamilyInboxChatScreen(
             VibeAvatar(
                 avatarUrl = familyCoverUrl,
                 username = familyName,
-                size = 42.dp,
-                modifier = Modifier.clickable(onClick = onOpenFamilyScreen)
+                size = 42.dp
             )
             Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f).clickable(onClick = onOpenFamilyScreen)) {
+            Column(Modifier.weight(1f)) {
                 Text(familyName, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("Family group chat", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(
+                onClick = onOpenFamilyScreen,
+                modifier = Modifier
+                    .padding(end = 6.dp)
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(Color(0xFF8B5BCB), Color(0xFF5D3A91))))
+                    .border(1.5.dp, Color(0xFFE7C878), CircleShape)
+                    .testTag("family_chat_home_button")
+            ) {
+                Icon(
+                    Icons.Filled.Home,
+                    contentDescription = "Open my Family",
+                    tint = Color.White,
+                    modifier = Modifier.size(23.dp)
+                )
             }
         }
         Divider()
