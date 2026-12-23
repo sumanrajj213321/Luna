@@ -2480,7 +2480,7 @@ service cloud.firestore {
         request.resource.data.name.size() <= 30 &&
         request.resource.data.memberIds == [request.auth.uid] &&
         request.resource.data.memberCount == 1 &&
-        request.resource.data.maxMembers == 800 &&
+        request.resource.data.maxMembers == 50 &&
         request.resource.data.familyLevel == 1 &&
         request.resource.data.familyExpTotal == 0 &&
         request.resource.data.familyExpRemainderCoins == 0 &&
@@ -2656,7 +2656,7 @@ service cloud.firestore {
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'familyTitle', 'updatedAt']) &&
           request.resource.data.role in ['Co-Leader', 'Admin', 'Member'] &&
           request.resource.data.updatedAt == request.time;
-        allow delete: if canManageTarget();
+        allow delete: if (isSignedIn() && request.auth.uid == userId && userId != get(/databases/$(database)/documents/families/$(familyId)).data.ownerId) || canManageTarget();
       }
     }
 
@@ -2689,8 +2689,7 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'updatedAt']) &&
         request.resource.data.role == getAfter(/databases/$(database)/documents/families/$(resource.data.familyId)/members/$(userId)).data.role &&
         request.resource.data.updatedAt == request.time;
-      allow delete: if canManageFamilyMembership() &&
-        !existsAfter(/databases/$(database)/documents/families/$(resource.data.familyId)/members/$(userId));
+      allow delete: if (isSignedIn() && request.auth.uid == userId && userId != get(/databases/$(database)/documents/families/$(resource.data.familyId)).data.ownerId && !existsAfter(/databases/$(database)/documents/families/$(resource.data.familyId)/members/$(userId))) || (canManageFamilyMembership() && !existsAfter(/databases/$(database)/documents/families/$(resource.data.familyId)/members/$(userId)));
     }
 
     match /relationship_gift_events/{eventId} {
