@@ -163,6 +163,18 @@ fun HomeScreen(
     }
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(RoomCategory.ALL) }
+    var topFamilyCoverUrls by remember { mutableStateOf<List<String>>(emptyList()) }
+    DisposableEffect(Unit) {
+        val listener = FirebaseFirestore.getInstance().collection("families")
+            .orderBy("familyExpTotal", Query.Direction.DESCENDING).limit(3)
+            .addSnapshotListener { snapshot, _ ->
+                topFamilyCoverUrls = snapshot?.documents.orEmpty().mapNotNull { doc ->
+                    (doc.getString("coverUrl") ?: doc.getString("familyDpUrl") ?: doc.getString("familyImageUrl"))
+                        ?.takeIf { it.isNotBlank() }
+                }
+            }
+        onDispose { listener.remove() }
+    }
     var passwordPromptRoom by remember { mutableStateOf<VoiceRoom?>(null) }
     var enteredPin by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf<String?>(null) }
@@ -362,6 +374,7 @@ fun HomeScreen(
                     subtitle = "Your community",
                     accent = Color(0xFF70D7F4),
                     modifier = Modifier.weight(1f),
+                    familyCoverUrls = topFamilyCoverUrls,
                     onClick = onOpenFamily
                 )
                 HomeCategoryTile(
@@ -945,6 +958,7 @@ private fun HomeCategoryTile(
     modifier: Modifier = Modifier,
     comingSoon: Boolean = false,
     topUsers: List<UserProfile> = emptyList(),
+    familyCoverUrls: List<String> = emptyList(),
     onClick: () -> Unit
 ) {
     val isRanking = title == "Ranking"
@@ -1050,6 +1064,23 @@ private fun HomeCategoryTile(
                 // Tiny highlights around the artwork.
                 listOf(Offset(w*.12f,h*.30f), Offset(w*.86f,h*.28f), Offset(w*.82f,h*.55f)).forEach {
                     drawCircle(Color.White.copy(alpha = .75f), h*.018f, it)
+                }
+            }
+            if (isFamily && familyCoverUrls.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.94f).offset(y = 7.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    familyCoverUrls.take(3).forEachIndexed { index, url ->
+                        AsyncImage(
+                            model = url,
+                            contentDescription = "Top family " + (index + 1),
+                            modifier = Modifier.weight(1f).size(if (index == 1) 43.dp else 39.dp)
+                                .clip(CircleShape).background(Color.White, CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
                 }
             }
             if (isRanking && topUsers.isNotEmpty()) {
