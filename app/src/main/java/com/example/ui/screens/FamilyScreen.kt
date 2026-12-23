@@ -133,112 +133,84 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var uploadingCover by remember { mutableStateOf(false) }
     var coverUploadError by remember { mutableStateOf<String?>(null) }
+    var pendingFamilyCoverUri by remember { mutableStateOf<Uri?>(null) }
     val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        val id = familyId
-        if (uri != null && id != null) {
-            uploadingCover = true
-            coverUploadError = null
-            FirebaseAuth.getInstance().currentUser?.getIdToken(false)
-                ?.addOnSuccessListener { tokenResult ->
-                    thread(name = "family-cover-upload") {
-                        try {
-                            val mime = context.contentResolver.getType(uri)?.lowercase()?.substringBefore(";")
-                                ?: throw IllegalStateException("Could not read image type.")
-                            if (mime !in setOf("image/jpeg", "image/png", "image/webp")) {
-                                throw IllegalStateException("Choose a JPG, PNG or WebP image.")
-                            }
-                            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                                ?: throw IllegalStateException("Could not read selected image.")
-                            if (bytes.isEmpty() || bytes.size > 5 * 1024 * 1024) {
-                                throw IllegalStateException("Family cover must be smaller than 5 MB.")
-                            }
-                            val endpoint = com.example.BuildConfig.MUSIC_API_BASE_URL.trimEnd('/') +
-                                "/v1/family-covers/" + id
-                            val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                                requestMethod = "POST"
-                                connectTimeout = 20000
-                                readTimeout = 30000
-                                doOutput = true
-                                setRequestProperty("Authorization", "Bearer " + tokenResult.token)
-                                setRequestProperty("Content-Type", mime)
-                                setFixedLengthStreamingMode(bytes.size)
-                            }
-                            val status = try {
-                                connection.outputStream.use { it.write(bytes) }
-                                connection.responseCode
-                            } finally {
-                                // Keep the connection open until the response body is read below.
-                            }
-                            val responseText = (if (status in 200..299) connection.inputStream else connection.errorStream)
-                                ?.bufferedReader()?.use { it.readText() }.orEmpty()
-                            connection.disconnect()
-                            if (status !in 200..299) {
-                                throw IllegalStateException(
-                                    Regex("\\\"error\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"")
-                                        .find(responseText)?.groupValues?.getOrNull(1)
-                                        ?: "Family cover upload failed (HTTP $status)."
-                                )
-                            }
-                            val coverUrl = endpoint
-                            Handler(Looper.getMainLooper()).post {
-                                db.collection("families").document(id).update(
-                                    mapOf("coverUrl" to coverUrl, "updatedAt" to FieldValue.serverTimestamp())
-                                ).addOnSuccessListener {
-                                    uploadingCover = false
-                                }.addOnFailureListener {
-                                    uploadingCover = false
-                                    coverUploadError = it.localizedMessage ?: "Could not save Family cover."
+        if (uri != null) pendingFamilyCoverUri = uri
+    }
+    pendingFamilyCoverUri?.let { selectedUri ->
+        ImageCropDialog(
+            imageUri = selectedUri,
+            title = "Adjust Family DP",
+            aspectRatio = 1f,
+            onCancel = { pendingFamilyCoverUri = null },
+            onApply = { croppedUri ->
+                pendingFamilyCoverUri = null
+                val id = familyId
+                if (id != null) {
+                    uploadingCover = true
+                    coverUploadError = null
+                    FirebaseAuth.getInstance().currentUser?.getIdToken(false)
+                        ?.addOnSuccessListener { tokenResult ->
+                            thread(name = "family-cover-upload") {
+                                try {
+                                    val mime = context.contentResolver.getType(croppedUri)?.lowercase()?.substringBefore(";")
+                                        ?: throw IllegalStateException("Could not read image type.")
+                                    if (mime !in setOf("image/jpeg", "image/png", "image/webp")) {
+                                        throw IllegalStateException("Choose a JPG, PNG or WebP image.")
+                                    }
+                                    val bytes = context.contentResolver.openInputStream(croppedUri)?.use { it.readBytes() }
+                                        ?: throw IllegalStateException("Could not read selected image.")
+                                    if (bytes.isEmpty() || bytes.size > 5 * 1024 * 1024) {
+                                        throw IllegalStateException("Family DP must be smaller than 5 MB.")
+                                    }
+                                    val endpoint = com.example.BuildConfig.MUSIC_API_BASE_URL.trimEnd('/') + "/v1/family-covers/" + id
+                                    val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                                        requestMethod = "POST"
+                                        connectTimeout = 20000
+                                        readTimeout = 30000
+                                        doOutput = true
+                                        setRequestProperty("Authorization", "Bearer " + tokenResult.token)
+                                        setRequestProperty("Content-Type", mime)
+                                        setFixedLengthStreamingMode(bytes.size)
+                                    }
+                                    val status = try {
+                                        connection.outputStream.use { it.write(bytes) }
+                                        connection.responseCode
+                                    } finally { }
+                                    val responseText = (if (status in 200..299) connection.inputStream else connection.errorStream)
+                                        ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                                    connection.disconnect()
+                                    if (status !in 200..299) throw IllegalStateException(
+                                        Regex("\\\"error\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"")
+                                            .find(responseText)?.groupValues?.getOrNull(1) ?: "Family DP upload failed (HTTP $status)."
+                                    )
+                                    Handler(Looper.getMainLooper()).post {
+                                        db.collection("families").document(id).update(
+                                            mapOf("coverUrl" to endpoint, "updatedAt" to FieldValue.serverTimestamp())
+                                        ).addOnSuccessListener { uploadingCover = false }
+                                            .addOnFailureListener {
+                                                uploadingCover = false
+                                                coverUploadError = it.localizedMessage ?: "Could not save Family DP."
+                                            }
+                                    }
+                                } catch (e: Exception) {
+                                    Handler(Looper.getMainLooper()).post {
+                                        uploadingCover = false
+                                        coverUploadError = e.localizedMessage ?: "Family DP upload failed."
+                                    }
                                 }
                             }
-                        } catch (e: Exception) {
-                            Handler(Looper.getMainLooper()).post {
-                                uploadingCover = false
-                                coverUploadError = e.localizedMessage ?: "Family cover upload failed."
-                            }
+                        }?.addOnFailureListener {
+                            uploadingCover = false
+                            coverUploadError = it.localizedMessage ?: "Could not authenticate Family DP upload."
+                        } ?: run {
+                            uploadingCover = false
+                            coverUploadError = "Please sign in again and retry."
                         }
-                    }
                 }
-                ?.addOnFailureListener {
-                    uploadingCover = false
-                    coverUploadError = it.localizedMessage ?: "Could not authenticate Family cover upload."
-                }
-                ?: run {
-                    uploadingCover = false
-                    coverUploadError = "Please sign in again before uploading."
-                }
-        }
+            }
+        )
     }
-    var family by remember { mutableStateOf<Map<String, Any>?>(null) }
-    var members by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
-    var joinRequests by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
-    var name by remember { mutableStateOf("") }
-    var joinId by remember { mutableStateOf("") }
-    var location by remember { mutableStateOf("") }
-    var tags by remember { mutableStateOf("Make Friends, Newbie-friendly") }
-    var bulletin by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var selectedTab by remember { mutableStateOf("Daily") }
-    var familyMessages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
-    var chatText by remember { mutableStateOf("") }
-    var familyActivity by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
-    var activityCaption by remember { mutableStateOf("") }
-    var activityMediaUrl by remember { mutableStateOf("") }
-    var activityType by remember { mutableStateOf("MOMENT") }
-    var showLocationPicker by remember { mutableStateOf(false) }
-    var showTaillightDialog by remember { mutableStateOf(false) }
-    var showDetailsDialog by remember { mutableStateOf(false) }
-    var showFamilyInfoDialog by remember { mutableStateOf(false) }
-    var showAnnouncementDialog by remember { mutableStateOf(false) }
-    var announcementDraft by remember { mutableStateOf("") }
-    var showFamilyNameDialog by remember { mutableStateOf(false) }
-    var showRolePermissionsDialog by remember { mutableStateOf(false) }
-    var showManageRolesDialog by remember { mutableStateOf(false) }
-    var showFamilyEditDialog by remember { mutableStateOf(false) }
-    var selectedRoleMember by remember { mutableStateOf<Map<String, Any>?>(null) }
-    var familyNameDraft by remember { mutableStateOf("") }
-    var taillightDraft by remember { mutableStateOf("") }
-    var savingTaillight by remember { mutableStateOf(false) }
-    var familyChatFullScreen by remember { mutableStateOf(false) }
     val currentFamilyRole = members.firstOrNull { it["userId"] == currentUser.userId }?.get("role") as? String
         ?: if (family?.get("ownerId") == currentUser.userId) "Owner" else "Member"
     val isFamilyLeader = currentFamilyRole == "Owner" || currentFamilyRole == "Leader"
