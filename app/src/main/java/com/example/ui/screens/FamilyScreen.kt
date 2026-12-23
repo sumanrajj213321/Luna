@@ -1511,15 +1511,19 @@ private fun FamilyMemberAvatar(member: Map<String, Any>, size: androidx.compose.
 @Composable
 private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
     var rankingTab by remember { mutableStateOf("Top Contributors") }
-    val field = when (rankingTab) { "Top Stars" -> "weeklyGiftCoinsReceived"; "Top Gifters" -> "weeklyGiftCoinsSent"; else -> "weeklyExp" }
+    val field = when (rankingTab) { "Top Charm" -> "weeklyGiftCoinsReceived"; "Top Gifters" -> "weeklyGiftCoinsSent"; else -> "weeklyExp" }
     val ranked = remember(members, field) { members.sortedByDescending { (it[field] as? Number)?.toLong() ?: 0L } }
     val topThree = ranked.take(3)
-    val metric = when (rankingTab) { "Top Stars" -> "STARS"; "Top Gifters" -> "COINS"; else -> "EXP" }
+    val metric = when (rankingTab) { "Top Charm" -> "CHARM"; "Top Gifters" -> "COINS"; else -> "EXP" }
+    val metricColor = when (rankingTab) {
+        "Top Gifters" -> Color(0xFF8B5CF6)
+        else -> Color(0xFFFFB83F)
+    }
     Column(Modifier.fillMaxWidth().background(Color.White)) {
         Text("Rankings", Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 20.dp), textAlign = TextAlign.Center,
             color = Color(0xFF292A31), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-            listOf("Top Contributors", "Top Stars", "Top Gifters").forEach { tab ->
+            listOf("Top Contributors", "Top Charm", "Top Gifters").forEach { tab ->
                 Column(Modifier.weight(1f).clickable { rankingTab = tab }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(tab, color = if (rankingTab == tab) Color(0xFF36363D) else Color(0xFF969BA8), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                     Spacer(Modifier.padding(top = 8.dp).width(30.dp).height(4.dp).background(if (rankingTab == tab) Color(0xFFFF4081) else Color.Transparent, RoundedCornerShape(8.dp)))
@@ -1544,7 +1548,7 @@ private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
                         Surface(color = Color(0xFFFFD9E4), shape = RoundedCornerShape(4.dp)) {
                             Text(member["role"] as? String ?: "Member", color = Color(0xFFFF4D83), modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
                         }
-                        Text(metric + " " + ((member[field] as? Number)?.toLong() ?: 0L).toString(), color = Color(0xFF18BFA6), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        Text(metric + " " + ((member[field] as? Number)?.toLong() ?: 0L).toString(), color = metricColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                     }
                 }
             }
@@ -1558,7 +1562,7 @@ private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
                         Surface(color = Color(0xFFFFD9E4), shape = RoundedCornerShape(4.dp)) {
                             Text(member["role"] as? String ?: "Member", color = Color(0xFFFF4D83), modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall)
                         }
-                        Text(metric + " " + score.toString(), color = Color(0xFF18BFA6), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                        Text(metric + " " + score.toString(), color = metricColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                     }
                     Text("No." + (index + 4).toString(), color = Color(0xFF969BA8), style = MaterialTheme.typography.headlineSmall)
                 }
