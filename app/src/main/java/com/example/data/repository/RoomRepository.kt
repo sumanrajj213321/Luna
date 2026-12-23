@@ -2594,6 +2594,13 @@ class RoomRepository(
                 val senderSnap = tx.get(senderRef)
                 require(senderSnap.exists()) { "Your account profile could not be found. Please sign in again." }
                 val recipientSnap = if (recipientId != uid) tx.get(recipientRef) else senderSnap
+                val senderFamilyRef = db.collection("users").document(uid).collection("family").document("current")
+                val senderFamilySnap = tx.get(senderFamilyRef)
+                val senderFamilyId = senderFamilySnap.getString("familyId").orEmpty()
+                val familyRef = senderFamilyId.takeIf { it.isNotBlank() }?.let { db.collection("families").document(it) }
+                val familySnap = familyRef?.let { tx.get(it) }
+                val familyMemberIds = familySnap?.get("memberIds") as? List<*> ?: emptyList<Any>()
+                val shouldCountFamilyExp = familySnap?.exists() == true && recipientId in familyMemberIds
                 require(recipientSnap.exists()) { "The selected recipient profile could not be found. Please rejoin the room and try again." }
 
                 // Match the values used by Firestore rules; do not fall back to stale UI profile data.
@@ -2664,6 +2671,10 @@ class RoomRepository(
                             "updatedAt" to FieldValue.serverTimestamp()
                         )
                     )
+                }
+
+                if (shouldCountFamilyExp && familyRef != null && familySnap != null) {
+                    tx.update(familyRef, familyGiftExpFieldsRoom(familySnap, totalCost, giftTransactionRef.id))
                 }
 
                 // Sakura Kiss alone activates the receiver's persistent profile effect.
