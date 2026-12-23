@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.EventSeat
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Redeem
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.launch
@@ -1222,13 +1223,13 @@ private fun FamilyDailyContent(
     val border = Color(0xFFE8D5FA)
     val cardBrush = Brush.linearGradient(listOf(Color(0xFFFFFCFF), Color(0xFFF5EAFE), Color(0xFFFFF8FF)))
     val buttonBrush = Brush.linearGradient(listOf(Color(0xFFD32CFA), Color(0xFF9410DF)))
-    data class FamilyTask(val icon: String, val title: String, val reward: String, val action: String)
+    data class FamilyTask(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val reward: String, val action: String)
     val tasks = listOf(
-        FamilyTask("🗓️", "Family Check-in", "+500 Coins", "CHECK IN"),
-        FamilyTask("💬", "Send a message in Family group chat", "+500 Coins", "OPEN CHAT"),
-        FamilyTask("🎁", "Send gifts to a family member", "+500 Coins", "SEND GIFT"),
-        FamilyTask("🎙️", "Seat in a chat room for 5 mins", "+2,000 Coins", "GO TO ROOM"),
-        FamilyTask("💖", "Interact with family members (Like/Reply)", "+500 Coins", "INTERACT")
+        FamilyTask(Icons.Filled.CalendarMonth, "Family Check-in", "+500 Coins", "CHECK IN"),
+        FamilyTask(Icons.Filled.ChatBubbleOutline, "Send a message in Family group chat", "+500 Coins", "OPEN CHAT"),
+        FamilyTask(Icons.Filled.CardGiftcard, "Send gifts to a family member", "+500 Coins", "SEND GIFT"),
+        FamilyTask(Icons.Filled.EventSeat, "Seat in a chat room for 5 mins", "+2,000 Coins", "GO TO ROOM"),
+        FamilyTask(Icons.Filled.Favorite, "Interact with family members (Like/Reply)", "+500 Coins", "INTERACT")
     )
 
     fun playClaimSound() {
@@ -1257,10 +1258,11 @@ private fun FamilyDailyContent(
                         Text(weeklyExp.toString(), color = deepPurple, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     }
                     Box(Modifier.width(1.dp).height(58.dp).background(Color(0xFFD6B8EF)))
-                    listOf(18000 to "🎁", 30000 to "🎼", 48000 to "💿", 75000 to "🎧").forEach { (target, icon) ->
+                    listOf(30000 to "Sunlit Dream", 50000 to "Sakura Moon", 80000 to "Royal Vows", 150000 to "Eternal Trinity").forEach { (target, giftName) ->
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(icon, fontSize = 37.sp)
+                            Icon(Icons.Filled.CardGiftcard, contentDescription = giftName, tint = purple, modifier = Modifier.size(37.dp))
                             Text("%,d".format(target), color = deepPurple, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                            Text(giftName, color = deepPurple, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = TextAlign.Center, lineHeight = 12.sp)
                         }
                         if (target != 75000) Box(Modifier.width(1.dp).height(48.dp).background(Color(0xFFD6B8EF)))
                     }
@@ -1293,7 +1295,7 @@ private fun FamilyDailyContent(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) {
-                                Text(task.icon, fontSize = 38.sp)
+                                Icon(task.icon, contentDescription = task.title, tint = purple, modifier = Modifier.size(42.dp))
                             }
                             Box(Modifier.width(2.dp).height(48.dp).background(Color(0xFFD0A5F0)))
                             Spacer(Modifier.width(12.dp))
