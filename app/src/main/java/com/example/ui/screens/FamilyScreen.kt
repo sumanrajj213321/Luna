@@ -1026,15 +1026,22 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                     Text("Today's EXP", color = Color(0xFF35105B), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Box(
-                                            modifier = Modifier.size(42.dp)
-                                                .background(Brush.linearGradient(listOf(Color(0xFFFFE8A6), Color(0xFFD69B35), Color(0xFF8B4AD2))), CircleShape)
-                                                .border(2.dp, Color(0xFFFFD978), CircleShape),
+                                            modifier = Modifier.size(58.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((-3).dp)) {
-                                                Text("✦", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                                                Text("$familyLevel", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black)
-                                            }
+                                            Image(
+                                                painter = painterResource(R.drawable.family_level_badge),
+                                                contentDescription = "Family level $familyLevel",
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentScale = ContentScale.Fit
+                                            )
+                                            Text(
+                                                "$familyLevel",
+                                                color = Color.White,
+                                                fontSize = 17.sp,
+                                                fontWeight = FontWeight.Black,
+                                                modifier = Modifier.padding(top = 5.dp)
+                                            )
                                         }
                                         Box(
                                             Modifier.weight(1f).padding(horizontal = 7.dp).height(12.dp)
