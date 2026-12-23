@@ -111,6 +111,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -547,7 +548,7 @@ fun ImageCropDialog(
                 }
                 val bitmap = sourceBitmap
                 if (bitmap != null) {
-                    Box(Modifier.fillMaxWidth().weight(1f).onSizeChanged { previewSize = it }
+                    Box(Modifier.fillMaxWidth().weight(1f).clipToBounds().onSizeChanged { previewSize = it }
                         .pointerInput(bitmap, previewSize, rotation, flipped) {
                             detectTransformGestures { _, pan, gestureZoom, _ ->
                                 zoom = (zoom * gestureZoom).coerceIn(1f, 5f)
