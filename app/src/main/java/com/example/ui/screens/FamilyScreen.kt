@@ -1130,8 +1130,6 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                         Text("Open Family group chat", color = Color(0xFFCFB5E4),
                                             style = MaterialTheme.typography.bodyMedium)
                                     }
-                                    Icon(Icons.Filled.Send, contentDescription = "Open Family chat",
-                                        tint = Color(0xFFD8B15A), modifier = Modifier.size(30.dp))
                                 }
                             }
                         }
