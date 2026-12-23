@@ -198,6 +198,15 @@ export default {
         if (!participants.includes(uid)) return reply({ error: "Conversation access denied" }, 403, h);
         const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || "30") || 30));
         const before = url.searchParams.get("before");
+        if (before !== null && (!before.trim() || before.length > 512 || before.includes("/"))) {
+          return reply({ error: "Invalid message cursor" }, 400, h);
+        }
+        if (before !== null) {
+          const cursor = await env.APP_DATA_DB.prepare(
+            "SELECT 1 AS found FROM app_documents WHERE collection='messages' AND parent_path=? AND document_id=? LIMIT 1"
+          ).bind(parentPath, before).first() as { found?: number } | null;
+          if (!cursor) return reply({ error: "Message cursor not found" }, 400, h);
+        }
         // Firestore message IDs are random; sorting by document_id would not
         // preserve chat chronology. Use the stored createdAt timestamp and the
         // document ID as a deterministic tie-breaker for cursor pagination.
