@@ -412,20 +412,20 @@ class InboxRepository(
             val giftRef = db.collection("gift_transactions").document()
             val notificationRef = db.collection("notifications").document()
 
+            // Firestore client transactions accept document reads only; resolve
+            // the recipient Family query first, then re-read that document inside
+            // the transaction so EXP arithmetic uses the latest values.
+            val recipientFamilyMatch = db.collection("families")
+                .whereArrayContains("memberIds", recipientId)
+                .limit(1).get().await().documents.firstOrNull()
+            val familyRef = recipientFamilyMatch?.reference
+            val familyId = recipientFamilyMatch?.id.orEmpty()
+
             db.runTransaction { tx ->
                 val senderSnap = tx.get(senderRef)
                 val recipientSnap = tx.get(recipientRef)
                 val conversationSnap = tx.get(conversationRef)
-                // Credit the recipient's Family, not the sender's. The public
-                // families collection exposes memberIds, so resolve the family
-                // containing the recipient without reading their private pointer.
-                val recipientFamilyQuery = db.collection("families")
-                    .whereArrayContains("memberIds", recipientId)
-                    .limit(1)
-                val recipientFamilyMatches = tx.get(recipientFamilyQuery)
-                val familySnap = recipientFamilyMatches.documents.firstOrNull()
-                val familyRef = familySnap?.reference
-                val familyId = familySnap?.id.orEmpty()
+                val familySnap = familyRef?.let { tx.get(it) }
                 check(senderSnap.exists() && recipientSnap.exists() && conversationSnap.exists()) {
                     "Chat or recipient profile is unavailable."
                 }
