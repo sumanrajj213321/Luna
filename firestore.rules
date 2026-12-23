@@ -700,6 +700,14 @@ service cloud.firestore {
           giftProfileUpdateMatches(userId, getAfter(giftPath).data);
       }
 
+      // Gift-history visibility is an independent self-only profile preference.
+      // Keep it outside the large update dispatcher to avoid rule-expression limits.
+      allow update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        ('giftRecordPrivate' in incoming()) &&
+        incoming().giftRecordPrivate is bool &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['giftRecordPrivate']);
+
       // One update rule dispatches shop mutations first, then evaluates
       // the existing non-shop validators only when no shop branch matched.
       allow update: if isSignedIn() &&
@@ -708,11 +716,6 @@ service cloud.firestore {
           ? isValidDailyRewardClaim(userId)
           : (
             false
-        || (isSignedIn() && isValidId(userId) &&
-            request.auth.uid == userId &&
-            ('giftRecordPrivate' in incoming()) &&
-            incoming().giftRecordPrivate is bool &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['giftRecordPrivate']))
         || (
                 (isSignedIn() && isValidId(userId) &&
                                        request.auth.uid == userId &&
