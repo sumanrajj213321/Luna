@@ -906,41 +906,51 @@ fun VipShiningNameText(
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
-    textAlign: TextAlign? = null
+    textAlign: TextAlign? = null,
+    shimmerEnabled: Boolean = true
 ) {
     if (vipLevel > 0L) {
-        val displayVipLevel = vipLevel.coerceIn(1L, 12L)
-        val tier = VibeCatalogDefaults.vipTiers.firstOrNull { it.level == displayVipLevel.toInt() }
-        val tierColor = tier?.let { Color(it.badgeColorHex) } ?: VibeViolet
-        val shimmer = rememberInfiniteTransition(label = "vip_name_tier_shimmer")
-        val shimmerOffset by shimmer.animateFloat(
-            initialValue = -260f,
-            targetValue = 260f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "vip_name_shimmer_offset"
-        )
-        val tierShimmerBrush = Brush.linearGradient(
-            colors = listOf(
-                tierColor.copy(alpha = 0.62f),
-                tierColor,
-                Color.White.copy(alpha = 0.96f),
-                tierColor.copy(alpha = 0.78f),
-                tierColor
-            ),
-            start = Offset(shimmerOffset, 0f),
-            end = Offset(shimmerOffset + 260f, 90f)
-        )
-        Text(
-            text = text,
-            modifier = modifier,
-            style = style.copy(brush = tierShimmerBrush),
-            maxLines = maxLines,
-            overflow = overflow,
-            textAlign = textAlign
-        )
+        val vipOrange = Color(0xFFFF8A00)
+        if (shimmerEnabled) {
+            val shimmer = rememberInfiniteTransition(label = "vip_name_orange_shimmer")
+            val shimmerOffset by shimmer.animateFloat(
+                initialValue = -260f,
+                targetValue = 260f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "vip_name_shimmer_offset"
+            )
+            val orangeShimmerBrush = Brush.linearGradient(
+                colors = listOf(
+                    vipOrange.copy(alpha = 0.62f),
+                    vipOrange,
+                    Color.White.copy(alpha = 0.96f),
+                    vipOrange.copy(alpha = 0.82f),
+                    vipOrange
+                ),
+                start = Offset(shimmerOffset, 0f),
+                end = Offset(shimmerOffset + 260f, 90f)
+            )
+            Text(
+                text = text,
+                modifier = modifier,
+                style = style.copy(brush = orangeShimmerBrush),
+                maxLines = maxLines,
+                overflow = overflow,
+                textAlign = textAlign
+            )
+        } else {
+            Text(
+                text = text,
+                modifier = modifier,
+                style = style.copy(color = vipOrange, brush = null),
+                maxLines = maxLines,
+                overflow = overflow,
+                textAlign = textAlign
+            )
+        }
     } else {
         Text(
             text = text,
