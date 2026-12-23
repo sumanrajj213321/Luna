@@ -1076,7 +1076,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 }
                 when (selectedTab) {
                     "Daily" -> {
-                        item { FamilyDailyContent(f = f, members = members, onOpenChat = { selectedTab = "Chat" }, onOpenMembers = { selectedTab = "Members" }) }
+                        item { FamilyDailyContent(f = f, familyId = familyId.orEmpty(), currentUserId = currentUser.userId, members = members, onOpenChat = { selectedTab = "Chat" }, onOpenMembers = { selectedTab = "Members" }) }
                     }
                     "Chat" -> {
                         item {
@@ -1218,6 +1218,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
 @Composable
 private fun FamilyDailyContent(
     f: Map<String, Any>,
+    familyId: String,
+    currentUserId: String,
     members: List<Map<String, Any>>,
     onOpenChat: () -> Unit,
     onOpenMembers: () -> Unit
@@ -1396,18 +1398,42 @@ private fun FamilyDailyContent(
         }
     }
 
-    rewardPopup?.let { amount ->
-        Dialog(onDismissRequest = { rewardPopup = null }) {
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxWidth().aspectRatio(1.5f).clickable { rewardPopup = null },
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(if (amount == 2000) R.drawable.coins_2000claim else R.drawable.coins_500claim),
-                    contentDescription = "Coin reward",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
-                )
+    rewardPopup?.let { index ->
+        val weeklyRewards = listOf(
+            Triple(30000, "Sunlit Dream", "gift_sunlit_dream"),
+            Triple(50000, "Sakura Moon", "gift_sakura_moon"),
+            Triple(80000, "Royal Vows", "gift_royal_vows"),
+            Triple(150000, "Eternal Trinity", "gift_eternal_trinity")
+        )
+        val selected = weeklyRewards.getOrNull(index)
+        val selectedGift = selected?.let { reward -> VibeCatalogDefaults.defaultGifts.firstOrNull { it.id == reward.third } }
+        var claiming by remember(index) { mutableStateOf(false) }
+        var claimMessage by remember(index) { mutableStateOf("") }
+        Dialog(onDismissRequest = { if (!claiming) rewardPopup = null }) {
+            Surface(shape = RoundedCornerShape(24.dp), color = Color(0xFFFFFAFF)) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(selected?.second ?: "Weekly Reward", color = deepPurple, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    if (selectedGift != null) GiftCatalogArtwork(gift = selectedGift, modifier = Modifier.size(112.dp))
+                    Text(selected?.let { "%,d EXP".format(it.first) } ?: "", color = purple, fontWeight = FontWeight.SemiBold)
+                    if (claimMessage.isNotBlank()) Text(claimMessage, color = deepPurple, style = MaterialTheme.typography.bodySmall)
+                    Button(enabled = !claiming && selected != null && selectedGift != null && weeklyExp >= (selected?.first ?: Int.MAX_VALUE), onClick = {
+                        val reward = selected ?: return@Button
+                        val gift = selectedGift ?: return@Button
+                        if (familyId.isBlank() || currentUserId.isBlank()) { claimMessage = "Family or account unavailable."; return@Button }
+                        claiming = true
+                        val db = FirebaseFirestore.getInstance()
+                        val claimRef = db.collection("families").document(familyId).collection("rewardClaims").document("${currentUserId}_${reward.first}")
+                        val bagRef = db.collection("users").document(currentUserId).collection("familyGiftBag").document("${familyId}_${reward.third}")
+                        db.runTransaction { tx ->
+                            if (tx.get(claimRef).exists()) throw IllegalStateException("Already claimed")
+                            tx.set(claimRef, mapOf("userId" to currentUserId, "familyId" to familyId, "targetExp" to reward.first, "giftId" to gift.id, "giftName" to gift.name, "coinValue" to gift.coinCost, "claimedAt" to FieldValue.serverTimestamp()))
+                            tx.set(bagRef, mapOf("giftId" to gift.id, "giftName" to gift.name, "coinValue" to gift.coinCost, "quantity" to FieldValue.increment(1), "source" to "FAMILY_WEEKLY_EXP", "familyId" to familyId, "claimedAt" to FieldValue.serverTimestamp()), com.google.firebase.firestore.SetOptions.merge())
+                            null
+                        }.addOnSuccessListener { claiming = false; claimMessage = "Added to your Bag!"; playClaimSound() }
+                         .addOnFailureListener { error -> claiming = false; claimMessage = error.localizedMessage ?: "Claim failed. Please try again." }
+                    }) { Text(if (claiming) "CLAIMING…" else "CLAIM") }
+                    TextButton(onClick = { rewardPopup = null }) { Text("CLOSE") }
+                }
             }
         }
     }
