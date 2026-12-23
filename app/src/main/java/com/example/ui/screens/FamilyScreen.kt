@@ -990,7 +990,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 }
                 when (selectedTab) {
                     "Daily" -> {
-                        item { FamilyDailyContent(f = f, onOpenChat = { selectedTab = "Chat" }, onOpenMembers = { selectedTab = "Members" }) }
+                        item { FamilyDailyContent(f = f, members = members, onOpenChat = { selectedTab = "Chat" }, onOpenMembers = { selectedTab = "Members" }) }
                     }
                     "Chat" -> {
                         item {
@@ -1143,6 +1143,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
 @Composable
 private fun FamilyDailyContent(
     f: Map<String, Any>,
+    members: List<Map<String, Any>>,
     onOpenChat: () -> Unit,
     onOpenMembers: () -> Unit
 ) {
@@ -1255,6 +1256,32 @@ private fun FamilyDailyContent(
                                 ) {
                                     Text(task.action, color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Surface(color = Color.Transparent, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().border(1.5.dp, border, RoundedCornerShape(22.dp))) {
+            Column(Modifier.fillMaxWidth().background(cardBrush).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("✦ Family Spotlight", color = deepPurple, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    Text("Manage ›", color = purple, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onOpenMembers() })
+                }
+                val spotlight = members.sortedBy { member -> when (member["role"] as? String) { "Owner", "Leader" -> 0; "Co-Leader" -> 1; "Admin" -> 2; else -> 3 } }.take(5)
+                if (spotlight.isEmpty()) Text("Your Family Spotlight will appear here.", color = Color.Gray)
+                else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    spotlight.forEach { member ->
+                        val role = member["role"] as? String ?: "Member"
+                        val title = member["familyTitle"] as? String ?: when (role) { "Owner", "Leader" -> "Leader"; "Co-Leader" -> "Co-Leader"; "Admin" -> "Admin"; else -> "Member" }
+                        Column(Modifier.width(78.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(Modifier.size(68.dp).background(Brush.linearGradient(listOf(Color(0xFFFFD66B), Color(0xFFB65BFA), Color(0xFFFF8ED6))), RoundedCornerShape(22.dp)).padding(3.dp), contentAlignment = Alignment.Center) {
+                                FamilyMemberAvatar(member = member, size = 62.dp)
+                            }
+                            Text(member["username"] as? String ?: "Member", color = deepPurple, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Surface(color = when (role) { "Owner", "Leader" -> Color(0xFFFFE5A1); "Co-Leader" -> Color(0xFFEAD7FF); "Admin" -> Color(0xFFDCEAFF); else -> Color(0xFFF0E5F7) }, shape = RoundedCornerShape(50)) {
+                                Text(title, Modifier.padding(horizontal = 7.dp, vertical = 3.dp), color = deepPurple, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                         }
                     }
