@@ -730,7 +730,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             title = { Text("Family EXP Rules") },
             text = {
                 Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Gifts between members of this Family in Family Chat, Inbox and Voice Rooms earn shared Family EXP.")
+                    Text("Gifts between members of this Family in Family Chat, Group Chats, Inbox and Voice Rooms earn shared Family EXP. Self-gifts also count.")
                     Text("10 Coins = 1 Family EXP", color = FamilyAccent, fontWeight = FontWeight.Bold)
                     Text("Self-gifts also count when both gift accounts belong to the same Family.")
                     Text("Current Level: $currentLevel / 30", fontWeight = FontWeight.Bold)
