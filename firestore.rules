@@ -2480,8 +2480,18 @@ service cloud.firestore {
           getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/family/current).data.familyId == familyId
         ) || (
           request.auth.uid in resource.data.memberIds &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'memberCount', 'updatedAt']) &&
+          request.resource.data.memberIds is list &&
+          request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1 &&
+          resource.data.memberIds.hasAll(request.resource.data.memberIds) &&
+          request.resource.data.memberCount == resource.data.memberCount - 1 &&
+          request.resource.data.updatedAt == request.time &&
+          (resource.data.ownerId == request.auth.uid ||
+           get(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role in ['Co-Leader', 'Admin'])
+        ) || (
+          request.auth.uid in resource.data.memberIds &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'familyExpTotal', 'familyExpRemainderCoins', 'familyLevel', 'familyLevelExp',
+            'familyExpTotal', 'familyExpRemainderCoins', 'familyLevel', 'familyExpTotal', 'familyExpRemainderCoins', 'familyLevel', 'familyLevelExp',
             'familyLevelRequiredExp', 'lastFamilyGiftTransactionId', 'updatedAt'
           ]) &&
           request.resource.data.lastFamilyGiftTransactionId is string &&
