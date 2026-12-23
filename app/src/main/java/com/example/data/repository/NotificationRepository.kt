@@ -47,58 +47,12 @@ class NotificationRepository(
 
     suspend fun loadOlderNotifications(userId: String, oldestLoaded: AppNotification, pageSize: Long = 10): List<AppNotification> {
         val cursor = oldestLoaded.createdAt ?: return emptyList()
-        try {
-            val response = appDataClient.getNotifications(pageSize.toInt().coerceIn(1, 50), oldestLoaded.id)
-            if (response.isSuccessful) {
-                val payload = response.body()?.string()?.let(::JSONObject)
-                    ?: throw IllegalStateException("D1 returned an empty notification page")
-                val rows = payload.optJSONArray("notifications") ?: org.json.JSONArray()
-                val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
-                    timeZone = TimeZone.getTimeZone("UTC")
-                    isLenient = false
-                }
-                val parsed = buildList {
-                    for (i in 0 until rows.length()) {
-                        val row = rows.optJSONObject(i) ?: continue
-                        val data = row.optJSONObject("data") ?: continue
-                        val rawTime = data.optString("createdAt").takeIf { it.isNotBlank() && it != "null" }
-                        val timestamp = rawTime?.let { raw ->
-                            try { com.google.firebase.Timestamp(parser.parse(raw) ?: return@let null) }
-                            catch (_: Exception) {
-                                try {
-                                    val fallback = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
-                                    com.google.firebase.Timestamp(fallback.parse(raw) ?: return@let null)
-                                } catch (_: Exception) { null }
-                            }
-                        }
-                        add(AppNotification(
-                            id = row.optString("id"),
-                            recipientId = data.optString("recipientId"),
-                            senderId = data.optString("senderId"),
-                            senderName = data.optString("senderName"),
-                            senderAvatarUrl = data.optString("senderAvatarUrl"),
-                            type = data.optString("type", "SYSTEM"),
-                            title = data.optString("title"),
-                            body = data.optString("body"),
-                            targetId = data.optString("targetId"),
-                            read = data.optBoolean("read"),
-                            createdAt = timestamp
-                        ))
-                    }
-                }
-                return parsed.sortedByDescending { it.createdAt?.seconds ?: 0L }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Fall back to Firestore until D1 coverage is complete.
-        }
         return db.collection("notifications")
             .whereEqualTo("recipientId", userId)
             .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
             .orderBy(com.google.firebase.firestore.FieldPath.documentId(), com.google.firebase.firestore.Query.Direction.DESCENDING)
             .startAfter(cursor, oldestLoaded.id)
-            .limit(pageSize)
+            .limit(pageSize.coerceIn(1, 50))
             .get()
             .await()
             .toObjects(AppNotification::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
