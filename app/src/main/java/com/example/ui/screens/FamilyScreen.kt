@@ -143,6 +143,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var bulletin by remember { mutableStateOf("") }
     var joinId by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var savingTaillight by remember { mutableStateOf(false) }
     var chatText by remember { mutableStateOf("") }
     var activityCaption by remember { mutableStateOf("") }
     var activityMediaUrl by remember { mutableStateOf("") }
