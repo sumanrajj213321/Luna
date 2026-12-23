@@ -143,6 +143,23 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var bulletin by remember { mutableStateOf("") }
     var joinId by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var chatText by remember { mutableStateOf("") }
+    var activityCaption by remember { mutableStateOf("") }
+    var activityMediaUrl by remember { mutableStateOf("") }
+    var activityType by remember { mutableStateOf("POST") }
+    var showLocationPicker by remember { mutableStateOf(false) }
+    var showAnnouncementDialog by remember { mutableStateOf(false) }
+    var announcementDraft by remember { mutableStateOf("") }
+    var showRolePermissionsDialog by remember { mutableStateOf(false) }
+    var showManageRolesDialog by remember { mutableStateOf(false) }
+    var selectedRoleMember by remember { mutableStateOf<Map<String, Any>?>(null) }
+    var showFamilyEditDialog by remember { mutableStateOf(false) }
+    var familyNameDraft by remember { mutableStateOf("") }
+    var showFamilyNameDialog by remember { mutableStateOf(false) }
+    var taillightDraft by remember { mutableStateOf("") }
+    var showTaillightDialog by remember { mutableStateOf(false) }
+    var showFamilyInfoDialog by remember { mutableStateOf(false) }
+    var showDetailsDialog by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var uploadingCover by remember { mutableStateOf(false) }
     var coverUploadError by remember { mutableStateOf<String?>(null) }
