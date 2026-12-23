@@ -1741,32 +1741,7 @@ private fun FamilyActivityContent(
                         Text(post["caption"] as? String ?: "", color = Color(0xFFF1FFF9))
                         val url = post["mediaUrl"] as? String ?: ""
                         if (url.isNotBlank()) Text(url, color = Color(0xFF4776C7), style = MaterialTheme.typography.bodySmall)
-                        val postId = post["activityId"] as? String ?: ""
-                        if (tab == "Moment") {
-                        var replyText by remember(postId) { mutableStateOf("") }
-                        var interactionBusy by remember(postId) { mutableStateOf(false) }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(enabled = !interactionBusy && postId.isNotBlank(), onClick = {
-                                interactionBusy = true
-                                FirebaseFirestore.getInstance().collection("families").document(familyId)
-                                    .collection("activity").document(postId).collection("interactions")
-                                    .document("${currentUserId}_like")
-                                    .set(mapOf("userId" to currentUserId, "type" to "LIKE", "createdAt" to FieldValue.serverTimestamp()))
-                                    .addOnSuccessListener { interactionBusy = false }
-                                    .addOnFailureListener { interactionBusy = false }
-                            }) { Text("♥ Like") }
-                            OutlinedTextField(value = replyText, onValueChange = { replyText = it.take(300) },
-                                modifier = Modifier.weight(1f), placeholder = { Text("Reply…") }, singleLine = true)
-                            TextButton(enabled = !interactionBusy && replyText.isNotBlank() && postId.isNotBlank(), onClick = {
-                                interactionBusy = true
-                                FirebaseFirestore.getInstance().collection("families").document(familyId)
-                                    .collection("activity").document(postId).collection("interactions")
-                                    .add(mapOf("userId" to currentUserId, "type" to "REPLY", "text" to replyText.trim(), "createdAt" to FieldValue.serverTimestamp()))
-                                    .addOnSuccessListener { replyText = ""; interactionBusy = false }
-                                    .addOnFailureListener { interactionBusy = false }
-                            }) { Text("Send") }
-                        }
-                        }
+
                     }
                 }
             }
