@@ -1513,7 +1513,7 @@ private fun FamilyMemberAvatar(member: Map<String, Any>, size: androidx.compose.
 @Composable
 private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
     var rankingTab by remember { mutableStateOf("Top Contributors") }
-    val field = when (rankingTab) { "Top Stars" -> "weeklyStars"; "Top Gifters" -> "weeklyGiftCoins"; else -> "weeklyExp" }
+    val field = when (rankingTab) { "Top Stars" -> "weeklyGiftCoinsReceived"; "Top Gifters" -> "weeklyGiftCoinsSent"; else -> "weeklyExp" }
     val ranked = remember(members, field) { members.sortedByDescending { (it[field] as? Number)?.toLong() ?: 0L } }
     val topThree = ranked.take(3)
     val metric = when (rankingTab) { "Top Stars" -> "STARS"; "Top Gifters" -> "COINS"; else -> "EXP" }
