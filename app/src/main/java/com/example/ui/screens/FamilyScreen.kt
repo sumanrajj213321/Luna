@@ -14,6 +14,7 @@ import com.example.data.model.GiftCatalogItem
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -229,10 +230,17 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var showAnnouncementDialog by remember { mutableStateOf(false) }
     var announcementDraft by remember { mutableStateOf("") }
     var showFamilyNameDialog by remember { mutableStateOf(false) }
+    var showRolePermissionsDialog by remember { mutableStateOf(false) }
+    var showManageRolesDialog by remember { mutableStateOf(false) }
+    var selectedRoleMember by remember { mutableStateOf<Map<String, Any>?>(null) }
     var familyNameDraft by remember { mutableStateOf("") }
     var taillightDraft by remember { mutableStateOf("") }
     var savingTaillight by remember { mutableStateOf(false) }
     var familyChatFullScreen by remember { mutableStateOf(false) }
+    val currentFamilyRole = members.firstOrNull { it["userId"] == currentUser.userId }?.get("role") as? String
+        ?: if (family?.get("ownerId") == currentUser.userId) "Owner" else "Member"
+    val isFamilyLeader = currentFamilyRole == "Owner" || currentFamilyRole == "Leader"
+    val canReviewFamilyRequests = isFamilyLeader || currentFamilyRole == "Co-Leader"
 
     DisposableEffect(currentUser.userId) {
         var familyReg: com.google.firebase.firestore.ListenerRegistration? = null
@@ -252,7 +260,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         if (fe != null) error = fe.localizedMessage
                         family = doc?.data
                         joinRequestsReg?.remove()
-                        if (doc?.getString("ownerId") == currentUser.userId) {
+                        val myRole = members.firstOrNull { it["userId"] == currentUser.userId }?.get("role") as? String
+                        if (doc?.getString("ownerId") == currentUser.userId || myRole == "Co-Leader") {
                             joinRequestsReg = db.collection("families").document(id).collection("joinRequests")
                                 .whereEqualTo("status", "PENDING")
                                 .addSnapshotListener { result, requestError ->
@@ -467,6 +476,132 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         )
     }
 
+    if (showRolePermissionsDialog) {
+        AlertDialog(
+            onDismissRequest = { showRolePermissionsDialog = false },
+            title = { Text("Family Role Permissions") },
+            text = {
+                Column(Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Leader", fontWeight = FontWeight.Bold, color = FamilyAccent)
+                    Text("Can manage every member and role, remove members, accept or reject join requests, and edit the Family name, DP and welcome message.")
+                    Divider()
+                    Text("Co-Leader", fontWeight = FontWeight.Bold, color = FamilyAccent)
+                    Text("Can manage Admins and normal members, remove them, and review join requests. Cannot manage the Leader.")
+                    Divider()
+                    Text("Admin", fontWeight = FontWeight.Bold, color = FamilyAccent)
+                    Text("Can manage or remove normal Family members only.")
+                    Divider()
+                    Text("Member", fontWeight = FontWeight.Bold, color = FamilyAccent)
+                    Text("Can participate in Family activities; no role-management permissions.")
+                    Text("Spotlight titles such as Prince/Princess, Boss, Top Gifter and Top Star are display titles, not management permissions.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                }
+            },
+            confirmButton = { TextButton(onClick = { showRolePermissionsDialog = false }) { Text("Done") } }
+        )
+    }
+
+    if (showManageRolesDialog) {
+        AlertDialog(
+            onDismissRequest = { showManageRolesDialog = false },
+            title = { Text("Manage Family Roles") },
+            text = {
+                Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Long-press a member in the Members tab to assign or remove their role.")
+                    members.sortedBy { member -> when (member["role"] as? String) { "Owner", "Leader" -> 0; "Co-Leader" -> 1; "Admin" -> 2; else -> 3 } }.forEach { member ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            FamilyMemberAvatar(member = member, size = 38.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(member["username"] as? String ?: "Member", fontWeight = FontWeight.SemiBold)
+                                Text((member["role"] as? String ?: "Member") + (member["familyTitle"] as? String)?.let { " · $it" }.orEmpty(), color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showManageRolesDialog = false }) { Text("Done") } }
+        )
+    }
+
+    selectedRoleMember?.let { target ->
+        val targetId = target["userId"] as? String ?: ""
+        val targetRole = target["role"] as? String ?: "Member"
+        val targetIsLeader = targetRole == "Owner" || targetRole == "Leader"
+        val canManageTarget = targetId != currentUser.userId && !targetIsLeader && when (currentFamilyRole) {
+            "Owner", "Leader" -> true
+            "Co-Leader" -> targetRole == "Admin" || targetRole == "Member"
+            "Admin" -> targetRole == "Member"
+            else -> false
+        }
+        AlertDialog(
+            onDismissRequest = { selectedRoleMember = null },
+            title = { Text(target["username"] as? String ?: "Family member") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Current role: $targetRole")
+                    if (canManageTarget) {
+                        listOf("Co-Leader", "Admin", "Member").filter { role ->
+                            when (currentFamilyRole) { "Owner", "Leader" -> true; "Co-Leader" -> role != "Co-Leader"; else -> role == "Member" }
+                        }.forEach { role ->
+                            TextButton(onClick = {
+                                val id = familyId
+                                if (id != null) {
+                                    val familyRef = db.collection("families").document(id)
+                                    val memberRef = familyRef.collection("members").document(targetId)
+                                    val membershipRef = db.collection("users").document(targetId).collection("family").document("current")
+                                    db.runTransaction { tx ->
+                                        val familySnap = tx.get(familyRef)
+                                        val actorSnap = tx.get(familyRef.collection("members").document(currentUser.userId))
+                                        val targetSnap = tx.get(memberRef)
+                                        val actorRole = if (familySnap.getString("ownerId") == currentUser.userId) "Leader" else actorSnap.getString("role") ?: "Member"
+                                        val oldRole = targetSnap.getString("role") ?: "Member"
+                                        val permitted = targetId != currentUser.userId && oldRole != "Owner" && oldRole != "Leader" && when (actorRole) {
+                                            "Leader" -> true
+                                            "Co-Leader" -> oldRole == "Admin" || oldRole == "Member"
+                                            "Admin" -> oldRole == "Member"
+                                            else -> false
+                                        }
+                                        check(permitted) { "You do not have permission to change this member's role." }
+                                        tx.update(memberRef, mapOf("role" to role, "updatedAt" to FieldValue.serverTimestamp()))
+                                        if (tx.get(membershipRef).exists()) tx.update(membershipRef, mapOf("role" to role, "updatedAt" to FieldValue.serverTimestamp()))
+                                    }.addOnSuccessListener { selectedRoleMember = null }
+                                        .addOnFailureListener { error = it.localizedMessage ?: "Could not update member role."; selectedRoleMember = null }
+                                }
+                            }) { Text("Set $role") }
+                        }
+                        TextButton(onClick = {
+                            val id = familyId
+                            if (id != null) {
+                                val familyRef = db.collection("families").document(id)
+                                val memberRef = familyRef.collection("members").document(targetId)
+                                val membershipRef = db.collection("users").document(targetId).collection("family").document("current")
+                                db.runTransaction { tx ->
+                                    val familySnap = tx.get(familyRef)
+                                    val actorSnap = tx.get(familyRef.collection("members").document(currentUser.userId))
+                                    val targetSnap = tx.get(memberRef)
+                                    val actorRole = if (familySnap.getString("ownerId") == currentUser.userId) "Leader" else actorSnap.getString("role") ?: "Member"
+                                    val oldRole = targetSnap.getString("role") ?: "Member"
+                                    val permitted = targetId != currentUser.userId && oldRole != "Owner" && oldRole != "Leader" && when (actorRole) {
+                                        "Leader" -> true
+                                        "Co-Leader" -> oldRole == "Admin" || oldRole == "Member"
+                                        "Admin" -> oldRole == "Member"
+                                        else -> false
+                                    }
+                                    check(permitted) { "You do not have permission to remove this member." }
+                                    tx.delete(memberRef)
+                                    if (tx.get(membershipRef).exists()) tx.delete(membershipRef)
+                                    tx.update(familyRef, mapOf("memberIds" to FieldValue.arrayRemove(targetId), "memberCount" to ((familySnap.getLong("memberCount") ?: 1L) - 1L).coerceAtLeast(1L), "updatedAt" to FieldValue.serverTimestamp()))
+                                }.addOnSuccessListener { selectedRoleMember = null }
+                                    .addOnFailureListener { error = it.localizedMessage ?: "Could not remove member."; selectedRoleMember = null }
+                            }
+                        }, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFD32F5F))) { Text("Remove from Family") }
+                    } else Text("You do not have permission to manage this member.")
+                }
+            },
+            confirmButton = { TextButton(onClick = { selectedRoleMember = null }) { Text("Close") } }
+        )
+    }
+
     if (showFamilyInfoDialog) {
         val currentLevel = ((family?.get("familyLevel") as? Number)?.toInt() ?: 1).coerceIn(1, 30)
         AlertDialog(
@@ -612,6 +747,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = Color(0xFF30283D)) }
                 Text("Family", style = MaterialTheme.typography.titleLarge.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), fontWeight = FontWeight.ExtraBold, color = Color(0xFF8B5CC7), modifier = Modifier.weight(1f))
                 TextButton(onClick = { showFamilyInfoDialog = true }) { Text("ⓘ Info", color = Color(0xFF9B18E8)) }
+                if (familyId != null && isFamilyLeader) TextButton(onClick = { showFamilyNameDialog = true; familyNameDraft = family?.get("name") as? String ?: "" }) { Text("✎ Edit", color = Color(0xFF9B18E8)) }
+                if (familyId != null && canReviewFamilyRequests) TextButton(onClick = { selectedTab = "Requests" }) { Text("Requests${if (joinRequests.isNotEmpty()) " (${joinRequests.size})" else ""}", color = Color(0xFF9B18E8)) }
                 if (familyId != null) TextButton(onClick = {
                     val inviteId = family?.get("familyId") as? String ?: familyId.orEmpty()
                     val inviteName = family?.get("name") as? String ?: "our Family"
@@ -798,7 +935,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 }
                 item {
                     Row(Modifier.fillMaxWidth().background(Color(0xFFFAF8FF)).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                        listOf("Daily", "Members", "Chat", "Rankings", "Activity").forEach { tab ->
+                        listOf("Daily", "Members", "Chat", "Rankings", "Requests").forEach { tab ->
                             Column(Modifier.clickable { selectedTab = tab }, horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(tab, color = if (selectedTab == tab) FamilyAccent else Color(0xFF81778F), fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium)
                                 if (selectedTab == tab) Spacer(Modifier.padding(top = 4.dp).width(24.dp).height(3.dp).background(FamilyAccent, RoundedCornerShape(3.dp)))
@@ -869,10 +1006,30 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         }
                     }
                     "Members" -> {
-                        item { FamilyMembersContent(members = members) }
+                        item { FamilyMembersContent(members = members, currentRole = currentFamilyRole, onMemberLongPress = { selectedRoleMember = it }) }
+                    }
+                    "Requests" -> {
+                        item {
+                            if (canReviewFamilyRequests) FamilyJoinRequestsCard(
+                                requests = joinRequests,
+                                onRespond = { userId, approved ->
+                                    db.collection("families").document(familyId!!).collection("joinRequests").document(userId)
+                                        .update(mapOf("status" to if (approved) "APPROVED" else "REJECTED", "reviewedBy" to currentUser.userId, "updatedAt" to FieldValue.serverTimestamp()))
+                                        .addOnFailureListener { error = it.localizedMessage ?: "Could not update join request." }
+                                }
+                            ) else Text("Only Leader and Co-Leader can review join requests.", modifier = Modifier.padding(16.dp))
+                        }
                     }
                     "Info" -> {
                         item {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Surface(color = Color.White, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().clickable { showRolePermissionsDialog = true }.border(1.dp, Color(0xFFE5D3F8), RoundedCornerShape(18.dp))) {
+                                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) { Text("Role Permissions", fontWeight = FontWeight.Bold, color = Color(0xFF35105B)); Text("Leader · Co-Leader · Admin · Member", color = Color.Gray, style = MaterialTheme.typography.bodySmall) }
+                                        Text("›", color = FamilyAccent, fontSize = 24.sp)
+                                    }
+                                }
+                            }
                             FamilyInfoCard(
                                 f = f, familyId = familyId, members = members,
                                 taillight = f["familyTaillight"] as? String ?: "",
@@ -899,7 +1056,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 }
                             )
                         }
-                        if (f["ownerId"] == currentUser.userId) {
+                        if (canReviewFamilyRequests) {
                             item {
                                 FamilyJoinRequestsCard(
                                     requests = joinRequests,
@@ -1229,19 +1386,26 @@ private fun FamilyChatContent(
 }
 
 @Composable
-private fun FamilyMembersContent(members: List<Map<String, Any>>) {
+private fun FamilyMembersContent(
+    members: List<Map<String, Any>>,
+    currentRole: String,
+    onMemberLongPress: (Map<String, Any>) -> Unit
+) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("All Family Members", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                members.forEach { member ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                members.sortedBy { member -> when (member["role"] as? String) { "Owner", "Leader" -> 0; "Co-Leader" -> 1; "Admin" -> 2; else -> 3 } }.forEach { member ->
+                    Row(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { onMemberLongPress(member) }), verticalAlignment = Alignment.CenterVertically) {
                         FamilyMemberAvatar(member = member, size = 48.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(member["username"] as? String ?: "Member", fontWeight = FontWeight.SemiBold)
-                            Text(member["role"] as? String ?: "Member", color = Color.Gray,
-                                style = MaterialTheme.typography.labelSmall)
+                            val role = member["role"] as? String ?: "Member"
+                            val title = member["familyTitle"] as? String
+                            Surface(color = when (role) { "Owner", "Leader" -> Color(0xFFFFE7A8); "Co-Leader" -> Color(0xFFEBD9FF); "Admin" -> Color(0xFFDCEBFF); else -> Color(0xFFF1EAF7) }, shape = RoundedCornerShape(50)) {
+                                Text((if (role == "Owner") "Leader" else role) + (title?.let { " · $it" } ?: ""), Modifier.padding(horizontal = 9.dp, vertical = 3.dp), color = Color(0xFF4B286B), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
