@@ -39,6 +39,14 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.model.UserProfile
 import com.example.data.model.VibeShopCatalog
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
+
 
 @Composable
 fun BackpackScreen(
@@ -49,6 +57,18 @@ fun BackpackScreen(
     val frames = VibeShopCatalog.frames.filter { profile.isFrameActive(it.id) }
     val titles = VibeShopCatalog.titles.filter { profile.isTitleActive(it.id) }
     val bubbles = VibeShopCatalog.chatBubbles.filter { it.id in profile.ownedChatBubbleIds }
+    var familyGifts by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    DisposableEffect(profile.userId) {
+        val uid = profile.userId.ifBlank { FirebaseAuth.getInstance().currentUser?.uid.orEmpty() }
+        var registration: ListenerRegistration? = null
+        if (uid.isNotBlank()) {
+            registration = FirebaseFirestore.getInstance().collection("users").document(uid)
+                .collection("familyGiftBag").addSnapshotListener { snapshot, _ ->
+                    familyGifts = snapshot?.documents?.mapNotNull { it.data } ?: emptyList()
+                }
+        }
+        onDispose { registration?.remove() }
+    }
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -66,6 +86,27 @@ fun BackpackScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
         )
+        if (familyGifts.isNotEmpty()) {
+            Text("Family Gift Bag", modifier = Modifier.padding(start = 16.dp, top = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(familyGifts, key = { (it["familyId"]?.toString() ?: "") + "_" + (it["giftId"]?.toString() ?: "") }) { gift ->
+                    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                        Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Filled.CardGiftcard, contentDescription = null, modifier = Modifier.size(42.dp))
+                            Text(gift["giftName"]?.toString() ?: "Family Gift", style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                            Text("Coins: ${gift["coinValue"] ?: 0}", style = MaterialTheme.typography.bodySmall)
+                            Text("Qty: ${gift["quantity"] ?: 1}", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             modifier = Modifier.fillMaxSize(),
