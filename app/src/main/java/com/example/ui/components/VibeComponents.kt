@@ -945,7 +945,7 @@ fun VipShiningNameText(
             Text(
                 text = text,
                 modifier = modifier,
-                style = style.copy(color = vipOrange, brush = null),
+                style = style.copy(color = vipOrange),
                 maxLines = maxLines,
                 overflow = overflow,
                 textAlign = textAlign
