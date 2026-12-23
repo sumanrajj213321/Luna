@@ -1169,7 +1169,10 @@ service cloud.firestore {
           request.resource.data.source == 'DAILY_LOGIN_DAY_7' &&
           request.resource.data.claimDay is string &&
           request.resource.data.claimedAt == request.time &&
+          bagItemId == request.resource.data.claimDay &&
+          get(/databases/$(database)/documents/users/$(userId)).data.lastDailyClaimDay != request.resource.data.claimDay &&
           getAfter(/databases/$(database)/documents/users/$(userId)).data.lastDailyClaimDay == request.resource.data.claimDay &&
+          getAfter(/databases/$(database)/documents/users/$(userId)).data.lastDailyClaimAt == request.time &&
           getAfter(/databases/$(database)/documents/users/$(userId)).data.loginRewardStreakDay == 7;
         allow update, delete: if false;
       }
