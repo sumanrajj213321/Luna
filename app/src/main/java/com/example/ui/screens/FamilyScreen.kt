@@ -521,6 +521,19 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 Text(member["username"] as? String ?: "Member", fontWeight = FontWeight.SemiBold)
                                 Text((member["role"] as? String ?: "Member") + (member["familyTitle"] as? String)?.let { " · $it" }.orEmpty(), color = Color.Gray, style = MaterialTheme.typography.labelSmall)
                             }
+                            val memberRole = member["role"] as? String ?: "Member"
+                            val titleAssigned = (member["familyTitle"] as? String).orEmpty().isNotBlank()
+                            val mayManageTitle = member["userId"] != currentUser.userId &&
+                                (currentFamilyRole == "Owner" || currentFamilyRole == "Leader" ||
+                                    (currentFamilyRole == "Co-Leader" && memberRole !in listOf("Owner", "Leader", "Co-Leader")))
+                            if (titleAssigned && mayManageTitle) {
+                                TextButton(onClick = {
+                                    val memberId = member["userId"] as? String ?: return@TextButton
+                                    db.collection("families").document(familyId!!).collection("members").document(memberId)
+                                        .update(mapOf("familyTitle" to "", "updatedAt" to FieldValue.serverTimestamp()))
+                                        .addOnFailureListener { error = it.localizedMessage ?: "Could not remove role title." }
+                                }) { Text("Remove from role", color = Color(0xFFD32F5F), style = MaterialTheme.typography.labelSmall) }
+                            }
                         }
                     }
                 }
@@ -576,22 +589,24 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 }
                             }) { Text("Set $role") }
                         }
-                        listOf("Prince", "Princess", "Boss", "Top Gifter", "Top Star").forEach { title ->
+                        if (currentFamilyRole != "Admin") {
+                            listOf("Prince", "Princess", "Boss", "Top Gifter", "Top Star").forEach { title ->
+                                TextButton(onClick = {
+                                    val id = familyId
+                                    if (id != null) db.collection("families").document(id).collection("members").document(targetId)
+                                        .update(mapOf("familyTitle" to title, "updatedAt" to FieldValue.serverTimestamp()))
+                                        .addOnFailureListener { error = it.localizedMessage ?: "Could not update member title." }
+                                    selectedRoleMember = null
+                                }) { Text("Set title: $title") }
+                            }
                             TextButton(onClick = {
                                 val id = familyId
                                 if (id != null) db.collection("families").document(id).collection("members").document(targetId)
-                                    .update(mapOf("familyTitle" to title, "updatedAt" to FieldValue.serverTimestamp()))
-                                    .addOnFailureListener { error = it.localizedMessage ?: "Could not update member title." }
+                                    .update(mapOf("familyTitle" to "", "updatedAt" to FieldValue.serverTimestamp()))
+                                    .addOnFailureListener { error = it.localizedMessage ?: "Could not clear member title." }
                                 selectedRoleMember = null
-                            }) { Text("Set title: $title") }
+                            }) { Text("Remove display title") }
                         }
-                        TextButton(onClick = {
-                            val id = familyId
-                            if (id != null) db.collection("families").document(id).collection("members").document(targetId)
-                                .update(mapOf("familyTitle" to "", "updatedAt" to FieldValue.serverTimestamp()))
-                                .addOnFailureListener { error = it.localizedMessage ?: "Could not clear member title." }
-                            selectedRoleMember = null
-                        }) { Text("Remove display title") }
                         TextButton(onClick = {
                             val id = familyId
                             if (id != null) {
