@@ -131,6 +131,18 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     val context = LocalContext.current
     val pushScope = rememberCoroutineScope()
     var familyId by remember { mutableStateOf<String?>(null) }
+    var family by remember { mutableStateOf<Map<String, Any>?>(null) }
+    var members by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var joinRequests by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var familyMessages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var familyActivity by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var selectedTab by remember { mutableStateOf("Members") }
+    var name by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf("") }
+    var tags by remember { mutableStateOf("") }
+    var bulletin by remember { mutableStateOf("") }
+    var joinId by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var uploadingCover by remember { mutableStateOf(false) }
     var coverUploadError by remember { mutableStateOf<String?>(null) }
