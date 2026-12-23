@@ -48,8 +48,21 @@ fun CompleteProfileScreen(
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var dateConfirmed by remember { mutableStateOf(false) }
+    var pendingAvatarUri by remember { mutableStateOf<android.net.Uri?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) avatarUri = uri.toString()
+        if (uri != null) pendingAvatarUri = uri
+    }
+    pendingAvatarUri?.let { selectedUri ->
+        ImageCropDialog(
+            imageUri = selectedUri,
+            title = "Adjust Profile Photo",
+            aspectRatio = 1f,
+            onCancel = { pendingAvatarUri = null },
+            onApply = { croppedUri ->
+                avatarUri = croppedUri.toString()
+                pendingAvatarUri = null
+            }
+        )
     }
     val dateState = rememberDatePickerState()
     val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).apply { timeZone = TimeZone.getTimeZone("UTC") } }
