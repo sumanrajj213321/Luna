@@ -1263,7 +1263,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         item {
                             FamilyActivityContent(
                                 tab = selectedTab, familyId = familyId.orEmpty(), currentUserId = currentUser.userId,
-                                tab = selectedTab, activities = familyActivity, members = members,
+                                activities = familyActivity, members = members,
                                 caption = activityCaption, onCaptionChange = { activityCaption = it },
                                 mediaUrl = activityMediaUrl, onMediaUrlChange = { activityMediaUrl = it },
                                 onPublish = {
