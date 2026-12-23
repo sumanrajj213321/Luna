@@ -366,6 +366,7 @@ fun InboxScreen(
     selectedConversationId: String?,
     onSelectConversation: (String?) -> Unit,
     onOpenConversationWithUser: (UserProfile) -> Unit,
+    onOpenFamilyScreen: () -> Unit = {},
     onCreateGroupChat: (groupName: String, groupAvatarUrl: String, members: List<UserProfile>) -> Unit = { _, _, _ -> },
     onAddGroupMembers: (Conversation, List<UserProfile>) -> Unit = { _, _ -> },
     onRemoveGroupMember: (Conversation, String) -> Unit = { _, _ -> },
@@ -587,7 +588,8 @@ fun InboxScreen(
             familyName = familyChatName,
             familyCoverUrl = familyChatCover,
             currentUser = currentUser,
-            onBack = { familyChatOpen = false }
+            onBack = { familyChatOpen = false },
+            onOpenFamilyScreen = onOpenFamilyScreen
         )
         return
     }
@@ -3237,7 +3239,8 @@ fun FamilyInboxChatScreen(
     familyName: String,
     familyCoverUrl: String,
     currentUser: UserProfile,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenFamilyScreen: () -> Unit = {}
 ) {
     val db = remember { FirebaseFirestore.getInstance() }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -3512,9 +3515,14 @@ fun FamilyInboxChatScreen(
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-            VibeAvatar(avatarUrl = familyCoverUrl, username = familyName, size = 42.dp)
+            VibeAvatar(
+                avatarUrl = familyCoverUrl,
+                username = familyName,
+                size = 42.dp,
+                modifier = Modifier.clickable(onClick = onOpenFamilyScreen)
+            )
             Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).clickable(onClick = onOpenFamilyScreen)) {
                 Text(familyName, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("Family group chat", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
