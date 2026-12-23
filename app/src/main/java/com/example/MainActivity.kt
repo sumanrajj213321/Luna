@@ -877,8 +877,8 @@ private fun AuthenticatedVibePlayApp(
                                         },
                                         observeMessages = { convId -> viewModel.observeDirectMessages(convId) },
                                         loadOlderMessages = { convId, oldest -> viewModel.loadOlderDirectMessages(convId, oldest) },
-                                        onSendMessage = { conv, text, imageUri, replyTo ->
-                                            viewModel.sendDirectMessage(conv, currentUser, text, imageUri, replyTo)
+                                        onSendMessage = { conv, text, imageUri, replyTo, onComplete ->
+                                            viewModel.sendDirectMessage(conv, currentUser, text, imageUri, replyTo, onComplete)
                                         },
                                         onMarkConversationRead = { viewModel.markConversationRead(it) },
                                         onMarkNotificationRead = { viewModel.markNotificationRead(it) },
