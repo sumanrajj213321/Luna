@@ -3465,7 +3465,7 @@ fun FamilyInboxChatScreen(
                     "lastGiftTransactionId" to transactionRef.id, "updatedAt" to FieldValue.serverTimestamp()
                 ))
             }
-            tx.update(familyRef, familyGiftExpFieldsScreen(familySnap, totalCost, transactionRef.id))
+            tx.update(familyRef, familyChatGiftExpFields(familySnap, totalCost, transactionRef.id))
             val recipientName = recipient["username"] as? String ?: "Family member"
             tx.set(transactionRef, mapOf(
                 "senderId" to currentUser.userId, "senderName" to currentUser.username,
@@ -3789,6 +3789,30 @@ fun FamilyInboxChatScreen(
             }
         }
     }
+}
+
+private fun familyChatGiftExpFields(
+    family: com.google.firebase.firestore.DocumentSnapshot,
+    coinCost: Long,
+    giftId: String
+): Map<String, Any> {
+    val requirements = listOf(40000L, 80000L, 160000L, 300000L, 600000L, 1000000L, 1400000L, 1800000L, 2400000L, 3100000L, 4000000L, 5100000L, 6500000L, 8200000L, 10400000L, 13100000L, 16500000L, 20700000L, 26000000L, 32600000L, 40800000L, 51100000L, 64000000L, 80100000L, 100200000L, 125400000L, 156800000L, 196100000L, 245200000L, 306600000L)
+    val oldTotal = family.getLong("familyExpTotal") ?: 0L
+    val accumulated = (family.getLong("familyExpRemainderCoins") ?: 0L) + coinCost
+    val total = oldTotal + accumulated / 10L
+    var remaining = total
+    var level = 1
+    requirements.forEach { required -> if (remaining >= required && level < 30) { remaining -= required; level++ } }
+    val required = if (level >= 30) 0L else requirements[level - 1]
+    return mapOf(
+        "familyExpTotal" to total,
+        "familyExpRemainderCoins" to accumulated % 10L,
+        "familyLevel" to level,
+        "familyLevelExp" to remaining,
+        "familyLevelRequiredExp" to required,
+        "lastFamilyGiftTransactionId" to giftId,
+        "updatedAt" to FieldValue.serverTimestamp()
+    )
 }
 
 private fun Boolean?.orFalse(): Boolean = this == true
