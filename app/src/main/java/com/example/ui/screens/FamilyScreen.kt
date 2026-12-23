@@ -2064,6 +2064,12 @@ fun FamilyInboxChatScreenInternal(
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
                         Text(if (mine) "You" else (item["senderName"] as? String ?: "Member"),
                             color = Color(0xFFE2B9F7), style = MaterialTheme.typography.labelSmall)
+                        val messageTime = formatFamilyMessageTime(item["createdAt"])
+                        if (messageTime.isNotBlank()) {
+                            Text(messageTime, color = Color(0xFFAAA2B5),
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(top = 2.dp, bottom = 2.dp))
+                        }
                         val isGift = item["type"] == "GIFT"
                         Surface(
                             color = if (isGift) Color(0xFF3C2B12) else if (mine) Color(0xFF182235) else Color(0xFF182235),
