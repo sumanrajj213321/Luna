@@ -710,6 +710,7 @@ service cloud.firestore {
             false
         || (isSignedIn() && isValidId(userId) &&
             request.auth.uid == userId &&
+            ('giftRecordPrivate' in incoming()) &&
             incoming().giftRecordPrivate is bool &&
             incoming().diff(existing()).affectedKeys().hasOnly(['giftRecordPrivate']))
         || (
