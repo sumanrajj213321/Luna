@@ -2280,9 +2280,9 @@ fun FamilyInboxChatScreenInternal(
                             GiftCatalogArtwork(gift = gift, modifier = Modifier.size(54.dp))
                             Text(gift.name, color = Color(0xFFF4EDF8), style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("🪙", fontSize = 11.sp)
-                                Text("${gift.coinCost}", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                VibeCoinIcon(Modifier.size(13.dp))
+                                Text("${gift.coinCost}", color = Color(0xFFE7C878), style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
