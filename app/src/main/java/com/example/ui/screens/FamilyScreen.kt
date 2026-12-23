@@ -1983,6 +1983,13 @@ fun FamilyInboxChatScreenInternal(
     var selectedFamilyGiftQuantity by remember { mutableStateOf(1L) }
     val gifts = remember { VibeCatalogDefaults.defaultGifts.filter { it.active && it.coinCost > 0L } }
 
+    LaunchedEffect(members, currentUser.userId) {
+        if (giftRecipient == null && members.size == 1 &&
+            (members.firstOrNull()?.get("userId") as? String) == currentUser.userId) {
+            giftRecipient = members.first()
+        }
+    }
+
     DisposableEffect(familyId) {
         val messageReg = db.collection("families").document(familyId).collection("messages")
             .orderBy("createdAt").limit(150)
@@ -2196,13 +2203,14 @@ fun FamilyInboxChatScreenInternal(
             title = { Text("Choose a gifts recipient") },
             text = {
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(members.filter { (it["userId"] as? String) != currentUser.userId }, key = { it["userId"] as? String ?: it.hashCode().toString() }) { member ->
+                    items(members, key = { it["userId"] as? String ?: it.hashCode().toString() }) { member ->
+                        val memberId = member["userId"] as? String ?: ""
                         val avatar = member["avatarUrl"] as? String ?: member["photoUrl"] as? String ?: ""
                         val name = member["username"] as? String ?: "Member"
                         Row(Modifier.fillMaxWidth().clickable { giftRecipient = member; showRecipientPicker = false }.padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             VibeAvatar(avatarUrl = avatar, username = name, size = 42.dp)
-                            Text(name, modifier = Modifier.weight(1f))
+                            Text(if (memberId == currentUser.userId) "$name (You · self gift)" else name, modifier = Modifier.weight(1f))
                         }
                     }
                 }
