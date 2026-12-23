@@ -312,7 +312,8 @@ fun RoomGiftStoreSheet(
             val canAfford = giftToSend != null && currentUser.coinBalance >= totalCost &&
                 stageRecipients.isNotEmpty() && (sendToAll || recipientToSend != null)
 
-            // Fixed bottom action strip, like the video: quantity and SEND stay visible.
+            // The paid-send controls are hidden while browsing claimed Bag rewards.
+            if (selectedCategory != "Bag") {
             Row(
                 modifier = Modifier.fillMaxWidth().height(46.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -388,6 +389,7 @@ fun RoomGiftStoreSheet(
                 ) {
                     Text("SEND", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
                 }
+            }
             }
         }
     }
