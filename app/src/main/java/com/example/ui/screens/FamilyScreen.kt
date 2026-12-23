@@ -2228,10 +2228,11 @@ fun FamilyInboxChatScreenInternal(
             }
         ) {
             Column(
-                Modifier.fillMaxWidth().fillMaxHeight(0.47f)
+                Modifier.fillMaxWidth().fillMaxHeight(0.50f)
                     .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
+                Text("Send Family Gift", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF24202D)).clickable { showRecipientPicker = true }.padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Choose a gifts recipient >", color = Color.White, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -2278,6 +2279,10 @@ fun FamilyInboxChatScreenInternal(
                         }
                     }
                 }
+                errorText?.let { message ->
+                    Text(message, color = Color(0xFFFF8A8A), style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp))
+                }
                 val chosenGift = selectedFamilyGift
                 val totalCost = (chosenGift?.coinCost ?: 0L) * selectedFamilyGiftQuantity
                 var comboMenuExpanded by remember { mutableStateOf(false) }
@@ -2285,8 +2290,8 @@ fun FamilyInboxChatScreenInternal(
                     horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Surface(shape = RoundedCornerShape(9.dp), color = Color(0xFF302A3A)) {
                         Row(Modifier.padding(horizontal = 7.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("🪙", fontSize = 15.sp); Spacer(Modifier.width(3.dp))
-                            Text("${currentUser.coinBalance}", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            VibeCoinIcon(Modifier.size(18.dp)); Spacer(Modifier.width(4.dp))
+                            Text("Balance: ${currentUser.coinBalance}", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                         }
                     }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
