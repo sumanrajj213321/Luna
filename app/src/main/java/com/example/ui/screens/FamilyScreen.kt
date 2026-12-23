@@ -1314,7 +1314,7 @@ private fun FamilyDailyContent(
         taskBusy = task
         FirebaseFunctions.getInstance("asia-south1").getHttpsCallable("claimFamilyDailyTask")
             .call(mapOf("familyId" to familyId, "task" to task))
-            .addOnSuccessListener { taskBusy = ""; taskMessage = "Coins claimed successfully!" }
+            .addOnSuccessListener { taskBusy = ""; taskMessage = "Coins claimed successfully!"; playClaimSound() }
             .addOnFailureListener { error -> taskBusy = ""; taskMessage = error.localizedMessage ?: "Claim failed." }
     }
     val purple = Color(0xFF9B18E8)
@@ -1332,9 +1332,12 @@ private fun FamilyDailyContent(
     )
 
     fun playClaimSound() {
-        val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 82)
-        tone.startTone(ToneGenerator.TONE_PROP_ACK, 260)
-        Handler(Looper.getMainLooper()).postDelayed({ tone.release() }, 350)
+        val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
+        tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 120)
+        Handler(Looper.getMainLooper()).postDelayed({ tone.startTone(ToneGenerator.TONE_PROP_ACK, 170) }, 130)
+        Handler(Looper.getMainLooper()).postDelayed({ tone.startTone(ToneGenerator.TONE_PROP_BEEP, 140) }, 310)
+        Handler(Looper.getMainLooper()).postDelayed({ tone.startTone(ToneGenerator.TONE_PROP_ACK, 240) }, 460)
+        Handler(Looper.getMainLooper()).postDelayed({ tone.release() }, 740)
     }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
