@@ -1555,7 +1555,7 @@ private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
                         Spacer(Modifier.height(8.dp))
                         Text(member["username"] as? String ?: "Member", color = Color(0xFF33333A), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                         Surface(color = Color(0xFFFFD9E4), shape = RoundedCornerShape(4.dp)) {
-                            Text(member["role"] as? String ?: "Member", color = Color(0xFFFF4D83), modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
+                            Text(if ((member["role"] as? String) == "Owner") "Leader" else (member["role"] as? String ?: "Member"), color = Color(0xFFFF4D83), modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
                         }
                         Text(metric + " " + ((member[field] as? Number)?.toLong() ?: 0L).toString(), color = metricColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                     }
@@ -1569,7 +1569,7 @@ private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(member["username"] as? String ?: "Member", color = Color(0xFF33333A), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
                         Surface(color = Color(0xFFFFD9E4), shape = RoundedCornerShape(4.dp)) {
-                            Text(member["role"] as? String ?: "Member", color = Color(0xFFFF4D83), modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall)
+                            Text(if ((member["role"] as? String) == "Owner") "Leader" else (member["role"] as? String ?: "Member"), color = Color(0xFFFF4D83), modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall)
                         }
                         Text(metric + " " + score.toString(), color = metricColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                     }
@@ -1693,7 +1693,7 @@ private fun FamilyMembersContent(
     onMemberLongPress: (Map<String, Any>) -> Unit
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(20.dp)) {
+        Surface(color = Color(0xFFFFFBFF), contentColor = Color(0xFF35105B), shape = RoundedCornerShape(20.dp), modifier = Modifier.border(1.dp, Color(0xFFE8D5FA), RoundedCornerShape(20.dp))) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("All Family Members", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 members.sortedBy { member -> when (member["role"] as? String) { "Owner", "Leader" -> 0; "Co-Leader" -> 1; "Admin" -> 2; else -> 3 } }.forEach { member ->
@@ -1838,10 +1838,11 @@ private fun FamilyJoinRequestsCard(
     onRespond: (String, Boolean) -> Unit
 ) {
     Surface(
-        color = Color(0xFF111A2A),
-        contentColor = Color(0xFFF7F3E8),
+        color = Color(0xFFFFFBFF),
+        contentColor = Color(0xFF35105B),
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+            .border(1.dp, Color(0xFFE8D5FA), RoundedCornerShape(20.dp))
             .border(1.dp, Color(0xFFB88A3B), RoundedCornerShape(20.dp))
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
