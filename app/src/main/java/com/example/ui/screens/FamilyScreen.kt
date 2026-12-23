@@ -948,17 +948,18 @@ private fun FamilyDailyContent(
 ) {
     val weeklyExp = (f["weeklyExp"] as? Number)?.toInt() ?: 0
     var rewardPopup by remember { mutableStateOf<Int?>(null) }
-    val gold = Color(0xFF8B5CC7)
-    val goldDeep = Color(0xFFBCA5D8)
-    val teal = Color(0xFFF0EAF6)
-    val mint = Color(0xFFDA72B8)
-    data class FamilyTask(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val reward: String, val action: String)
+    val purple = Color(0xFF9B18E8)
+    val deepPurple = Color(0xFF35105B)
+    val border = Color(0xFFE8D5FA)
+    val cardBrush = Brush.linearGradient(listOf(Color(0xFFFFFCFF), Color(0xFFF5EAFE), Color(0xFFFFF8FF)))
+    val buttonBrush = Brush.linearGradient(listOf(Color(0xFFD32CFA), Color(0xFF9410DF)))
+    data class FamilyTask(val icon: String, val title: String, val reward: String, val action: String)
     val tasks = listOf(
-        FamilyTask(Icons.Default.CalendarMonth, "Family Check-in", "+500 Coins", "CHECK IN"),
-        FamilyTask(Icons.Default.ChatBubbleOutline, "Send a message in Family group chat", "+500 Coins", "OPEN CHAT"),
-        FamilyTask(Icons.Default.CardGiftcard, "Send gifts to a family member", "+500 Coins", "SEND GIFT"),
-        FamilyTask(Icons.Default.EventSeat, "Seat in a chat room for 5 mins", "+2,000 Coins", "GO TO ROOM"),
-        FamilyTask(Icons.Default.Groups, "Interact with family members (Like/Reply)", "+500 Coins", "INTERACT")
+        FamilyTask("🗓️", "Family Check-in", "+500 Coins", "CHECK IN"),
+        FamilyTask("💬", "Send a message in Family group chat", "+500 Coins", "OPEN CHAT"),
+        FamilyTask("🎁", "Send gifts to a family member", "+500 Coins", "SEND GIFT"),
+        FamilyTask("🎙️", "Seat in a chat room for 5 mins", "+2,000 Coins", "GO TO ROOM"),
+        FamilyTask("💖", "Interact with family members (Like/Reply)", "+500 Coins", "INTERACT")
     )
 
     fun playClaimSound() {
@@ -967,67 +968,32 @@ private fun FamilyDailyContent(
         Handler(Looper.getMainLooper()).postDelayed({ tone.release() }, 350)
     }
 
-    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Surface(
             color = Color.Transparent,
-            contentColor = Color(0xFF352B43),
-            shape = RoundedCornerShape(26.dp),
-            modifier = Modifier.fillMaxWidth()
-                .border(2.dp, Brush.linearGradient(listOf(Color(0xFFE7DDF2), Color(0xFFBFA6DC), Color(0xFFF2D8EA))), RoundedCornerShape(26.dp))
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.fillMaxWidth().border(1.5.dp, border, RoundedCornerShape(24.dp))
         ) {
             Column(
-                Modifier.fillMaxWidth().background(
-                    Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF7F3FB))),
-                    RoundedCornerShape(26.dp)
-                ).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                Modifier.fillMaxWidth().background(cardBrush).padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Weekly EXP", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                    Text("Rankings ›", color = Color(0xFFE0C477), fontWeight = FontWeight.Bold, modifier = Modifier.clickable { rewardPopup = -1 })
+                    Text("Weekly EXP", color = deepPurple, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                    Text("Rankings ›", color = purple, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { rewardPopup = -1 })
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.width(76.dp)) {
-                        Text("EXP", color = mint, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                        Text(weeklyExp.toString(), color = Color(0xFF352B43))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.width(70.dp)) {
+                        Text("EXP", color = purple, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+                        Text(weeklyExp.toString(), color = deepPurple, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     }
-                    listOf(18000, 30000, 48000, 75000).forEach { target ->
+                    Box(Modifier.width(1.dp).height(58.dp).background(Color(0xFFD6B8EF)))
+                    listOf(18000 to "🎁", 30000 to "🎼", 48000 to "💿", 75000 to "🎧").forEach { (target, icon) ->
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(when (target) { 18000 -> "🎁"; 30000 -> "🎼"; 48000 -> "💿"; else -> "🎧" }, fontSize = 34.sp, modifier = Modifier.padding(bottom = 2.dp))
-                            Text(target.toString(), color = Color(0xFF8B5CC7), style = MaterialTheme.typography.labelMedium)
+                            Text(icon, fontSize = 37.sp)
+                            Text("%,d".format(target), color = deepPurple, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
                         }
-                    }
-                }
-                Surface(
-                    color = Color(0xFFF4EFF8),
-                    contentColor = Color.White,
-                    shape = RoundedCornerShape(22.dp),
-                    modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFE4D7F0), Color(0xFFB99BD7), Color(0xFFF0D5E8))), RoundedCornerShape(22.dp))
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("✨🫙", fontSize = 58.sp)
-                        Spacer(Modifier.width(18.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("🧴", fontSize = 24.sp)
-                            Text("Gifts sent", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-                            Text("${(f["weeklyGiftsSent"] as? Number)?.toLong() ?: 0L}/2000", color = Color(0xFFE7C878), style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
-                    }
-                }
-                Surface(
-                    color = Color(0xFFF7F5FA),
-                    contentColor = gold,
-                    shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFE4D7F0), Color(0xFFB99BD7), Color(0xFFF0D5E8))), RoundedCornerShape(20.dp))
-                ) {
-                    Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("✨", fontSize = 34.sp)
-                        Spacer(Modifier.width(12.dp))
-                        Text("Free draw chance rewards", color = Color(0xFF8B5CC7), fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                        Text("▥  🎁", fontSize = 23.sp)
-                        Text("›", color = Color(0xFF8B5CC7), style = MaterialTheme.typography.headlineSmall)
+                        if (target != 75000) Box(Modifier.width(1.dp).height(48.dp).background(Color(0xFFD6B8EF)))
                     }
                 }
             }
@@ -1035,45 +1001,46 @@ private fun FamilyDailyContent(
 
         Surface(
             color = Color.Transparent,
-            contentColor = Color(0xFF352B43),
-            shape = RoundedCornerShape(26.dp),
-            modifier = Modifier.fillMaxWidth()
-                .border(2.dp, Brush.linearGradient(listOf(Color(0xFFE4D7F0), Color(0xFFB99BD7), Color(0xFFF0D5E8))), RoundedCornerShape(26.dp))
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.fillMaxWidth().border(1.5.dp, border, RoundedCornerShape(24.dp))
         ) {
             Column(
-                Modifier.fillMaxWidth().background(
-                    Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF7F3FB))),
-                    RoundedCornerShape(26.dp)
-                ).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                Modifier.fillMaxWidth().background(cardBrush).padding(horizontal = 12.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Daily Tasks", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                    Text("Daily Tasks", color = deepPurple, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.width(8.dp))
-                    Text("(0/5)", color = mint, fontWeight = FontWeight.Bold)
+                    Text("(0/5)", color = purple, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                 }
                 tasks.forEachIndexed { index, task ->
                     Surface(
-                        color = Color(0xFFF7F5FA),
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFE4D7F0), Color(0xFFB99BD7), Color(0xFFF0D5E8))), RoundedCornerShape(18.dp))
+                        color = Color.Transparent,
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.fillMaxWidth().border(1.5.dp, border, RoundedCornerShape(20.dp))
                     ) {
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
+                            Modifier.fillMaxWidth().background(cardBrush).padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(when (index) { 0 -> "🗓️"; 1 -> "💬"; 2 -> "🎁"; 3 -> "🎙️"; else -> "💖" }, fontSize = 36.sp, modifier = Modifier.padding(vertical = 2.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(task.title, color = Color(0xFF40364C), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyLarge)
-                                Text(task.reward, color = gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                            Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) {
+                                Text(task.icon, fontSize = 38.sp)
                             }
-                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(if (index == 3) "0/5 min" else "0/1", color = Color(0xFF81778F), style = MaterialTheme.typography.labelSmall)
-                                Surface(
-                                    color = Color(0xFFE9DDF4),
-                                    shape = RoundedCornerShape(22.dp),
-                                    modifier = Modifier.border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFE4D7F0), Color(0xFFB99BD7), Color(0xFFF0D5E8))), RoundedCornerShape(22.dp))
+                            Box(Modifier.width(2.dp).height(48.dp).background(Color(0xFFD0A5F0)))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(task.title, color = deepPurple, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, lineHeight = 19.sp)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("🟡", fontSize = 15.sp)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(task.reward, color = deepPurple, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                                }
+                            }
+                            Spacer(Modifier.width(6.dp))
+                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text(if (index == 3) "0/5 min" else "0/1", color = deepPurple, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                Box(
+                                    modifier = Modifier.background(buttonBrush, RoundedCornerShape(24.dp))
                                         .clickable {
                                             when (index) {
                                                 1 -> onOpenChat()
@@ -1083,10 +1050,10 @@ private fun FamilyDailyContent(
                                                     rewardPopup = if (index == 3) 2000 else 500
                                                 }
                                             }
-                                        }
+                                        }.padding(horizontal = 14.dp, vertical = 9.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text(task.action, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                        color = Color(0xFF67458B), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
+                                    Text(task.action, color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
                                 }
                             }
                         }
@@ -1104,18 +1071,10 @@ private fun FamilyDailyContent(
             ) {
                 Image(
                     painter = painterResource(if (amount == 2000) R.drawable.coins_2000claim else R.drawable.coins_500claim),
-                    contentDescription = "Reward preview. Tap to close.",
+                    contentDescription = "Coin reward",
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.FillBounds
+                    contentScale = ContentScale.Fit
                 )
-                Box(
-                    modifier = Modifier.align(Alignment.Center).offset(y = (-maxHeight * 0.075f))
-                        .size(width = maxWidth * 0.36f, height = maxHeight * 0.34f)
-                        .clip(RoundedCornerShape(50)).background(Color(0xFF0B1220)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    VibeCoinIcon(modifier = Modifier.fillMaxSize().padding(10.dp), pile = true)
-                }
             }
         }
     }
