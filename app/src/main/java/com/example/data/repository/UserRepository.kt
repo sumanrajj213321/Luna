@@ -13,6 +13,7 @@ import com.example.data.model.FollowEdge
 import com.example.data.model.PrivateAccount
 import com.example.data.model.RoomCreationLock
 import com.example.data.model.UserProfile
+import com.example.data.remote.AppDataClient
 import com.example.data.model.VibeCatalogDefaults
 import com.example.util.countryOptionForName
 import com.google.firebase.Firebase
@@ -38,6 +39,8 @@ import kotlinx.coroutines.tasks.await
 import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.time.Instant
+import org.json.JSONObject
 import java.util.Locale
 import kotlin.math.abs
 
@@ -190,16 +193,88 @@ class UserRepository(
         }
     }
 
+    private fun profileFromD1Json(json: String, uid: String): UserProfile {
+        val root = JSONObject(json)
+        val data = root.getJSONObject("profile")
+        fun str(key: String, fallback: String = "") = data.optString(key, fallback).takeUnless { it == "null" } ?: fallback
+        fun long(key: String, fallback: Long = 0L) = if (data.has(key) && !data.isNull(key)) data.optLong(key, fallback) else fallback
+        fun bool(key: String, fallback: Boolean = false) = if (data.has(key) && !data.isNull(key)) data.optBoolean(key, fallback) else fallback
+        fun strings(key: String): List<String> {
+            val array = data.optJSONArray(key) ?: return emptyList()
+            return (0 until array.length()).mapNotNull { index -> array.optString(index).takeIf { it.isNotBlank() } }
+        }
+        fun timestamp(value: Any?): Timestamp? = try {
+            val raw = value as? String ?: return null
+            Timestamp(Date.from(Instant.parse(raw)))
+        } catch (_: Exception) { null }
+        fun time(key: String): Timestamp? = timestamp(data.opt(key))
+        fun timeMap(key: String): Map<String, Timestamp> {
+            val values = data.optJSONObject(key) ?: return emptyMap()
+            val result = mutableMapOf<String, Timestamp>()
+            val keys = values.keys()
+            while (keys.hasNext()) {
+                val item = keys.next()
+                timestamp(values.opt(item))?.let { result[item] = it }
+            }
+            return result
+        }
+        return UserProfile(
+            id = uid, userId = str("userId", uid), vibeId = str("vibeId"),
+            username = str("username", "VibeStar"), bio = str("bio"),
+            profileTags = strings("profileTags"), avatarUrl = str("avatarUrl"), coverUrl = str("coverUrl"),
+            gender = str("gender", "UNSPECIFIED"), genderChangeCount = long("genderChangeCount"),
+            age = long("age"), dateOfBirth = str("dateOfBirth"), location = str("location"),
+            countryLastChangedAt = time("countryLastChangedAt"), profileSetupComplete = bool("profileSetupComplete"),
+            showAge = bool("showAge"), showGender = bool("showGender", true), showOnlineStatus = bool("showOnlineStatus", true),
+            online = bool("online", true), lastSeenAt = time("lastSeenAt"), level = long("level", 1L),
+            xp = long("xp"), vipLevel = long("vipLevel"), vipExpiresAt = time("vipExpiresAt"),
+            ownedTitleIds = strings("ownedTitleIds"), activeTitleId = str("activeTitleId"),
+            activeTitleIds = strings("activeTitleIds"), titleExpiresAt = timeMap("titleExpiresAt"),
+            ownedFrameIds = strings("ownedFrameIds"), activeFrameId = str("activeFrameId"),
+            officialFrameEquipped = bool("officialFrameEquipped"), frameExpiresAt = timeMap("frameExpiresAt"),
+            newcomerFrameGrantedAt = time("newcomerFrameGrantedAt"), newcomerFrameExpiresAt = time("newcomerFrameExpiresAt"),
+            newcomerFrameWelcomeSeen = bool("newcomerFrameWelcomeSeen"), ownedBadgeIds = strings("ownedBadgeIds"),
+            activeBadgeIds = strings("activeBadgeIds"), coinBalance = long("coinBalance", 500L),
+            totalGiftsReceived = long("totalGiftsReceived"), totalGiftsSent = long("totalGiftsSent"),
+            totalGiftCoinsReceived = long("totalGiftCoinsReceived"), totalGiftCoinsSent = long("totalGiftCoinsSent"),
+            dailyGiftCoinsReceived = long("dailyGiftCoinsReceived"), dailyGiftCoinsSent = long("dailyGiftCoinsSent"),
+            dailyGiftCoinsDate = str("dailyGiftCoinsDate"), weeklyGiftCoinsReceived = long("weeklyGiftCoinsReceived"),
+            weeklyGiftCoinsSent = long("weeklyGiftCoinsSent"), weeklyGiftCoinsWeek = str("weeklyGiftCoinsWeek"),
+            followersCount = long("followersCount"), followingCount = long("followingCount"),
+            accountStatus = str("accountStatus", "ACTIVE"), role = str("role", "USER"),
+            lastDailyClaimDay = str("lastDailyClaimDay"), lastDailyClaimAt = time("lastDailyClaimAt"),
+            loginRewardStreakDay = long("loginRewardStreakDay"), loginRewardLastDay = str("loginRewardLastDay"),
+            hasCreatedRoom = bool("hasCreatedRoom"), createdRoomId = str("createdRoomId"),
+            createdAt = time("createdAt"), updatedAt = time("updatedAt")
+        )
+    }
+
     suspend fun getUserProfileOnce(userId: String): Result<UserProfile?> {
         val docPath = "users/$userId"
+        val currentUid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Sign in required"))
         return try {
-            requireUserId()
             val snap = db.collection("users").document(userId).get().await()
             val profile = snap.toObject(UserProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
             Result.success(profile)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // D1 contains the verified import snapshot. Use it only as a read fallback
+            // for the signed-in user's own profile; never substitute another user's data.
+            if (userId == currentUid) {
+                try {
+                    val response = AppDataClient(auth).getCurrentUserProfile()
+                    if (response.isSuccessful) {
+                        val body = response.body()?.string()
+                            ?: throw IllegalStateException("D1 profile response was empty")
+                        return Result.success(profileFromD1Json(body, currentUid))
+                    }
+                } catch (fallbackError: CancellationException) {
+                    throw fallbackError
+                } catch (fallbackError: Exception) {
+                    Log.w("VibePlayUserRepository", "D1 profile fallback failed; preserving Firestore error.", fallbackError)
+                }
+            }
             handleFirestoreError(e, OperationType.GET, docPath)
             Result.failure(e)
         }
