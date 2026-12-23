@@ -16,6 +16,14 @@ import com.example.data.model.DirectMessage
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.LevelProgression
 import com.example.data.model.UserProfile
+import com.example.data.remote.AppDataClient
+import com.google.firebase.Timestamp
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -55,7 +63,8 @@ private fun familyGiftExpFieldsInbox(family: com.google.firebase.firestore.Docum
 class InboxRepository(
     private val db: FirebaseFirestore,
     private val auth: FirebaseAuth = Firebase.auth,
-    private val appContext: Context? = null
+    private val appContext: Context? = null,
+    private val appDataClient: AppDataClient = AppDataClient()
 ) {
     constructor(context: Context) : this(
         FirebaseFirestore.getInstance(
@@ -118,6 +127,8 @@ class InboxRepository(
         val messages: MutableStateFlow<List<DirectMessage>> = MutableStateFlow(emptyList()),
         val pageMutex: Mutex = Mutex(),
         @Volatile var oldestLoadedDocument: DocumentSnapshot? = null,
+        @Volatile var d1Before: String? = null,
+        @Volatile var d1PagingStarted: Boolean = false,
         @Volatile var initialPageLoaded: Boolean = false,
         @Volatile var reachedBeginning: Boolean = false
     )
@@ -162,22 +173,113 @@ class InboxRepository(
         }
     }
 
-    /** Fetch the next 10 older messages. Returns false when there are no more. */
+    private fun parseD1Message(item: JSONObject): DirectMessage {
+        val data = item.optJSONObject("data") ?: JSONObject()
+        val participants = data.optJSONArray("participantIds").toStringList()
+        val deletedFor = data.optJSONArray("deletedFor").toStringList()
+        val createdAtText = data.optString("createdAt").takeIf { it.isNotBlank() && it != "null" }
+        val createdAt = createdAtText?.let { value ->
+            try {
+                val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+                    timeZone = TimeZone.getTimeZone("UTC")
+                    isLenient = false
+                }
+                Timestamp(parser.parse(value) ?: return@let null)
+            } catch (_: Exception) {
+                try {
+                    val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
+                        timeZone = TimeZone.getTimeZone("UTC")
+                        isLenient = false
+                    }
+                    Timestamp(parser.parse(value) ?: return@let null)
+                } catch (_: Exception) { null }
+            }
+        }
+        return DirectMessage(
+            id = item.optString("id"),
+            participantIds = participants,
+            senderId = data.optString("senderId"),
+            senderName = data.optString("senderName"),
+            senderAvatarUrl = data.optString("senderAvatarUrl"),
+            senderGender = data.optString("senderGender", "UNSPECIFIED"),
+            type = data.optString("type", "TEXT"),
+            text = data.optString("text"),
+            imageUri = data.optString("imageUri"),
+            imageData = data.optString("imageData"),
+            giftId = data.optString("giftId"),
+            giftName = data.optString("giftName"),
+            giftEmoji = data.optString("giftEmoji"),
+            giftCoins = data.optLong("giftCoins"),
+            giftQuantity = data.optLong("giftQuantity", 1L),
+            recipientId = data.optString("recipientId"),
+            recipientName = data.optString("recipientName"),
+            read = data.optBoolean("read"),
+            deletedFor = deletedFor,
+            recalled = data.optBoolean("recalled"),
+            replyToId = data.optString("replyToId"),
+            replyToSenderId = data.optString("replyToSenderId"),
+            replyToSenderName = data.optString("replyToSenderName"),
+            replyToText = data.optString("replyToText"),
+            voiceData = data.optString("voiceData"),
+            voiceDurationMs = data.optLong("voiceDurationMs"),
+            createdAt = createdAt
+        )
+    }
+
+    private fun JSONArray?.toStringList(): List<String> {
+        if (this == null) return emptyList()
+        return buildList {
+            for (index in 0 until length()) {
+                val value = optString(index)
+                if (value.isNotBlank() && value != "null") add(value)
+            }
+        }
+    }
+
+    /** Fetch the next 10 older messages from D1, falling back to Firestore if needed. */
     suspend fun loadOlderMessages(conversationId: String): Boolean {
         val session = messageSession(conversationId)
         return session.pageMutex.withLock {
             if (session.reachedBeginning) return@withLock false
-            // Wait briefly for the initial newest-10 listener snapshot to establish its cursor.
             var waitCount = 0
             while (!session.initialPageLoaded && waitCount < 40) {
                 kotlinx.coroutines.delay(50L)
                 waitCount++
             }
-            val cursor = session.oldestLoadedDocument ?: return@withLock false
+            val firestoreCursor = session.oldestLoadedDocument ?: return@withLock false
+            val before = if (session.d1PagingStarted) session.d1Before else firestoreCursor.id
+
+            try {
+                val response = appDataClient.getMessages(conversationId, limit = 10, before = before)
+                if (response.isSuccessful) {
+                    val payload = response.body()?.string()?.let(::JSONObject)
+                        ?: throw IllegalStateException("D1 returned an empty inbox page")
+                    val rows = payload.optJSONArray("messages") ?: JSONArray()
+                    val older = buildList {
+                        for (index in 0 until rows.length()) {
+                            add(parseD1Message(rows.getJSONObject(index)))
+                        }
+                    }
+                    if (older.isNotEmpty()) {
+                        session.messages.value = (session.messages.value + older)
+                            .associateBy { it.id }.values
+                            .sortedBy { it.createdAt?.toDate()?.time ?: Long.MAX_VALUE }
+                    }
+                    session.d1PagingStarted = true
+                    session.d1Before = payload.optString("nextBefore").takeIf { it.isNotBlank() && it != "null" }
+                    session.reachedBeginning = !payload.optBoolean("hasMore") || older.isEmpty()
+                    return@withLock older.isNotEmpty()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Keep the established Firestore path as a safe fallback during migration.
+            }
+
             val page = db.collection("conversations").document(conversationId)
                 .collection("messages")
                 .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
-                .startAfter(cursor)
+                .startAfter(firestoreCursor)
                 .limit(10)
                 .get()
                 .await()
@@ -192,8 +294,7 @@ class InboxRepository(
             session.oldestLoadedDocument = page.documents.lastOrNull()
             session.reachedBeginning = page.documents.size < 10
             session.messages.value = (session.messages.value + older)
-                .associateBy { it.id }
-                .values
+                .associateBy { it.id }.values
                 .sortedBy { it.createdAt?.seconds ?: Long.MAX_VALUE }
             true
         }
