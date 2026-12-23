@@ -23,6 +23,7 @@ import com.example.data.model.VoiceRoom
 import com.example.data.model.VoiceSeat
 import com.example.data.model.VoiceStage
 import com.example.data.repository.RoomRepository
+import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -270,7 +271,18 @@ class RoomViewModel(
                                 .onFailure { error ->
                                     Log.w(TAG, "Room presence heartbeat failed", unwrapFirestoreError(error))
                                 }
-                            delay(25_000L)
+                            val isSeated = rawSeats.value.any { it.isOccupied && it.occupantId == currentUserId } ||
+                                partnerSeat.value?.occupantId == currentUserId
+                            if (isSeated) {
+                                runCatching {
+                                    FirebaseFunctions.getInstance("asia-south1")
+                                        .getHttpsCallable("recordFamilyRoomSeatMinute")
+                                        .call(mapOf("roomId" to roomId)).await()
+                                }.onFailure { error ->
+                                    Log.d(TAG, "Family seated-minute tracking skipped", unwrapFirestoreError(error))
+                                }
+                            }
+                            delay(60_000L)
                         }
                     }
                     roomSessionJob?.cancel()
