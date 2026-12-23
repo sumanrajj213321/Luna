@@ -825,17 +825,36 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    if (familyCover.isNotBlank()) {
-                                        AsyncImage(
-                                            model = familyCover,
-                                            contentDescription = "Family cover",
-                                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(50)),
-                                            contentScale = ContentScale.Crop
-                                        )
-                                    } else {
-                                        Surface(shape = RoundedCornerShape(50), color = Color(0xFF182235)) {
-                                            Icon(Icons.Filled.Groups, contentDescription = null, tint = FamilyAccent,
-                                                modifier = Modifier.size(64.dp).padding(16.dp))
+                                    Box(
+                                        modifier = Modifier.size(76.dp).clip(RoundedCornerShape(50))
+                                            .background(Brush.sweepGradient(listOf(
+                                                Color(0xFF8B5CC7), Color(0xFFFFB7DC),
+                                                Color(0xFF72DCEB), Color(0xFFB99BE8),
+                                                Color(0xFF8B5CC7)
+                                            )))
+                                            .border(1.5.dp, Color(0xFFFFFFFF), RoundedCornerShape(50))
+                                            .padding(4.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (familyCover.isNotBlank()) {
+                                            AsyncImage(
+                                                model = familyCover,
+                                                contentDescription = "Family cover",
+                                                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(50)),
+                                                contentScale = ContentScale.Crop
+                                            )
+                                        } else {
+                                            Surface(
+                                                shape = RoundedCornerShape(50),
+                                                color = Color(0xFFECE5F7),
+                                                modifier = Modifier.fillMaxSize()
+                                            ) {
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    Icon(Icons.Filled.Groups, contentDescription = null,
+                                                        tint = Color(0xFF8B5CC7),
+                                                        modifier = Modifier.size(30.dp))
+                                                }
+                                            }
                                         }
                                     }
                                     Spacer(Modifier.width(14.dp))
