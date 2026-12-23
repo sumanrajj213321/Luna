@@ -671,7 +671,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             }
         } else {
             val f = family.orEmpty()
-            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.fillMaxSize().background(Color(0xFFFAF8FF)).padding(padding), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
                     val familyHeaderShape = RoundedCornerShape(24.dp)
                     val ownerId = f["ownerId"] as? String ?: ""
