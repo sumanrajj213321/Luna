@@ -549,7 +549,7 @@ fun ImageCropDialog(
                 }
                 val bitmap = sourceBitmap
                 if (bitmap != null) {
-                    Box(Modifier.fillMaxWidth().weight(1f).heightIn(max = 560.dp).clipToBounds().onSizeChanged { previewSize = it }
+                    Box(Modifier.fillMaxWidth().weight(1f).heightIn(max = 420.dp).clipToBounds().onSizeChanged { previewSize = it }
                         .pointerInput(bitmap, previewSize, rotation, flipped) {
                             detectTransformGestures { _, pan, gestureZoom, _ ->
                                 zoom = (zoom * gestureZoom).coerceIn(1f, 5f)
