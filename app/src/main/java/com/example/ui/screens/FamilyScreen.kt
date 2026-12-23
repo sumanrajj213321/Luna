@@ -83,6 +83,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.functions.FirebaseFunctions
 
 private fun familyGiftExpFieldsScreen(family: com.google.firebase.firestore.DocumentSnapshot, coinCost: Long, giftId: String): Map<String, Any> {
     val requirements = listOf(40000L,80000L,160000L,300000L,600000L,1000000L,1400000L,1800000L,2400000L,3100000L,4000000L,5100000L,6500000L,8200000L,10400000L,13100000L,16500000L,20700000L,26000000L,32600000L,40800000L,51100000L,64000000L,80100000L,100200000L,125400000L,156800000L,196100000L,245200000L,306600000L)
@@ -1292,6 +1293,29 @@ private fun FamilyDailyContent(
 ) {
     val weeklyExp = (f["weeklyExp"] as? Number)?.toInt() ?: 0
     var rewardPopup by remember { mutableStateOf<Int?>(null) }
+    var dailyCounts by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
+    var taskBusy by remember { mutableStateOf("") }
+    var taskMessage by remember { mutableStateOf("") }
+    val dayKey = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata") }.format(java.util.Date()) }
+    val dailyProgressRef = remember(familyId, currentUserId, dayKey) {
+        FirebaseFirestore.getInstance().collection("families").document(familyId)
+            .collection("dailyTaskProgress").document("${currentUserId}_${dayKey}")
+    }
+    DisposableEffect(dailyProgressRef) {
+        val registration = dailyProgressRef.addSnapshotListener { snap, _ ->
+            val raw = snap?.get("counts") as? Map<*, *> ?: emptyMap<Any, Any>()
+            dailyCounts = raw.mapNotNull { (key, value) -> (key as? String)?.let { it to ((value as? Number)?.toLong() ?: 0L) } }.toMap()
+        }
+        onDispose { registration.remove() }
+    }
+    fun claimDailyTask(task: String) {
+        if (taskBusy.isNotBlank()) return
+        taskBusy = task
+        FirebaseFunctions.getInstance("asia-south1").getHttpsCallable("claimFamilyDailyTask")
+            .call(mapOf("familyId" to familyId, "task" to task))
+            .addOnSuccessListener { taskBusy = ""; taskMessage = "Coins claimed successfully!" }
+            .addOnFailureListener { error -> taskBusy = ""; taskMessage = error.localizedMessage ?: "Claim failed." }
+    }
     val purple = Color(0xFF9B18E8)
     val deepPurple = Color(0xFF35105B)
     val border = Color(0xFFE8D5FA)
@@ -1388,8 +1412,9 @@ private fun FamilyDailyContent(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Daily Tasks", color = deepPurple, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.width(8.dp))
-                    Text("(0/5)", color = purple, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    Text("(${listOf("checkIn","message","gift","room","interact").count { (dailyCounts[it] ?: 0L) >= if (it == "room") 5L else 1L }}/5)", color = purple, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                 }
+                if (taskMessage.isNotBlank()) Text(taskMessage, color = deepPurple, style = MaterialTheme.typography.labelSmall)
                 tasks.forEachIndexed { index, task ->
                     Surface(
                         color = Color.Transparent,
@@ -1415,22 +1440,31 @@ private fun FamilyDailyContent(
                             }
                             Spacer(Modifier.width(6.dp))
                             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                Text(if (index == 3) "0/5 min" else "0/1", color = deepPurple, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                val taskKey = listOf("checkIn","message","gift","room","interact")[index]
+                                val progress = dailyCounts[taskKey] ?: 0L
+                                val target = if (index == 3) 5L else 1L
+                                val complete = progress >= target
+                                Text(if (index == 3) "${(progress.coerceAtMost(5L))}/5 min" else "${if (complete) 1 else 0}/1", color = deepPurple, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                                 Box(
                                     modifier = Modifier.background(buttonBrush, RoundedCornerShape(24.dp))
-                                        .clickable {
-                                            when (index) {
-                                                1 -> onOpenChat()
-                                                2, 4 -> onOpenMembers()
-                                                else -> {
-                                                    playClaimSound()
-                                                    rewardPopup = if (index == 3) 2000 else 500
+                                        .clickable(enabled = taskBusy.isBlank() && (complete || index == 0 || index == 1 || index == 2 || index == 4)) {
+                                            when {
+                                                complete -> claimDailyTask(taskKey)
+                                                index == 0 -> {
+                                                    taskBusy = taskKey
+                                                    FirebaseFunctions.getInstance("asia-south1").getHttpsCallable("recordFamilyDailyCheckIn")
+                                                        .call(mapOf("familyId" to familyId))
+                                                        .addOnSuccessListener { taskBusy = ""; taskMessage = "Check-in completed. Claim your coins!" }
+                                                        .addOnFailureListener { e -> taskBusy = ""; taskMessage = e.localizedMessage ?: "Check-in failed." }
                                                 }
+                                                index == 1 -> onOpenChat()
+                                                index == 2 || index == 4 -> onOpenMembers()
+                                                else -> taskMessage = "Room time tracking is not connected yet."
                                             }
                                         }.padding(horizontal = 14.dp, vertical = 9.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(task.action, color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text(if (taskBusy == taskKey) "PLEASE WAIT" else if (complete) "CLAIM" else task.action, color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
                                 }
                             }
                         }
