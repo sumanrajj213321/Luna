@@ -1742,6 +1742,7 @@ private fun FamilyActivityContent(
                         val url = post["mediaUrl"] as? String ?: ""
                         if (url.isNotBlank()) Text(url, color = Color(0xFF4776C7), style = MaterialTheme.typography.bodySmall)
                         val postId = post["activityId"] as? String ?: ""
+                        if (tab == "Moment") {
                         var replyText by remember(postId) { mutableStateOf("") }
                         var interactionBusy by remember(postId) { mutableStateOf(false) }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1764,6 +1765,7 @@ private fun FamilyActivityContent(
                                     .addOnSuccessListener { replyText = ""; interactionBusy = false }
                                     .addOnFailureListener { interactionBusy = false }
                             }) { Text("Send") }
+                        }
                         }
                     }
                 }
