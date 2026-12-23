@@ -981,15 +981,26 @@ fun InboxScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    VipShiningNameText(
-                                        text = displayName,
-                                        vipLevel = if (conv.isGroupChat || isOfficialBot) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
-                                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        shimmerDurationMillis = 2300,
-                                        modifier = Modifier.weight(1f, fill = false)
-                                    )
+                                    val inboxVipLevel = if (conv.isGroupChat || isOfficialBot) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
+                                    if (inboxVipLevel > 0L) {
+                                        Text(
+                                            text = displayName,
+                                            color = Color(0xFFFF8A00),
+                                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                    } else {
+                                        VipShiningNameText(
+                                            text = displayName,
+                                            vipLevel = 0L,
+                                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                    }
                                     if (isOfficialBot) {
                                         Surface(
                                             shape = RoundedCornerShape(50),
@@ -1497,13 +1508,24 @@ private fun ChatDetailScreen(
                     )
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            VipShiningNameText(
-                                text = headerTitle,
-                                vipLevel = if (isGroup) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            val headerVipLevel = if (isGroup) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
+                            if (headerVipLevel > 0L) {
+                                Text(
+                                    text = headerTitle,
+                                    color = Color(0xFFFF8A00),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            } else {
+                                VipShiningNameText(
+                                    text = headerTitle,
+                                    vipLevel = 0L,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                             if (!isGroup) VipMiniBadge(peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
                         }
                         Text(
@@ -1688,11 +1710,19 @@ private fun ChatDetailScreen(
                                 ) {
                                     val senderVipLevel = senderProfile?.let { if (it.isVipActive) it.vipLevel else 0L }
                                         ?: if (isMine && currentUser.isVipActive) currentUser.vipLevel else 0L
-                                    VipShiningNameText(
-                                        text = senderName,
-                                        vipLevel = senderVipLevel,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                                    )
+                                    if (senderVipLevel > 0L) {
+                                        Text(
+                                            text = senderName,
+                                            color = Color(0xFFFF8A00),
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                                        )
+                                    } else {
+                                        VipShiningNameText(
+                                            text = senderName,
+                                            vipLevel = 0L,
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                                        )
+                                    }
                                 }
                             }
                             if (msg.replyToId.isNotBlank()) {
