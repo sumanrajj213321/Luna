@@ -2,7 +2,7 @@ name: Firestore Rules Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, work/yuna-isolated-features]
     paths:
       - "firestore.rules"
       - "firestore.test.js"
