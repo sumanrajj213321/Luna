@@ -1527,3 +1527,90 @@ exports.recordEventGiftCoins = onDocumentCreated(
 // Event start/end timestamps are enforced on each gift transaction and by admin actions.
 // No scheduled Cloud Scheduler job is required for this feature.
 
+
+
+// Family daily tasks: server-owned progress and idempotent reward claims.
+const FAMILY_TASK_REWARDS = Object.freeze({ checkIn: 500, message: 500, gift: 500, room: 2000, interact: 500 });
+function istDayKey(date = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+}
+async function incrementFamilyTask(familyId, userId, task, eventId) {
+  if (!FAMILY_TASK_REWARDS[task]) return;
+  const day = istDayKey();
+  const progressRef = db.collection("families").doc(familyId).collection("dailyTaskProgress").doc(userId + "_" + day);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(progressRef);
+    const data = snap.exists ? snap.data() : {};
+    const eventIds = Array.isArray(data.eventIds) ? data.eventIds : [];
+    if (eventIds.includes(eventId)) return;
+    const counts = { ...(data.counts || {}) };
+    counts[task] = Math.min(task === "room" ? 300 : 1, Number(counts[task] || 0) + 1);
+    tx.set(progressRef, {
+      userId, familyId, day, counts,
+      eventIds: [...eventIds.slice(-99), eventId],
+      updatedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+  });
+}
+exports.trackFamilyDailyMessage = onDocumentCreated(
+  { document: "families/{familyId}/messages/{messageId}", region: "asia-south1", retry: true },
+  async (event) => {
+    const data = event.data?.data();
+    if (!data || !data.senderId || !["TEXT", "GIFT"].includes(data.type || "TEXT")) return;
+    await incrementFamilyTask(event.params.familyId, data.senderId, data.type === "GIFT" ? "gift" : "message", event.params.messageId);
+  }
+);
+exports.trackFamilyDailyInteraction = onDocumentCreated(
+  { document: "families/{familyId}/activity/{activityId}/interactions/{interactionId}", region: "asia-south1", retry: true },
+  async (event) => {
+    const data = event.data?.data();
+    if (!data?.userId) return;
+    await incrementFamilyTask(event.params.familyId, data.userId, "interact", event.params.activityId + "_" + event.params.interactionId);
+  }
+);
+exports.recordFamilyDailyCheckIn = onCall({ region: "asia-south1" }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const familyId = String(request.data?.familyId || "");
+  if (!familyId || familyId.length > 128) throw new HttpsError("invalid-argument", "Invalid Family.");
+  const familyRef = db.collection("families").doc(familyId);
+  const memberRef = familyRef.collection("members").doc(request.auth.uid);
+  const member = await memberRef.get();
+  if (!member.exists) throw new HttpsError("permission-denied", "Join the Family first.");
+  const day = istDayKey();
+  const progressRef = familyRef.collection("dailyTaskProgress").doc(request.auth.uid + "_" + day);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(progressRef);
+    const data = snap.exists ? snap.data() : {};
+    const counts = { ...(data.counts || {}) };
+    if (counts.checkIn) throw new HttpsError("already-exists", "Family check-in already completed today.");
+    counts.checkIn = 1;
+    tx.set(progressRef, { userId: request.auth.uid, familyId, day, counts, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  });
+  return { success: true, day };
+});
+exports.claimFamilyDailyTask = onCall({ region: "asia-south1" }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const familyId = String(request.data?.familyId || "");
+  const task = String(request.data?.task || "");
+  const reward = FAMILY_TASK_REWARDS[task];
+  if (!familyId || familyId.length > 128 || !reward) throw new HttpsError("invalid-argument", "Invalid task.");
+  const uid = request.auth.uid;
+  const familyRef = db.collection("families").doc(familyId);
+  const memberRef = familyRef.collection("members").doc(uid);
+  const day = istDayKey();
+  const progressRef = familyRef.collection("dailyTaskProgress").doc(uid + "_" + day);
+  const claimRef = familyRef.collection("dailyTaskClaims").doc(uid + "_" + day + "_" + task);
+  const userRef = db.collection("users").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const [member, progress, claim, user] = await Promise.all([tx.get(memberRef), tx.get(progressRef), tx.get(claimRef), tx.get(userRef)]);
+    if (!member.exists || !user.exists) throw new HttpsError("permission-denied", "Family membership required.");
+    if (claim.exists) throw new HttpsError("already-exists", "This task reward was already claimed today.");
+    const count = Number(progress.data()?.counts?.[task] || 0);
+    const target = task === "room" ? 5 : 1;
+    if (count < target) throw new HttpsError("failed-precondition", "Complete the task before claiming.");
+    const balance = Number(user.get("coinBalance") || 0);
+    tx.update(userRef, { coinBalance: balance + reward, updatedAt: FieldValue.serverTimestamp() });
+    tx.create(claimRef, { userId: uid, familyId, task, day, reward, claimedAt: FieldValue.serverTimestamp() });
+  });
+  return { success: true, reward, task, day };
+});
