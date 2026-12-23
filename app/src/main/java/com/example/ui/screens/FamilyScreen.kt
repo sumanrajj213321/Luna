@@ -1132,7 +1132,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                     }
                                     Spacer(Modifier.width(14.dp))
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text("❤️ ${f["name"] as? String ?: "Family"} [Family]",
+                                        Text("${f["name"] as? String ?: "Family"} [Family]",
                                             fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text("Open Family group chat", color = Color(0xFFCFB5E4),
                                             style = MaterialTheme.typography.bodyMedium)
