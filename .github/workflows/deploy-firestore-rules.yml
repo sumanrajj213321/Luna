@@ -54,8 +54,8 @@ jobs:
         run: |
           npx firebase emulators:exec --config "$GITHUB_WORKSPACE/firebase.json" --only firestore --project demo-no-project "cd \"$GITHUB_WORKSPACE\" && node --test \"$GITHUB_WORKSPACE/firestore.test.js\""
 
-      - name: Install Firebase CLI
-        run: npm install --global firebase-tools
+      - name: Verify pinned Firebase CLI
+        run: npx firebase --version
 
       - name: Configure Firebase service account
         env:
@@ -69,4 +69,4 @@ jobs:
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
 
       - name: Deploy Firestore Rules
-        run: firebase deploy --only firestore:rules --project vibeplay-anshu --non-interactive
+        run: npx firebase deploy --only firestore:rules --project vibeplay-anshu --non-interactive
