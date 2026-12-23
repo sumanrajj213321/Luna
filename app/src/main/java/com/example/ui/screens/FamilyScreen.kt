@@ -749,8 +749,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         check(fs.exists() && ms.exists() && us.exists()) { "Family membership was not found." }
                         check(fs.getString("ownerId") != currentUser.userId && ms.getString("role") != "Owner") { "The Family leader must transfer leadership before leaving." }
                         val ids = (fs.get("memberIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-                        check(currentUser.userId in ids) { "You are not a member of this Family." }
-                        tx.update(familyRef, mapOf("memberIds" to FieldValue.arrayRemove(currentUser.userId), "memberCount" to ((fs.getLong("memberCount") ?: ids.size.toLong()) - 1L).coerceAtLeast(1L), "updatedAt" to FieldValue.serverTimestamp()))
+                        check(currentUser.userId in ids && ids.size > 1) { "You are not a removable member of this Family." }
+                        tx.update(familyRef, mapOf("memberIds" to FieldValue.arrayRemove(currentUser.userId), "memberCount" to (ids.size - 1), "updatedAt" to FieldValue.serverTimestamp()))
                         tx.delete(memberRef); tx.delete(membershipRef)
                     }.addOnSuccessListener { busy = false; showLeaveFamilyDialog = false; familyId = null; family = null; members = emptyList(); selectedTab = "Daily" }
                      .addOnFailureListener { busy = false; error = it.localizedMessage ?: "Could not leave Family."; showLeaveFamilyDialog = false }
