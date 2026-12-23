@@ -123,6 +123,11 @@ private fun formatFamilyMessageTime(value: Any?): String {
 }
 
 private val FamilyAccent = Color(0xFF8B5CC7)
+private fun familyCapacity(level: Int): Int = level.coerceIn(1, 30) * 50
+private fun familyLevelColor(level: Int): Color {
+    val colors = listOf(0xFF8B5CC7,0xFF00AFA3,0xFF2878D0,0xFFD18A16,0xFF269B58,0xFFD94B55,0xFF9B59B6,0xFF1689A8,0xFF6C7D20,0xFFE07832,0xFF5265C9,0xFFB63D8D,0xFF397F72,0xFF805A36,0xFF44546A,0xFFB06B22,0xFF5B8C2A,0xFFAD465F,0xFF386CA8,0xFF8062B5,0xFF168C83,0xFFC05D2B,0xFF647AAB,0xFF9A7B22,0xFF4E8A58,0xFFB04C9B,0xFF2F7C9B,0xFF8C573E,0xFF5D6D35,0xFFB34C43)
+    return Color(colors[level.coerceIn(1,30)-1])
+}
 private val FAMILY_LEVEL_EXP_REQUIREMENTS = listOf(
     40_000L, 80_000L, 160_000L, 300_000L, 600_000L, 1_000_000L,
     1_400_000L, 1_800_000L, 2_400_000L, 3_100_000L, 4_000_000L,
@@ -143,6 +148,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var joinRequests by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var familyMessages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var familyActivity by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var discoverFamilies by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var showLeaveFamilyDialog by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf("Daily") }
     var name by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
@@ -261,6 +268,10 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         var joinRequestsReg: com.google.firebase.firestore.ListenerRegistration? = null
         var messagesReg: com.google.firebase.firestore.ListenerRegistration? = null
         var activityReg: com.google.firebase.firestore.ListenerRegistration? = null
+        val discoverReg = db.collection("families").orderBy("updatedAt", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(30).addSnapshotListener { result, discoverError ->
+            if (discoverError != null) error = discoverError.localizedMessage
+            discoverFamilies = result?.documents?.mapNotNull { it.data?.plus("familyId" to it.id) } ?: emptyList()
+        }
         val membershipReg = db.collection("users").document(currentUser.userId)
             .collection("family").document("current")
             .addSnapshotListener { snap, e ->
@@ -310,7 +321,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         }
                 } else { family = null; members = emptyList(); joinRequests = emptyList(); familyMessages = emptyList(); familyActivity = emptyList() }
             }
-        onDispose { membershipReg.remove(); familyReg?.remove(); membersReg?.remove(); joinRequestsReg?.remove(); messagesReg?.remove(); activityReg?.remove() }
+        onDispose { membershipReg.remove(); familyReg?.remove(); membersReg?.remove(); joinRequestsReg?.remove(); messagesReg?.remove(); activityReg?.remove(); discoverReg.remove() }
     }
 
     fun joinFamily() {
@@ -339,7 +350,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 return@runTransaction "REQUESTED"
             }
             val count = (familySnap.getLong("memberCount") ?: 0L).toInt()
-            val max = (familySnap.getLong("maxMembers") ?: 800L).toInt()
+            val max = familyCapacity((familySnap.getLong("familyLevel") ?: 1L).toInt())
             check(count < max) { "This Family is full." }
             tx.set(memberRef, mapOf("userId" to currentUser.userId, "username" to currentUser.username, "avatarUrl" to currentUser.avatarUrl, "role" to "Member", "joinedAt" to FieldValue.serverTimestamp()))
             tx.set(membershipRef, mapOf("familyId" to id, "familyName" to (familySnap.getString("name") ?: "Family"), "role" to "Member", "updatedAt" to FieldValue.serverTimestamp()))
@@ -371,7 +382,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             if (approved) {
                 check(!existingMembership.exists() && !existingMember.exists()) { "This user already belongs to a Family." }
                 val count = (familySnap.getLong("memberCount") ?: 0L).toInt()
-                val max = (familySnap.getLong("maxMembers") ?: 800L).toInt()
+                val max = familyCapacity((familySnap.getLong("familyLevel") ?: 1L).toInt())
                 check(count < max) { "This Family is full." }
                 val memberName = requestSnap.getString("username") ?: "Yuna user"
                 val avatar = requestSnap.getString("avatarUrl") ?: ""
@@ -465,7 +476,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     "ownerName" to currentUser.username, "ownerAvatarUrl" to currentUser.avatarUrl,
                     "coverUrl" to "", "location" to location.trim(), "familyTaillight" to "", "bulletin" to bulletin.trim(),
                     "tags" to tags.split(",").map { it.trim() }.filter { it.isNotBlank() }.take(8),
-                    "memberCount" to 1, "maxMembers" to 800, "familyLevel" to 1L, "familyExpTotal" to 0L, "familyExpRemainderCoins" to 0L, "familyLevelExp" to 0L, "familyLevelRequiredExp" to 40000L, "memberIds" to listOf(currentUser.userId),
+                    "memberCount" to 1, "maxMembers" to 50, "familyLevel" to 1L, "familyExpTotal" to 0L, "familyExpRemainderCoins" to 0L, "familyLevelExp" to 0L, "familyLevelRequiredExp" to 40000L, "memberIds" to listOf(currentUser.userId),
                     "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()
                 ))
                 tx.set(memberRef, mapOf(
@@ -723,6 +734,31 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         )
     }
 
+    if (showLeaveFamilyDialog) {
+        AlertDialog(onDismissRequest = { showLeaveFamilyDialog = false }, title = { Text("Leave Family?") },
+            text = { Text("You will leave this Family and can join another one later. The Family itself will remain active.") },
+            confirmButton = { TextButton(onClick = {
+                val id = familyId
+                if (id != null && !busy) {
+                    busy = true
+                    val familyRef = db.collection("families").document(id)
+                    val memberRef = familyRef.collection("members").document(currentUser.userId)
+                    val membershipRef = db.collection("users").document(currentUser.userId).collection("family").document("current")
+                    db.runTransaction { tx ->
+                        val fs = tx.get(familyRef); val ms = tx.get(memberRef); val us = tx.get(membershipRef)
+                        check(fs.exists() && ms.exists() && us.exists()) { "Family membership was not found." }
+                        check(fs.getString("ownerId") != currentUser.userId && ms.getString("role") != "Owner") { "The Family leader must transfer leadership before leaving." }
+                        val ids = (fs.get("memberIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                        check(currentUser.userId in ids) { "You are not a member of this Family." }
+                        tx.update(familyRef, mapOf("memberIds" to FieldValue.arrayRemove(currentUser.userId), "memberCount" to ((fs.getLong("memberCount") ?: ids.size.toLong()) - 1L).coerceAtLeast(1L), "updatedAt" to FieldValue.serverTimestamp()))
+                        tx.delete(memberRef); tx.delete(membershipRef)
+                    }.addOnSuccessListener { busy = false; showLeaveFamilyDialog = false; familyId = null; family = null; members = emptyList(); selectedTab = "Daily" }
+                     .addOnFailureListener { busy = false; error = it.localizedMessage ?: "Could not leave Family."; showLeaveFamilyDialog = false }
+                }
+            }) { Text(if (busy) "Leaving…" else "Leave", color = Color(0xFFD32F5F)) } },
+            dismissButton = { TextButton(onClick = { showLeaveFamilyDialog = false }) { Text("Cancel") } })
+    }
+
     if (showFamilyInfoDialog) {
         val currentLevel = ((family?.get("familyLevel") as? Number)?.toInt() ?: 1).coerceIn(1, 30)
         AlertDialog(
@@ -733,7 +769,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     Text("Gifts between members of this Family in Family Chat, Group Chats, Inbox and Voice Rooms earn shared Family EXP. Self-gifts also count.")
                     Text("10 Coins = 1 Family EXP", color = FamilyAccent, fontWeight = FontWeight.Bold)
                     Text("Self-gifts also count when both gift accounts belong to the same Family.")
-                    Text("Current Level: $currentLevel / 30", fontWeight = FontWeight.Bold)
+                    Text("Current Level: $currentLevel / 30  •  Capacity: ${familyCapacity(currentLevel)} members", fontWeight = FontWeight.Bold, color = familyLevelColor(currentLevel))
                     Divider()
                     FAMILY_LEVEL_EXP_REQUIREMENTS.forEachIndexed { index, exp ->
                         Text("Level ${index + 1} to ${index + 2}: $exp EXP  •  ${exp * 10} Coins")
@@ -924,6 +960,25 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             Text("Already have a Family ID?", fontWeight = FontWeight.SemiBold)
                             OutlinedTextField(joinId, { joinId = it }, Modifier.fillMaxWidth(), label = { Text("Enter Family ID") }, singleLine = true)
                             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            Text("Families you can join", fontWeight = FontWeight.Bold, color = Color(0xFFE2B9F7))
+                            if (discoverFamilies.isEmpty()) Text("No Families available right now.", color = Color.Gray)
+                            discoverFamilies.forEach { listed ->
+                                val listedId = listed["familyId"] as? String ?: ""
+                                val listedLevel = ((listed["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 30)
+                                val listedCount = (listed["memberCount"] as? Number)?.toInt() ?: 0
+                                val listedMax = familyCapacity(listedLevel)
+                                val full = listedCount >= listedMax
+                                Surface(color = Color(0xFF1A2638), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(listed["name"] as? String ?: "Family", fontWeight = FontWeight.Bold)
+                                            Text("Lv.$listedLevel • $listedCount/$listedMax members", color = familyLevelColor(listedLevel), style = MaterialTheme.typography.bodySmall)
+                                            if (full) Text("Family Full", color = Color(0xFFE36B73), style = MaterialTheme.typography.labelSmall)
+                                        }
+                                        OutlinedButton(onClick = { joinId = listedId; joinFamily() }, enabled = !busy && !full && listedId.isNotBlank()) { Text(if (full) "Full" else "Join") }
+                                    }
+                                }
+                            }
                             OutlinedButton(onClick = ::joinFamily, enabled = !busy && joinId.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Join Family") }
                             Button(onClick = ::createFamily, enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = FamilyAccent)) {
                                 if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White)
@@ -1012,7 +1067,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                             )
                                         }
                                         Text(
-                                            "Family ID: ${f["familyId"] ?: familyId}  •  Members: ${f["memberCount"] ?: members.size}/800",
+                                            "Family ID: ${f["familyId"] ?: familyId}  •  Members: ${f["memberCount"] ?: members.size}/${familyCapacity(((f["familyLevel"] as? Number)?.toInt() ?: 1))}",
                                             color = Color(0xFF766B82),
                                             style = MaterialTheme.typography.bodySmall,
                                             maxLines = 1
@@ -1037,7 +1092,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                             )
                                             Text(
                                                 "$familyLevel",
-                                                color = Color.White,
+                                                color = familyLevelColor(familyLevel),
                                                 fontSize = 17.sp,
                                                 fontWeight = FontWeight.Black,
                                                 modifier = Modifier.padding(top = 5.dp)
@@ -1181,6 +1236,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 onOpenGroups = { selectedTab = "Members" },
                                 onOpenAlbum = { selectedTab = "Album" },
                                 requiresApproval = f["requiresApproval"] == true,
+                                onLeaveFamily = { showLeaveFamilyDialog = true },
                                 onRequiresApprovalChange = { enabled ->
                                     db.collection("families").document(familyId!!).update(
                                         mapOf("requiresApproval" to enabled, "updatedAt" to FieldValue.serverTimestamp())
@@ -1748,7 +1804,8 @@ private fun FamilyInfoCard(
     onOpenGroups: () -> Unit,
     onOpenAlbum: () -> Unit,
     requiresApproval: Boolean,
-    onRequiresApprovalChange: (Boolean) -> Unit
+    onRequiresApprovalChange: (Boolean) -> Unit,
+    onLeaveFamily: () -> Unit
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF8D7440), RoundedCornerShape(20.dp))) {
@@ -1769,7 +1826,7 @@ private fun FamilyInfoCard(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Members", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text("${f["memberCount"] ?: members.size}/800", color = Color.Gray)
+                    Text("${f["memberCount"] ?: members.size}/${familyCapacity(((f["familyLevel"] as? Number)?.toInt() ?: 1))}", color = Color.Gray)
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     members.take(12).forEach { member ->
@@ -1843,6 +1900,10 @@ private fun FamilyInfoCard(
                 }
                 Text("Bulletin", fontWeight = FontWeight.SemiBold)
                 Text(f["bulletin"] as? String ?: "No bulletin yet.", color = Color.Gray)
+                if (f["ownerId"] != FirebaseAuth.getInstance().currentUser?.uid) {
+                    Divider()
+                    TextButton(onClick = onLeaveFamily, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFD32F5F))) { Text("Leave Family", fontWeight = FontWeight.Bold) }
+                }
                 Text("Family Titles", fontWeight = FontWeight.Bold)
                 Text("Member titles are not enabled yet.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
             }
