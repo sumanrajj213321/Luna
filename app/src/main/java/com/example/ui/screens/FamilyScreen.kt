@@ -1408,7 +1408,7 @@ private fun FamilyDailyContent(
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(task.title, color = deepPurple, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, lineHeight = 19.sp)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("🟡", fontSize = 15.sp)
+                                    VibeCoinIcon(Modifier.size(18.dp))
                                     Spacer(Modifier.width(4.dp))
                                     Text(task.reward, color = deepPurple, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
                                 }
