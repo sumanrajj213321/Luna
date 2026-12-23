@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -66,7 +67,7 @@ fun BackpackScreen(
         if (uid.isNotBlank()) {
             registration = FirebaseFirestore.getInstance().collection("users").document(uid)
                 .collection("familyGiftBag").addSnapshotListener { snapshot, _ ->
-                    familyGifts = snapshot?.documents?.mapNotNull { it.data } ?: emptyList()
+                    familyGifts = snapshot?.documents?.map { doc -> doc.data ?: emptyMap<String, Any>() } ?: emptyList()
                 }
         }
         onDispose { registration?.remove() }
