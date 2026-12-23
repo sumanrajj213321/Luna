@@ -136,6 +136,7 @@ import com.example.ui.screens.GiftRankingScreen
 import com.example.ui.screens.TopGiftersScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.FamilyScreen
+import com.example.ui.screens.FamilyRankingScreen
 import com.example.ui.screens.InboxScreen
 import com.example.ui.screens.NotificationsCenterSheet
 import com.example.ui.screens.ProfileScreen
@@ -718,7 +719,7 @@ private fun AuthenticatedVibePlayApp(
                                         isOfficialAdmin = isOfficialAdmin,
                                         onOpenAdmin = { navController.navigate("admin-events") },
                                         onOpenEvent = { eventId -> navController.navigate("event/$eventId") },
-                                        onOpenFamily = { navController.navigate("family") },
+                                        onOpenFamily = { navController.navigate("family_rankings") },
                                         onOpenRelationships = { navController.navigate("relationships") },
                                         onOpenTasks = { viewModel.showStatus("Tasks are coming soon") },
                                         onOpenVip = { navController.navigate("shop") },
@@ -739,6 +740,10 @@ private fun AuthenticatedVibePlayApp(
                                     FamilyScreen(currentUser = currentUser, onBack = { navController.popBackStack() })
                                 }
 
+
+                                composable("family_rankings") {
+                                    FamilyRankingScreen(onBack = { navController.popBackStack() })
+                                }
                                 composable("admin-events") {
                                     AdminEventsScreen(
                                         onBack = { navController.popBackStack() },
