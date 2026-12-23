@@ -226,6 +226,7 @@ fun ProfileScreen(
     var showLevelInfo by remember { mutableStateOf(false) }
     var selectedGiftPrice by remember { mutableStateOf<GiftCatalogItem?>(null) }
     var showSocialSheet by remember { mutableStateOf(false) }
+    var showBlockedList by remember { mutableStateOf(false) }
     var socialInitialTab by remember { mutableStateOf(0) }
     var showSetupGuide by remember { mutableStateOf(false) }
     var showContributeSong by remember { mutableStateOf(false) }
@@ -1301,8 +1302,7 @@ fun ProfileScreen(
                             }
                             ProfileSettingsRow(Icons.Filled.Block, "Block List", "View blocked users and unblock them", VibeViolet) {
                                 showProfileOptions = false
-                                socialInitialTab = 2
-                                showSocialSheet = true
+                                showBlockedList = true
                             }
                             ProfileSettingsRow(Icons.Filled.GraphicEq, "Contribute a Song", "Upload a song to the public Music Library", VibePink) {
                                 showProfileOptions = false
@@ -1486,6 +1486,50 @@ fun ProfileScreen(
                 }
             },
             onDismiss = { showSocialSheet = false }
+        )
+    }
+
+    if (showBlockedList && isOwnProfile) {
+        AlertDialog(
+            onDismissRequest = { showBlockedList = false },
+            title = { Text("Blocked Users", fontWeight = FontWeight.Bold) },
+            text = {
+                if (blockedUsers.isEmpty()) {
+                    Text("You haven't blocked anyone.")
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(blockedUsers, key = { it.userId }) { blockedUser ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                VibeAvatar(
+                                    avatarUrl = blockedUser.avatarUrl,
+                                    username = blockedUser.username,
+                                    size = 42.dp
+                                )
+                                Text(
+                                    blockedUser.username,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                TextButton(onClick = { onUnblockUser(blockedUser.userId) }) {
+                                    Text("Unblock")
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showBlockedList = false }) { Text("Close") }
+            }
         )
     }
 
