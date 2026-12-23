@@ -1981,11 +1981,16 @@ private fun ChatDetailScreen(
                             else Base64.decode(imageUri, Base64.DEFAULT)
                         },
                         contentDescription = "Full-size shared photo",
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clickable { fullScreenImageUri = null },
+                        modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit
                     )
+                    IconButton(
+                        onClick = { fullScreenImageUri = null },
+                        modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
+                            .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+                    ) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close full-size photo", tint = Color.White)
+                    }
                 }
             }
         }
