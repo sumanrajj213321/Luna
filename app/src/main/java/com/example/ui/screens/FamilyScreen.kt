@@ -559,9 +559,12 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             title = { Text("Manage Family Roles") },
             text = {
                 Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Long-press a member in the Members tab to assign or remove their role.")
+                    Text("Select a member below to manage their Family role, display title, or membership.")
                     members.sortedBy { member -> when (member["role"] as? String) { "Owner", "Leader" -> 0; "Co-Leader" -> 1; "Admin" -> 2; else -> 3 } }.forEach { member ->
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().clickable {
+                            showManageRolesDialog = false
+                            selectedRoleMember = member
+                        }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             FamilyMemberAvatar(member = member, size = 38.dp)
                             Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
