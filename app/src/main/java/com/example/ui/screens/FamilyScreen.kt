@@ -1554,8 +1554,17 @@ private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(member["username"] as? String ?: "Member", color = Color(0xFF33333A), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-                        Surface(color = Color(0xFFFFD9E4), shape = RoundedCornerShape(4.dp)) {
-                            Text(if ((member["role"] as? String) == "Owner") "Leader" else (member["role"] as? String ?: "Member"), color = Color(0xFFFF4D83), modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
+                        Surface(
+                            color = if ((member["role"] as? String) in listOf("Owner", "Leader")) Color(0xFFFFE5A1) else Color(0xFFFFD9E4),
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                if ((member["role"] as? String) == "Owner") "Leader" else (member["role"] as? String ?: "Member"),
+                                color = if ((member["role"] as? String) in listOf("Owner", "Leader")) Color(0xFF35105B) else Color(0xFFFF4D83),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                         Text(metric + " " + ((member[field] as? Number)?.toLong() ?: 0L).toString(), color = metricColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                     }
@@ -1568,8 +1577,17 @@ private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(member["username"] as? String ?: "Member", color = Color(0xFF33333A), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-                        Surface(color = Color(0xFFFFD9E4), shape = RoundedCornerShape(4.dp)) {
-                            Text(if ((member["role"] as? String) == "Owner") "Leader" else (member["role"] as? String ?: "Member"), color = Color(0xFFFF4D83), modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall)
+                        Surface(
+                            color = if ((member["role"] as? String) in listOf("Owner", "Leader")) Color(0xFFFFE5A1) else Color(0xFFFFD9E4),
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                if ((member["role"] as? String) == "Owner") "Leader" else (member["role"] as? String ?: "Member"),
+                                color = if ((member["role"] as? String) in listOf("Owner", "Leader")) Color(0xFF35105B) else Color(0xFFFF4D83),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                         Text(metric + " " + score.toString(), color = metricColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                     }
