@@ -855,7 +855,8 @@ fun InboxScreen(
                                         style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
+                                        modifier = Modifier.weight(1f, fill = false),
+                                        shimmerEnabled = false
                                     )
                                     if (!conv.isGroupChat) {
                                         VipMiniBadge(peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
@@ -1580,7 +1581,8 @@ private fun ChatDetailScreen(
                                     VipShiningNameText(
                                         text = senderName,
                                         vipLevel = senderVipLevel,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        shimmerEnabled = false
                                     )
                                     VipMiniBadge(senderVipLevel)
                                 }
@@ -2575,7 +2577,8 @@ fun NotificationsCenterSheet(
                                     VibeAvatar(
                                         avatarUrl = item.senderAvatarUrl.ifBlank { "firestore-avatar://${item.senderId}" },
                                         username = item.senderName.ifBlank { "Friend" },
-                                        size = 44.dp
+                                        size = 44.dp,
+                                        shimmerEnabled = false
                                     )
                                 }
                                 Column(Modifier.weight(1f)) {
