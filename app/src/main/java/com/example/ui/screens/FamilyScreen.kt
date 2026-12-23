@@ -143,7 +143,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var joinRequests by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var familyMessages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var familyActivity by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
-    var selectedTab by remember { mutableStateOf("Members") }
+    var selectedTab by remember { mutableStateOf("Daily") }
     var name by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
     var tags by remember { mutableStateOf("") }
