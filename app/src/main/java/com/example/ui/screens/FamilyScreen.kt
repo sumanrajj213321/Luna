@@ -1512,22 +1512,60 @@ private fun FamilyMemberAvatar(member: Map<String, Any>, size: androidx.compose.
 }
 @Composable
 private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
-    val ranked = members.sortedByDescending { (it["weeklyExp"] as? Number)?.toLong() ?: 0L }
-    Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Family Weekly Rankings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            if (ranked.isEmpty()) Text("No member rankings yet.", color = Color.Gray)
-            ranked.forEachIndexed { index, member ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("#${index + 1}", color = FamilyAccent, fontWeight = FontWeight.Bold, modifier = Modifier.width(36.dp))
-                    FamilyMemberAvatar(member = member, size = 42.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text(member["username"] as? String ?: "Member", modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
-                    Text("${(member["weeklyExp"] as? Number)?.toLong() ?: 0L} EXP", color = FamilyAccent, fontWeight = FontWeight.SemiBold)
+    var rankingTab by remember { mutableStateOf("Top Contributors") }
+    val field = when (rankingTab) { "Top Stars" -> "weeklyStars"; "Top Gifters" -> "weeklyGiftCoins"; else -> "weeklyExp" }
+    val ranked = remember(members, field) { members.sortedByDescending { (it[field] as? Number)?.toLong() ?: 0L } }
+    val topThree = ranked.take(3)
+    val metric = when (rankingTab) { "Top Stars" -> "STARS"; "Top Gifters" -> "COINS"; else -> "EXP" }
+    Column(Modifier.fillMaxWidth().background(Color.White)) {
+        Text("Rankings", Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 20.dp), textAlign = TextAlign.Center,
+            color = Color(0xFF292A31), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            listOf("Top Contributors", "Top Stars", "Top Gifters").forEach { tab ->
+                Column(Modifier.weight(1f).clickable { rankingTab = tab }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(tab, color = if (rankingTab == tab) Color(0xFF36363D) else Color(0xFF969BA8), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                    Spacer(Modifier.padding(top = 8.dp).width(30.dp).height(4.dp).background(if (rankingTab == tab) Color(0xFFFF4081) else Color.Transparent, RoundedCornerShape(8.dp)))
                 }
             }
-            Text("Rankings use each member's stored weeklyExp value. Rewards are not automatically granted from this screen.",
-                color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+        }
+        Text("Ranked by total " + metric + " contribution in the past 7 days", Modifier.fillMaxWidth().background(Color(0xFFF6F7F9)).padding(14.dp), color = Color(0xFFA7ACB8), style = MaterialTheme.typography.bodySmall)
+        if (ranked.isEmpty()) Text("No member rankings yet.", color = Color.Gray, modifier = Modifier.padding(24.dp))
+        else {
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 28.dp, bottom = 24.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
+                listOf(1, 0, 2).filter { it < topThree.size }.forEach { rank ->
+                    val member = topThree[rank]
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Box(contentAlignment = Alignment.BottomCenter) {
+                            FamilyMemberAvatar(member, if (rank == 0) 112.dp else 96.dp)
+                            Surface(color = when (rank) { 0 -> Color(0xFFFFB83F); 1 -> Color(0xFF9DAFC8); else -> Color(0xFFCD8756) }, shape = CircleShape, modifier = Modifier.offset(y = 13.dp).size(34.dp).border(2.dp, Color.White, CircleShape)) {
+                                Box(contentAlignment = Alignment.Center) { Text((rank + 1).toString(), color = Color.White, fontWeight = FontWeight.Bold) }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(member["username"] as? String ?: "Member", color = Color(0xFF33333A), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                        Surface(color = Color(0xFFFFD9E4), shape = RoundedCornerShape(4.dp)) {
+                            Text(member["role"] as? String ?: "Member", color = Color(0xFFFF4D83), modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
+                        }
+                        Text(metric + " " + ((member[field] as? Number)?.toLong() ?: 0L).toString(), color = Color(0xFF18BFA6), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                    }
+                }
+            }
+            ranked.drop(3).forEachIndexed { index, member ->
+                val score = (member[field] as? Number)?.toLong() ?: 0L
+                Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp).heightIn(min = 92.dp).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FamilyMemberAvatar(member, 66.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(member["username"] as? String ?: "Member", color = Color(0xFF33333A), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                        Surface(color = Color(0xFFFFD9E4), shape = RoundedCornerShape(4.dp)) {
+                            Text(member["role"] as? String ?: "Member", color = Color(0xFFFF4D83), modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall)
+                        }
+                        Text(metric + " " + score.toString(), color = Color(0xFF18BFA6), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Text("No." + (index + 4).toString(), color = Color(0xFF969BA8), style = MaterialTheme.typography.headlineSmall)
+                }
+                if (index != ranked.drop(3).lastIndex) Spacer(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(1.dp).background(Color(0xFFF0F0F2)))
+            }
         }
     }
 }
