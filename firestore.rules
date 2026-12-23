@@ -1662,8 +1662,13 @@ service cloud.firestore {
       // Member-created posts are metadata-only; rewards are never credited by clients.
       match /activity/{activityId} {
         function isFamilyMember() {
-          return isSignedIn() &&
-            request.auth.uid in get(/databases/$(database)/documents/families/$(familyId)).data.memberIds;
+          return isSignedIn() && (
+            (('memberIds' in get(/databases/$(database)/documents/families/$(familyId)).data) &&
+             request.auth.uid in get(/databases/$(database)/documents/families/$(familyId)).data.memberIds) ||
+            (exists(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)) &&
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)/family/current) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)/family/current).data.familyId == familyId)
+          );
         }
         allow get, list: if isFamilyMember();
         allow create: if isFamilyMember() &&
