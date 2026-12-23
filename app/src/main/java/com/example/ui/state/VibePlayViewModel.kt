@@ -535,16 +535,24 @@ class VibePlayViewModel(
         sender: UserProfile,
         text: String,
         imageUri: String? = null,
-        replyTo: DirectMessage? = null
+        replyTo: DirectMessage? = null,
+        onComplete: (Boolean) -> Unit = {}
     ) {
         viewModelScope.launch {
-            inboxRepository.sendMessage(
+            val result = inboxRepository.sendMessage(
                 conversation = conversation,
                 sender = sender,
                 text = text,
                 imageUri = imageUri,
                 replyTo = replyTo
-            ).onFailure { _statusMessage.value = it.localizedMessage ?: "Failed to send message" }
+            )
+            result.onSuccess {
+                _statusMessage.value = "Message sent"
+                onComplete(true)
+            }.onFailure {
+                _statusMessage.value = it.localizedMessage ?: "Failed to send message"
+                onComplete(false)
+            }
         }
     }
 
