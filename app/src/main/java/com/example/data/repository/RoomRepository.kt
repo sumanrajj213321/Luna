@@ -2590,19 +2590,19 @@ class RoomRepository(
             }
             val rankingWeekKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(weekCalendar.time)
 
+            // Resolve the recipient's Family before the transaction because
+            // Firestore client transactions only support DocumentReference reads.
+            // Re-read the matched Family document in the transaction for fresh EXP.
+            val recipientFamilyMatch = db.collection("families")
+                .whereArrayContains("memberIds", recipientId)
+                .limit(1).get().await().documents.firstOrNull()
+            val familyRef = recipientFamilyMatch?.reference
+
             db.runTransaction { tx ->
                 val senderSnap = tx.get(senderRef)
                 require(senderSnap.exists()) { "Your account profile could not be found. Please sign in again." }
                 val recipientSnap = if (recipientId != uid) tx.get(recipientRef) else senderSnap
-                // Family EXP belongs to the recipient's Family. Resolve it
-                // through the readable family memberIds projection; for a
-                // self-gift this naturally resolves the sender's own Family.
-                val recipientFamilyQuery = db.collection("families")
-                    .whereArrayContains("memberIds", recipientId)
-                    .limit(1)
-                val recipientFamilyMatches = tx.get(recipientFamilyQuery)
-                val familySnap = recipientFamilyMatches.documents.firstOrNull()
-                val familyRef = familySnap?.reference
+                val familySnap = familyRef?.let { tx.get(it) }
                 val shouldCountFamilyExp = familySnap != null && familySnap.exists()
                 require(recipientSnap.exists()) { "The selected recipient profile could not be found. Please rejoin the room and try again." }
 
