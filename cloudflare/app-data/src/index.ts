@@ -158,6 +158,60 @@ export default {
         return reply({ error: message }, status, h);
       }
     }
+    // Read-only inbox migration endpoints. Access is scoped to the authenticated
+    // participant; message reads first verify membership in the parent conversation.
+    if (request.method === "GET" && (url.pathname === "/v1/app/conversations" || /^\/v1\/app\/conversations\/[^/]+\/messages$/.test(url.pathname))) {
+      try {
+        const uid = await authenticatedUid(request, env.FIREBASE_PROJECT_ID);
+        const decodeDoc = (raw: string) => {
+          const parsed = JSON.parse(raw);
+          return { id: String(parsed.name || "").split("/").pop() || "", data: decodeFirestoreFields(parsed.fields || {}) };
+        };
+        if (url.pathname === "/v1/app/conversations") {
+          const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || "30") || 30));
+          const rows = await env.APP_DATA_DB.prepare(
+            "SELECT document_id, body_json, updated_at FROM app_documents WHERE collection='conversations' AND parent_path='' ORDER BY updated_at DESC, document_id DESC LIMIT 500"
+          ).all() as { results?: { document_id: string; body_json: string; updated_at?: string }[] };
+          const conversations = (rows.results || []).flatMap(row => {
+            try {
+              const doc = JSON.parse(row.body_json);
+              const data = decodeFirestoreFields(doc.fields || {});
+              const participants = Array.isArray(data.participantIds) ? data.participantIds : [];
+              return participants.includes(uid) ? [{ id: row.document_id, data, updatedAt: row.updated_at || null }] : [];
+            } catch { return []; }
+          }).slice(0, limit);
+          return reply({ ok: true, conversations, count: conversations.length }, 200, h);
+        }
+        const match = url.pathname.match(/^\/v1\/app\/conversations\/([^/]+)\/messages$/);
+        const conversationId = match ? decodeURIComponent(match[1]) : "";
+        if (!conversationId || conversationId.includes("/")) return reply({ error: "Invalid conversation ID" }, 400, h);
+        const parentPath = "conversations/" + conversationId;
+        const parent = await env.APP_DATA_DB.prepare(
+          "SELECT body_json FROM app_documents WHERE collection='conversations' AND parent_path='' AND document_id=? LIMIT 1"
+        ).bind(conversationId).first() as { body_json?: string } | null;
+        if (!parent?.body_json) return reply({ error: "Conversation not found" }, 404, h);
+        const parentDoc = JSON.parse(parent.body_json);
+        const parentData = decodeFirestoreFields(parentDoc.fields || {});
+        const participants = Array.isArray(parentData.participantIds) ? parentData.participantIds : [];
+        if (!participants.includes(uid)) return reply({ error: "Conversation access denied" }, 403, h);
+        const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || "30") || 30));
+        const before = url.searchParams.get("before");
+        const rows = await env.APP_DATA_DB.prepare(
+          "SELECT document_id, body_json, updated_at FROM app_documents WHERE collection='messages' AND parent_path=? AND (? IS NULL OR document_id < ?) ORDER BY document_id DESC LIMIT ?"
+        ).bind(parentPath, before, before, limit + 1).all() as { results?: { document_id: string; body_json: string; updated_at?: string }[] };
+        const all = rows.results || [];
+        const hasMore = all.length > limit;
+        const page = all.slice(0, limit).reverse().map(row => {
+          const doc = JSON.parse(row.body_json);
+          return { id: row.document_id, data: decodeFirestoreFields(doc.fields || {}), updatedAt: row.updated_at || null };
+        });
+        return reply({ ok: true, messages: page, hasMore, nextBefore: hasMore ? all[limit - 1]?.document_id || null : null }, 200, h);
+      } catch (e) {
+        const message = e instanceof Error ? e.message : "Request failed";
+        const status = message.includes("access denied") ? 403 : message.includes("not found") ? 404 : message.includes("Sign-in") || message.includes("token") || message.includes("key") ? 401 : 400;
+        return reply({ error: message }, status, h);
+      }
+    }
     if (request.method === "POST" && url.pathname === "/v1/migration/verify") {
       try {
         await adminUid(request, env.FIREBASE_PROJECT_ID);
