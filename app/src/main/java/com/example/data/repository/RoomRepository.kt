@@ -2728,6 +2728,7 @@ class RoomRepository(
                         "giftName" to gift.name,
                         "coinCost" to totalCost,
                         "quantity" to safeQty,
+                        "familyId" to (if (shouldCountFamilyExp) familyRef?.id.orEmpty() else ""),
                         "participantIds" to listOf(uid, recipientId).distinct().let {
                             if (it.size == 1) listOf(uid, uid) else it
                         },
