@@ -549,7 +549,7 @@ fun ImageCropDialog(
                 }
                 val bitmap = sourceBitmap
                 if (bitmap != null) {
-                    Box(Modifier.fillMaxWidth().weight(1f).clipToBounds().onSizeChanged { previewSize = it }
+                    Box(Modifier.fillMaxWidth().weight(1f).heightIn(max = 560.dp).clipToBounds().onSizeChanged { previewSize = it }
                         .pointerInput(bitmap, previewSize, rotation, flipped) {
                             detectTransformGestures { _, pan, gestureZoom, _ ->
                                 zoom = (zoom * gestureZoom).coerceIn(1f, 5f)
@@ -648,7 +648,7 @@ fun ImageCropDialog(
                         modifier = Modifier.fillMaxWidth().zIndex(2f).height(52.dp).padding(bottom = 4.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED), contentColor = Color.White)) {
-                        Text(if (saving) "Preparing…" else "CROP", fontWeight = FontWeight.Bold)
+                        Text(if (saving) "Saving…" else "SAVE & CROP", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                     }
                 } else {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
