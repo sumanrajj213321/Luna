@@ -531,7 +531,7 @@ fun DailyRewardClaimedDialog(
                     }
                     Text("Gold", color = Color(0xFF4A4A4A), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
-                Text("Get up to 3,000 coins", color = Color(0xFF22C55E), fontSize = 14.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
+                Text("Chance to get 180K coins on 7th day 🐱", color = Color(0xFF22C55E), fontSize = 14.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
                 Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9B18E8), contentColor = Color.White)) {
                     Text("OK", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
