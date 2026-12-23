@@ -817,60 +817,114 @@ fun VipMembershipSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GiftHistorySheet(
     transactions: List<GiftTransaction>,
     currentUserId: String,
+    allUsers: List<UserProfile> = emptyList(),
+    isOwnProfile: Boolean = true,
+    isPrivate: Boolean = false,
+    onPrivateChange: (Boolean) -> Unit = {},
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            contentPadding = PaddingValues(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            item {
-                Text("Virtual Gift History", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            }
-            if (transactions.isEmpty()) {
-                item {
+    val received = remember(transactions, currentUserId) {
+        transactions.filter { it.recipientId == currentUserId }
+            .sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
+    }
+    val usersById = remember(allUsers) { allUsers.associateBy { it.userId } }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Surface(modifier = Modifier.fillMaxSize(), color = Color.White) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                Row(
+                    Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color(0xFF333333))
+                    }
+                    Text("History", color = Color(0xFF292929), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
+                if (isOwnProfile) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Make Gift Record private", color = Color(0xFF333333), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        Switch(checked = isPrivate, onCheckedChange = onPrivateChange)
+                    }
                     Text(
-                        text = "No virtual gifts sent or received yet. Join a voice room to send gifts!",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        if (isPrivate) "Only you can see your received gift records."
+                        else "Your received gift records are visible to other users.",
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                        color = Color(0xFF9299A6),
+                        fontSize = 14.sp
+                    )
+                } else if (isPrivate) {
+                    Text(
+                        "This user's gift record is private.",
+                        modifier = Modifier.fillMaxWidth().padding(22.dp),
+                        color = Color(0xFF9299A6),
+                        fontSize = 15.sp
                     )
                 }
-            } else {
-                items(transactions, key = { it.id }) { tx ->
-                    val sentByMe = tx.senderId == currentUserId
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                if (!isPrivate || isOwnProfile) {
+                    Text(
+                        "Gift records",
+                        modifier = Modifier.fillMaxWidth().background(Color(0xFFF3F3F3)).padding(horizontal = 18.dp, vertical = 10.dp),
+                        color = Color(0xFF9299A6),
+                        fontSize = 13.sp
+                    )
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(22.dp)
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
+                        if (received.isEmpty()) {
+                            item {
                                 Text(
-                                    text = if (sentByMe) "Sent ${tx.giftName} to ${tx.recipientName}" else "Received ${tx.giftName} from ${tx.senderName}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    "No gifts received yet.",
+                                    modifier = Modifier.padding(vertical = 20.dp),
+                                    color = Color(0xFF9299A6)
                                 )
-                                Text("Qty: ${tx.quantity}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text(
-                                text = "${if (sentByMe) "-" else "+"}${tx.coinCost}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (sentByMe) VibePink else VibeEmerald,
-                                fontWeight = FontWeight.Bold
-                            )
+                        } else {
+                            items(received, key = { it.id }) { tx ->
+                                val sender = usersById[tx.senderId]
+                                Row(
+                                    Modifier.fillMaxWidth().heightIn(min = 66.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    if (!sender?.avatarUrl.isNullOrBlank()) {
+                                        AsyncImage(
+                                            model = sender?.avatarUrl,
+                                            contentDescription = tx.senderName,
+                                            modifier = Modifier.size(58.dp).clip(CircleShape),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                    } else {
+                                        VibeAvatar("", tx.senderName, size = 58.dp)
+                                    }
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Text(tx.senderName.ifBlank { "Unknown user" }, color = Color(0xFF292929), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            tx.createdAt?.toDate()?.let {
+                                                java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).format(it)
+                                            } ?: "",
+                                            color = Color(0xFF9299A6),
+                                            fontSize = 14.sp
+                                        )
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text("🎁", fontSize = 30.sp)
+                                        Text("x${tx.quantity.coerceAtLeast(1L)}", color = Color(0xFF9299A6), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
