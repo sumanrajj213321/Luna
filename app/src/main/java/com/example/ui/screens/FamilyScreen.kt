@@ -77,7 +77,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
 private fun familyGiftExpFieldsScreen(family: com.google.firebase.firestore.DocumentSnapshot, coinCost: Long, giftId: String): Map<String, Any> {
-    val requirements = listOf(80000L,160000L,300000L,600000L,1000000L,1400000L,1800000L,2400000L,3100000L,4000000L,5100000L,6500000L,8200000L,10400000L,13100000L,16500000L,20700000L,26000000L,32600000L,40800000L,51100000L,64000000L,80100000L,100200000L,125400000L,156800000L,196100000L,245200000L,306600000L)
+    val requirements = listOf(40000L,80000L,160000L,300000L,600000L,1000000L,1400000L,1800000L,2400000L,3100000L,4000000L,5100000L,6500000L,8200000L,10400000L,13100000L,16500000L,20700000L,26000000L,32600000L,40800000L,51100000L,64000000L,80100000L,100200000L,125400000L,156800000L,196100000L,245200000L,306600000L)
     val oldTotal = family.getLong("familyExpTotal") ?: 0L
     val oldRemainder = family.getLong("familyExpRemainderCoins") ?: 0L
     val accumulated = oldRemainder + coinCost
@@ -116,7 +116,7 @@ private fun formatFamilyMessageTime(value: Any?): String {
 
 private val FamilyAccent = Color(0xFF8B5CC7)
 private val FAMILY_LEVEL_EXP_REQUIREMENTS = listOf(
-    80_000L, 160_000L, 300_000L, 600_000L, 1_000_000L,
+    40_000L, 80_000L, 160_000L, 300_000L, 600_000L, 1_000_000L,
     1_400_000L, 1_800_000L, 2_400_000L, 3_100_000L, 4_000_000L,
     5_100_000L, 6_500_000L, 8_200_000L, 10_400_000L, 13_100_000L,
     16_500_000L, 20_700_000L, 26_000_000L, 32_600_000L, 40_800_000L,
@@ -454,7 +454,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     "ownerName" to currentUser.username, "ownerAvatarUrl" to currentUser.avatarUrl,
                     "coverUrl" to "", "location" to location.trim(), "familyTaillight" to "", "bulletin" to bulletin.trim(),
                     "tags" to tags.split(",").map { it.trim() }.filter { it.isNotBlank() }.take(8),
-                    "memberCount" to 1, "maxMembers" to 800, "familyLevel" to 1L, "familyExpTotal" to 0L, "familyExpRemainderCoins" to 0L, "familyLevelExp" to 0L, "familyLevelRequiredExp" to 80000L, "memberIds" to listOf(currentUser.userId),
+                    "memberCount" to 1, "maxMembers" to 800, "familyLevel" to 1L, "familyExpTotal" to 0L, "familyExpRemainderCoins" to 0L, "familyLevelExp" to 0L, "familyLevelRequiredExp" to 40000L, "memberIds" to listOf(currentUser.userId),
                     "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()
                 ))
                 tx.set(memberRef, mapOf(
@@ -938,7 +938,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             .border(2.dp, Brush.linearGradient(listOf(Color(0xFFD8B15A), Color(0xFF8D7440), Color(0xFF45DFFF), Color(0xFFD8B15A))), familyHeaderShape)
                     ) {
                         Box(
-                            Modifier.fillMaxWidth().height(270.dp)
+                            Modifier.fillMaxWidth().height(230.dp)
                                 .background(Brush.linearGradient(listOf(Color(0xFFFFF9FF), Color(0xFFF1E5FC), Color(0xFFFFF8FF))))
                         ) {
                             val cover = (f["coverUrl"] as? String).orEmpty()
@@ -973,16 +973,19 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Box(
-                                        Modifier.size(100.dp).background(
-                                            Brush.linearGradient(listOf(Color(0xFFFFD66B), Color(0xFFB65BFA), Color(0xFFFF8ED6), Color(0xFFFFD66B))),
-                                            RoundedCornerShape(topStart = 24.dp, topEnd = 12.dp, bottomEnd = 24.dp, bottomStart = 12.dp)
-                                        ).padding(4.dp),
+                                        Modifier.size(100.dp)
+                                            .background(
+                                                Brush.linearGradient(listOf(Color(0xFFFFE6A0), Color(0xFFD69B35), Color(0xFFFFF0B8), Color(0xFFB77A22))),
+                                                RoundedCornerShape(21.dp)
+                                            )
+                                            .border(1.5.dp, Color(0xFFFFD978), RoundedCornerShape(21.dp))
+                                            .padding(5.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (cover.isNotBlank()) {
-                                            AsyncImage(model = cover, contentDescription = "Family DP", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = 20.dp, topEnd = 9.dp, bottomEnd = 20.dp, bottomStart = 9.dp)), contentScale = ContentScale.Crop)
+                                            AsyncImage(model = cover, contentDescription = "Family DP", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(15.dp)).border(1.dp, Color(0xFFFFE7A5), RoundedCornerShape(15.dp)), contentScale = ContentScale.Crop)
                                         } else {
-                                            Image(painter = painterResource(R.drawable.meowians), contentDescription = "Meow Family mascot", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = 20.dp, topEnd = 9.dp, bottomEnd = 20.dp, bottomStart = 9.dp)), contentScale = ContentScale.Crop)
+                                            Image(painter = painterResource(R.drawable.meowians), contentDescription = "Meow Family mascot", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(15.dp)).border(1.dp, Color(0xFFFFE7A5), RoundedCornerShape(15.dp)), contentScale = ContentScale.Crop)
                                         }
                                     }
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -1008,33 +1011,35 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 val familyLevel = ((f["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 30)
                                 val expNow = (f["familyLevelExp"] as? Number)?.toLong() ?: 0L
                                 val expMax = ((f["familyLevelRequiredExp"] as? Number)?.toLong() ?: 40000L).coerceAtLeast(1L)
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.width(88.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                        Text("Today's EXP", color = Color(0xFF35105B), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Image(
-                                                painter = painterResource(R.drawable.family_level_badge),
-                                                contentDescription = "Family level $familyLevel",
-                                                modifier = Modifier.size(48.dp),
-                                                contentScale = ContentScale.Fit
-                                            )
-                                            Text("Lv.$familyLevel", color = Color.White, fontWeight = FontWeight.Black, fontSize = 10.sp, modifier = Modifier.offset(x = (-48).dp, y = 5.dp))
-                                        }
-                                    }
-                                    Box(
-                                        Modifier.weight(1f).padding(horizontal = 5.dp).height(12.dp)
-                                            .clip(RoundedCornerShape(20.dp))
-                                            .background(Color(0xFFE9E3F0))
-                                            .border(1.5.dp, Color(0xFFBCA5D8), RoundedCornerShape(20.dp))
-                                    ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text("Today's EXP", color = Color(0xFF35105B), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
                                         Box(
-                                            Modifier.fillMaxWidth((expNow.toFloat() / expMax.toFloat()).coerceIn(0f, 1f))
-                                                .fillMaxHeight()
+                                            modifier = Modifier.size(42.dp)
+                                                .background(Brush.linearGradient(listOf(Color(0xFFFFE8A6), Color(0xFFD69B35), Color(0xFF8B4AD2))), CircleShape)
+                                                .border(2.dp, Color(0xFFFFD978), CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((-3).dp)) {
+                                                Text("✦", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                                Text("$familyLevel", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black)
+                                            }
+                                        }
+                                        Box(
+                                            Modifier.weight(1f).padding(horizontal = 7.dp).height(12.dp)
                                                 .clip(RoundedCornerShape(20.dp))
-                                                .background(Brush.horizontalGradient(listOf(Color(0xFF9B6BCB), Color(0xFFE6A6D7))))
-                                        )
+                                                .background(Color(0xFFE9E3F0))
+                                                .border(1.5.dp, Color(0xFFBCA5D8), RoundedCornerShape(20.dp))
+                                        ) {
+                                            Box(
+                                                Modifier.fillMaxWidth((expNow.toFloat() / expMax.toFloat()).coerceIn(0f, 1f))
+                                                    .fillMaxHeight()
+                                                    .clip(RoundedCornerShape(20.dp))
+                                                    .background(Brush.horizontalGradient(listOf(Color(0xFF9B6BCB), Color(0xFFE6A6D7))))
+                                            )
+                                        }
+                                        Text("$expNow/$expMax", color = Color(0xFF35105B), style = MaterialTheme.typography.labelMedium)
                                     }
-                                    Text("$expNow/$expMax", color = Color(0xFF35105B), style = MaterialTheme.typography.labelMedium)
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
@@ -1049,7 +1054,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     }
                 }
                 item {
-                    Row(Modifier.fillMaxWidth().background(Color(0xFFFAF8FF)).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                    Row(Modifier.fillMaxWidth().background(Color(0xFFFAF8FF)).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                         listOf("Daily", "Members", "Chat", "Rankings", "Requests").forEach { tab ->
                             Column(Modifier.clickable { selectedTab = tab }, horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(tab, color = if (selectedTab == tab) FamilyAccent else Color(0xFF81778F), fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium)
