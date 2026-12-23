@@ -233,6 +233,41 @@ export default {
         return reply({ error: message }, status, h);
       }
     }
+    // Authenticated D1 pagination for older notification history.
+    if (request.method === "GET" && url.pathname === "/v1/app/notifications") {
+      try {
+        const uid = await authenticatedUid(request, env.FIREBASE_PROJECT_ID);
+        const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || "10") || 10));
+        const before = url.searchParams.get("before");
+        const notificationTime = "COALESCE(json_extract(body_json, '$.fields.createdAt.timestampValue'), updated_at, '')";
+        const rows = await env.APP_DATA_DB.prepare(
+          `SELECT document_id, body_json, updated_at FROM app_documents
+           WHERE collection='notifications' AND parent_path=''
+             AND json_extract(body_json, '$.fields.recipientId.stringValue')=?
+             AND (? IS NULL OR ${notificationTime} < (
+               SELECT COALESCE(json_extract(body_json, '$.fields.createdAt.timestampValue'), updated_at, '')
+               FROM app_documents WHERE collection='notifications' AND parent_path='' AND document_id=?
+             ) OR (${notificationTime} = (
+               SELECT COALESCE(json_extract(body_json, '$.fields.createdAt.timestampValue'), updated_at, '')
+               FROM app_documents WHERE collection='notifications' AND parent_path='' AND document_id=?
+             ) AND document_id < ?))
+           ORDER BY ${notificationTime} DESC, document_id DESC LIMIT ?`
+        ).bind(uid, before, before, before, before, limit + 1).all() as { results?: { document_id: string; body_json: string; updated_at?: string }[] };
+        const all = rows.results || [];
+        const hasMore = all.length > limit;
+        const page = all.slice(0, limit).reverse().flatMap(row => {
+          try {
+            const doc = JSON.parse(row.body_json);
+            return [{ id: row.document_id, data: decodeFirestoreFields(doc.fields || {}), updatedAt: row.updated_at || null }];
+          } catch { return []; }
+        });
+        return reply({ ok: true, notifications: page, hasMore, nextBefore: hasMore ? all[limit - 1]?.document_id || null : null }, 200, h);
+      } catch (e) {
+        const message = e instanceof Error ? e.message : "Request failed";
+        const status = message.includes("Sign-in") || message.includes("token") || message.includes("key") ? 401 : 400;
+        return reply({ error: message }, status, h);
+      }
+    }
     if (request.method === "POST" && url.pathname === "/v1/migration/verify") {
       try {
         await adminUid(request, env.FIREBASE_PROJECT_ID);
