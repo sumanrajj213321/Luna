@@ -787,7 +787,6 @@ fun InboxScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Open Family chat", tint = VibeEmerald)
                 }
             }
             DropdownMenu(
