@@ -15,6 +15,29 @@ function headersFor(request: Request, env: Env): Headers {
   h.set("Vary", "Origin");
   return h;
 }
+function decodeFirestoreValue(value: any): unknown {
+  if (!value || typeof value !== "object") return value ?? null;
+  if ("nullValue" in value) return null;
+  if ("stringValue" in value) return value.stringValue;
+  if ("booleanValue" in value) return value.booleanValue;
+  if ("integerValue" in value) {
+    const n = Number(value.integerValue);
+    return Number.isSafeInteger(n) ? n : String(value.integerValue);
+  }
+  if ("doubleValue" in value) return Number(value.doubleValue);
+  if ("timestampValue" in value) return value.timestampValue;
+  if ("referenceValue" in value) return value.referenceValue;
+  if ("bytesValue" in value) return value.bytesValue;
+  if ("geoPointValue" in value) return value.geoPointValue;
+  if ("arrayValue" in value) return (value.arrayValue?.values || []).map(decodeFirestoreValue);
+  if ("mapValue" in value) return decodeFirestoreFields(value.mapValue?.fields || {});
+  return value;
+}
+function decodeFirestoreFields(fields: Record<string, any>): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(fields || {})) result[key] = decodeFirestoreValue(value);
+  return result;
+}
 function reply(data: unknown, status: number, h: Headers): Response {
   h.set("Content-Type", "application/json; charset=utf-8");
   h.set("Cache-Control", "no-store");
@@ -125,7 +148,10 @@ export default {
         if (!row?.body_json) return reply({ error: "Profile not found in D1", code: "PROFILE_NOT_MIGRATED" }, 404, h);
         let document: unknown;
         try { document = JSON.parse(row.body_json); } catch { return reply({ error: "Stored profile is invalid" }, 500, h); }
-        return reply({ ok: true, uid, document, updatedAt: row.updated_at || null }, 200, h);
+        const fields = (document as { fields?: Record<string, any> })?.fields;
+        if (!fields || typeof fields !== "object") return reply({ error: "Stored profile has no Firestore fields" }, 500, h);
+        const profile = decodeFirestoreFields(fields);
+        return reply({ ok: true, uid, profile, document, updatedAt: row.updated_at || null }, 200, h);
       } catch (e) {
         const message = e instanceof Error ? e.message : "Request failed";
         const status = message.includes("Sign-in") || message.includes("token") || message.includes("key") ? 401 : 400;
