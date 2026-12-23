@@ -3566,13 +3566,25 @@ fun FamilyInboxChatScreen(
                                     recalled -> Text("Message recalled", color = MaterialTheme.colorScheme.onSurfaceVariant, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
                                     item["type"] == "IMAGE" -> {
                                         val image = item["imageData"] as? String ?: ""
-                                        if (image.isNotBlank()) AsyncImage(
-                                            model = Base64.decode(image, Base64.DEFAULT),
-                                            contentDescription = "Open shared family photo",
-                                            modifier = Modifier.size(190.dp).clip(RoundedCornerShape(10.dp))
-                                                .clickable { fullScreenFamilyImage = image },
-                                            contentScale = ContentScale.Crop
-                                        )
+                                        val imageCreatedAt = (item["createdAt"] as? Timestamp)?.toDate()?.time
+                                        val imageExpired = imageCreatedAt != null &&
+                                            System.currentTimeMillis() - imageCreatedAt >= 7L * 24L * 60L * 60L * 1000L
+                                        if (image.isNotBlank() && imageExpired) {
+                                            Text(
+                                                text = "Photo expired",
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp)
+                                            )
+                                        } else if (image.isNotBlank()) {
+                                            AsyncImage(
+                                                model = Base64.decode(image, Base64.DEFAULT),
+                                                contentDescription = "Open shared family photo",
+                                                modifier = Modifier.size(190.dp).clip(RoundedCornerShape(10.dp))
+                                                    .clickable { fullScreenFamilyImage = image },
+                                                contentScale = ContentScale.Crop
+                                            )
+                                        }
                                     }
                                     item["type"] == "VOICE" -> {
                                         val voiceColor = if (mine) Color.White else VibeEmerald
