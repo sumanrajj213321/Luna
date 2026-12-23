@@ -69,7 +69,7 @@ fun BackpackScreen(
         if (uid.isNotBlank()) {
             registration = FirebaseFirestore.getInstance().collection("users").document(uid)
                 .collection("familyGiftBag").addSnapshotListener { snapshot, _ ->
-                    familyGifts = snapshot?.documents?.map { doc -> doc.data ?: emptyMap<String, Any>() } ?: emptyList()
+                    familyGifts = snapshot?.documents?.map { doc -> (doc.data ?: emptyMap<String, Any>()) + ("_bagItemId" to doc.id) }?.filter { ((it["quantity"] as? Number)?.toLong() ?: 0L) > 0L } ?: emptyList()
                 }
         }
         onDispose { registration?.remove() }
