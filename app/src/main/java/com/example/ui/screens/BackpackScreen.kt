@@ -42,6 +42,8 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.model.UserProfile
 import com.example.data.model.VibeShopCatalog
+import com.example.data.model.VibeCatalogDefaults
+import com.example.ui.components.GiftCatalogArtwork
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -101,7 +103,18 @@ fun BackpackScreen(
                 items(familyGifts, key = { (it["familyId"]?.toString() ?: "") + "_" + (it["giftId"]?.toString() ?: "") }) { gift ->
                     Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Filled.CardGiftcard, contentDescription = null, modifier = Modifier.size(42.dp))
+                            val giftId = gift["giftId"]?.toString().orEmpty()
+                            val catalogGift = remember(giftId) {
+                                VibeCatalogDefaults.defaultGifts.firstOrNull { it.id == giftId }
+                                    ?: VibeCatalogDefaults.defaultGifts.firstOrNull {
+                                        it.name.equals(gift["giftName"]?.toString().orEmpty(), ignoreCase = true)
+                                    }
+                            }
+                            if (catalogGift != null) {
+                                GiftCatalogArtwork(catalogGift, Modifier.size(58.dp))
+                            } else {
+                                Icon(Icons.Filled.CardGiftcard, contentDescription = null, modifier = Modifier.size(42.dp))
+                            }
                             Text(gift["giftName"]?.toString() ?: "Family Gift", style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
                             Text("Coins: ${gift["coinValue"] ?: 0}", style = MaterialTheme.typography.bodySmall)
                             Text("Qty: ${gift["quantity"] ?: 1}", style = MaterialTheme.typography.bodySmall)
