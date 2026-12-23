@@ -2801,3 +2801,84 @@ test("Sakura Kiss gift transaction enforces the exact 49,000 coin unit price", a
     transactionId: "blue_sakura_kiss_overpriced",
   }));
 });
+
+
+test("Family Chat gifts atomically debit coins, update EXP, and create the gift message", async () => {
+  const familyId = "family_gift_rules";
+  const txId = "family_gift_tx_1";
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await db.collection("users").doc(ALICE_UID).set(makeUserPayload(ALICE_UID, "Alice", "VP-100001"));
+    await db.collection("users").doc(BOB_UID).set(makeUserPayload(BOB_UID, "Bob", "VP-200002"));
+    await db.collection("families").doc(familyId).set({
+      familyId, name: "Gift Test Family", ownerId: ALICE_UID,
+      memberIds: [ALICE_UID, BOB_UID], memberCount: 2, maxMembers: 50,
+      familyLevel: 1, familyExpTotal: 0, familyExpRemainderCoins: 0,
+      familyLevelExp: 0, familyLevelRequiredExp: 40000,
+      createdAt: pastDate(), updatedAt: pastDate(),
+    });
+    for (const [uid, username, role] of [[ALICE_UID, "Alice", "Owner"], [BOB_UID, "Bob", "Member"]]) {
+      await db.collection("families").doc(familyId).collection("members").doc(uid).set({
+        userId: uid, username, role,
+      });
+      await db.collection("users").doc(uid).collection("family").doc("current").set({
+        familyId, familyName: "Gift Test Family", role, updatedAt: pastDate(),
+      });
+    }
+  });
+
+  const batch = aliceDb.batch();
+  const senderRef = aliceDb.collection("users").doc(ALICE_UID);
+  const recipientRef = aliceDb.collection("users").doc(BOB_UID);
+  const familyRef = aliceDb.collection("families").doc(familyId);
+  const giftRef = aliceDb.collection("gift_transactions").doc(txId);
+  const messageRef = familyRef.collection("messages").doc("family_gift_message_1");
+
+  batch.update(senderRef, {
+    coinBalance: 1000400,
+    totalGiftsSent: 1,
+    totalGiftCoinsSent: 100,
+    xp: 20,
+    level: 1,
+    lastGiftTransactionId: txId,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  batch.update(recipientRef, {
+    totalGiftsReceived: 1,
+    totalGiftCoinsReceived: 100,
+    xp: 20,
+    level: 1,
+    lastGiftTransactionId: txId,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  batch.update(familyRef, {
+    familyExpTotal: 10,
+    familyExpRemainderCoins: 0,
+    familyLevel: 1,
+    familyLevelExp: 10,
+    familyLevelRequiredExp: 40000,
+    lastFamilyGiftTransactionId: txId,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  batch.set(giftRef, {
+    senderId: ALICE_UID, senderName: "Alice",
+    recipientId: BOB_UID, recipientName: "Bob",
+    roomId: "", giftId: "gift_kiss_you", giftName: "Kiss You",
+    coinCost: 100, quantity: 1, participantIds: [ALICE_UID, BOB_UID],
+    familyId, source: "FAMILY_CHAT",
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  batch.set(messageRef, {
+    senderId: ALICE_UID, senderName: "Alice", senderAvatarUrl: "",
+    recipientId: BOB_UID, recipientName: "Bob",
+    text: "Sent Kiss You to Bob!", type: "GIFT",
+    giftId: "gift_kiss_you", giftName: "Kiss You",
+    giftCoins: 100, giftQuantity: 1, giftTransactionId: txId,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+
+  await assertSucceeds(batch.commit());
+});
