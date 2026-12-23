@@ -198,9 +198,19 @@ export default {
         if (!participants.includes(uid)) return reply({ error: "Conversation access denied" }, 403, h);
         const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || "30") || 30));
         const before = url.searchParams.get("before");
+        // Firestore message IDs are random; sorting by document_id would not
+        // preserve chat chronology. Use the stored createdAt timestamp and the
+        // document ID as a deterministic tie-breaker for cursor pagination.
+        const messageTime = "COALESCE(json_extract(body_json, '$.fields.createdAt.timestampValue'), updated_at, '')";
         const rows = await env.APP_DATA_DB.prepare(
-          "SELECT document_id, body_json, updated_at FROM app_documents WHERE collection='messages' AND parent_path=? AND (? IS NULL OR document_id < ?) ORDER BY document_id DESC LIMIT ?"
-        ).bind(parentPath, before, before, limit + 1).all() as { results?: { document_id: string; body_json: string; updated_at?: string }[] };
+          `SELECT document_id, body_json, updated_at FROM app_documents
+           WHERE collection='messages' AND parent_path=?
+             AND (? IS NULL OR (
+               ${messageTime} < (SELECT COALESCE(json_extract(body_json, '$.fields.createdAt.timestampValue'), updated_at, '') FROM app_documents WHERE collection='messages' AND parent_path=? AND document_id=?)
+               OR (${messageTime} = (SELECT COALESCE(json_extract(body_json, '$.fields.createdAt.timestampValue'), updated_at, '') FROM app_documents WHERE collection='messages' AND parent_path=? AND document_id=?) AND document_id < ?)
+             ))
+           ORDER BY ${messageTime} DESC, document_id DESC LIMIT ?`
+        ).bind(parentPath, before, parentPath, before, parentPath, before, before, limit + 1).all() as { results?: { document_id: string; body_json: string; updated_at?: string }[] };
         const all = rows.results || [];
         const hasMore = all.length > limit;
         const page = all.slice(0, limit).reverse().map(row => {
