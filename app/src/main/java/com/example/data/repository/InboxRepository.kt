@@ -24,6 +24,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.snapshots
+import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -251,6 +252,7 @@ class InboxRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            try { uploadedImageRef?.delete()?.await() } catch (_: Exception) { }
             handleFirestoreError(e, OperationType.CREATE, path)
             Result.failure(e)
         }
@@ -264,6 +266,7 @@ class InboxRepository(
         replyTo: DirectMessage? = null
     ): Result<Unit> {
         val path = "conversations/${conversation.id}/messages"
+        var uploadedImageRef: com.google.firebase.storage.StorageReference? = null
         return try {
             val uid = requireUserId()
             check(uid == sender.userId)
@@ -277,11 +280,22 @@ class InboxRepository(
             val preview = if (isImage && cleanText.isEmpty()) "[Photo]" else cleanText.take(120)
             val recipients = conversation.participantIds.filter { it != uid }.take(49)
 
-            // Store a compressed JPEG payload in the message document itself.
-            // This uses Firestore only, so no Firebase Storage upgrade is required.
-            val storedImageData = imageUri?.takeIf { it.isNotBlank() && !it.startsWith("https://") && !it.startsWith("http://") }
-                ?.let(::encodeChatImage)
-            val storedImageUrl = imageUri?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+            // Upload image bytes to Firebase Storage instead of embedding Base64 in
+            // Firestore documents. This keeps message documents small.
+            val storedImageUrl = imageUri?.takeIf { it.isNotBlank() }?.let { selected ->
+                if (selected.startsWith("https://") || selected.startsWith("http://")) {
+                    selected
+                } else {
+                    val imageRef = FirebaseStorage.getInstance().reference
+                        .child("chat-images/${conversation.id}/${uid}/${msgRef.id}.jpg")
+                    uploadedImageRef = imageRef
+                    imageRef.putFile(Uri.parse(selected)).await()
+                    imageRef.downloadUrl.await().toString()
+                }
+            }
+            require(storedImageUrl.isNullOrBlank() || storedImageUrl.length <= 600) {
+                "Image link is too long to send. Please choose another photo."
+            }
 
             val updatedNames = conversation.participantNames.toMutableMap().apply {
                 put(uid, sender.username)
@@ -317,8 +331,7 @@ class InboxRepository(
                     else -> replyTo.text.take(180)
                 }
             }
-            if (!storedImageUrl.isNullOrBlank()) msgPayload["imageUri"] = storedImageUrl.take(600)
-            if (!storedImageData.isNullOrBlank()) msgPayload["imageData"] = storedImageData
+            if (!storedImageUrl.isNullOrBlank()) msgPayload["imageUri"] = storedImageUrl
             batch.set(msgRef, msgPayload)
             batch.update(
                 convRef,
@@ -352,6 +365,7 @@ class InboxRepository(
                 )
             }
             batch.commit().await()
+            uploadedImageRef = null
             if (!isImage) ChatPushNotifier.notify("conversation", conversation.id, msgRef.id)
             Result.success(Unit)
         } catch (e: CancellationException) {
