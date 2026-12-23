@@ -3221,7 +3221,7 @@ private fun VisitorsCenterScreen(
 }
 
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun FamilyInboxChatScreen(
     familyId: String,
