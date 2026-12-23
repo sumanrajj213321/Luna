@@ -337,6 +337,9 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             check(familySnap.exists()) { "Family not found." }
             check(!tx.get(membershipRef).exists()) { "You already belong to a Family." }
             val requestSnap = tx.get(requestRef)
+            val count = (familySnap.getLong("memberCount") ?: 0L).toInt()
+            val max = familyCapacity((familySnap.getLong("familyLevel") ?: 1L).toInt())
+            check(count < max) { "This Family is full." }
             val requiresApproval = familySnap.getBoolean("requiresApproval") == true
             if (requiresApproval && requestSnap.getString("status") != "APPROVED") {
                 tx.set(requestRef, mapOf(
@@ -349,9 +352,6 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 ))
                 return@runTransaction "REQUESTED"
             }
-            val count = (familySnap.getLong("memberCount") ?: 0L).toInt()
-            val max = familyCapacity((familySnap.getLong("familyLevel") ?: 1L).toInt())
-            check(count < max) { "This Family is full." }
             tx.set(memberRef, mapOf("userId" to currentUser.userId, "username" to currentUser.username, "avatarUrl" to currentUser.avatarUrl, "role" to "Member", "joinedAt" to FieldValue.serverTimestamp()))
             tx.set(membershipRef, mapOf("familyId" to id, "familyName" to (familySnap.getString("name") ?: "Family"), "role" to "Member", "updatedAt" to FieldValue.serverTimestamp()))
             tx.update(familyRef, mapOf("memberCount" to count + 1, "memberIds" to FieldValue.arrayUnion(currentUser.userId), "updatedAt" to FieldValue.serverTimestamp()))
