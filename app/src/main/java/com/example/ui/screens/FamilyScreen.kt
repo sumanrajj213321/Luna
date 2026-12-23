@@ -954,11 +954,11 @@ private fun FamilyDailyContent(
             contentColor = Color(0xFFFFF8E5),
             shape = RoundedCornerShape(26.dp),
             modifier = Modifier.fillMaxWidth()
-                .border(2.dp, Brush.linearGradient(listOf(Color(0xFFD8B15A), Color(0xFF8D7440), Color(0xFFC8A85D), Color(0xFFD8B15A))), RoundedCornerShape(26.dp))
+                .border(2.dp, Brush.linearGradient(listOf(Color(0xFFFFE89A), Color(0xFFB98222), Color(0xFFFFD65C), Color(0xFFFFF0B8))), RoundedCornerShape(26.dp))
         ) {
             Column(
                 Modifier.fillMaxWidth().background(
-                    Brush.linearGradient(listOf(Color(0xFF111A2A), Color(0xFF0B1220), Color(0xFF111A2A))),
+                    Brush.linearGradient(listOf(Color(0xFF071426), Color(0xFF102746), Color(0xFF06101F), Color(0xFF0B1A30))),
                     RoundedCornerShape(26.dp)
                 ).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -980,10 +980,10 @@ private fun FamilyDailyContent(
                     }
                 }
                 Surface(
-                    color = Color(0xFF202B40),
+                    color = Color(0xFF102B4A),
                     contentColor = Color.White,
                     shape = RoundedCornerShape(22.dp),
-                    modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFD8B15A), Color(0xFFC8A85D))), RoundedCornerShape(22.dp))
+                    modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFFE89A), Color(0xFFB98222), Color(0xFFFFD65C))), RoundedCornerShape(22.dp))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1001,7 +1001,7 @@ private fun FamilyDailyContent(
                     color = Color(0xFF111A2A),
                     contentColor = gold,
                     shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFD8B15A), Color(0xFFC8A85D))), RoundedCornerShape(20.dp))
+                    modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFFE89A), Color(0xFFB98222), Color(0xFFFFD65C))), RoundedCornerShape(20.dp))
                 ) {
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("✨", fontSize = 34.sp)
@@ -1019,11 +1019,11 @@ private fun FamilyDailyContent(
             contentColor = Color(0xFFFFF8E5),
             shape = RoundedCornerShape(26.dp),
             modifier = Modifier.fillMaxWidth()
-                .border(2.dp, Brush.linearGradient(listOf(Color(0xFFD8B15A), Color(0xFF8D7440), Color(0xFFC8A85D))), RoundedCornerShape(26.dp))
+                .border(2.dp, Brush.linearGradient(listOf(Color(0xFFFFE89A), Color(0xFFB98222), Color(0xFFFFD65C))), RoundedCornerShape(26.dp))
         ) {
             Column(
                 Modifier.fillMaxWidth().background(
-                    Brush.linearGradient(listOf(Color(0xFF111A2A), Color(0xFF0D1524), Color(0xFF111A2A))),
+                    Brush.linearGradient(listOf(Color(0xFF071426), Color(0xFF102746), Color(0xFF06101F), Color(0xFF0B1A30))),
                     RoundedCornerShape(26.dp)
                 ).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -1037,7 +1037,7 @@ private fun FamilyDailyContent(
                     Surface(
                         color = Color(0xFF111A2A),
                         shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFD8B15A), Color(0xFFC8A85D))), RoundedCornerShape(18.dp))
+                        modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFFE89A), Color(0xFFB98222), Color(0xFFFFD65C))), RoundedCornerShape(18.dp))
                     ) {
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
@@ -1052,9 +1052,9 @@ private fun FamilyDailyContent(
                             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(if (index == 3) "0/5 min" else "0/1", color = Color(0xFFD7E7E1), style = MaterialTheme.typography.labelSmall)
                                 Surface(
-                                    color = if (index == 1) Color(0xFF8B6A2F) else if (index == 0) Color(0xFF74582B) else Color(0xFF66502A),
+                                    color = Color(0xFFFFD45C),
                                     shape = RoundedCornerShape(22.dp),
-                                    modifier = Modifier.border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFD8B15A), Color(0xFFC8A85D))), RoundedCornerShape(22.dp))
+                                    modifier = Modifier.border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFFE89A), Color(0xFFB98222), Color(0xFFFFD65C))), RoundedCornerShape(22.dp))
                                         .clickable {
                                             when (index) {
                                                 1 -> onOpenChat()
@@ -1067,7 +1067,7 @@ private fun FamilyDailyContent(
                                         }
                                 ) {
                                     Text(task.action, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                        color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
+                                        color = Color(0xFF172033), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
                                 }
                             }
                         }
