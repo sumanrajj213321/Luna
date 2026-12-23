@@ -65,6 +65,7 @@ fun BackpackScreen(
     val titles = VibeShopCatalog.titles.filter { profile.isTitleActive(it.id) }
     val bubbles = VibeShopCatalog.chatBubbles.filter { it.id in profile.ownedChatBubbleIds }
     var familyGifts by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var dailyGifts by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var bagRecipients by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var selectedBagGift by remember { mutableStateOf<Map<String, Any>?>(null) }
     var bagError by remember { mutableStateOf<String?>(null) }
@@ -74,10 +75,13 @@ fun BackpackScreen(
     DisposableEffect(profile.userId) {
         var registration: ListenerRegistration? = null
         if (uid.isNotBlank()) {
-            registration = db.collection("users").document(uid)
-                .collection("familyGiftBag").addSnapshotListener { snapshot, _ ->
-                    familyGifts = snapshot?.documents?.map { doc -> (doc.data ?: emptyMap<String, Any>()) + ("_bagItemId" to doc.id) }?.filter { ((it["quantity"] as? Number)?.toLong() ?: 0L) > 0L } ?: emptyList()
-                }
+            val userRef = db.collection("users").document(uid)
+            registration = userRef.collection("familyGiftBag").addSnapshotListener { snapshot, _ ->
+                familyGifts = snapshot?.documents?.map { doc -> (doc.data ?: emptyMap<String, Any>()) + ("_bagItemId" to doc.id) }?.filter { ((it["quantity"] as? Number)?.toLong() ?: 0L) > 0L } ?: emptyList()
+            }
+            userRef.collection("dailyGiftBag").addSnapshotListener { snapshot, _ ->
+                dailyGifts = snapshot?.documents?.map { doc -> (doc.data ?: emptyMap<String, Any>()) + ("_bagItemId" to doc.id) } ?: emptyList()
+            }
         }
         onDispose { registration?.remove() }
     }
@@ -153,6 +157,30 @@ fun BackpackScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
         )
+        if (dailyGifts.isNotEmpty()) {
+            Text("Daily Login Gift Bag", modifier = Modifier.padding(start = 16.dp, top = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(dailyGifts, key = { "daily_" + (it["_bagItemId"]?.toString() ?: "") }) { gift ->
+                    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                        Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            val giftId = gift["giftId"]?.toString().orEmpty()
+                            val catalogGift = remember(giftId) { VibeCatalogDefaults.defaultGifts.firstOrNull { it.id == giftId } }
+                            if (catalogGift != null) GiftCatalogArtwork(catalogGift, Modifier.size(58.dp))
+                            else Icon(Icons.Filled.CardGiftcard, contentDescription = null, modifier = Modifier.size(42.dp))
+                            Text(gift["giftName"]?.toString() ?: "Mystery Gift", style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                            Text("Value: ${gift["coinValue"] ?: 0}", style = MaterialTheme.typography.bodySmall)
+                            Text("Qty: ${gift["quantity"] ?: 1}", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
         if (familyGifts.isNotEmpty()) {
             Text("Family Gift Bag", modifier = Modifier.padding(start = 16.dp, top = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             LazyVerticalGrid(
