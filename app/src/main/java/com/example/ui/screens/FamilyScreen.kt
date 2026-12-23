@@ -1092,10 +1092,15 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                             )
                                             Text(
                                                 "$familyLevel",
-                                                color = familyLevelColor(familyLevel),
-                                                fontSize = 17.sp,
+                                                color = Color(0xFFFFF4C7),
+                                                fontSize = 22.sp,
+                                                lineHeight = 22.sp,
                                                 fontWeight = FontWeight.Black,
-                                                modifier = Modifier.padding(top = 5.dp)
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .background(Color(0xFF3F126F).copy(alpha = 0.82f))
+                                                    .padding(horizontal = 5.dp, vertical = 1.dp)
                                             )
                                         }
                                         Box(
