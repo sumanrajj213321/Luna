@@ -565,6 +565,16 @@ class UserRepository(
             val userRef = db.collection("users").document(uid)
             var claimedDay = 0
             var claimedCoins = 0L
+            val premiumDailyGifts = listOf(
+                Triple("gift_enchanted_heart", "Enchanted Heart", 50_000L),
+                Triple("gift_sakura_moon", "Sakura Moon", 52_000L),
+                Triple("gift_royal_romance", "Royal Romance", 55_000L),
+                Triple("gift_royal_cruise", "Royal Cruise", 69_999L),
+                Triple("gift_ocean_mermaid", "Ocean Mermaid", 70_000L),
+                Triple("gift_royal_vows", "Royal Vows", 99_999L),
+                Triple("gift_eternal_trinity", "Eternal Trinity", 180_000L)
+            )
+            val dailyGiftRef = userRef.collection("dailyGiftBag").document(today)
             db.runTransaction { transaction ->
                 val snapshot = transaction.get(userRef)
                 check(snapshot.exists()) { "Your profile could not be found. Please reopen the app." }
@@ -576,6 +586,7 @@ class UserRepository(
                 check(lastClaimDay != today) { "Today's login reward has already been claimed." }
                 val previousStreak = (snapshot.getLong("loginRewardStreakDay") ?: 0L).coerceAtLeast(0L)
                 val day = if (lastClaimDay == yesterday) ((previousStreak % 7L) + 1L).toInt() else 1
+                val mysteryGift = if (day == 7) premiumDailyGifts.random() else null
                 val reward = when (day) {
                     1 -> 40L
                     2 -> 80L
@@ -583,7 +594,7 @@ class UserRepository(
                     4 -> 150L
                     5 -> 200L
                     6 -> 250L
-                    else -> (400..1_000).random().toLong()
+                    else -> 0L
                 }
                 val balance = snapshot.getLong("coinBalance") ?: 0L
                 check(balance >= 0L && balance <= Long.MAX_VALUE - reward) {
@@ -598,6 +609,17 @@ class UserRepository(
                     "loginRewardLastDay" to today,
                     "updatedAt" to FieldValue.serverTimestamp()
                 ))
+                mysteryGift?.let { gift ->
+                    transaction.set(dailyGiftRef, mapOf(
+                        "giftId" to gift.first,
+                        "giftName" to gift.second,
+                        "coinValue" to gift.third,
+                        "quantity" to 1L,
+                        "source" to "DAILY_LOGIN_DAY_7",
+                        "claimDay" to today,
+                        "claimedAt" to FieldValue.serverTimestamp()
+                    ))
+                }
                 claimedDay = day
                 claimedCoins = reward
                 null
