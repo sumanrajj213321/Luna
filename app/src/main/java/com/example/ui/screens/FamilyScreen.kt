@@ -1258,13 +1258,45 @@ private fun FamilyDailyContent(
                         Text(weeklyExp.toString(), color = deepPurple, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     }
                     Box(Modifier.width(1.dp).height(58.dp).background(Color(0xFFD6B8EF)))
-                    listOf(30000 to "Sunlit Dream", 50000 to "Sakura Moon", 80000 to "Royal Vows", 150000 to "Eternal Trinity").forEach { (target, giftName) ->
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Filled.CardGiftcard, contentDescription = giftName, tint = purple, modifier = Modifier.size(37.dp))
+                    val rewardItems = listOf(
+                        Triple(30000, "Sunlit Dream", "gift_sunlit_dream"),
+                        Triple(50000, "Sakura Moon", "gift_sakura_moon"),
+                        Triple(80000, "Royal Vows", "gift_royal_vows"),
+                        Triple(150000, "Eternal Trinity", "gift_eternal_trinity")
+                    )
+                    val rewardPulse = rememberInfiniteTransition(label = "weekly_reward_pulse")
+                    val rewardScale = rewardPulse.animateFloat(
+                        initialValue = 1f, targetValue = 1.07f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(1500, easing = FastOutSlowInEasing),
+                            repeatMode = RepeatMode.Reverse
+                        ), label = "weekly_reward_scale"
+                    )
+                    rewardItems.forEachIndexed { index, reward ->
+                        val (target, giftName, giftId) = reward
+                        val gift = remember(giftId) { VibeCatalogDefaults.defaultGifts.firstOrNull { it.id == giftId } }
+                        val reached = weeklyExp >= target
+                        Column(
+                            Modifier.weight(1f).clickable { rewardPopup = index }
+                                .padding(vertical = 2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(
+                                Modifier.graphicsLayer {
+                                    val pulse = if (reached) rewardScale.value else 1f
+                                    scaleX = pulse; scaleY = pulse
+                                    shadowElevation = if (reached) 12f else 0f
+                                }
+                            ) {
+                                if (gift != null) GiftCatalogArtwork(gift = gift, modifier = Modifier.size(43.dp))
+                                else Icon(Icons.Filled.CardGiftcard, contentDescription = giftName, tint = purple, modifier = Modifier.size(43.dp))
+                            }
                             Text("%,d".format(target), color = deepPurple, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
-                            Text(giftName, color = deepPurple, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = TextAlign.Center, lineHeight = 12.sp)
+                            Text(if (reached) "CLAIM" else giftName, color = if (reached) purple else deepPurple,
+                                style = MaterialTheme.typography.labelSmall, fontWeight = if (reached) FontWeight.Bold else FontWeight.Normal,
+                                maxLines = 2, textAlign = TextAlign.Center, lineHeight = 12.sp)
                         }
-                        if (target != 75000) Box(Modifier.width(1.dp).height(48.dp).background(Color(0xFFD6B8EF)))
+                        if (index != rewardItems.lastIndex) Box(Modifier.width(1.dp).height(48.dp).background(Color(0xFFD6B8EF)))
                     }
                 }
             }
