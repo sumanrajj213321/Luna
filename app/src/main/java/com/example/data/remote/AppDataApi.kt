@@ -24,6 +24,13 @@ interface AppDataApi {
         @Query("limit") limit: Int = 30
     ): Response<ResponseBody>
 
+    @GET("v1/app/notifications")
+    suspend fun getNotifications(
+        @Header("Authorization") authorization: String,
+        @Query("limit") limit: Int = 10,
+        @Query("before") before: String? = null
+    ): Response<ResponseBody>
+
     @GET("v1/app/conversations/{conversationId}/messages")
     suspend fun getMessages(
         @Header("Authorization") authorization: String,
