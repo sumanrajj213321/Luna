@@ -376,7 +376,7 @@ fun InboxScreen(
     onSendGift: (Conversation, GiftCatalogItem, Long, String?) -> Unit = { _, _, _, _ -> },
     observeMessages: (String) -> Flow<List<DirectMessage>>,
     loadOlderMessages: suspend (String, DirectMessage) -> List<DirectMessage> = { _, _ -> emptyList() },
-    onSendMessage: (Conversation, String, String?, DirectMessage?) -> Unit,
+    onSendMessage: (Conversation, String, String?, DirectMessage?, (Boolean) -> Unit) -> Unit,
     onMarkConversationRead: (Conversation) -> Unit,
     onMarkNotificationRead: (String) -> Unit,
     onMarkAllNotificationsRead: () -> Unit = {},
@@ -604,7 +604,7 @@ fun InboxScreen(
             observeMessages = observeMessages,
             loadOlderMessages = loadOlderMessages,
             onBack = { onSelectConversation(null) },
-            onSendMessage = { text, imageUri, replyTo -> onSendMessage(selectedConversation, text, imageUri, replyTo) },
+            onSendMessage = { text, imageUri, replyTo, onComplete -> onSendMessage(selectedConversation, text, imageUri, replyTo, onComplete) },
             onMarkRead = { onMarkConversationRead(selectedConversation) },
             onTogglePin = { pin -> onTogglePinConversation(selectedConversation.id, pin) },
             activeGifts = activeGifts,
@@ -1199,7 +1199,7 @@ private fun ChatDetailScreen(
     observeMessages: (String) -> Flow<List<DirectMessage>>,
     loadOlderMessages: suspend (String, DirectMessage) -> List<DirectMessage> = { _, _ -> emptyList() },
     onBack: () -> Unit,
-    onSendMessage: (String, String?, DirectMessage?) -> Unit,
+    onSendMessage: (String, String?, DirectMessage?, (Boolean) -> Unit) -> Unit,
     onMarkRead: () -> Unit,
     onTogglePin: (Boolean) -> Unit,
     activeGifts: List<GiftCatalogItem>,
@@ -1313,6 +1313,7 @@ private fun ChatDetailScreen(
     val listState = rememberLazyListState()
     var inputText by remember { mutableStateOf("") }
     var pendingImageUri by remember { mutableStateOf<String?>(null) }
+    var sendingMessage by remember { mutableStateOf(false) }
     var fullScreenImageUri by remember { mutableStateOf<String?>(null) }
     var showReportDialog by remember { mutableStateOf(false) }
     var showGroupInfoSheet by remember { mutableStateOf(false) }
@@ -1989,40 +1990,6 @@ private fun ChatDetailScreen(
             }
         }
 
-        pendingImageUri?.let { uriStr ->
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        AsyncImage(
-                            model = uriStr,
-                            contentDescription = "Selected photo attachment",
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(RoundedCornerShape(10.dp)),
-                            contentScale = ContentScale.Crop
-                        )
-                        Text("Photo attached", style = MaterialTheme.typography.labelMedium, color = VibeCyan)
-                    }
-                    IconButton(onClick = { pendingImageUri = null }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Remove attachment")
-                    }
-                }
-            }
-        }
-
         replyTarget?.let { target ->
             Surface(color = VibeCyan.copy(alpha = 0.10f), shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp)) {
@@ -2046,6 +2013,34 @@ private fun ChatDetailScreen(
                 )
             }
         }
+        }
+        pendingImageUri?.let { uriStr ->
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AsyncImage(
+                            model = uriStr,
+                            contentDescription = "Selected photo attachment",
+                            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                        Text("Photo attached", style = MaterialTheme.typography.labelMedium, color = VibeCyan)
+                    }
+                    IconButton(onClick = { if (!sendingMessage) pendingImageUri = null }, enabled = !sendingMessage) {
+                        Icon(Icons.Filled.Close, contentDescription = "Remove attachment")
+                    }
+                }
+            }
         }
         if (voiceRecording) {
             Surface(
@@ -2126,12 +2121,18 @@ private fun ChatDetailScreen(
             )
 
             IconButton(
+                enabled = !sendingMessage,
                 onClick = {
-                    if (inputText.isNotBlank() || pendingImageUri != null) {
-                        onSendMessage(inputText, pendingImageUri, replyTarget)
-                        inputText = ""
-                        pendingImageUri = null
-                        replyTarget = null
+                    if (!sendingMessage && (inputText.isNotBlank() || pendingImageUri != null)) {
+                        sendingMessage = true
+                        onSendMessage(inputText, pendingImageUri, replyTarget) { success ->
+                            sendingMessage = false
+                            if (success) {
+                                inputText = ""
+                                pendingImageUri = null
+                                replyTarget = null
+                            }
+                        }
                     }
                 },
                 modifier = Modifier
