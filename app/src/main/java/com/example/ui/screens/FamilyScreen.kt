@@ -1344,9 +1344,7 @@ private fun FamilyDailyContent(
                         val role = member["role"] as? String ?: "Member"
                         val title = member["familyTitle"] as? String ?: when (role) { "Owner", "Leader" -> "Leader"; "Co-Leader" -> "Co-Leader"; "Admin" -> "Admin"; else -> "Member" }
                         Column(Modifier.width(78.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(Modifier.size(68.dp).background(Brush.linearGradient(listOf(Color(0xFFFFD66B), Color(0xFFB65BFA), Color(0xFFFF8ED6))), RoundedCornerShape(22.dp)).padding(3.dp), contentAlignment = Alignment.Center) {
-                                FamilyMemberAvatar(member = member, size = 62.dp)
-                            }
+                            FamilySpotlightAvatarFrame(member = member, size = 76.dp, role = role)
                             Text(member["username"] as? String ?: "Member", color = deepPurple, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Surface(color = when (role) { "Owner", "Leader" -> Color(0xFFFFE5A1); "Co-Leader" -> Color(0xFFEAD7FF); "Admin" -> Color(0xFFDCEAFF); else -> Color(0xFFF0E5F7) }, shape = RoundedCornerShape(50)) {
                                 Text(title, Modifier.padding(horizontal = 7.dp, vertical = 3.dp), color = deepPurple, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -1372,6 +1370,53 @@ private fun FamilyDailyContent(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun FamilySpotlightAvatarFrame(
+    member: Map<String, Any>,
+    size: androidx.compose.ui.unit.Dp,
+    role: String
+) {
+    val gold = Color(0xFFFFD36B)
+    val deepGold = Color(0xFFB87919)
+    val accent = when (role) {
+        "Owner", "Leader" -> Color(0xFFFFC44D)
+        "Co-Leader" -> Color(0xFFB978FF)
+        "Admin" -> Color(0xFFFF78B8)
+        else -> Color(0xFF65BFFF)
+    }
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.fillMaxSize(0.94f)
+                .background(Brush.linearGradient(listOf(gold, accent, Color(0xFF7C35C7), gold)), CircleShape)
+                .border(1.5.dp, Color(0xFFFFF0B5), CircleShape)
+                .padding(5.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier.fillMaxSize()
+                    .background(Brush.linearGradient(listOf(Color(0xFF35105B), accent, Color(0xFF6B238F))), CircleShape)
+                    .padding(3.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                FamilyMemberAvatar(member = member, size = size * 0.69f)
+            }
+        }
+        // Crown crest and jeweled side ornaments create a distinct role frame.
+        Text("♛", modifier = Modifier.align(Alignment.TopCenter).offset(y = (-size * 0.18f)),
+            color = gold, fontSize = (size.value * 0.38f).sp,
+            style = MaterialTheme.typography.titleLarge.copy(
+                shadow = androidx.compose.ui.graphics.Shadow(Color(0xFF6B238F), androidx.compose.ui.geometry.Offset(1.5f, 2f), 3f)
+            ))
+        Text("❧", modifier = Modifier.align(Alignment.CenterStart).offset(x = (-size * 0.08f)),
+            color = gold, fontSize = (size.value * 0.28f).sp)
+        Text("❧", modifier = Modifier.align(Alignment.CenterEnd).offset(x = (size * 0.08f)).graphicsLayer { scaleX = -1f },
+            color = gold, fontSize = (size.value * 0.28f).sp)
+        Box(Modifier.align(Alignment.BottomCenter).offset(y = (size * 0.015f)).size(size * 0.13f)
+            .background(Brush.linearGradient(listOf(Color(0xFFFFF0A8), accent)), CircleShape)
+            .border(1.dp, Color.White, CircleShape))
     }
 }
 
