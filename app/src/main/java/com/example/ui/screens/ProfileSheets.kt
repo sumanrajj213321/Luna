@@ -511,6 +511,8 @@ fun ImageCropDialog(
     var offsetX by remember(imageUri) { mutableStateOf(0f) }
     var offsetY by remember(imageUri) { mutableStateOf(0f) }
     var previewSize by remember(imageUri) { mutableStateOf(IntSize.Zero) }
+    var rotation by remember(imageUri) { mutableIntStateOf(0) }
+    var flipped by remember(imageUri) { mutableStateOf(false) }
     var saving by remember(imageUri) { mutableStateOf(false) }
     var saveError by remember(imageUri) { mutableStateOf<String?>(null) }
 
@@ -522,176 +524,140 @@ fun ImageCropDialog(
         else sourceBitmap = decoded
     }
 
-    Dialog(
-        onDismissRequest = onCancel,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = Color.Black) {
-            Column(
-                modifier = Modifier.fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    "Pinch to zoom in or out. Drag the photo to position it.",
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.LightGray,
-                    textAlign = TextAlign.Center
-                )
-
+    Dialog(onDismissRequest = onCancel,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(Modifier.fillMaxSize(), color = Color.Black) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = onCancel, enabled = !saving) { Text("‹  Back", color = Color.White) }
+                    Text(title, color = Color.White, style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold, maxLines = 1)
+                    TextButton(onClick = { rotation = (rotation + 90) % 360; offsetX = 0f; offsetY = 0f },
+                        enabled = sourceBitmap != null && !saving) { Text("↻ Rotate", color = Color.White) }
+                }
+                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { flipped = !flipped }, enabled = sourceBitmap != null && !saving) {
+                        Text(if (flipped) "✓ Flip" else "⇋ Flip", color = Color.White)
+                    }
+                    Text("Drag to position · Pinch to zoom", color = Color.LightGray,
+                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 14.dp))
+                }
                 val bitmap = sourceBitmap
                 if (bitmap != null) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().weight(1f).onSizeChanged { previewSize = it }
-                            .pointerInput(bitmap, previewSize) {
-                                detectTransformGestures { _, pan, gestureZoom, _ ->
-                                    val nextZoom = (zoom * gestureZoom).coerceIn(1f, 5f)
-                                    zoom = nextZoom
-                                    val w = previewSize.width.toFloat()
-                                    val h = previewSize.height.toFloat()
-                                    if (w > 0f && h > 0f) {
-                                        val base = min(w / bitmap.width, h / bitmap.height)
-                                        val maxX = ((bitmap.width * base * nextZoom - w) / 2f).coerceAtLeast(0f)
-                                        val maxY = ((bitmap.height * base * nextZoom - h) / 2f).coerceAtLeast(0f)
-                                        offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
-                                        offsetY = (offsetY + pan.y).coerceIn(-maxY, maxY)
-                                    }
+                    Box(Modifier.fillMaxWidth().weight(1f).onSizeChanged { previewSize = it }
+                        .pointerInput(bitmap, previewSize, rotation, flipped) {
+                            detectTransformGestures { _, pan, gestureZoom, _ ->
+                                zoom = (zoom * gestureZoom).coerceIn(1f, 5f)
+                                val w = previewSize.width.toFloat()
+                                val h = previewSize.height.toFloat()
+                                if (w > 0f && h > 0f) {
+                                    val swapped = rotation % 180 != 0
+                                    val imageW = if (swapped) bitmap.height else bitmap.width
+                                    val imageH = if (swapped) bitmap.width else bitmap.height
+                                    val base = min(w / imageW, h / imageH)
+                                    val maxX = ((imageW * base * zoom - w) / 2f).coerceAtLeast(0f)
+                                    val maxY = ((imageH * base * zoom - h) / 2f).coerceAtLeast(0f)
+                                    offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
+                                    offsetY = (offsetY + pan.y).coerceIn(-maxY, maxY)
                                 }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            bitmap = bitmap.asImageBitmap(),
-                            contentDescription = "Photo preview",
+                            }
+                        }, contentAlignment = Alignment.Center) {
+                        Image(bitmap.asImageBitmap(), contentDescription = "Photo crop preview",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize().graphicsLayer {
-                                scaleX = zoom
+                                rotationZ = rotation.toFloat()
+                                scaleX = zoom * if (flipped) -1f else 1f
                                 scaleY = zoom
                                 translationX = offsetX
                                 translationY = offsetY
+                            })
+                        Canvas(Modifier.fillMaxSize()) {
+                            val stroke = 1.dp.toPx()
+                            val thirdW = size.width / 3f
+                            val thirdH = size.height / 3f
+                            for (i in 1..2) {
+                                drawLine(Color.White.copy(alpha = 0.58f), Offset(thirdW * i, 0f),
+                                    Offset(thirdW * i, size.height), strokeWidth = stroke)
+                                drawLine(Color.White.copy(alpha = 0.58f), Offset(0f, thirdH * i),
+                                    Offset(size.width, thirdH * i), strokeWidth = stroke)
                             }
-                        )
-                        // Fixed action overlay stays on top of the photo while pinch-zooming.
-                        Row(
-                            modifier = Modifier.fillMaxWidth()
-                                .align(Alignment.TopCenter)
-                                .background(Color.Black.copy(alpha = 0.72f))
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                title,
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                maxLines = 1
-                            )
-                            TextButton(onClick = onCancel, enabled = !saving) {
-                                Text("Cancel", color = Color.White)
-                            }
-                            Button(
-                                onClick = {
-                                    val original = sourceBitmap ?: return@Button
-                                    if (previewSize.width <= 0 || previewSize.height <= 0 || saving) return@Button
-                                    saving = true
-                                    saveError = null
-                                    val z = zoom
-                                    val dx = offsetX
-                                    val dy = offsetY
-                                    val size = previewSize
-                                    scope.launch {
-                                        try {
-                                            val croppedUri = withContext(Dispatchers.IO) {
-                                                val outputWidth = 1200
-                                                val outputHeight = (outputWidth / aspectRatio).toInt().coerceAtLeast(1)
-                                                val result = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
-                                                val canvas = AndroidCanvas(result)
-                                                val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-                                                canvas.drawColor(android.graphics.Color.BLACK)
-                                                val fitScale = min(outputWidth.toFloat() / original.width, outputHeight.toFloat() / original.height) * z
-                                                val drawW = original.width * fitScale
-                                                val drawH = original.height * fitScale
-                                                val scaleToOutputX = outputWidth.toFloat() / size.width
-                                                val scaleToOutputY = outputHeight.toFloat() / size.height
-                                                val centerX = outputWidth / 2f + dx * scaleToOutputX
-                                                val centerY = outputHeight / 2f + dy * scaleToOutputY
-                                                val photoRect = RectF(
-                                                    centerX - drawW / 2f, centerY - drawH / 2f,
-                                                    centerX + drawW / 2f, centerY + drawH / 2f
-                                                )
-                                                canvas.drawBitmap(original, null, photoRect, paint)
-                                                val prefix = if (aspectRatio == 1f) "profile_avatar_" else "profile_cover_"
-                                                val outputFile = File(context.filesDir, prefix + System.currentTimeMillis() + ".jpg")
-                                                val compressed = try {
-                                                    FileOutputStream(outputFile).use { output ->
-                                                        result.compress(Bitmap.CompressFormat.JPEG, 88, output).also { output.flush() }
-                                                    }
-                                                } finally {
-                                                    result.recycle()
-                                                }
-                                                check(compressed && outputFile.exists() && outputFile.length() > 0L) {
-                                                    "Could not prepare the photo. Please try again."
-                                                }
-                                                Uri.fromFile(outputFile)
-                                            }
-                                            onApply(croppedUri)
-                                        } catch (error: Exception) {
-                                            saveError = error.localizedMessage ?: "Could not prepare this photo. Please try again."
-                                        } finally {
-                                            saving = false
+                            drawRect(Color.White.copy(alpha = 0.9f), style = Stroke(width = 1.5.dp.toPx()))
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(onClick = { zoom = (zoom - 0.25f).coerceAtLeast(1f) }) { Text("−", color = Color.White, fontSize = 22.sp) }
+                        Text("Zoom " + "%.1f".format(zoom) + "×", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                        TextButton(onClick = { zoom = (zoom + 0.25f).coerceAtMost(5f) }) { Text("+", color = Color.White, fontSize = 22.sp) }
+                        TextButton(onClick = { zoom = 1f; offsetX = 0f; offsetY = 0f; rotation = 0; flipped = false }) {
+                            Text("Reset", color = Color(0xFFBFA0FF))
+                        }
+                    }
+                    Button(onClick = {
+                        val original = sourceBitmap ?: return@Button
+                        if (previewSize.width <= 0 || previewSize.height <= 0 || saving) return@Button
+                        saving = true
+                        saveError = null
+                        val z = zoom; val dx = offsetX; val dy = offsetY
+                        val size = previewSize; val turn = rotation; val flip = flipped
+                        scope.launch {
+                            try {
+                                val croppedUri = withContext(Dispatchers.IO) {
+                                    val outputWidth = 1200
+                                    val outputHeight = (outputWidth / aspectRatio).toInt().coerceAtLeast(1)
+                                    val result = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
+                                    val canvas = AndroidCanvas(result)
+                                    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                                    canvas.drawColor(android.graphics.Color.BLACK)
+                                    val swapped = turn % 180 != 0
+                                    val visualW = if (swapped) original.height else original.width
+                                    val visualH = if (swapped) original.width else original.height
+                                    val fitScale = min(outputWidth.toFloat() / visualW, outputHeight.toFloat() / visualH) * z
+                                    val drawW = original.width * fitScale
+                                    val drawH = original.height * fitScale
+                                    val sx = outputWidth.toFloat() / size.width
+                                    val sy = outputHeight.toFloat() / size.height
+                                    canvas.save()
+                                    canvas.translate(outputWidth / 2f + dx * sx, outputHeight / 2f + dy * sy)
+                                    canvas.rotate(turn.toFloat())
+                                    canvas.scale(if (flip) -1f else 1f, 1f)
+                                    canvas.drawBitmap(original, null, RectF(-drawW / 2f, -drawH / 2f, drawW / 2f, drawH / 2f), paint)
+                                    canvas.restore()
+                                    val outputFile = File(context.filesDir, "image_crop_" + System.currentTimeMillis() + ".jpg")
+                                    val compressed = try {
+                                        FileOutputStream(outputFile).use { output ->
+                                            result.compress(Bitmap.CompressFormat.JPEG, 90, output).also { output.flush() }
                                         }
+                                    } finally { result.recycle() }
+                                    check(compressed && outputFile.exists() && outputFile.length() > 0L) {
+                                        "Could not prepare the photo. Please try again."
                                     }
-                                },
-                                enabled = sourceBitmap != null && loadError == null && !saving,
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED), contentColor = Color.White),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                            ) {
-                                Text(if (saving) "Saving…" else "Choose")
-                            }
+                                    Uri.fromFile(outputFile)
+                                }
+                                onApply(croppedUri)
+                            } catch (error: Exception) {
+                                saveError = error.localizedMessage ?: "Could not prepare this photo. Please try again."
+                            } finally { saving = false }
                         }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton(onClick = { zoom = (zoom - 0.25f).coerceIn(1f, 5f) }, enabled = zoom > 1f) {
-                            Text("− Zoom", color = Color.White)
-                        }
-                        TextButton(onClick = { zoom = (zoom + 0.25f).coerceIn(1f, 5f) }, enabled = zoom < 5f) {
-                            Text("+ Zoom", color = Color(0xFFB47CFF))
-                        }
-                        TextButton(onClick = { zoom = 1f; offsetX = 0f; offsetY = 0f }) {
-                            Text("Reset", color = Color(0xFFB47CFF))
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text("1×", style = MaterialTheme.typography.labelSmall, color = Color.LightGray)
-                        Slider(value = zoom, onValueChange = { zoom = it.coerceIn(1f, 5f) },
-                            valueRange = 1f..5f, modifier = Modifier.weight(1f))
-                        Text("5×", style = MaterialTheme.typography.labelSmall, color = Color.LightGray)
+                    }, enabled = !saving && loadError == null,
+                        modifier = Modifier.fillMaxWidth().height(52.dp).padding(bottom = 4.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED), contentColor = Color.White)) {
+                        Text(if (saving) "Preparing…" else "CROP", fontWeight = FontWeight.Bold)
                     }
                 } else {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Text(loadError ?: "Loading photo…", color = Color.White)
                     }
                 }
-
                 saveError?.let { Text(it, color = Color(0xFFFF8A80), style = MaterialTheme.typography.bodySmall) }
             }
         }
     }
 }
-
 @Composable
 private fun PrivacySwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
