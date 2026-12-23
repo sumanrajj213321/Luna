@@ -282,7 +282,7 @@ service cloud.firestore {
            incoming().totalGiftsReceived == oldReceived + gift.quantity &&
            incoming().totalGiftCoinsReceived == oldReceivedCoins + gift.coinCost) ||
           (userId == gift.senderId && userId != gift.recipientId &&
-           incoming().coinBalance == (gift.source == 'FAMILY_BAG' ? existing().coinBalance : existing().coinBalance - gift.coinCost) &&
+           incoming().coinBalance == ((('source' in gift) && gift.source == 'FAMILY_BAG') ? existing().coinBalance : existing().coinBalance - gift.coinCost) &&
            incoming().totalGiftsSent == oldSent + gift.quantity &&
            incoming().totalGiftCoinsSent == oldSentCoins + gift.coinCost) ||
           (userId == gift.recipientId && userId != gift.senderId &&
@@ -2045,7 +2045,7 @@ service cloud.firestore {
         let received = ('totalGiftsReceived' in before) ? before.totalGiftsReceived : 0;
         let receivedCoins = ('totalGiftCoinsReceived' in before) ? before.totalGiftCoinsReceived : 0;
         return after.lastGiftTransactionId == txId &&
-          after.coinBalance == (data.source == 'FAMILY_BAG' ? before.coinBalance : before.coinBalance - data.coinCost) &&
+          after.coinBalance == ((('source' in data) && data.source == 'FAMILY_BAG') ? before.coinBalance : before.coinBalance - data.coinCost) &&
           after.totalGiftsSent == sent + data.quantity &&
           after.totalGiftCoinsSent == sentCoins + data.coinCost &&
           (data.recipientId == data.senderId
