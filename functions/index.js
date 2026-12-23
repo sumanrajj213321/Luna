@@ -1558,6 +1558,9 @@ exports.trackFamilyDailyMessage = onDocumentCreated(
     const data = event.data?.data();
     if (!data || !data.senderId || !["TEXT", "GIFT"].includes(data.type || "TEXT")) return;
     await incrementFamilyTask(event.params.familyId, data.senderId, data.type === "GIFT" ? "gift" : "message", event.params.messageId);
+    if (typeof data.replyToId === "string" && data.replyToId.length > 0) {
+      await incrementFamilyTask(event.params.familyId, data.senderId, "interact", event.params.messageId + "_reply");
+    }
   }
 );
 exports.trackFamilyDailyInteraction = onDocumentCreated(
