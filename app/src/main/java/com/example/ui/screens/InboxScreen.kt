@@ -1346,6 +1346,7 @@ private fun ChatDetailScreen(
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
+                                shimmerEnabled = false
                             )
                             if (!isGroup) VipMiniBadge(peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
                         }
@@ -2446,6 +2447,7 @@ private fun GroupInfoSheet(
                                 text = memberName,
                                 vipLevel = profile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L,
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                                shimmerEnabled = false
                             )
                             if (isGroupOwner || isAdmin) {
                                 Text(
