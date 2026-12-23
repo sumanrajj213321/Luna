@@ -1614,3 +1614,40 @@ exports.claimFamilyDailyTask = onCall({ region: "asia-south1" }, async (request)
   });
   return { success: true, reward, task, day };
 });
+
+
+exports.recordFamilyRoomSeatMinute = onCall({ region: "asia-south1" }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const uid = request.auth.uid;
+  const roomId = String(request.data?.roomId || "");
+  if (!roomId || roomId.length > 128) throw new HttpsError("invalid-argument", "Invalid room.");
+  const membership = await db.collection("users").doc(uid).collection("family").doc("current").get();
+  const familyId = String(membership.get("familyId") || "");
+  if (!familyId) throw new HttpsError("failed-precondition", "Join a Family first.");
+  const familyMember = await db.collection("families").doc(familyId).collection("members").doc(uid).get();
+  if (!familyMember.exists) throw new HttpsError("permission-denied", "Family membership required.");
+  const roomRef = db.collection("rooms").doc(roomId);
+  const sessionRef = roomRef.collection("room_sessions").doc(uid);
+  const [session, seats, partner] = await Promise.all([
+    sessionRef.get(), roomRef.collection("seats").where("occupantId", "==", uid).limit(1).get(),
+    roomRef.collection("partner_seat").doc("current").get()
+  ]);
+  const lastSeen = session.get("lastSeenAt");
+  if (!session.exists || !lastSeen || Date.now() - lastSeen.toMillis() > 90_000) {
+    throw new HttpsError("failed-precondition", "Active room session required.");
+  }
+  const seated = !seats.empty || (partner.exists && partner.get("occupantId") === uid);
+  if (!seated) throw new HttpsError("failed-precondition", "You must be seated in the room.");
+  const day = istDayKey();
+  const progressRef = db.collection("families").doc(familyId).collection("dailyTaskProgress").doc(uid + "_" + day);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(progressRef);
+    const data = snap.exists ? snap.data() : {};
+    const previous = data.lastRoomMinuteAt?.toMillis?.() || 0;
+    if (Date.now() - previous < 55_000) return;
+    const counts = { ...(data.counts || {}) };
+    counts.room = Math.min(5, Number(counts.room || 0) + 1);
+    tx.set(progressRef, { userId: uid, familyId, day, counts, lastRoomMinuteAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  });
+  return { success: true };
+});
