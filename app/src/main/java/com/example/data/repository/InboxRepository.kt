@@ -252,7 +252,6 @@ class InboxRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            try { uploadedImageRef?.delete()?.await() } catch (_: Exception) { }
             handleFirestoreError(e, OperationType.CREATE, path)
             Result.failure(e)
         }
@@ -371,6 +370,7 @@ class InboxRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            try { uploadedImageRef?.delete()?.await() } catch (_: Exception) { }
             handleFirestoreError(e, OperationType.CREATE, path)
             Result.failure(e)
         }
