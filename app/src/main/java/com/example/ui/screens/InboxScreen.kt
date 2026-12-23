@@ -3237,6 +3237,7 @@ fun FamilyInboxChatScreen(
     var messageText by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var sendError by remember { mutableStateOf<String?>(null) }
+    var fullScreenFamilyImage by remember { mutableStateOf<String?>(null) }
     var replyTarget by remember { mutableStateOf<Map<String, Any>?>(null) }
     var activeMenuId by remember { mutableStateOf<String?>(null) }
     var recording by remember { mutableStateOf(false) }
@@ -3565,8 +3566,13 @@ fun FamilyInboxChatScreen(
                                     recalled -> Text("Message recalled", color = MaterialTheme.colorScheme.onSurfaceVariant, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
                                     item["type"] == "IMAGE" -> {
                                         val image = item["imageData"] as? String ?: ""
-                                        if (image.isNotBlank()) AsyncImage(model = Base64.decode(image, Base64.DEFAULT),
-                                            contentDescription = "Family photo", modifier = Modifier.size(190.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+                                        if (image.isNotBlank()) AsyncImage(
+                                            model = Base64.decode(image, Base64.DEFAULT),
+                                            contentDescription = "Open shared family photo",
+                                            modifier = Modifier.size(190.dp).clip(RoundedCornerShape(10.dp))
+                                                .clickable { fullScreenFamilyImage = image },
+                                            contentScale = ContentScale.Crop
+                                        )
                                     }
                                     item["type"] == "VOICE" -> {
                                         val voiceColor = if (mine) Color.White else VibeEmerald
@@ -3713,6 +3719,33 @@ fun FamilyInboxChatScreen(
             }
             IconButton(enabled = messageText.isNotBlank() && !sending, onClick = ::sendFamilyText) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send Family message", tint = VibeEmerald)
+            }
+        }
+    }
+
+    fullScreenFamilyImage?.let { imageData ->
+        Dialog(
+            onDismissRequest = { fullScreenFamilyImage = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize().background(Color.Black)
+                    .clickable { fullScreenFamilyImage = null },
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = remember(imageData) { Base64.decode(imageData, Base64.DEFAULT) },
+                    contentDescription = "Full-size family photo",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
+                IconButton(
+                    onClick = { fullScreenFamilyImage = null },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
+                        .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+                ) {
+                    Icon(Icons.Filled.Close, contentDescription = "Close full-size photo", tint = Color.White)
+                }
             }
         }
     }
