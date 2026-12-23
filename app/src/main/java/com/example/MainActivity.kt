@@ -831,6 +831,7 @@ private fun AuthenticatedVibePlayApp(
                                 composable(MainTab.Inbox.route) {
                                     InboxScreen(
                                         currentUser = currentUser,
+                                        onOpenFamilyScreen = { navController.navigate("family") },
                                         conversations = conversations,
                                         activeUsers = activeUsers,
                                         followingList = followingList,
