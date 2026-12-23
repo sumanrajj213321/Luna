@@ -232,6 +232,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     var showFamilyNameDialog by remember { mutableStateOf(false) }
     var showRolePermissionsDialog by remember { mutableStateOf(false) }
     var showManageRolesDialog by remember { mutableStateOf(false) }
+    var showFamilyEditDialog by remember { mutableStateOf(false) }
     var selectedRoleMember by remember { mutableStateOf<Map<String, Any>?>(null) }
     var familyNameDraft by remember { mutableStateOf("") }
     var taillightDraft by remember { mutableStateOf("") }
@@ -553,6 +554,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                         val familySnap = tx.get(familyRef)
                                         val actorSnap = tx.get(familyRef.collection("members").document(currentUser.userId))
                                         val targetSnap = tx.get(memberRef)
+                                        val membershipSnap = tx.get(membershipRef)
                                         val actorRole = if (familySnap.getString("ownerId") == currentUser.userId) "Leader" else actorSnap.getString("role") ?: "Member"
                                         val oldRole = targetSnap.getString("role") ?: "Member"
                                         val permitted = targetId != currentUser.userId && oldRole != "Owner" && oldRole != "Leader" && when (actorRole) {
@@ -563,11 +565,20 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                         }
                                         check(permitted) { "You do not have permission to change this member's role." }
                                         tx.update(memberRef, mapOf("role" to role, "updatedAt" to FieldValue.serverTimestamp()))
-                                        if (tx.get(membershipRef).exists()) tx.update(membershipRef, mapOf("role" to role, "updatedAt" to FieldValue.serverTimestamp()))
+                                        if (membershipSnap.exists()) tx.update(membershipRef, mapOf("role" to role, "updatedAt" to FieldValue.serverTimestamp()))
                                     }.addOnSuccessListener { selectedRoleMember = null }
                                         .addOnFailureListener { error = it.localizedMessage ?: "Could not update member role."; selectedRoleMember = null }
                                 }
                             }) { Text("Set $role") }
+                        }
+                        listOf("Prince", "Princess", "Boss", "Top Gifter", "Top Star").forEach { title ->
+                            TextButton(onClick = {
+                                val id = familyId
+                                if (id != null) db.collection("families").document(id).collection("members").document(targetId)
+                                    .update(mapOf("familyTitle" to title, "updatedAt" to FieldValue.serverTimestamp()))
+                                    .addOnFailureListener { error = it.localizedMessage ?: "Could not update member title." }
+                                selectedRoleMember = null
+                            }) { Text("Set title: $title") }
                         }
                         TextButton(onClick = {
                             val id = familyId
@@ -579,6 +590,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                     val familySnap = tx.get(familyRef)
                                     val actorSnap = tx.get(familyRef.collection("members").document(currentUser.userId))
                                     val targetSnap = tx.get(memberRef)
+                                    val membershipSnap = tx.get(membershipRef)
                                     val actorRole = if (familySnap.getString("ownerId") == currentUser.userId) "Leader" else actorSnap.getString("role") ?: "Member"
                                     val oldRole = targetSnap.getString("role") ?: "Member"
                                     val permitted = targetId != currentUser.userId && oldRole != "Owner" && oldRole != "Leader" && when (actorRole) {
@@ -589,7 +601,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                     }
                                     check(permitted) { "You do not have permission to remove this member." }
                                     tx.delete(memberRef)
-                                    if (tx.get(membershipRef).exists()) tx.delete(membershipRef)
+                                    if (membershipSnap.exists()) tx.delete(membershipRef)
                                     tx.update(familyRef, mapOf("memberIds" to FieldValue.arrayRemove(targetId), "memberCount" to ((familySnap.getLong("memberCount") ?: 1L) - 1L).coerceAtLeast(1L), "updatedAt" to FieldValue.serverTimestamp()))
                                 }.addOnSuccessListener { selectedRoleMember = null }
                                     .addOnFailureListener { error = it.localizedMessage ?: "Could not remove member."; selectedRoleMember = null }
@@ -599,6 +611,22 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 }
             },
             confirmButton = { TextButton(onClick = { selectedRoleMember = null }) { Text("Close") } }
+        )
+    }
+
+    if (showFamilyEditDialog) {
+        AlertDialog(
+            onDismissRequest = { showFamilyEditDialog = false },
+            title = { Text("Edit Family") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { showFamilyEditDialog = false; familyNameDraft = family?.get("name") as? String ?: ""; showFamilyNameDialog = true }) { Text("Edit Family Name") }
+                    TextButton(onClick = { showFamilyEditDialog = false; coverPicker.launch("image/*") }) { Text("Change Family DP") }
+                    TextButton(onClick = { showFamilyEditDialog = false; announcementDraft = family?.get("bulletin") as? String ?: ""; showAnnouncementDialog = true }) { Text("Edit Welcome Message") }
+                    TextButton(onClick = { showFamilyEditDialog = false; showManageRolesDialog = true }) { Text("Manage Roles") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showFamilyEditDialog = false }) { Text("Close") } }
         )
     }
 
@@ -747,7 +775,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = Color(0xFF30283D)) }
                 Text("Family", style = MaterialTheme.typography.titleLarge.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), fontWeight = FontWeight.ExtraBold, color = Color(0xFF8B5CC7), modifier = Modifier.weight(1f))
                 TextButton(onClick = { showFamilyInfoDialog = true }) { Text("ⓘ Info", color = Color(0xFF9B18E8)) }
-                if (familyId != null && isFamilyLeader) TextButton(onClick = { showFamilyNameDialog = true; familyNameDraft = family?.get("name") as? String ?: "" }) { Text("✎ Edit", color = Color(0xFF9B18E8)) }
+                if (familyId != null && isFamilyLeader) TextButton(onClick = { showFamilyEditDialog = true }) { Text("✎ Edit", color = Color(0xFF9B18E8)) }
                 if (familyId != null && canReviewFamilyRequests) TextButton(onClick = { selectedTab = "Requests" }) { Text("Requests${if (joinRequests.isNotEmpty()) " (${joinRequests.size})" else ""}", color = Color(0xFF9B18E8)) }
                 if (familyId != null) TextButton(onClick = {
                     val inviteId = family?.get("familyId") as? String ?: familyId.orEmpty()
