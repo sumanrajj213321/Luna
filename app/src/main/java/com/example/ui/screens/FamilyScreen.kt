@@ -112,7 +112,7 @@ private fun formatFamilyMessageTime(value: Any?): String {
     return java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).apply { timeZone = zone }.format(date)
 }
 
-private val FamilyAccent = Color(0xFFFF62D5)
+private val FamilyAccent = Color(0xFFD8B15A)
 private val FAMILY_LEVEL_EXP_REQUIREMENTS = listOf(
     80_000L, 160_000L, 300_000L, 600_000L, 1_000_000L,
     1_400_000L, 1_800_000L, 2_400_000L, 3_100_000L, 4_000_000L,
@@ -608,10 +608,10 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            Row(Modifier.fillMaxWidth().height(56.dp).background(Color(0xFF100020)), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(56.dp).background(Color(0xFF080D18)), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = Color.White) }
-                Text("Family", style = MaterialTheme.typography.titleLarge.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), fontWeight = FontWeight.ExtraBold, color = Color(0xFFFF73E1), modifier = Modifier.weight(1f))
-                TextButton(onClick = { showFamilyInfoDialog = true }) { Text("🔊 Info", color = Color(0xFF55CFFF)) }
+                Text("Family", style = MaterialTheme.typography.titleLarge.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), fontWeight = FontWeight.ExtraBold, color = Color(0xFFE7C878), modifier = Modifier.weight(1f))
+                TextButton(onClick = { showFamilyInfoDialog = true }) { Text("🔊 Info", color = Color(0xFFE0C477)) }
                 if (familyId != null) TextButton(onClick = {
                     val inviteId = family?.get("familyId") as? String ?: familyId.orEmpty()
                     val inviteName = family?.get("name") as? String ?: "our Family"
@@ -620,15 +620,15 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         putExtra(Intent.EXTRA_TEXT, "Join my Yuna Family: $inviteName\\nFamily ID: $inviteId\\nOpen Yuna and enter this Family ID to join.")
                     }
                     context.startActivity(Intent.createChooser(send, "Invite to Family"))
-                }) { Text("〰 Invite", color = Color(0xFF55CFFF)) }
+                }) { Text("〰 Invite", color = Color(0xFFE0C477)) }
             }
         },
-        containerColor = Color(0xFF100020)
+        containerColor = Color(0xFF080D18)
     ) { padding ->
         if (familyId == null) {
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 item {
-                    Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFB88A3B), RoundedCornerShape(22.dp))) {
+                    Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFB88A3B), RoundedCornerShape(22.dp))) {
                         Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(54.dp))
                             Text("Create Your Family", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -637,7 +637,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     }
                 }
                 item {
-                    Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(22.dp)) {
+                    Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(22.dp)) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             OutlinedTextField(name, { name = it.take(20) }, Modifier.fillMaxWidth(), label = { Text("Family Name") }, supportingText = { Text("${name.length}/20 characters (minimum 3)") }, singleLine = true)
                             Box(
@@ -682,11 +682,11 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         color = Color.Transparent,
                         shape = familyHeaderShape,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-                            .border(2.dp, Brush.linearGradient(listOf(Color(0xFFFF65D8), Color(0xFF8B43FF), Color(0xFF45DFFF), Color(0xFFFF65D8))), familyHeaderShape)
+                            .border(2.dp, Brush.linearGradient(listOf(Color(0xFFD8B15A), Color(0xFF8D7440), Color(0xFF45DFFF), Color(0xFFD8B15A))), familyHeaderShape)
                     ) {
                         Box(
                             Modifier.fillMaxWidth().height(270.dp)
-                                .background(Brush.linearGradient(listOf(Color(0xFF17002F), Color(0xFF31005F), Color(0xFF19002F))))
+                                .background(Brush.linearGradient(listOf(Color(0xFF0B1220), Color(0xFF111A2A), Color(0xFF0B1220))))
                         ) {
                             val cover = (f["coverUrl"] as? String).orEmpty()
                             if (cover.isNotBlank()) {
@@ -698,11 +698,11 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 )
                             }
                             Box(Modifier.fillMaxSize().background(
-                                Brush.verticalGradient(listOf(Color(0x66500075), Color(0xAA30005A), Color(0xFF210044)))
+                                Brush.verticalGradient(listOf(Color(0x66500075), Color(0xAA30005A), Color(0xFF0D1524)))
                             ))
-                            Text("♛", color = Color(0xFFFFD978), fontSize = 30.sp,
+                            Text("♛", color = Color(0xFFE7C878), fontSize = 30.sp,
                                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 2.dp))
-                            Text("✦", color = Color(0xFFFFD978), fontSize = 18.sp,
+                            Text("✦", color = Color(0xFFE7C878), fontSize = 18.sp,
                                 modifier = Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 12.dp))
                             Text("🐾", fontSize = 18.sp,
                                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 8.dp))
@@ -713,11 +713,11 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                     modifier = Modifier.align(Alignment.TopEnd).padding(top = 30.dp, end = 8.dp)
                                         .size(38.dp)
                                         .background(Color(0x88001F1D), RoundedCornerShape(50))
-                                        .border(1.dp, Color(0xFFFFD978), RoundedCornerShape(50))
+                                        .border(1.dp, Color(0xFFE7C878), RoundedCornerShape(50))
                                 ) {
                                     if (uploadingCover) CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp), color = Color(0xFFFFD978), strokeWidth = 2.dp
-                                    ) else Icon(Icons.Default.Edit, contentDescription = "Edit Family cover", tint = Color(0xFFFFE58A), modifier = Modifier.size(19.dp))
+                                        modifier = Modifier.size(18.dp), color = Color(0xFFE7C878), strokeWidth = 2.dp
+                                    ) else Icon(Icons.Default.Edit, contentDescription = "Edit Family cover", tint = Color(0xFFF0D99A), modifier = Modifier.size(19.dp))
                                 }
                             }
                             Column(
@@ -727,7 +727,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Box(
                                         Modifier.size(80.dp).background(
-                                            Brush.linearGradient(listOf(Color(0xFFFF70DC), Color(0xFF8C4BFF), Color(0xFF52DFFF))),
+                                            Brush.linearGradient(listOf(Color(0xFFE7C878), Color(0xFF8D7440), Color(0xFFC8A85D))),
                                             RoundedCornerShape(50)
                                         ).padding(4.dp),
                                         contentAlignment = Alignment.Center
@@ -738,14 +738,14 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(
                                                 text = f["name"] as? String ?: "Family",
-                                                color = Color(0xFFFF83E7),
+                                                color = Color(0xFFF0D99A),
                                                 style = MaterialTheme.typography.headlineSmall.copy(fontSize = 29.sp, lineHeight = 32.sp),
                                                 fontWeight = FontWeight.ExtraBold,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f)
                                             )
-                                            Text("♛", color = Color(0xFFFFD34D), fontSize = 24.sp)
+                                            Text("♛", color = Color(0xFFE7C878), fontSize = 24.sp)
                                         }
                                         Text(
                                             "Family ID: ${f["familyId"] ?: familyId}  •  Members: ${f["memberCount"] ?: members.size}/800",
@@ -774,14 +774,14 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                     Box(
                                         Modifier.weight(1f).padding(horizontal = 5.dp).height(12.dp)
                                             .clip(RoundedCornerShape(20.dp))
-                                            .background(Color(0xFF27004E))
-                                            .border(1.5.dp, Color(0xFFFFD45C), RoundedCornerShape(20.dp))
+                                            .background(Color(0xFF111A2A))
+                                            .border(1.5.dp, Color(0xFFE7C878), RoundedCornerShape(20.dp))
                                     ) {
                                         Box(
                                             Modifier.fillMaxWidth((expNow.toFloat() / expMax.toFloat()).coerceIn(0f, 1f))
                                                 .fillMaxHeight()
                                                 .clip(RoundedCornerShape(20.dp))
-                                                .background(Brush.horizontalGradient(listOf(Color(0xFFFF4CCB), Color(0xFF48DFFF))))
+                                                .background(Brush.horizontalGradient(listOf(Color(0xFFC49A45), Color(0xFFC8A85D))))
                                         )
                                     }
                                     Text("$expNow/$expMax", color = Color.White, style = MaterialTheme.typography.labelMedium)
@@ -799,7 +799,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     }
                 }
                 item {
-                    Row(Modifier.fillMaxWidth().background(Color(0xFF17002D)).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                    Row(Modifier.fillMaxWidth().background(Color(0xFF0B1220)).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                         listOf("Daily", "Members", "Chat", "Rankings", "Activity").forEach { tab ->
                             Column(Modifier.clickable { selectedTab = tab }, horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(tab, color = if (selectedTab == tab) FamilyAccent else Color(0xFFB69ACB), fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium)
@@ -833,7 +833,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                             contentScale = ContentScale.Crop
                                         )
                                     } else {
-                                        Surface(shape = RoundedCornerShape(50), color = Color(0xFF4A087B)) {
+                                        Surface(shape = RoundedCornerShape(50), color = Color(0xFF182235)) {
                                             Icon(Icons.Filled.Groups, contentDescription = null, tint = FamilyAccent,
                                                 modifier = Modifier.size(64.dp).padding(16.dp))
                                         }
@@ -846,7 +846,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                             style = MaterialTheme.typography.bodyMedium)
                                     }
                                     Icon(Icons.Filled.Send, contentDescription = "Open Family chat",
-                                        tint = Color(0xFF10B981), modifier = Modifier.size(30.dp))
+                                        tint = Color(0xFFD8B15A), modifier = Modifier.size(30.dp))
                                 }
                             }
                         }
@@ -929,10 +929,10 @@ private fun FamilyDailyContent(
 ) {
     val weeklyExp = (f["weeklyExp"] as? Number)?.toInt() ?: 0
     var rewardPopup by remember { mutableStateOf<Int?>(null) }
-    val gold = Color(0xFFFF79DF)
-    val goldDeep = Color(0xFF8548FF)
-    val teal = Color(0xFF24004F)
-    val mint = Color(0xFF54DFFF)
+    val gold = Color(0xFFE7C878)
+    val goldDeep = Color(0xFF8D7440)
+    val teal = Color(0xFF111A2A)
+    val mint = Color(0xFFE0C477)
     data class FamilyTask(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val reward: String, val action: String)
     val tasks = listOf(
         FamilyTask(Icons.Default.CalendarMonth, "Family Check-in", "+500 Coins", "CHECK IN"),
@@ -954,18 +954,18 @@ private fun FamilyDailyContent(
             contentColor = Color(0xFFFFF8E5),
             shape = RoundedCornerShape(26.dp),
             modifier = Modifier.fillMaxWidth()
-                .border(2.dp, Brush.linearGradient(listOf(Color(0xFFFF62D5), Color(0xFF8C4BFF), Color(0xFF4DE6FF), Color(0xFFFF62D5))), RoundedCornerShape(26.dp))
+                .border(2.dp, Brush.linearGradient(listOf(Color(0xFFD8B15A), Color(0xFF8D7440), Color(0xFFC8A85D), Color(0xFFD8B15A))), RoundedCornerShape(26.dp))
         ) {
             Column(
                 Modifier.fillMaxWidth().background(
-                    Brush.linearGradient(listOf(Color(0xFF26004E), Color(0xFF19002F), Color(0xFF30005D))),
+                    Brush.linearGradient(listOf(Color(0xFF111A2A), Color(0xFF0B1220), Color(0xFF111A2A))),
                     RoundedCornerShape(26.dp)
                 ).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Weekly EXP", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                    Text("Rankings ›", color = Color(0xFF55BFFF), fontWeight = FontWeight.Bold, modifier = Modifier.clickable { rewardPopup = -1 })
+                    Text("Rankings ›", color = Color(0xFFE0C477), fontWeight = FontWeight.Bold, modifier = Modifier.clickable { rewardPopup = -1 })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.width(76.dp)) {
@@ -975,15 +975,15 @@ private fun FamilyDailyContent(
                     listOf(18000, 30000, 48000, 75000).forEach { target ->
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(when (target) { 18000 -> "🎁"; 30000 -> "🎼"; 48000 -> "💿"; else -> "🎧" }, fontSize = 34.sp, modifier = Modifier.padding(bottom = 2.dp))
-                            Text(target.toString(), color = Color(0xFFFFE7A6), style = MaterialTheme.typography.labelMedium)
+                            Text(target.toString(), color = Color(0xFFF0D99A), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
                 Surface(
-                    color = Color(0xFF3B0870),
+                    color = Color(0xFF202B40),
                     contentColor = Color.White,
                     shape = RoundedCornerShape(22.dp),
-                    modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFF5CD8), Color(0xFF4EDFFF))), RoundedCornerShape(22.dp))
+                    modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFD8B15A), Color(0xFFC8A85D))), RoundedCornerShape(22.dp))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -992,23 +992,23 @@ private fun FamilyDailyContent(
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text("🧴", fontSize = 24.sp)
                             Text("Gifts sent", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-                            Text("${(f["weeklyGiftsSent"] as? Number)?.toLong() ?: 0L}/2000", color = Color(0xFFFF70D9), style = MaterialTheme.typography.titleMedium)
+                            Text("${(f["weeklyGiftsSent"] as? Number)?.toLong() ?: 0L}/2000", color = Color(0xFFE7C878), style = MaterialTheme.typography.titleMedium)
                         }
                     }
                     }
                 }
                 Surface(
-                    color = Color(0xFF26004F),
+                    color = Color(0xFF111A2A),
                     contentColor = gold,
                     shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFF5CD8), Color(0xFF4EDFFF))), RoundedCornerShape(20.dp))
+                    modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFD8B15A), Color(0xFFC8A85D))), RoundedCornerShape(20.dp))
                 ) {
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("✨", fontSize = 34.sp)
                         Spacer(Modifier.width(12.dp))
-                        Text("Free draw chance rewards", color = Color(0xFFFF9DEB), fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        Text("Free draw chance rewards", color = Color(0xFFF0D99A), fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                         Text("▥  🎁", fontSize = 23.sp)
-                        Text("›", color = Color(0xFFFF9DEB), style = MaterialTheme.typography.headlineSmall)
+                        Text("›", color = Color(0xFFF0D99A), style = MaterialTheme.typography.headlineSmall)
                     }
                 }
             }
@@ -1019,11 +1019,11 @@ private fun FamilyDailyContent(
             contentColor = Color(0xFFFFF8E5),
             shape = RoundedCornerShape(26.dp),
             modifier = Modifier.fillMaxWidth()
-                .border(2.dp, Brush.linearGradient(listOf(Color(0xFFFF62D5), Color(0xFF8C4BFF), Color(0xFF4DE6FF))), RoundedCornerShape(26.dp))
+                .border(2.dp, Brush.linearGradient(listOf(Color(0xFFD8B15A), Color(0xFF8D7440), Color(0xFFC8A85D))), RoundedCornerShape(26.dp))
         ) {
             Column(
                 Modifier.fillMaxWidth().background(
-                    Brush.linearGradient(listOf(Color(0xFF31005D), Color(0xFF210044), Color(0xFF2A0054))),
+                    Brush.linearGradient(listOf(Color(0xFF111A2A), Color(0xFF0D1524), Color(0xFF111A2A))),
                     RoundedCornerShape(26.dp)
                 ).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -1035,9 +1035,9 @@ private fun FamilyDailyContent(
                 }
                 tasks.forEachIndexed { index, task ->
                     Surface(
-                        color = Color(0xFF31005D),
+                        color = Color(0xFF111A2A),
                         shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFF5CD8), Color(0xFF4EDFFF))), RoundedCornerShape(18.dp))
+                        modifier = Modifier.fillMaxWidth().border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFD8B15A), Color(0xFFC8A85D))), RoundedCornerShape(18.dp))
                     ) {
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
@@ -1052,9 +1052,9 @@ private fun FamilyDailyContent(
                             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(if (index == 3) "0/5 min" else "0/1", color = Color(0xFFD7E7E1), style = MaterialTheme.typography.labelSmall)
                                 Surface(
-                                    color = if (index == 1) Color(0xFFB72A9A) else if (index == 0) Color(0xFF9A16B9) else Color(0xFF1264A8),
+                                    color = if (index == 1) Color(0xFF8B6A2F) else if (index == 0) Color(0xFF74582B) else Color(0xFF66502A),
                                     shape = RoundedCornerShape(22.dp),
-                                    modifier = Modifier.border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFF5CD8), Color(0xFF4EDFFF))), RoundedCornerShape(22.dp))
+                                    modifier = Modifier.border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFD8B15A), Color(0xFFC8A85D))), RoundedCornerShape(22.dp))
                                         .clickable {
                                             when (index) {
                                                 1 -> onOpenChat()
@@ -1092,7 +1092,7 @@ private fun FamilyDailyContent(
                 Box(
                     modifier = Modifier.align(Alignment.Center).offset(y = (-maxHeight * 0.075f))
                         .size(width = maxWidth * 0.36f, height = maxHeight * 0.34f)
-                        .clip(RoundedCornerShape(50)).background(Color(0xFF003B34)),
+                        .clip(RoundedCornerShape(50)).background(Color(0xFF0B1220)),
                     contentAlignment = Alignment.Center
                 ) {
                     VibeCoinIcon(modifier = Modifier.fillMaxSize().padding(10.dp), pile = true)
@@ -1129,7 +1129,7 @@ private fun FamilyMemberAvatar(member: Map<String, Any>, size: androidx.compose.
 @Composable
 private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
     val ranked = members.sortedByDescending { (it["weeklyExp"] as? Number)?.toLong() ?: 0L }
-    Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+    Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Family Weekly Rankings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             if (ranked.isEmpty()) Text("No member rankings yet.", color = Color.Gray)
@@ -1162,7 +1162,7 @@ private fun FamilyActivityContent(
     val kind = when (tab) { "Moment" -> "MOMENT"; "Album" -> "ALBUM"; else -> "POST" }
     val filtered = activities.filter { post -> post["type"] == kind || (tab == "Activity" && (post["type"] == "MOMENT" || post["type"] == "ALBUM" || post["type"] == "POST")) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+        Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF8D7440), RoundedCornerShape(20.dp))) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(when (tab) { "Moment" -> "Share a Family Moment"; "Album" -> "Family Album"; else -> "Family Activity" },
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -1177,13 +1177,13 @@ private fun FamilyActivityContent(
             }
         }
         if (filtered.isEmpty()) {
-            Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+            Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF8D7440), RoundedCornerShape(20.dp))) {
                 Text(if (tab == "Album") "Your Family Album is empty." else "No Family posts yet.",
                     Modifier.padding(22.dp), color = Color.Gray)
             }
         } else {
             filtered.forEach { post ->
-                Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+                Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF8D7440), RoundedCornerShape(20.dp))) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(post["authorName"] as? String ?: "Family member", fontWeight = FontWeight.SemiBold)
                         Text(post["caption"] as? String ?: "", color = Color(0xFFF1FFF9))
@@ -1208,7 +1208,7 @@ private fun FamilyChatContent(
         Modifier.fillMaxWidth().padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+        Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF8D7440), RoundedCornerShape(20.dp))) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Family Group Chat", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 if (messages.isEmpty()) {
@@ -1228,7 +1228,7 @@ private fun FamilyChatContent(
                             Text(if (mine) "You" else (item["senderName"] as? String ?: "Member"),
                                 color = Color.Gray, style = MaterialTheme.typography.labelSmall)
                             Surface(
-                                color = if (mine) Color(0xFF4A087B) else Color(0xFF35105C),
+                                color = if (mine) Color(0xFF182235) else Color(0xFF182235),
                                 shape = RoundedCornerShape(16.dp)
                             ) {
                                 Text(item["text"] as? String ?: "",
@@ -1255,7 +1255,7 @@ private fun FamilyChatContent(
 @Composable
 private fun FamilyMembersContent(members: List<Map<String, Any>>) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp)) {
+        Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("All Family Members", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 members.forEach { member ->
@@ -1292,13 +1292,13 @@ private fun FamilyInfoCard(
     onRequiresApprovalChange: (Boolean) -> Unit
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+        Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF8D7440), RoundedCornerShape(20.dp))) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Family Cover", fontWeight = FontWeight.Bold, color = Color(0xFFE2B9F7))
                 TextButton(onClick = onChangeCover, enabled = !uploadingCover) { Text(if (uploadingCover) "Uploading…" else "Change") }
                 val cover = f["coverUrl"] as? String ?: ""
                 if (cover.isNotBlank()) AsyncImage(model = cover, contentDescription = "Family Cover", modifier = Modifier.size(76.dp), contentScale = ContentScale.Crop)
-                else Surface(color = Color(0xFF35105C), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(76.dp)) {
+                else Surface(color = Color(0xFF182235), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(76.dp)) {
                     Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(32.dp)) }
                 }
             }
@@ -1306,7 +1306,7 @@ private fun FamilyInfoCard(
                 Text(coverUploadError, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
             }
         }
-        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+        Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF8D7440), RoundedCornerShape(20.dp))) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Members", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -1325,7 +1325,7 @@ private fun FamilyInfoCard(
                 Text("Invite members from the Family page.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
             }
         }
-        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+        Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF8D7440), RoundedCornerShape(20.dp))) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
                 FamilyRow("Name", f["name"] as? String ?: "—")
                 FamilyRow("ID", f["familyId"] as? String ?: familyId ?: "—")
@@ -1336,7 +1336,7 @@ private fun FamilyInfoCard(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Family Taillight", color = Color(0xFFE2B9F7), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text("Edit", color = Color(0xFF087653), style = MaterialTheme.typography.labelLarge)
+                        Text("Edit", color = Color(0xFF9B7837), style = MaterialTheme.typography.labelLarge)
                     }
                     if (taillight.isNotBlank()) {
                         FamilyTaillight(
@@ -1359,7 +1359,7 @@ private fun FamilyInfoCard(
                 }
             }
         }
-        Surface(color = Color(0xFF0A302E), contentColor = Color(0xFFF4FFF9), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF356A5D), RoundedCornerShape(20.dp))) {
+        Surface(color = Color(0xFF111A2A), contentColor = Color(0xFFF7F3E8), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF8D7440), RoundedCornerShape(20.dp))) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -1373,8 +1373,8 @@ private fun FamilyInfoCard(
                 Text("Family Tag", fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ((f["tags"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()).filterNot { it.equals("Sing", ignoreCase = true) || it.equals("Singing", ignoreCase = true) }.take(5).forEach { tag ->
-                        Surface(color = Color(0xFF4A087B), shape = RoundedCornerShape(20.dp)) {
-                            Text(tag, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFF087653), style = MaterialTheme.typography.labelMedium)
+                        Surface(color = Color(0xFF182235), shape = RoundedCornerShape(20.dp)) {
+                            Text(tag, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFF9B7837), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
@@ -1397,8 +1397,8 @@ private fun FamilyJoinRequestsCard(
     onRespond: (String, Boolean) -> Unit
 ) {
     Surface(
-        color = Color(0xFF0A302E),
-        contentColor = Color(0xFFF4FFF9),
+        color = Color(0xFF111A2A),
+        contentColor = Color(0xFFF7F3E8),
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
             .border(1.dp, Color(0xFFB88A3B), RoundedCornerShape(20.dp))
@@ -1415,7 +1415,7 @@ private fun FamilyJoinRequestsCard(
                     }
                     TextButton(onClick = { onRespond(userId, false) }) { Text("Reject", color = Color(0xFFFF8A8A)) }
                     Button(onClick = { onRespond(userId, true) }, colors = ButtonDefaults.buttonColors(containerColor = FamilyAccent)) {
-                        Text("Approve", color = Color(0xFF06332B))
+                        Text("Approve", color = Color(0xFF0B1220))
                     }
                 }
             }
@@ -1596,7 +1596,7 @@ fun FamilyInboxChatScreenInternal(
     Scaffold(
         topBar = {
             Row(
-                Modifier.fillMaxWidth().height(58.dp).background(Color(0xFF100020)).padding(horizontal = 8.dp),
+                Modifier.fillMaxWidth().height(58.dp).background(Color(0xFF080D18)).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = Color.White) }
@@ -1605,11 +1605,11 @@ fun FamilyInboxChatScreenInternal(
                     Text("Family group chat", color = Color(0xFFE2B9F7), style = MaterialTheme.typography.labelSmall)
                 }
                 IconButton(onClick = { showGiftPicker = true; showRecipientPicker = false }) {
-                    Icon(Icons.Default.CardGiftcard, "Send Family gift", tint = Color(0xFFFFD978))
+                    Icon(Icons.Default.CardGiftcard, "Send Family gift", tint = Color(0xFFE7C878))
                 }
             }
         },
-        containerColor = Color(0xFF100020)
+        containerColor = Color(0xFF080D18)
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
             LazyColumn(
@@ -1624,13 +1624,13 @@ fun FamilyInboxChatScreenInternal(
                             color = Color(0xFFE2B9F7), style = MaterialTheme.typography.labelSmall)
                         val isGift = item["type"] == "GIFT"
                         Surface(
-                            color = if (isGift) Color(0xFF3C2B12) else if (mine) Color(0xFF4A087B) else Color(0xFF35105C),
+                            color = if (isGift) Color(0xFF3C2B12) else if (mine) Color(0xFF182235) else Color(0xFF182235),
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.widthIn(max = 300.dp)
                         ) {
                             Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (isGift) {
-                                    Text("🎁 ${item["giftName"] as? String ?: "Gift"}", color = Color(0xFFFFD978), fontWeight = FontWeight.Bold)
+                                    Text("🎁 ${item["giftName"] as? String ?: "Gift"}", color = Color(0xFFE7C878), fontWeight = FontWeight.Bold)
                                     Text("${(item["giftCoins"] as? Number)?.toLong() ?: 0L} Coins", color = Color.White, style = MaterialTheme.typography.labelMedium)
                                     Text(item["text"] as? String ?: "Family gift sent", color = Color.White)
                                 } else {
@@ -1650,7 +1650,7 @@ fun FamilyInboxChatScreenInternal(
                     modifier = Modifier.weight(1f), placeholder = { Text("Write a message…") }, maxLines = 4
                 )
                 IconButton(onClick = { showGiftPicker = true; showRecipientPicker = false }) {
-                    Icon(Icons.Default.CardGiftcard, "Send gift", tint = Color(0xFFFFD978))
+                    Icon(Icons.Default.CardGiftcard, "Send gift", tint = Color(0xFFE7C878))
                 }
                 IconButton(onClick = ::sendText, enabled = draft.isNotBlank() && !sending) {
                     Icon(Icons.Default.Send, "Send message", tint = FamilyAccent)
