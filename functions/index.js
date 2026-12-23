@@ -1654,3 +1654,51 @@ exports.recordFamilyRoomSeatMinute = onCall({ region: "asia-south1" }, async (re
   });
   return { success: true };
 });
+
+
+async function trackFamilyMemberMomentInteraction(ownerId, actorId, eventId) {
+  if (!ownerId || !actorId || ownerId === actorId) return;
+  const [ownerMembership, actorMembership] = await Promise.all([
+    db.collection("users").doc(ownerId).collection("family").doc("current").get(),
+    db.collection("users").doc(actorId).collection("family").doc("current").get()
+  ]);
+  const ownerFamilyId = String(ownerMembership.get("familyId") || "");
+  const actorFamilyId = String(actorMembership.get("familyId") || "");
+  if (!ownerFamilyId || ownerFamilyId !== actorFamilyId) return;
+  const familyRef = db.collection("families").doc(actorFamilyId);
+  const [ownerMember, actorMember] = await Promise.all([
+    familyRef.collection("members").doc(ownerId).get(),
+    familyRef.collection("members").doc(actorId).get()
+  ]);
+  if (!ownerMember.exists || !actorMember.exists) return;
+  await incrementFamilyTask(actorFamilyId, actorId, "interact", eventId);
+}
+
+// Daily Interaction task: only interactions on another member's own Moment photo count.
+exports.trackFamilyMemberMomentLike = onDocumentCreated(
+  { document: "users/{ownerId}/moments/{momentId}/likes/{likeId}", region: "asia-south1", retry: true },
+  async (event) => {
+    const data = event.data?.data() || {};
+    const actorId = String(data.userId || event.params.likeId || "");
+    await trackFamilyMemberMomentInteraction(event.params.ownerId, actorId,
+      "moment_like_" + event.params.ownerId + "_" + event.params.momentId + "_" + actorId);
+  }
+);
+exports.trackFamilyMemberMomentComment = onDocumentCreated(
+  { document: "users/{ownerId}/moments/{momentId}/comments/{commentId}", region: "asia-south1", retry: true },
+  async (event) => {
+    const data = event.data?.data() || {};
+    const actorId = String(data.authorId || "");
+    await trackFamilyMemberMomentInteraction(event.params.ownerId, actorId,
+      "moment_comment_" + event.params.ownerId + "_" + event.params.momentId + "_" + event.params.commentId);
+  }
+);
+exports.trackFamilyMemberMomentReply = onDocumentCreated(
+  { document: "users/{ownerId}/moments/{momentId}/comments/{commentId}/replies/{replyId}", region: "asia-south1", retry: true },
+  async (event) => {
+    const data = event.data?.data() || {};
+    const actorId = String(data.authorId || "");
+    await trackFamilyMemberMomentInteraction(event.params.ownerId, actorId,
+      "moment_reply_" + event.params.ownerId + "_" + event.params.momentId + "_" + event.params.commentId + "_" + event.params.replyId);
+  }
+);
