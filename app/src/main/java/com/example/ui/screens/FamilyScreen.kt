@@ -1514,9 +1514,11 @@ private fun FamilyRankingsContent(members: List<Map<String, Any>>) {
     val field = when (rankingTab) { "Top Charm" -> "weeklyGiftCoinsReceived"; "Top Gifters" -> "weeklyGiftCoinsSent"; else -> "weeklyExp" }
     val ranked = remember(members, field) { members.sortedByDescending { (it[field] as? Number)?.toLong() ?: 0L } }
     val topThree = ranked.take(3)
-    val metric = when (rankingTab) { "Top Charm" -> "CHARM"; "Top Gifters" -> "COINS"; else -> "EXP" }
+    val metric = when (rankingTab) { "Top Charm" -> "Charm"; "Top Gifters" -> "Coins"; else -> "EXP" }
+    // Keep EXP yellow; Charm and Coins use separate non-green colors.
     val metricColor = when (rankingTab) {
-        "Top Gifters" -> Color(0xFF8B5CF6)
+        "Top Charm" -> Color(0xFF9B55C9)
+        "Top Gifters" -> Color(0xFF3978D4)
         else -> Color(0xFFFFB83F)
     }
     Column(Modifier.fillMaxWidth().background(Color.White)) {
