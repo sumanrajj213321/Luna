@@ -412,7 +412,7 @@ class InboxRepository(
         return try {
             val uid = requireUserId()
             check(uid == sender.userId)
-            val recipientId = recipientIdOverride?.takeIf { it in conversation.participantIds && it != uid }
+            val recipientId = recipientIdOverride?.takeIf { it in conversation.participantIds }
                 ?: conversation.participantIds.firstOrNull { it != uid }
                 ?: throw IllegalArgumentException("Recipient not found.")
             val recipientName = conversation.participantNames[recipientId].orEmpty().ifBlank { "VibeUser" }
@@ -450,10 +450,8 @@ class InboxRepository(
                 val liveCoins = senderSnap.getLong("coinBalance") ?: sender.coinBalance
                 require(liveCoins >= totalCost) { "Not enough coins. Need $totalCost coins." }
                 val senderXp = senderSnap.getLong("xp") ?: sender.xp
-                val recipientXp = recipientSnap.getLong("xp") ?: 0L
                 val senderNewXp = senderXp + totalCost / 5L
-                val recipientNewXp = recipientXp + totalCost / 5L
-                tx.update(senderRef, mapOf(
+                val senderUpdates = mutableMapOf<String, Any>(
                     "coinBalance" to (liveCoins - totalCost),
                     "totalGiftsSent" to ((senderSnap.getLong("totalGiftsSent") ?: 0L) + safeQty),
                     "totalGiftCoinsSent" to ((senderSnap.getLong("totalGiftCoinsSent") ?: 0L) + totalCost),
@@ -461,15 +459,24 @@ class InboxRepository(
                     "level" to LevelProgression.levelForXp(senderNewXp),
                     "lastGiftTransactionId" to giftRef.id,
                     "updatedAt" to FieldValue.serverTimestamp()
-                ))
-                tx.update(recipientRef, mapOf(
-                    "totalGiftsReceived" to ((recipientSnap.getLong("totalGiftsReceived") ?: 0L) + safeQty),
-                    "totalGiftCoinsReceived" to ((recipientSnap.getLong("totalGiftCoinsReceived") ?: 0L) + totalCost),
-                    "xp" to recipientNewXp,
-                    "level" to LevelProgression.levelForXp(recipientNewXp),
-                    "lastGiftTransactionId" to giftRef.id,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                ))
+                )
+                if (recipientId == uid) {
+                    senderUpdates["totalGiftsReceived"] = (senderSnap.getLong("totalGiftsReceived") ?: 0L) + safeQty
+                    senderUpdates["totalGiftCoinsReceived"] = (senderSnap.getLong("totalGiftCoinsReceived") ?: 0L) + totalCost
+                    tx.update(senderRef, senderUpdates)
+                } else {
+                    tx.update(senderRef, senderUpdates)
+                    val recipientXp = recipientSnap.getLong("xp") ?: 0L
+                    val recipientNewXp = recipientXp + totalCost / 5L
+                    tx.update(recipientRef, mapOf(
+                        "totalGiftsReceived" to ((recipientSnap.getLong("totalGiftsReceived") ?: 0L) + safeQty),
+                        "totalGiftCoinsReceived" to ((recipientSnap.getLong("totalGiftCoinsReceived") ?: 0L) + totalCost),
+                        "xp" to recipientNewXp,
+                        "level" to LevelProgression.levelForXp(recipientNewXp),
+                        "lastGiftTransactionId" to giftRef.id,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                }
                 val giftLabel = if (safeQty > 1L) "${safeQty}x " else ""
                 val messageText = "Sent $giftLabel${gift.name} to $recipientName!"
                 if (familyRef != null && familySnap != null && familySnap.exists()) tx.update(familyRef, familyGiftExpFieldsInbox(familySnap, totalCost, giftRef.id))
