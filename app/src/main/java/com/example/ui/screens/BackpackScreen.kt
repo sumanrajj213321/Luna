@@ -73,17 +73,18 @@ fun BackpackScreen(
     val db = remember { FirebaseFirestore.getInstance() }
     val uid = profile.userId.ifBlank { FirebaseAuth.getInstance().currentUser?.uid.orEmpty() }
     DisposableEffect(profile.userId) {
-        var registration: ListenerRegistration? = null
+        var familyRegistration: ListenerRegistration? = null
+        var dailyRegistration: ListenerRegistration? = null
         if (uid.isNotBlank()) {
             val userRef = db.collection("users").document(uid)
-            registration = userRef.collection("familyGiftBag").addSnapshotListener { snapshot, _ ->
+            familyRegistration = userRef.collection("familyGiftBag").addSnapshotListener { snapshot, _ ->
                 familyGifts = snapshot?.documents?.map { doc -> (doc.data ?: emptyMap<String, Any>()) + ("_bagItemId" to doc.id) }?.filter { ((it["quantity"] as? Number)?.toLong() ?: 0L) > 0L } ?: emptyList()
             }
-            userRef.collection("dailyGiftBag").addSnapshotListener { snapshot, _ ->
+            dailyRegistration = userRef.collection("dailyGiftBag").addSnapshotListener { snapshot, _ ->
                 dailyGifts = snapshot?.documents?.map { doc -> (doc.data ?: emptyMap<String, Any>()) + ("_bagItemId" to doc.id) } ?: emptyList()
             }
         }
-        onDispose { registration?.remove() }
+        onDispose { familyRegistration?.remove(); dailyRegistration?.remove() }
     }
 
     fun loadBagRecipients(gift: Map<String, Any>) {
