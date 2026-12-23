@@ -830,6 +830,7 @@ fun GiftHistorySheet(
     val received = remember(transactions, currentUserId) {
         transactions.filter { it.recipientId == currentUserId }
             .sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
+            .take(10)
     }
     val usersById = remember(allUsers) { allUsers.associateBy { it.userId } }
     Dialog(
@@ -919,8 +920,57 @@ fun GiftHistorySheet(
                                             fontSize = 14.sp
                                         )
                                     }
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text("🎁", fontSize = 30.sp)
+                                    Column(
+                                        modifier = Modifier.width(62.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        val giftAsset = remember(tx.giftId, tx.giftName) {
+                                            val key = (tx.giftName.ifBlank { tx.giftId })
+                                                .lowercase()
+                                                .replace(Regex("[^a-z0-9]+"), " ")
+                                                .trim()
+                                            val asset = when {
+                                                "coca cola" in key || "cocacola" in key -> "coca_cola.png"
+                                                "rose bouquet" in key -> "rose_bouquet.png"
+                                                "royal cat" in key -> "royal_cat.png"
+                                                "love wheel" in key -> "love_wheel.png"
+                                                "love letter" in key -> "love_letter.png"
+                                                "icecream" in key || "ice cream" in key -> "icecream.png"
+                                                "diamond ring" in key -> "diamond_ring.png"
+                                                "diamond heels" in key || "diva heels" in key -> "diamond_heels.png"
+                                                "lipstick" in key -> "lipstick.png"
+                                                "perfume" in key -> "perfume.png"
+                                                "chocolate" in key -> "chocolate.png"
+                                                "new year" in key -> "new_year.png"
+                                                "teddy" in key -> "teddy.png"
+                                                "bunny" in key -> "bunny.png"
+                                                "fish" in key -> "fish.png"
+                                                "sakura" in key -> "sakura.png"
+                                                "rose" in key -> "rose.png"
+                                                "kiss" in key -> "kiss.png"
+                                                "hearts" in key || "eternal heart" in key -> "hearts.png"
+                                                "love hug" in key -> "love_hug.png"
+                                                else -> null
+                                            }
+                                            asset?.let { "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/$it" }
+                                        }
+                                        if (giftAsset != null) {
+                                            AsyncImage(
+                                                model = giftAsset,
+                                                contentDescription = tx.giftName,
+                                                modifier = Modifier.size(54.dp),
+                                                contentScale = ContentScale.Fit
+                                            )
+                                        } else {
+                                            Text(
+                                                tx.giftName.ifBlank { "Gift" },
+                                                color = Color(0xFF777184),
+                                                fontSize = 10.sp,
+                                                maxLines = 2,
+                                                textAlign = TextAlign.Center
+                                            )
+                                        }
                                         Text("x${tx.quantity.coerceAtLeast(1L)}", color = Color(0xFF9299A6), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
