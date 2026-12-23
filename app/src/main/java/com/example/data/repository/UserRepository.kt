@@ -203,10 +203,10 @@ class UserRepository(
             val array = data.optJSONArray(key) ?: return emptyList()
             return (0 until array.length()).mapNotNull { index -> array.optString(index).takeIf { it.isNotBlank() } }
         }
-        fun timestamp(value: Any?): Timestamp? = try {
+        fun timestamp(value: Any?): Timestamp? {
             val raw = value as? String ?: return null
-            Timestamp(Date.from(Instant.parse(raw)))
-        } catch (_: Exception) { null }
+            return try { Timestamp(Date.from(Instant.parse(raw))) } catch (_: Exception) { null }
+        }
         fun time(key: String): Timestamp? = timestamp(data.opt(key))
         fun timeMap(key: String): Map<String, Timestamp> {
             val values = data.optJSONObject(key) ?: return emptyMap()
