@@ -261,17 +261,22 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         if (fe != null) error = fe.localizedMessage
                         family = doc?.data
                         joinRequestsReg?.remove()
-                        val myRole = members.firstOrNull { it["userId"] == currentUser.userId }?.get("role") as? String
-                        if (doc?.getString("ownerId") == currentUser.userId || myRole == "Co-Leader") {
+                        fun listenForRequests() {
                             joinRequestsReg = db.collection("families").document(id).collection("joinRequests")
                                 .whereEqualTo("status", "PENDING")
                                 .addSnapshotListener { result, requestError ->
                                     if (requestError != null) error = requestError.localizedMessage
                                     joinRequests = result?.documents?.mapNotNull { item -> item.data?.plus("requestId" to item.id) } ?: emptyList()
                                 }
+                        }
+                        if (doc?.getString("ownerId") == currentUser.userId) {
+                            listenForRequests()
                         } else {
-                            joinRequests = emptyList()
-                            joinRequestsReg = null
+                            db.collection("families").document(id).collection("members").document(currentUser.userId)
+                                .get().addOnSuccessListener { memberDoc ->
+                                    if (memberDoc.getString("role") == "Co-Leader") listenForRequests()
+                                    else { joinRequests = emptyList(); joinRequestsReg = null }
+                                }
                         }
                     }
                     membersReg = db.collection("families").document(id).collection("members")
@@ -580,6 +585,13 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 selectedRoleMember = null
                             }) { Text("Set title: $title") }
                         }
+                        TextButton(onClick = {
+                            val id = familyId
+                            if (id != null) db.collection("families").document(id).collection("members").document(targetId)
+                                .update(mapOf("familyTitle" to "", "updatedAt" to FieldValue.serverTimestamp()))
+                                .addOnFailureListener { error = it.localizedMessage ?: "Could not clear member title." }
+                            selectedRoleMember = null
+                        }) { Text("Remove display title") }
                         TextButton(onClick = {
                             val id = familyId
                             if (id != null) {
@@ -891,12 +903,11 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                         ).padding(4.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Image(
-                                            painter = painterResource(R.drawable.meowians),
-                                            contentDescription = "Meow Family mascot",
-                                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = 20.dp, topEnd = 9.dp, bottomEnd = 20.dp, bottomStart = 9.dp)),
-                                            contentScale = ContentScale.Crop
-                                        )
+                                        if (cover.isNotBlank()) {
+                                            AsyncImage(model = cover, contentDescription = "Family DP", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = 20.dp, topEnd = 9.dp, bottomEnd = 20.dp, bottomStart = 9.dp)), contentScale = ContentScale.Crop)
+                                        } else {
+                                            Image(painter = painterResource(R.drawable.meowians), contentDescription = "Meow Family mascot", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = 20.dp, topEnd = 9.dp, bottomEnd = 20.dp, bottomStart = 9.dp)), contentScale = ContentScale.Crop)
+                                        }
                                     }
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1583,7 +1594,7 @@ private fun FamilyJoinRequestsCard(
                     }
                     TextButton(onClick = { onRespond(userId, false) }) { Text("Reject", color = Color(0xFFFF8A8A)) }
                     Button(onClick = { onRespond(userId, true) }, colors = ButtonDefaults.buttonColors(containerColor = FamilyAccent)) {
-                        Text("Approve", color = Color(0xFF0B1220))
+                        Text("Accept", color = Color(0xFF0B1220))
                     }
                 }
             }
