@@ -1447,8 +1447,7 @@ fun ProfileScreen(
             initialTab = socialInitialTab,
             following = followingList,
             followers = followersList,
-            blockedUsers = blockedUsers,
-            showBlockedTab = true,
+            showBlockedTab = false,
             showFriendsTab = true,
             showOnlyBlockedTab = false,
             onInspectUserById = onInspectUserById,
@@ -1486,7 +1485,6 @@ fun ProfileScreen(
                     }
                 }
             },
-            onUnblockUser = onUnblockUser,
             onDismiss = { showSocialSheet = false }
         )
     }
