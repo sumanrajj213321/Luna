@@ -650,6 +650,11 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { showFamilyEditDialog = false; familyNameDraft = family?.get("name") as? String ?: ""; showFamilyNameDialog = true }) { Text("Edit Family Name") }
                     TextButton(onClick = { showFamilyEditDialog = false; coverPicker.launch("image/*") }) { Text("Change Family DP") }
+                    TextButton(onClick = {
+                        showFamilyEditDialog = false
+                        taillightDraft = family?.get("familyTaillight") as? String ?: ""
+                        showTaillightDialog = true
+                    }) { Text("Change Family Taillight") }
                     TextButton(onClick = { showFamilyEditDialog = false; announcementDraft = family?.get("bulletin") as? String ?: ""; showAnnouncementDialog = true }) { Text("Edit Welcome Message") }
                     TextButton(onClick = { showFamilyEditDialog = false; showManageRolesDialog = true }) { Text("Manage Roles") }
                 }
