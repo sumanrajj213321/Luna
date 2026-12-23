@@ -341,6 +341,52 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
         }.addOnFailureListener { busy = false; error = it.localizedMessage ?: "Could not join Family." }
     }
 
+    fun respondToFamilyJoinRequest(userId: String, approved: Boolean) {
+        val id = familyId ?: return
+        val familyRef = db.collection("families").document(id)
+        val requestRef = familyRef.collection("joinRequests").document(userId)
+        val memberRef = familyRef.collection("members").document(userId)
+        val membershipRef = db.collection("users").document(userId).collection("family").document("current")
+        db.runTransaction { tx ->
+            val familySnap = tx.get(familyRef)
+            val actorSnap = tx.get(familyRef.collection("members").document(currentUser.userId))
+            val requestSnap = tx.get(requestRef)
+            val existingMember = tx.get(memberRef)
+            val existingMembership = tx.get(membershipRef)
+            check(familySnap.exists() && requestSnap.exists()) { "Family request no longer exists." }
+            check(requestSnap.getString("status") == "PENDING") { "This request has already been reviewed." }
+            val actorRole = if (familySnap.getString("ownerId") == currentUser.userId) "Leader" else actorSnap.getString("role") ?: "Member"
+            check(actorRole == "Leader" || actorRole == "Co-Leader") { "Only Leader or Co-Leader can review requests." }
+            if (approved) {
+                check(!existingMembership.exists() && !existingMember.exists()) { "This user already belongs to a Family." }
+                val count = (familySnap.getLong("memberCount") ?: 0L).toInt()
+                val max = (familySnap.getLong("maxMembers") ?: 800L).toInt()
+                check(count < max) { "This Family is full." }
+                val memberName = requestSnap.getString("username") ?: "Yuna user"
+                val avatar = requestSnap.getString("avatarUrl") ?: ""
+                tx.set(memberRef, mapOf(
+                    "userId" to userId, "username" to memberName, "avatarUrl" to avatar,
+                    "role" to "Member", "joinedAt" to FieldValue.serverTimestamp()
+                ))
+                tx.set(membershipRef, mapOf(
+                    "familyId" to id, "familyName" to (familySnap.getString("name") ?: "Family"),
+                    "role" to "Member", "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                tx.update(familyRef, mapOf(
+                    "memberCount" to count + 1,
+                    "memberIds" to FieldValue.arrayUnion(userId),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+            }
+            tx.update(requestRef, mapOf(
+                "status" to if (approved) "JOINED" else "REJECTED",
+                "reviewedBy" to currentUser.userId,
+                "updatedAt" to FieldValue.serverTimestamp()
+            ))
+            approved
+        }.addOnFailureListener { error = it.localizedMessage ?: "Could not review Family request." }
+    }
+
     fun sendFamilyMessage() {
         val text = chatText.trim()
         val id = familyId ?: return
@@ -1078,11 +1124,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         item {
                             if (canReviewFamilyRequests) FamilyJoinRequestsCard(
                                 requests = joinRequests,
-                                onRespond = { userId, approved ->
-                                    db.collection("families").document(familyId!!).collection("joinRequests").document(userId)
-                                        .update(mapOf("status" to if (approved) "APPROVED" else "REJECTED", "reviewedBy" to currentUser.userId, "updatedAt" to FieldValue.serverTimestamp()))
-                                        .addOnFailureListener { error = it.localizedMessage ?: "Could not update join request." }
-                                }
+                                onRespond = { userId, approved -> respondToFamilyJoinRequest(userId, approved) }
                             ) else Text("Only Leader and Co-Leader can review join requests.", modifier = Modifier.padding(16.dp))
                         }
                     }
@@ -1126,14 +1168,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                             item {
                                 FamilyJoinRequestsCard(
                                     requests = joinRequests,
-                                    onRespond = { userId, approved ->
-                                        db.collection("families").document(familyId!!).collection("joinRequests")
-                                            .document(userId).update(mapOf(
-                                                "status" to if (approved) "APPROVED" else "REJECTED",
-                                                "reviewedBy" to currentUser.userId,
-                                                "updatedAt" to FieldValue.serverTimestamp()
-                                            )).addOnFailureListener { error = it.localizedMessage ?: "Could not update join request." }
-                                    }
+                                    onRespond = { userId, approved -> respondToFamilyJoinRequest(userId, approved) }
                                 )
                             }
                         }
