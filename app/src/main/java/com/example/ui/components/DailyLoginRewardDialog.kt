@@ -157,7 +157,7 @@ fun DailyLoginRewardDialog(
                     RewardDayTile(
                         day = 7,
                         reward = "Mystery Gift",
-                        subtitle = "400–1,000 coins",
+                        subtitle = "Chance to get 180K coins 🐱",
                         modifier = Modifier.weight(1.35f),
                         mystery = true,
                         highlighted = activeRewardDay == 7
@@ -165,7 +165,7 @@ fun DailyLoginRewardDialog(
                 }
 
                 Text(
-                    "Get up to 3,000 coins",
+                    "Chance to get 180K coins on 7th day 🐱",
                     color = Color(0xFF22B95A),
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
@@ -198,9 +198,9 @@ fun DailyLoginRewardDialog(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFFF8700),
+                        containerColor = Color(0xFF9B18E8),
                         contentColor = Color.White,
-                        disabledContainerColor = Color(0xFFFFB45C)
+                        disabledContainerColor = Color(0xFFC77AEF)
                     )
                 ) {
                     if (claiming) {
@@ -517,7 +517,7 @@ fun DailyRewardClaimedDialog(
             ) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFFFF6B0A),
+                    color = Color(0xFF9B18E8),
                     shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
                 ) {
                     Text("You got", modifier = Modifier.padding(vertical = 12.dp), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
@@ -532,7 +532,7 @@ fun DailyRewardClaimedDialog(
                     Text("Gold", color = Color(0xFF4A4A4A), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
                 Text("Get up to 3,000 coins", color = Color(0xFF22C55E), fontSize = 14.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
-                Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF8700), contentColor = Color.White)) {
+                Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9B18E8), contentColor = Color.White)) {
                     Text("OK", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
             }
