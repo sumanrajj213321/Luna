@@ -2594,13 +2594,14 @@ service cloud.firestore {
               request.resource.data.giftId is string &&
               request.resource.data.giftName is string &&
               request.resource.data.giftCoins is int && request.resource.data.giftCoins > 0 &&
-              request.resource.data.giftQuantity is int && request.resource.data.giftQuantity == 1 &&
+              request.resource.data.giftQuantity is int && request.resource.data.giftQuantity >= 1 && request.resource.data.giftQuantity <= 999 &&
               request.resource.data.giftTransactionId is string &&
               existsAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.giftTransactionId)) &&
               getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.giftTransactionId)).data.senderId == request.auth.uid &&
               getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.giftTransactionId)).data.recipientId == request.resource.data.recipientId &&
               getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.giftTransactionId)).data.giftId == request.resource.data.giftId &&
               getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.giftTransactionId)).data.coinCost == request.resource.data.giftCoins &&
+              getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.giftTransactionId)).data.quantity == request.resource.data.giftQuantity &&
               getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.giftTransactionId)).data.familyId == familyId &&
               request.resource.data.recipientId in get(/databases/$(database)/documents/families/$(familyId)).data.memberIds
             : (request.resource.data.text.size() > 0 || ('imageData' in request.resource.data) || ('voiceData' in request.resource.data))) &&
