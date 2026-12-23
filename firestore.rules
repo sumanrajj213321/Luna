@@ -371,7 +371,7 @@ service cloud.firestore {
           newData.vipLevel == oldData.vipLevel &&
           oldData.coinBalance is int && newData.coinBalance is int &&
           newData.coinBalance >= oldData.coinBalance &&
-          (expectedDay == 7 ? (coinDelta >= 400 && coinDelta <= 500) : coinDelta == expectedCoins) &&
+          (expectedDay == 7 ? coinDelta == 0 : coinDelta == expectedCoins) &&
           newData.loginRewardStreakDay is int && newData.loginRewardStreakDay == expectedDay &&
           newData.loginRewardLastDay is string && newData.loginRewardLastDay == newData.lastDailyClaimDay &&
           newData.lastDailyClaimDay is string && newData.lastDailyClaimDay.size() == 10 &&
@@ -1157,6 +1157,21 @@ service cloud.firestore {
                          isValidTs(incoming().updatedAt) &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['score', 'spins', 'dailyBonusDate', 'updatedAt']);
         allow delete: if false;
+      }
+
+      match /dailyGiftBag/{bagItemId} {
+        allow read: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() && request.auth.uid == userId &&
+          request.resource.data.keys().hasOnly(['giftId', 'giftName', 'coinValue', 'quantity', 'source', 'claimDay', 'claimedAt']) &&
+          request.resource.data.giftId in ['gift_enchanted_heart', 'gift_sakura_moon', 'gift_royal_romance', 'gift_royal_cruise', 'gift_ocean_mermaid', 'gift_royal_vows', 'gift_eternal_trinity'] &&
+          request.resource.data.coinValue in [50000, 52000, 55000, 69999, 70000, 99999, 180000] &&
+          request.resource.data.quantity == 1 &&
+          request.resource.data.source == 'DAILY_LOGIN_DAY_7' &&
+          request.resource.data.claimDay is string &&
+          request.resource.data.claimedAt == request.time &&
+          getAfter(/databases/$(database)/documents/users/$(userId)).data.lastDailyClaimDay == request.resource.data.claimDay &&
+          getAfter(/databases/$(database)/documents/users/$(userId)).data.loginRewardStreakDay == 7;
+        allow update, delete: if false;
       }
 
       match /following/{targetId} {
