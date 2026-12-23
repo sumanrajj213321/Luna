@@ -1563,14 +1563,6 @@ exports.trackFamilyDailyMessage = onDocumentCreated(
     }
   }
 );
-exports.trackFamilyDailyInteraction = onDocumentCreated(
-  { document: "families/{familyId}/activity/{activityId}/interactions/{interactionId}", region: "asia-south1", retry: true },
-  async (event) => {
-    const data = event.data?.data();
-    if (!data?.userId) return;
-    await incrementFamilyTask(event.params.familyId, data.userId, "interact", event.params.activityId + "_" + event.params.interactionId);
-  }
-);
 exports.recordFamilyDailyCheckIn = onCall({ region: "asia-south1" }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const familyId = String(request.data?.familyId || "");
