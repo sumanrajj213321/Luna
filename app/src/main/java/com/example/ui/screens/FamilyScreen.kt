@@ -658,6 +658,12 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         Text("Level ${index + 1} to ${index + 2}: $exp EXP  •  ${exp * 10} Coins")
                     }
                     Text("EXP is credited from verified gift transactions and shared by all Family members.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                    Divider()
+                    Text("Role Permissions", fontWeight = FontWeight.Bold, color = FamilyAccent)
+                    Text("Leader: manages all roles and members, accepts/rejects requests, and edits Family details.")
+                    Text("Co-Leader: manages Admins and normal members, and reviews join requests.")
+                    Text("Admin: manages normal members only.")
+                    Text("Member: no management permissions.")
                 }
             },
             confirmButton = { TextButton(onClick = { showFamilyInfoDialog = false }) { Text("Okay") } }
