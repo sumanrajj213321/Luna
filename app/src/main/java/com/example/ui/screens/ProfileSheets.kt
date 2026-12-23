@@ -112,6 +112,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -530,7 +531,7 @@ fun ImageCropDialog(
         Surface(Modifier.fillMaxSize(), color = Color.Black) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically,
+                Row(Modifier.fillMaxWidth().height(54.dp).zIndex(2f), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = onCancel, enabled = !saving) { Text("‹  Back", color = Color.White) }
                     Text(title, color = Color.White, style = MaterialTheme.typography.titleSmall,
@@ -538,7 +539,7 @@ fun ImageCropDialog(
                     TextButton(onClick = { rotation = (rotation + 90) % 360; offsetX = 0f; offsetY = 0f },
                         enabled = sourceBitmap != null && !saving) { Text("↻ Rotate", color = Color.White) }
                 }
-                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.Center,
+                Row(Modifier.fillMaxWidth().zIndex(2f).padding(bottom = 10.dp), horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { flipped = !flipped }, enabled = sourceBitmap != null && !saving) {
                         Text(if (flipped) "✓ Flip" else "⇋ Flip", color = Color.White)
@@ -588,7 +589,7 @@ fun ImageCropDialog(
                             drawRect(Color.White.copy(alpha = 0.9f), style = Stroke(width = 1.5.dp.toPx()))
                         }
                     }
-                    Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp),
+                    Row(Modifier.fillMaxWidth().zIndex(2f).padding(top = 10.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         TextButton(onClick = { zoom = (zoom - 0.25f).coerceAtLeast(1f) }) { Text("−", color = Color.White, fontSize = 22.sp) }
                         Text("Zoom " + "%.1f".format(zoom) + "×", color = Color.White, style = MaterialTheme.typography.labelLarge)
@@ -644,7 +645,7 @@ fun ImageCropDialog(
                             } finally { saving = false }
                         }
                     }, enabled = !saving && loadError == null,
-                        modifier = Modifier.fillMaxWidth().height(52.dp).padding(bottom = 4.dp),
+                        modifier = Modifier.fillMaxWidth().zIndex(2f).height(52.dp).padding(bottom = 4.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED), contentColor = Color.White)) {
                         Text(if (saving) "Preparing…" else "CROP", fontWeight = FontWeight.Bold)
