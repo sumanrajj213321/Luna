@@ -282,7 +282,7 @@ service cloud.firestore {
            incoming().totalGiftsReceived == oldReceived + gift.quantity &&
            incoming().totalGiftCoinsReceived == oldReceivedCoins + gift.coinCost) ||
           (userId == gift.senderId && userId != gift.recipientId &&
-           incoming().coinBalance == existing().coinBalance - gift.coinCost &&
+           incoming().coinBalance == (gift.source == 'FAMILY_BAG' ? existing().coinBalance : existing().coinBalance - gift.coinCost) &&
            incoming().totalGiftsSent == oldSent + gift.quantity &&
            incoming().totalGiftCoinsSent == oldSentCoins + gift.coinCost) ||
           (userId == gift.recipientId && userId != gift.senderId &&
@@ -2023,7 +2023,7 @@ service cloud.firestore {
         let received = ('totalGiftsReceived' in before) ? before.totalGiftsReceived : 0;
         let receivedCoins = ('totalGiftCoinsReceived' in before) ? before.totalGiftCoinsReceived : 0;
         return after.lastGiftTransactionId == txId &&
-          after.coinBalance == before.coinBalance - data.coinCost &&
+          after.coinBalance == (data.source == 'FAMILY_BAG' ? before.coinBalance : before.coinBalance - data.coinCost) &&
           after.totalGiftsSent == sent + data.quantity &&
           after.totalGiftCoinsSent == sentCoins + data.coinCost &&
           (data.recipientId == data.senderId
@@ -2062,7 +2062,7 @@ service cloud.firestore {
                        isTrustedGiftPrice(incoming()) &&
                        giftMatchesCoinUpdates(incoming(), txId) &&
                        (!('source' in incoming()) ||
-                         (incoming().source in ['FAMILY_CHAT', 'INBOX', 'VOICE_ROOM'] &&
+                         (incoming().source in ['FAMILY_CHAT', 'FAMILY_BAG', 'INBOX', 'VOICE_ROOM'] &&
                            incoming().familyId is string &&
                            request.auth.uid in get(/databases/$(database)/documents/families/$(incoming().familyId)).data.memberIds &&
                            incoming().recipientId in get(/databases/$(database)/documents/families/$(incoming().familyId)).data.memberIds &&
