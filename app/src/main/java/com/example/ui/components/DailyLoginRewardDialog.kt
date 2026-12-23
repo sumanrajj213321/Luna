@@ -526,10 +526,15 @@ fun DailyRewardClaimedDialog(
                     Surface(color = Color(0xFFFFF5D9), shape = RoundedCornerShape(14.dp)) {
                         Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             VibeCoinIcon(modifier = Modifier.size(66.dp))
-                            Text("x$coins", color = Color(0xFF8D8D8D), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            if (coins > 0) {
+                                Text("x$coins", color = Color(0xFF8D8D8D), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            } else {
+                                Text("Added to Backpack", color = Color(0xFF7B2CBF), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
-                    Text("Gold", color = Color(0xFF4A4A4A), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    if (coins > 0) Text("Gold", color = Color(0xFF4A4A4A), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    else Text("Mystery Gift", color = Color(0xFF4A4A4A), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
                 Text("Chance to get 180K coins on 7th day 🐱", color = Color(0xFF22C55E), fontSize = 14.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
                 Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9B18E8), contentColor = Color.White)) {
