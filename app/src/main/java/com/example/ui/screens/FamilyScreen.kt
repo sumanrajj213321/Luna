@@ -858,7 +858,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
     }
 
     if (familyChatFullScreen && familyId != null) {
-        FamilyInboxChatScreenInternal(
+        FamilyInboxChatScreen(
             familyId = familyId!!,
             familyName = family?.get("name") as? String ?: "Family",
             familyCoverUrl = family?.get("coverUrl") as? String ?: "",
