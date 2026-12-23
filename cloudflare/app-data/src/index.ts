@@ -169,17 +169,19 @@ export default {
         };
         if (url.pathname === "/v1/app/conversations") {
           const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || "30") || 30));
+          // Filter membership inside SQLite before applying LIMIT. Fetching an
+          // arbitrary first 500 conversations and filtering in memory could omit
+          // valid conversations for active users with a larger inbox.
           const rows = await env.APP_DATA_DB.prepare(
-            "SELECT document_id, body_json, updated_at FROM app_documents WHERE collection='conversations' AND parent_path='' ORDER BY updated_at DESC, document_id DESC LIMIT 500"
-          ).all() as { results?: { document_id: string; body_json: string; updated_at?: string }[] };
+            "SELECT d.document_id, d.body_json, d.updated_at FROM app_documents d WHERE d.collection='conversations' AND d.parent_path='' AND EXISTS (SELECT 1 FROM json_each(json_extract(d.body_json, '$.fields.participantIds.arrayValue.values')) p WHERE json_extract(p.value, '$.stringValue')=?) ORDER BY d.updated_at DESC, d.document_id DESC LIMIT ?"
+          ).bind(uid, limit).all() as { results?: { document_id: string; body_json: string; updated_at?: string }[] };
           const conversations = (rows.results || []).flatMap(row => {
             try {
               const doc = JSON.parse(row.body_json);
               const data = decodeFirestoreFields(doc.fields || {});
-              const participants = Array.isArray(data.participantIds) ? data.participantIds : [];
-              return participants.includes(uid) ? [{ id: row.document_id, data, updatedAt: row.updated_at || null }] : [];
+              return [{ id: row.document_id, data, updatedAt: row.updated_at || null }];
             } catch { return []; }
-          }).slice(0, limit);
+          });
           return reply({ ok: true, conversations, count: conversations.length }, 200, h);
         }
         const match = url.pathname.match(/^\/v1\/app\/conversations\/([^/]+)\/messages$/);
