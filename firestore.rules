@@ -1093,6 +1093,28 @@ service cloud.firestore {
                                  incoming().contentType == 'image/jpeg' && isValidTs(incoming().updatedAt);
         allow delete: if isSignedIn() && request.auth.uid == userId;
       }
+      match /familyGiftBag/{bagItemId} {
+        function matchingBagGift() {
+          let txId = getAfter(/databases/$(database)/documents/users/$(userId)).data.lastGiftTransactionId;
+          let giftPath = /databases/$(database)/documents/gift_transactions/$(txId);
+          return txId is string && existsAfter(giftPath) &&
+            getAfter(giftPath).data.source == 'FAMILY_BAG' &&
+            getAfter(giftPath).data.senderId == userId &&
+            getAfter(giftPath).data.bagItemId == bagItemId &&
+            getAfter(giftPath).data.giftId == existing().giftId &&
+            getAfter(giftPath).data.familyId == existing().familyId &&
+            getAfter(giftPath).data.coinCost == existing().coinValue &&
+            getAfter(giftPath).data.quantity == 1;
+        }
+        allow get, list: if isSignedIn() && request.auth.uid == userId;
+        allow update: if isSignedIn() && request.auth.uid == userId &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['quantity']) &&
+          existing().quantity is int && incoming().quantity is int &&
+          incoming().quantity == existing().quantity - 1 && incoming().quantity >= 0 &&
+          matchingBagGift();
+        allow create, delete: if false;
+      }
+
       match /private/{docId} {
       function isValidPrivateAccount(data, userId) {
         return data.userId == userId &&
