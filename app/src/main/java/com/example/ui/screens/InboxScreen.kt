@@ -1345,7 +1345,7 @@ private fun ChatDetailScreen(
                                 vipLevel = if (isGroup) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
                                 shimmerEnabled = false
                             )
                             if (!isGroup) VipMiniBadge(peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
@@ -2446,7 +2446,7 @@ private fun GroupInfoSheet(
                             VipShiningNameText(
                                 text = memberName,
                                 vipLevel = profile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                                 shimmerEnabled = false
                             )
                             if (isGroupOwner || isAdmin) {
@@ -2579,8 +2579,7 @@ fun NotificationsCenterSheet(
                                     VibeAvatar(
                                         avatarUrl = item.senderAvatarUrl.ifBlank { "firestore-avatar://${item.senderId}" },
                                         username = item.senderName.ifBlank { "Friend" },
-                                        size = 44.dp,
-                                        shimmerEnabled = false
+                                        size = 44.dp
                                     )
                                 }
                                 Column(Modifier.weight(1f)) {
