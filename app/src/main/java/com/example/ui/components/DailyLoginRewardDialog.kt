@@ -250,7 +250,7 @@ private fun RewardDayTile(
                 maxLines = 1
             )
             if (mystery) {
-                AnimatedRewardGiftIcon(modifier = Modifier.size(34.dp), jump = true)
+                AnimatedRewardCat(modifier = Modifier.size(76.dp), jump = highlighted)
             } else if (animateCoin) {
                 AnimatedRewardCoinIcon(modifier = Modifier.size(34.dp))
             } else {
@@ -321,7 +321,18 @@ private fun AnimatedRewardGiftIcon(
             drawCircle(sparkle, radius, Offset(size.width * 0.16f, size.height * 0.23f))
             drawCircle(sparkle, radius, Offset(size.width * 0.84f, size.height * 0.72f))
         }
-        Text("🎁", modifier = Modifier.offset(y = lift.dp), fontSize = 32.sp)
+        Canvas(modifier = Modifier.size(34.dp).offset(y = lift.dp)) {
+            val w = size.width
+            val h = size.height
+            val box = Color(0xFF8E24D8)
+            val light = Color(0xFFFFD76A)
+            drawRoundRect(box, Offset(w * .16f, h * .37f), androidx.compose.ui.geometry.Size(w * .68f, h * .53f), androidx.compose.ui.geometry.CornerRadius(w * .08f))
+            drawRoundRect(light, Offset(w * .45f, h * .37f), androidx.compose.ui.geometry.Size(w * .11f, h * .53f), androidx.compose.ui.geometry.CornerRadius(w * .02f))
+            drawRoundRect(Color(0xFFB84CFA), Offset(w * .10f, h * .27f), androidx.compose.ui.geometry.Size(w * .80f, h * .16f), androidx.compose.ui.geometry.CornerRadius(w * .05f))
+            drawCircle(light, w * .17f, Offset(w * .38f, h * .20f), style = androidx.compose.ui.graphics.drawscope.Stroke(w * .10f))
+            drawCircle(light, w * .17f, Offset(w * .62f, h * .20f), style = androidx.compose.ui.graphics.drawscope.Stroke(w * .10f))
+            drawCircle(light, w * .06f, Offset(w * .50f, h * .20f))
+        }
     }
 }
 
@@ -386,6 +397,26 @@ private fun playRewardClaimSound(context: Context) {
     } catch (_: Exception) {
         runCatching { track?.release() }
     }
+}
+
+@Composable
+private fun AnimatedRewardCat(modifier: Modifier = Modifier, jump: Boolean) {
+    val transition = rememberInfiniteTransition(label = "day_seven_reward_cat")
+    val lift by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = if (jump) -11f else 0f,
+        animationSpec = if (jump) infiniteRepeatable(
+            animation = keyframes {
+                durationMillis = 1150
+                0f at 0
+                -11f at 180 using FastOutSlowInEasing
+                0f at 390 using FastOutSlowInEasing
+                0f at 1150
+            }
+        ) else infiniteRepeatable(animation = tween(1150)),
+        label = "day_seven_cat_jump"
+    )
+    RewardCatCutout(modifier = modifier.offset(y = lift.dp))
 }
 
 @Composable
