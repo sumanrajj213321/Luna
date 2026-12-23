@@ -708,6 +708,10 @@ service cloud.firestore {
           ? isValidDailyRewardClaim(userId)
           : (
             false
+        || (isSignedIn() && isValidId(userId) &&
+            request.auth.uid == userId &&
+            incoming().giftRecordPrivate is bool &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['giftRecordPrivate']))
         || (
                 (isSignedIn() && isValidId(userId) &&
                                        request.auth.uid == userId &&
