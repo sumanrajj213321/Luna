@@ -1728,6 +1728,18 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // Daily task progress is written only by trusted Cloud Functions.
+      match /dailyTaskProgress/{progressId} {
+        allow get, list: if isSignedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/families/$(familyId)).data.memberIds;
+        allow create, update, delete: if false;
+      }
+      match /dailyTaskClaims/{claimId} {
+        allow get, list: if isSignedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/families/$(familyId)).data.memberIds;
+        allow create, update, delete: if false;
+      }
+
       match /messages/{messageId} {
         // All currently joined members of this room share the same live room chat.
         // Keep the room-session check, but do not give each device a different
