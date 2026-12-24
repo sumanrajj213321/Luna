@@ -2094,86 +2094,76 @@ private fun ChatDetailScreen(
                     }
                 }
             }
-        } else Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        } else Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            IconButton(
-                onClick = {
-                    photoPickerLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
-                },
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .testTag("chat_pick_image_button")
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Filled.Image, contentDescription = "Share image", tint = VibeCyan)
-            }
-
-            IconButton(onClick = { showEmojiPicker = true }, modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_emoji_button")) { Text("☺", color = VibePink, fontSize = 22.sp) }
-
-            IconButton(onClick = { showGifPicker = true }, modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) { Text("GIF", color = VibeCyan, fontWeight = FontWeight.Bold) }
-
-            IconButton(onClick = { showGifPicker = true }, modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_gif_button")) { Text("GIF", color = VibeCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
-
-            IconButton(onClick = { voicePermission.launch(android.Manifest.permission.RECORD_AUDIO) },
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_voice_note_button")) {
-                Icon(Icons.Filled.Mic, contentDescription = "Record voice note", tint = VibeCyan)
-            }
-            if (!isOfficialBot) {
-                IconButton(
-                    onClick = { selectedGiftRecipientId = conversation.participantIds.firstOrNull { it != currentUser.userId }.orEmpty(); showGiftPicker = true },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(VibeGold.copy(alpha = 0.16f))
-                        .testTag("inbox_send_gift_button")
-                ) {
-                    Icon(Icons.Filled.CardGiftcard, contentDescription = "Send gift", tint = VibeGold)
+                IconButton(onClick = {
+                    photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }, modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_pick_image_button")) {
+                    Icon(Icons.Filled.Image, contentDescription = "Share image", tint = VibeCyan)
+                }
+                IconButton(onClick = { showEmojiPicker = true }, modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_emoji_button")) {
+                    Text("☺", color = VibePink, fontSize = 22.sp)
+                }
+                IconButton(onClick = { showGifPicker = true }, modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                    Text("GIF", color = VibeCyan, fontWeight = FontWeight.Bold)
+                }
+                IconButton(onClick = { showGifPicker = true }, modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_gif_button")) {
+                    Text("GIF", color = VibeCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+                IconButton(onClick = { voicePermission.launch(android.Manifest.permission.RECORD_AUDIO) },
+                    modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_voice_note_button")) {
+                    Icon(Icons.Filled.Mic, contentDescription = "Record voice note", tint = VibeCyan)
+                }
+                if (!isOfficialBot) {
+                    IconButton(onClick = {
+                        selectedGiftRecipientId = conversation.participantIds.firstOrNull { it != currentUser.userId }.orEmpty()
+                        showGiftPicker = true
+                    }, modifier = Modifier.size(44.dp).clip(CircleShape).background(VibeGold.copy(alpha = 0.16f)).testTag("inbox_send_gift_button")) {
+                        Icon(Icons.Filled.CardGiftcard, contentDescription = "Send gift", tint = VibeGold)
+                    }
                 }
             }
-
-            OutlinedTextField(
-                value = inputText,
-                onValueChange = { inputText = it.take(1000) },
-                placeholder = { Text("Message $headerTitle...") },
-                singleLine = false,
-                minLines = 1,
-                maxLines = 4,
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("chat_message_input")
-            )
-
-            IconButton(
-                enabled = !sendingMessage,
-                onClick = {
-                    if (!sendingMessage && (inputText.isNotBlank() || pendingImageUri != null)) {
-                        sendingMessage = true
-                        onSendMessage(inputText, pendingImageUri, replyTarget) { success ->
-                            sendingMessage = false
-                            if (success) {
-                                inputText = ""
-                                pendingImageUri = null
-                                replyTarget = null
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = inputText,
+                    onValueChange = { inputText = it.take(1000) },
+                    placeholder = { Text("Message $headerTitle...") },
+                    singleLine = false,
+                    minLines = 1,
+                    maxLines = 4,
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier.weight(1f).testTag("chat_message_input")
+                )
+                IconButton(
+                    enabled = !sendingMessage,
+                    onClick = {
+                        if (!sendingMessage && (inputText.isNotBlank() || pendingImageUri != null)) {
+                            sendingMessage = true
+                            onSendMessage(inputText, pendingImageUri, replyTarget) { success ->
+                                sendingMessage = false
+                                if (success) {
+                                    inputText = ""
+                                    pendingImageUri = null
+                                    replyTarget = null
+                                }
                             }
                         }
-                    }
-                },
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(VibeViolet)
-                    .testTag("chat_send_button")
-            ) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send message", tint = Color.White)
+                    },
+                    modifier = Modifier.size(48.dp).clip(CircleShape).background(VibeViolet).testTag("chat_send_button")
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send message", tint = Color.White)
+                }
             }
         }
     }
