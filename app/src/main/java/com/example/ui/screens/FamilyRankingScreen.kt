@@ -192,7 +192,7 @@ fun FamilyRankingScreen(onBack: () -> Unit, onOpenMyFamily: () -> Unit = {}) {
             OutlinedButton(
                 onClick = action,
                 enabled = alreadyInThisFamily || (!full && !unavailable && status != "PENDING" && busyFamilyId == null && membershipKnown && userId.isNotBlank())
-            ) { Text(if (alreadyInThisFamily) "Open Family" else label) }
+            ) { Text(label) }
         } else {
             Button(
                 onClick = action,
