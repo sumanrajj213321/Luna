@@ -163,12 +163,12 @@ fun HomeScreen(
     }
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(RoomCategory.ALL) }
-    var topFamilyCoverUrls by remember { mutableStateOf<List<String>>(emptyList()) }
+    var topFamilyCoverUrls by remember { mutableStateOf<List<String?>>(emptyList()) }
     DisposableEffect(Unit) {
         val listener = FirebaseFirestore.getInstance().collection("families")
             .orderBy("familyExpTotal", Query.Direction.DESCENDING).limit(3)
             .addSnapshotListener { snapshot, _ ->
-                topFamilyCoverUrls = snapshot?.documents.orEmpty().mapNotNull { doc ->
+                topFamilyCoverUrls = snapshot?.documents.orEmpty().take(3).map { doc ->
                     (doc.getString("coverUrl") ?: doc.getString("familyDpUrl") ?: doc.getString("familyImageUrl"))
                         ?.takeIf { it.isNotBlank() }
                 }
@@ -1066,20 +1066,28 @@ private fun HomeCategoryTile(
                     drawCircle(Color.White.copy(alpha = .75f), h*.018f, it)
                 }
             }
-            if (isFamily && familyCoverUrls.isNotEmpty()) {
+            if (isFamily) {
                 Row(
                     modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.94f).offset(y = 7.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    familyCoverUrls.take(3).forEachIndexed { index, url ->
-                        AsyncImage(
-                            model = url,
-                            contentDescription = "Top family " + (index + 1),
+                    (0 until 3).forEach { index ->
+                        val url = familyCoverUrls.getOrNull(index)
+                        Box(
                             modifier = Modifier.weight(1f).size(if (index == 1) 43.dp else 39.dp)
                                 .clip(CircleShape).background(Color.White, CircleShape),
-                            contentScale = ContentScale.Crop
-                        )
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (!url.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = url,
+                                    contentDescription = "Top family " + (index + 1),
+                                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                        }
                     }
                 }
             }
