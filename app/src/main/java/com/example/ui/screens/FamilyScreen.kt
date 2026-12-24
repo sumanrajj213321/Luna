@@ -474,7 +474,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 if (existing.exists()) throw IllegalStateException("FAMILY_ID_TAKEN")
                 tx.set(ref, mapOf(
                     "familyId" to shortId, "name" to cleanName, "ownerId" to currentUser.userId,
-                    "ownerName" to currentUser.username, "ownerAvatarUrl" to currentUser.avatarUrl,
+                    "ownerName" to currentUser.username, "ownerAvatarUrl" to "",
                     "coverUrl" to "", "location" to location.trim(), "familyTaillight" to "", "bulletin" to bulletin.trim(),
                     "tags" to tags.split(",").map { it.trim() }.filter { it.isNotBlank() }.take(8),
                     "memberCount" to 1, "maxMembers" to 50, "familyLevel" to 1L, "familyExpTotal" to 0L, "familyExpRemainderCoins" to 0L, "familyLevelExp" to 0L, "familyLevelRequiredExp" to 40000L, "memberIds" to listOf(currentUser.userId),
@@ -995,9 +995,6 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                 item {
                     val familyHeaderShape = RoundedCornerShape(24.dp)
                     val ownerId = f["ownerId"] as? String ?: ""
-                    val ownerAvatar = (f["ownerAvatarUrl"] as? String).orEmpty()
-                        .ifBlank { members.firstOrNull { it["userId"] == ownerId }?.get("avatarUrl") as? String ?: "" }
-                        .ifBlank { currentUser.avatarUrl }
                     Surface(
                         color = Color.Transparent,
                         shape = familyHeaderShape,
@@ -1051,8 +1048,6 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                     ) {
                                         if (cover.isNotBlank()) {
                                             AsyncImage(model = cover, contentDescription = "Family DP", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(15.dp)).border(1.dp, Color(0xFFFFE7A5), RoundedCornerShape(15.dp)), contentScale = ContentScale.Crop)
-                                        } else {
-                                            Image(painter = painterResource(R.drawable.meowians), contentDescription = "Meow Family mascot", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(15.dp)).border(1.dp, Color(0xFFFFE7A5), RoundedCornerShape(15.dp)), contentScale = ContentScale.Crop)
                                         }
                                     }
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
