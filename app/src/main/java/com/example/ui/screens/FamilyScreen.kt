@@ -94,13 +94,21 @@ private fun familyGiftExpFieldsScreen(family: com.google.firebase.firestore.Docu
     val oldTotal = family.getLong("familyExpTotal") ?: 0L
     val oldRemainder = family.getLong("familyExpRemainderCoins") ?: 0L
     val accumulated = oldRemainder + coinCost
-    val total = oldTotal + accumulated / 10L
+    val earnedExp = accumulated / 10L
+    val total = oldTotal + earnedExp
     var remaining = total
     var level = 1
     requirements.forEach { required -> if (remaining >= required && level < 30) { remaining -= required; level++ } }
     val required = if (level >= 30) 0L else requirements[level - 1]
+    val calendar = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Kolkata")).apply {
+        firstDayOfWeek = java.util.Calendar.MONDAY
+    }
+    val weekKey = "%04d-W%02d".format(calendar.get(java.util.Calendar.YEAR), calendar.get(java.util.Calendar.WEEK_OF_YEAR))
+    val storedWeekKey = family.getString("weeklyExpWeekKey").orEmpty()
+    val currentWeeklyExp = if (storedWeekKey == weekKey) (family.getLong("weeklyExp") ?: 0L) else 0L
     return mapOf("familyExpTotal" to total, "familyExpRemainderCoins" to accumulated % 10L,
         "familyLevel" to level, "familyLevelExp" to remaining, "familyLevelRequiredExp" to required,
+        "weeklyExp" to currentWeeklyExp + earnedExp, "weeklyExpWeekKey" to weekKey,
         "lastFamilyGiftTransactionId" to giftId, "updatedAt" to FieldValue.serverTimestamp())
 }
 
@@ -1147,7 +1155,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                                     .background(Brush.horizontalGradient(listOf(Color(0xFF9B6BCB), Color(0xFFE6A6D7))))
                                             )
                                         }
-                                        Text(totalFamilyExp.toString(), color = Color(0xFF35105B), style = MaterialTheme.typography.labelMedium)
+                                        Text("${String.format("%,d", expNow)}/${String.format("%,d", expMax)}", color = Color(0xFF35105B), style = MaterialTheme.typography.labelMedium, maxLines = 1)
                                     }
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
