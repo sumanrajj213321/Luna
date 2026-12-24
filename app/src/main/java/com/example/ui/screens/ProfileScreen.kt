@@ -369,8 +369,8 @@ fun ProfileScreen(
             .addSnapshotListener { snapshot, _ ->
                 selectedFeaturedPartnerId = snapshot?.getString("partnerId").orEmpty()
             }
-        val tagsRegistration = FirebaseFirestore.getInstance()
-            .collection("relationship_public_tags")
+        val firestore = FirebaseFirestore.getInstance()
+        val tagsRegistration = firestore.collection("relationship_public_tags")
             .whereArrayContains("userIds", profile.userId)
             .addSnapshotListener { snapshot, _ ->
                 val tags = snapshot?.documents.orEmpty().mapNotNull { doc ->
@@ -400,9 +400,23 @@ fun ProfileScreen(
                 linkedPartnerAvatar = featured?.get("partnerAvatarUrl").orEmpty()
                 linkedTagType = featured?.get("tagType").orEmpty()
             }
+        // Familiarity is stored on the shared pair aggregate. Listen once for the
+        // signed-in profile's pairs and join those values to the independent tag cards.
+        val familiarityRegistration = firestore.collection("relationship_pairs")
+            .whereArrayContains("userIds", profile.userId)
+            .addSnapshotListener { snapshot, _ ->
+                val familiarityByPair = snapshot?.documents.orEmpty().associate {
+                    it.id to (it.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
+                }
+                allRelationshipTags = allRelationshipTags.map { tag ->
+                    val points = familiarityByPair[tag["pairId"]].orEmptyLong()
+                    tag.toMutableMap().apply { this["familiarityPoints"] = points.toString() }
+                }
+            }
         onDispose {
             selectionRegistration.remove()
             tagsRegistration.remove()
+            familiarityRegistration.remove()
         }
     }
 
@@ -819,7 +833,7 @@ fun ProfileScreen(
                             RelationshipProfileTagCard(
                                 modifier = Modifier.weight(1f),
                                 tagTitle = activeTag?.get("tagType"),
-                                tagLevel = "LV-1",
+                                tagLevel = activeTag?.get("familiarityPoints")?.toLongOrNull()?.let { points -> "${String.format(java.util.Locale.US, "%,d", points)} XP" } ?: "0 XP",
                                 partnerName = activeTag?.get("partnerName").orEmpty(),
                                 partnerAvatarUrl = activeTag?.get("partnerAvatarUrl").orEmpty(),
                                 icon = tagIcon,
