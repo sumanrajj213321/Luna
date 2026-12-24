@@ -367,14 +367,20 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit, initialFamilyId: 
             check(count < max) { "This Family is full." }
             val requiresApproval = familySnap.getBoolean("requiresApproval") == true
             if (requiresApproval && requestSnap.getString("status") != "APPROVED") {
-                tx.set(requestRef, mapOf(
-                    "userId" to currentUser.userId,
-                    "username" to currentUser.username,
-                    "avatarUrl" to currentUser.avatarUrl,
-                    "status" to "PENDING",
-                    "createdAt" to FieldValue.serverTimestamp(),
-                    "updatedAt" to FieldValue.serverTimestamp()
-                ))
+                // A pending request already exists. Do not write it again:
+                // Firestore correctly rejects an applicant trying to update
+                // their own existing request, and the duplicate write caused
+                // "permission-denied" when users tapped Join more than once.
+                if (!requestSnap.exists()) {
+                    tx.set(requestRef, mapOf(
+                        "userId" to currentUser.userId,
+                        "username" to currentUser.username,
+                        "avatarUrl" to currentUser.avatarUrl,
+                        "status" to "PENDING",
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                }
                 return@runTransaction "REQUESTED"
             }
             tx.set(memberRef, mapOf("userId" to currentUser.userId, "username" to currentUser.username, "avatarUrl" to currentUser.avatarUrl, "role" to "Member", "joinedAt" to FieldValue.serverTimestamp()))
