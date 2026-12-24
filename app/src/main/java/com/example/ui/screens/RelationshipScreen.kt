@@ -148,6 +148,7 @@ private fun sendRelationshipInviteFree(
     val recipientRef = firestore.collection("users").document(recipientId)
     val pairRef = firestore.collection("relationship_pairs").document(pairId)
     val inviteRef = firestore.collection("relationship_invites").document(inviteId)
+    val proposalLimitRef = firestore.collection("relationship_proposal_limits").document(senderId)
     val notificationRef = firestore.collection("notifications").document()
 
     firestore.runTransaction { transaction ->
@@ -157,6 +158,8 @@ private fun sendRelationshipInviteFree(
         val following = transaction.get(senderRef.collection("following").document(recipientId))
         val tagPairRef = firestore.collection("relationship_tag_pairs").document(inviteId)
         val existingTagPair = transaction.get(tagPairRef)
+        val existingInvite = transaction.get(inviteRef)
+        val proposalLimit = transaction.get(proposalLimitRef)
 
         require(sender.exists() && recipient.exists()) { "The selected user is unavailable." }
         require(following.exists()) {
@@ -173,6 +176,20 @@ private fun sendRelationshipInviteFree(
         }
         require(!existingTagPair.exists()) {
             "This tag is already active with this friend."
+        }
+        if (existingInvite.exists()) {
+            val previousStatus = existingInvite.getString("status").orEmpty()
+            val previousExpiry = existingInvite.getTimestamp("expiresAt")
+            require(previousStatus == "REJECTED" ||
+                (previousStatus == "PENDING" && previousExpiry != null &&
+                    previousExpiry.toDate().time <= System.currentTimeMillis())) {
+                "You already have an invitation for this tag with this friend."
+            }
+        }
+        val previousSentAt = proposalLimit.getTimestamp("sentAt")
+        require(previousSentAt == null ||
+            previousSentAt.toDate().time <= System.currentTimeMillis() - 24L * 60L * 60L * 1000L) {
+            "You can send one relationship invitation every 24 hours."
         }
         val senderName = sender.getString("username").orEmpty().ifBlank { "VibeUser" }.take(60)
         val recipientName = recipient.getString("username").orEmpty().ifBlank { "VibeUser" }.take(60)
@@ -224,6 +241,13 @@ private fun sendRelationshipInviteFree(
             "targetId" to inviteId,
             "read" to false,
             "createdAt" to FieldValue.serverTimestamp()
+        ))
+        transaction.set(proposalLimitRef, mapOf(
+            "senderId" to senderId,
+            "recipientId" to recipientId,
+            "tagType" to tagType,
+            "inviteId" to inviteId,
+            "sentAt" to FieldValue.serverTimestamp()
         ))
         true
     }.addOnSuccessListener {
