@@ -1760,6 +1760,18 @@ service cloud.firestore {
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
           request.resource.data.status == 'JOINED' &&
           request.resource.data.updatedAt == request.time;
+        // If Family approval is switched off while a request is pending,
+        // the applicant may complete the same atomic join transaction.
+        allow update: if isSignedIn() &&
+          request.auth.uid == userId &&
+          resource.data.status == 'PENDING' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+          request.resource.data.status == 'JOINED' &&
+          request.resource.data.updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/families/$(familyId)/members/$(userId)) &&
+          existsAfter(/databases/$(database)/documents/users/$(userId)/family/current) &&
+          getAfter(/databases/$(database)/documents/users/$(userId)/family/current).data.familyId == familyId &&
+          userId in getAfter(/databases/$(database)/documents/families/$(familyId)).data.memberIds;
         allow delete: if false;
       }
 
