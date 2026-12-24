@@ -299,9 +299,10 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit, initialFamilyId: 
             .collection("family").document("current")
             .addSnapshotListener { snap, e ->
                 if (e != null) { error = e.localizedMessage; return@addSnapshotListener }
-                val id = snap?.getString("familyId").orEmpty()
-                ownFamilyId = id.ifBlank { null }
-                familyId = initialFamilyId?.takeIf { it.isNotBlank() } ?: id.ifBlank { null }
+                val membershipId = snap?.getString("familyId").orEmpty()
+                ownFamilyId = membershipId.ifBlank { null }
+                val id = initialFamilyId?.takeIf { it.isNotBlank() } ?: membershipId
+                familyId = id.ifBlank { null }
                 familyReg?.remove(); membersReg?.remove(); joinRequestsReg?.remove(); messagesReg?.remove(); activityReg?.remove()
                 if (id.isNotBlank()) {
                     familyReg = db.collection("families").document(id).addSnapshotListener { doc, fe ->
@@ -951,6 +952,11 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit, initialFamilyId: 
         },
         containerColor = Color(0xFFFAF8FF)
     ) { padding ->
+        if (isViewingAnotherFamily) {
+            Surface(color = Color(0xFFFFE9E9), modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(12.dp)) {
+                Text("You're in another Family. You can view this Family, but its tasks are locked.", color = Color(0xFFB3261E), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall)
+            }
+        }
         if (familyId == null) {
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 item {
