@@ -2718,12 +2718,34 @@ service cloud.firestore {
           request.resource.data.createdAt == request.time &&
           request.resource.data.updatedAt == request.time &&
           !exists(/databases/$(database)/documents/users/$(requestUserId)/family/current);
-        allow update: if isFamilyReviewer() &&
+        allow update: if (
+          // Applicants can reapply after rejection, or refresh a still-pending
+          // application once its 24-hour Applied window has elapsed.
+          isSignedIn() &&
+          request.auth.uid == requestUserId &&
+          !exists(/databases/$(database)/documents/users/$(requestUserId)/family/current) &&
+          resource.data.status in ['REJECTED', 'PENDING'] &&
+          (resource.data.status == 'REJECTED' ||
+            (resource.data.createdAt is timestamp &&
+             resource.data.createdAt <= request.time - duration.value(24, 'h'))) &&
+          request.resource.data.keys().hasOnly(['userId', 'username', 'avatarUrl', 'status', 'createdAt', 'updatedAt']) &&
+          request.resource.data.userId == requestUserId &&
+          request.resource.data.username is string &&
+          request.resource.data.username.size() >= 1 &&
+          request.resource.data.username.size() <= 60 &&
+          request.resource.data.avatarUrl is string &&
+          request.resource.data.avatarUrl.size() <= 500 &&
+          request.resource.data.status == 'PENDING' &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time
+        ) || (
+          isFamilyReviewer() &&
           resource.data.status == 'PENDING' &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'updatedAt']) &&
           request.resource.data.status in ['JOINED', 'REJECTED'] &&
           request.resource.data.reviewedBy == request.auth.uid &&
-          request.resource.data.updatedAt == request.time;
+          request.resource.data.updatedAt == request.time
+        );
         allow delete: if false;
       }
 
