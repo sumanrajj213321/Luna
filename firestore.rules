@@ -2232,7 +2232,8 @@ service cloud.firestore {
         let pair = get(pairPath).data;
         let notification = getAfter(notificationPath).data;
         return isSignedIn() &&
-          inviteId.matches('^[a-f0-9]{64}
+          inviteId.matches('^[a-f0-9]{64}$') &&
+          incoming().pairId.matches('^[a-f0-9]{64}$') &&
           incoming().inviterId == request.auth.uid &&
           incoming().invitedTo is string &&
           incoming().invitedTo.size() >= 1 &&
