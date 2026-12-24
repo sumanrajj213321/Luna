@@ -53,8 +53,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.model.FollowEdge
 import com.example.ui.components.VibeAvatar
 import com.google.firebase.firestore.FieldValue
@@ -270,6 +272,7 @@ fun RelationshipScreen(
     followingList: List<FollowEdge>,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     var statusMessage by remember { mutableStateOf("") }
     var selectedTagType by remember { mutableStateOf("CONFIDANT") }
     val selectedTagLabel = relationshipStyles.first { it.backendType == selectedTagType }.title
@@ -285,7 +288,9 @@ fun RelationshipScreen(
     var loadedFriends by remember { mutableStateOf<Set<String>>(emptySet()) }
     var eligibleFriends by remember { mutableStateOf<Set<String>>(emptySet()) }
     var activeRelationships by remember(currentUserId) { mutableStateOf<List<ActiveRelationshipInfo>>(emptyList()) }
-    val firestore = remember { FirebaseFirestore.getInstance() }
+    val firestore = remember(context) {
+        FirebaseFirestore.getInstance(context.applicationContext.getString(R.string.firestore_database_id))
+    }
     val candidateFriends = remember(followingList, currentUserId) {
         followingList.map { edge ->
             edge.copy(peerId = edge.id.ifBlank { edge.peerId })
