@@ -2272,7 +2272,7 @@ fun FamilyInboxChatScreenInternal(
                     modifier = Modifier.weight(1f), placeholder = { Text("Write a message…") }, maxLines = 4
                 )
                 IconButton(onClick = { showEmojiPicker = true }) {
-                    Icon(Icons.Filled.Face, "Emoji", tint = Color(0xFF34313B), modifier = Modifier.size(26.dp))
+                    Icon(Icons.Filled.Face, contentDescription = "Emoji", tint = Color.Black, modifier = Modifier.size(26.dp))
                 }
                 IconButton(onClick = { showGiftPicker = true; showRecipientPicker = false }) {
                     Icon(Icons.Default.CardGiftcard, "Send gift", tint = Color(0xFFE7C878))
