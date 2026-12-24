@@ -155,12 +155,11 @@ private fun sendRelationshipInviteFree(
         val recipient = transaction.get(recipientRef)
         val pair = transaction.get(pairRef)
         val following = transaction.get(senderRef.collection("following").document(recipientId))
-        val followedBack = transaction.get(recipientRef.collection("following").document(senderId))
         val existingInvite = transaction.get(inviteRef)
 
         require(sender.exists() && recipient.exists()) { "The selected user is unavailable." }
-        require(following.exists() && followedBack.exists()) {
-            "Both users must follow each other before sending a relationship invitation."
+        require(following.exists()) {
+            "Follow this user before sending a relationship invitation."
         }
         val senderStatus = sender.getString("accountStatus")
         val recipientStatus = recipient.getString("accountStatus")
