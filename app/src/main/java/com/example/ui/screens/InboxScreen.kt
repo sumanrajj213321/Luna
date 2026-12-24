@@ -2111,12 +2111,6 @@ private fun ChatDetailScreen(
                 IconButton(onClick = { showEmojiPicker = true }, modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_emoji_button")) {
                     Text("☺", color = VibePink, fontSize = 22.sp)
                 }
-                IconButton(onClick = { showGifPicker = true }, modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                    Text("GIF", color = VibeCyan, fontWeight = FontWeight.Bold)
-                }
-                IconButton(onClick = { showGifPicker = true }, modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_gif_button")) {
-                    Text("GIF", color = VibeCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                }
                 IconButton(onClick = { voicePermission.launch(android.Manifest.permission.RECORD_AUDIO) },
                     modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_voice_note_button")) {
                     Icon(Icons.Filled.Mic, contentDescription = "Record voice note", tint = VibeCyan)
@@ -2183,7 +2177,20 @@ private fun ChatDetailScreen(
         ModalBottomSheet(onDismissRequest = { showEmojiPicker = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Text("Emoji", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(modifier = Modifier.weight(1f).height(42.dp), color = VibeViolet.copy(alpha = 0.14f), shape = RoundedCornerShape(12.dp)) {
+                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.InsertEmoticon, contentDescription = null, tint = VibeViolet)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Emoji", color = VibeViolet, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Surface(modifier = Modifier.weight(1f).height(42.dp).clickable { showEmojiPicker = false; showGifPicker = true }, color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(12.dp)) {
+                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Text("GIF", color = VibeCyan, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
                 LazyVerticalGrid(columns = GridCells.Fixed(4), modifier = Modifier.height(260.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(emojiItems) { item ->
