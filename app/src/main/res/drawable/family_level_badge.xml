@@ -1,19 +1,40 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="96dp" android:height="96dp"
     android:viewportWidth="96" android:viewportHeight="96">
-    <path android:fillColor="#61239D" android:strokeColor="#F7D36F" android:strokeWidth="2.4"
-        android:pathData="M48,5 C39,11 32,17 26,18 L10,12 L16,31 L6,40 L21,48 L15,64 L30,71 L26,84 L48,93 L70,84 L66,71 L81,64 L75,48 L90,40 L80,31 L86,12 L70,18 C64,17 57,11 48,5 Z"/>
-    <path android:fillColor="#8A43D0" android:strokeColor="#F9D878" android:strokeWidth="2"
-        android:pathData="M8,39 C3,31 7,23 14,20 C14,31 20,34 29,30 L35,43 L23,66 C15,59 10,50 8,39 Z"/>
-    <path android:fillColor="#8A43D0" android:strokeColor="#F9D878" android:strokeWidth="2"
-        android:pathData="M88,39 C93,31 89,23 82,20 C82,31 76,34 67,30 L61,43 L73,66 C81,59 86,50 88,39 Z"/>
-    <path android:fillColor="#4B167E" android:strokeColor="#FFE08A" android:strokeWidth="3"
-        android:pathData="M48,23 L76,35 L72,66 L48,89 L24,66 L20,35 Z"/>
-    <path android:fillColor="#7025B5" android:strokeColor="#F7C85D" android:strokeWidth="1.5"
-        android:pathData="M48,30 L68,39 L65,62 L48,79 L31,62 L28,39 Z"/>
-    <path android:fillColor="#EAB13C" android:strokeColor="#FFF0B1" android:strokeWidth="1.4"
-        android:pathData="M23,27 L28,10 L39,21 L48,4 L57,21 L68,10 L73,27 L66,32 L30,32 Z"/>
-    <path android:fillColor="#7425A9" android:pathData="M29,24 L32,16 L39,25 Z M48,18 L45,10 L51,10 Z M57,25 L64,16 L67,24 Z"/>
-    <path android:fillColor="#E9A9FF" android:pathData="M48,34 L52,39 L48,44 L44,39 Z"/>
-    <path android:fillColor="#F9D979" android:pathData="M14,43 L17,38 L20,43 L17,48 Z M76,43 L79,38 L82,43 L79,48 Z M48,81 L51,86 L48,91 L45,86 Z"/>
+
+    <!-- Left gold wing -->
+    <path
+        android:fillColor="#F7C94F"
+        android:strokeColor="#FFE8A0"
+        android:strokeWidth="1.8"
+        android:pathData="M43,39 C32,34 22,27 13,14 C10,10 5,12 7,19 C10,31 16,39 24,44 C17,42 12,39 8,35 C5,33 2,36 5,41 C10,50 19,55 29,56 C22,57 17,56 13,54 C9,53 7,57 11,61 C20,69 31,68 43,60 Z"/>
+    <path
+        android:fillColor="#D99A27"
+        android:pathData="M36,42 C27,37 21,32 15,24 C20,35 27,42 37,47 Z M34,52 C25,49 19,46 13,42 C19,51 26,55 36,57 Z"/>
+
+    <!-- Right gold wing -->
+    <path
+        android:fillColor="#F7C94F"
+        android:strokeColor="#FFE8A0"
+        android:strokeWidth="1.8"
+        android:pathData="M53,39 C64,34 74,27 83,14 C86,10 91,12 89,19 C86,31 80,39 72,44 C79,42 84,39 88,35 C91,33 94,36 91,41 C86,50 77,55 67,56 C74,57 79,56 83,54 C87,53 89,57 85,61 C76,69 65,68 53,60 Z"/>
+    <path
+        android:fillColor="#D99A27"
+        android:pathData="M60,42 C69,37 75,32 81,24 C76,35 69,42 59,47 Z M62,52 C71,49 77,46 83,42 C77,51 70,55 60,57 Z"/>
+
+    <!-- Purple shield with gold double rim -->
+    <path
+        android:fillColor="#F4C34A"
+        android:pathData="M48,13 L80,26 L77,62 L48,87 L19,62 L16,26 Z"/>
+    <path
+        android:fillColor="#8B20C6"
+        android:pathData="M48,17 L76,29 L73,60 L48,82 L23,60 L20,29 Z"/>
+    <path
+        android:fillColor="#650A9C"
+        android:strokeColor="#F9D86B"
+        android:strokeWidth="1.8"
+        android:pathData="M48,23 L69,32 L67,57 L48,74 L29,57 L27,32 Z"/>
+    <path
+        android:fillColor="#A52BD4"
+        android:pathData="M48,27 L65,35 L63,55 L48,68 L33,55 L31,35 Z"/>
 </vector>
