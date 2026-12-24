@@ -206,11 +206,17 @@ private fun sendRelationshipInviteFree(
             "createdAt" to FieldValue.serverTimestamp(),
             "expiresAt" to Timestamp(Date(now.toDate().time + 48L * 60L * 60L * 1000L))
         )
+        invite["proposalMessage"] = proposalMessage.trim().take(300).ifBlank {
+            when (tagType) {
+                "CONFIDANT" -> "Would you like to be my Confidant?"
+                "BESTIE" -> "Would you like to be my Bestie?"
+                "BRO" -> "Would you like to be my Bro?"
+                else -> "A little ring, a special promise. Will you be my partner? 💍"
+            }
+        }
         if (tagType == "COUPLE") {
             invite["ringId"] = ringId
             invite["ringName"] = if (ringId == "butterfly_love") "Butterfly Love" else "Couple Ring"
-            invite["proposalMessage"] = proposalMessage.trim().take(300)
-                .ifBlank { "A little ring, a special promise. Will you be my partner?" }
         }
 
         transaction.set(inviteRef, invite)
