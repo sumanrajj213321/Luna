@@ -4163,8 +4163,18 @@ private fun familyChatGiftExpFields(
     var level = 1
     requirements.forEach { required -> if (remaining >= required && level < 30) { remaining -= required; level++ } }
     val required = if (level >= 30) 0L else requirements[level - 1]
+    val weekCalendar = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Kolkata")).apply {
+        firstDayOfWeek = java.util.Calendar.MONDAY
+        set(java.util.Calendar.DAY_OF_WEEK, java.util.Calendar.MONDAY)
+    }
+    val weekKey = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
+        timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+    }.format(weekCalendar.time)
+    val weeklyExp = if (family.getString("weeklyExpWeekKey") == weekKey) (family.getLong("weeklyExp") ?: 0L) else 0L
     return mapOf(
         "familyExpTotal" to total,
+        "weeklyExp" to weeklyExp + accumulated / 10L,
+        "weeklyExpWeekKey" to weekKey,
         "familyExpRemainderCoins" to accumulated % 10L,
         "familyLevel" to level,
         "familyLevelExp" to remaining,
