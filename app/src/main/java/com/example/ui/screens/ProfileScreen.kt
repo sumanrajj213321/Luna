@@ -804,7 +804,7 @@ fun ProfileScreen(
                     )
                 }
                 val relationshipSlots = listOf(
-                    "CONFIDANT" to Icons.Filled.Security,
+                    "CONFIDANT" to Icons.Filled.Verified,
                     "BESTIE" to Icons.Filled.Star,
                     "BRO" to Icons.Filled.VerifiedUser,
                     "COUPLE" to Icons.Filled.Favorite
