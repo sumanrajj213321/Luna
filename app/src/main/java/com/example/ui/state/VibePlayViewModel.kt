@@ -534,7 +534,7 @@ class VibePlayViewModel(
     fun sendDirectGifMessage(conversation: Conversation, sender: UserProfile, gifUrl: String, gifId: String, replyTo: DirectMessage? = null, onComplete: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
             val result = inboxRepository.sendGifMessage(conversation, sender, gifUrl, gifId, replyTo)
-            result.onSuccess { _statusMessage.value = "GIF sent"; onComplete(true) }
+            result.onSuccess { onComplete(true) }
                 .onFailure { _statusMessage.value = it.localizedMessage ?: "GIF send failed"; onComplete(false) }
         }
     }
@@ -556,7 +556,6 @@ class VibePlayViewModel(
                 replyTo = replyTo
             )
             result.onSuccess {
-                _statusMessage.value = "Message sent"
                 onComplete(true)
             }.onFailure {
                 _statusMessage.value = it.localizedMessage ?: "Failed to send message"
