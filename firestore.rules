@@ -2424,56 +2424,23 @@ service cloud.firestore {
     match /relationship_couple_locks/{userId} {
       allow get: if isSignedIn() && request.auth.uid == userId;
       allow list: if false;
+      // Couple exclusivity is enforced against the new per-tag record, not the
+      // retired legacy relationship_pairs Couple status.
       allow create: if isSignedIn() &&
         incoming().userId == userId &&
         incoming().partnerId is string && incoming().partnerId != userId &&
-        incoming().pairId is string &&
+        incoming().tagPairId is string &&
         incoming().createdAt == request.time &&
-        incoming().keys().hasOnly(['userId', 'partnerId', 'pairId', 'createdAt']) &&
-        existsAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)) &&
-        getAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.tagStatus == 'ACTIVE' &&
-        getAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.tagType == 'COUPLE' &&
-        userId in getAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.userIds &&
-        incoming().partnerId in getAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.userIds &&
-        existsAfter(/databases/$(database)/documents/relationship_invites/$(getAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.activeInviteId)) &&
-        getAfter(/databases/$(database)/documents/relationship_invites/$(getAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.activeInviteId)).data.status == 'ACCEPTED' &&
-        request.auth.uid == getAfter(/databases/$(database)/documents/relationship_invites/$(getAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.activeInviteId)).data.invitedTo;
-      allow update, delete: if false;
-    }
-
-    // The accepting user can create only the two profile-safe links authorized by
-    // the accepted pair transaction. Client edits and arbitrary link creation stay blocked.
-    match /relationship_links/{userId} {
-      allow get: if isSignedIn() && isValidId(userId);
-      allow list: if false;
-      allow create, update: if isSignedIn() &&
-        incoming().userId == userId &&
-        incoming().pairId is string &&
-        incoming().partnerId is string && incoming().partnerId != userId &&
-        incoming().tagType in ['COUPLE', 'BRO', 'BESTIE', 'CONFIDANT'] &&
-        incoming().partnerName is string && incoming().partnerName.size() <= 60 &&
-        incoming().partnerAvatarUrl is string && incoming().partnerAvatarUrl.size() <= 2048 &&
-        incoming().updatedAt == request.time &&
-        incoming().keys().hasOnly([
-          'userId', 'pairId', 'partnerId', 'partnerName', 'partnerAvatarUrl',
-          'tagType', 'ringId', 'ringName', 'updatedAt'
-        ]) &&
-        existsAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)) &&
-        getAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.tagStatus == 'ACTIVE' &&
-        getAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.tagType == incoming().tagType &&
-        userId in getAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.userIds &&
-        incoming().partnerId in getAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.userIds &&
-        existsAfter(/databases/$(database)/documents/relationship_invites/$(getAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.activeInviteId)) &&
-        getAfter(/databases/$(database)/documents/relationship_invites/$(getAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.activeInviteId)).data.status == 'ACCEPTED' &&
-        request.auth.uid == getAfter(/databases/$(database)/documents/relationship_invites/$(getAfter(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.activeInviteId)).data.invitedTo &&
-        exists(/databases/$(database)/documents/users/$(incoming().partnerId)) &&
-        incoming().partnerName == get(/databases/$(database)/documents/users/$(incoming().partnerId)).data.username &&
-        incoming().partnerAvatarUrl == get(/databases/$(database)/documents/users/$(incoming().partnerId)).data.avatarUrl &&
-        ((incoming().tagType == 'COUPLE' &&
-          incoming().ringId == 'butterfly_love' &&
-          incoming().ringName == 'Butterfly Love') ||
-         (incoming().tagType != 'COUPLE' &&
-          !('ringId' in incoming()) && !('ringName' in incoming())));
+        incoming().keys().hasOnly(['userId', 'partnerId', 'tagPairId', 'createdAt']) &&
+        existsAfter(/databases/$(database)/documents/relationship_tag_pairs/$(incoming().tagPairId)) &&
+        getAfter(/databases/$(database)/documents/relationship_tag_pairs/$(incoming().tagPairId)).data.status == 'ACTIVE' &&
+        getAfter(/databases/$(database)/documents/relationship_tag_pairs/$(incoming().tagPairId)).data.tagType == 'COUPLE' &&
+        getAfter(/databases/$(database)/documents/relationship_tag_pairs/$(incoming().tagPairId)).data.activeInviteId == incoming().tagPairId &&
+        userId in getAfter(/databases/$(database)/documents/relationship_tag_pairs/$(incoming().tagPairId)).data.userIds &&
+        incoming().partnerId in getAfter(/databases/$(database)/documents/relationship_tag_pairs/$(incoming().tagPairId)).data.userIds &&
+        existsAfter(/databases/$(database)/documents/relationship_invites/$(incoming().tagPairId)) &&
+        getAfter(/databases/$(database)/documents/relationship_invites/$(incoming().tagPairId)).data.status == 'ACCEPTED' &&
+        request.auth.uid == getAfter(/databases/$(database)/documents/relationship_invites/$(incoming().tagPairId)).data.invitedTo;
       allow update, delete: if false;
     }
 
