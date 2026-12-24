@@ -143,6 +143,7 @@ import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.EventDetailsScreen
 import com.example.ui.screens.CharmLevelsScreen
 import com.example.ui.screens.ShopScreen
+import com.example.tagsspace.ui.screens.YunaBffSpaceRoute
 import com.example.ui.screens.RelationshipScreen
 import com.example.ui.screens.PublicProfileSheet
 import com.example.ui.screens.RoomQuickProfileDialog
@@ -720,7 +721,7 @@ private fun AuthenticatedVibePlayApp(
                                         onOpenAdmin = { navController.navigate("admin-events") },
                                         onOpenEvent = { eventId -> navController.navigate("event/$eventId") },
                                         onOpenFamily = { navController.navigate("family_rankings") },
-                                        onOpenRelationships = { navController.navigate("relationships") },
+                                        onOpenRelationships = { navController.navigate("bff_space") },
                                         onOpenTasks = { viewModel.showStatus("Tasks are coming soon") },
                                         onOpenVip = { navController.navigate("shop") },
                                         onOpenFriends = { switchTab(MainTab.Explore) },
@@ -968,7 +969,7 @@ private fun AuthenticatedVibePlayApp(
                                     )
                                 }
 
-                                composable("relationships") {
+                                composable("bff_space") {\n                                    YunaBffSpaceRoute(\n                                        userId = uid,\n                                        onBack = { navController.popBackStack() },\n                                        onOpenRelationshipInvites = { navController.navigate("relationships") }\n                                    )\n                                }\n\n                                composable("relationships") {
                                     RelationshipScreen(
                                         currentUserId = uid,
                                         followingList = followingList,
