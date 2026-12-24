@@ -1079,8 +1079,9 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                 val familyLevel = ((f["familyLevel"] as? Number)?.toInt() ?: 1).coerceIn(1, 30)
                                 val expNow = (f["familyLevelExp"] as? Number)?.toLong() ?: 0L
                                 val expMax = ((f["familyLevelRequiredExp"] as? Number)?.toLong() ?: 40000L).coerceAtLeast(1L)
+                                val totalFamilyExp = (f["familyExpTotal"] as? Number)?.toLong() ?: 0L
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text("Today's EXP", color = Color(0xFF35105B), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                    Text("Total EXP", color = Color(0xFF35105B), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Box(
                                             modifier = Modifier.size(58.dp),
@@ -1118,7 +1119,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                                     .background(Brush.horizontalGradient(listOf(Color(0xFF9B6BCB), Color(0xFFE6A6D7))))
                                             )
                                         }
-                                        Text("$expNow/$expMax", color = Color(0xFF35105B), style = MaterialTheme.typography.labelMedium)
+                                        Text(totalFamilyExp.toString(), color = Color(0xFF35105B), style = MaterialTheme.typography.labelMedium)
                                     }
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
