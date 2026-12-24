@@ -611,7 +611,14 @@ fun RelationshipScreen(
                     }
                     Text("Choose a message", fontWeight = FontWeight.Bold)
                     OutlinedButton(
-                        onClick = { proposalMessage = "A little ring, a special promise. Will you be my partner? 💍" },
+                        onClick = {
+                            proposalMessage = when (selectedTagType) {
+                                "CONFIDANT" -> "Would you like to be my Confidant?"
+                                "BESTIE" -> "Would you like to be my Bestie?"
+                                "BRO" -> "Would you like to be my Bro?"
+                                else -> "A little ring, a special promise. Will you be my partner? 💍"
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Use suggested message") }
                     OutlinedTextField(
