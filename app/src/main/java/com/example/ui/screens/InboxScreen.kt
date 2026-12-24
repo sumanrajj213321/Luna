@@ -318,6 +318,9 @@ private fun respondRelationshipInviteFree(
                 "pairId" to pairId, "createdAt" to now
             ))
         }
+        if (tagType == "COUPLE") {
+            transaction.update(pairRef, pairUpdate)
+        }
         transaction.set(tagPairRef, mapOf(
             "pairId" to pairId,
             "userIds" to userIds.sorted(),
@@ -331,25 +334,13 @@ private fun respondRelationshipInviteFree(
             "updatedAt" to now
         ))
 
-        val links = firestore.collection("relationship_links")
-        val inviterLink = hashMapOf<String, Any>(
-            "userId" to inviterId, "pairId" to pairId, "partnerId" to currentUserId,
-            "partnerName" to recipientName, "partnerAvatarUrl" to recipientAvatar,
-            "tagType" to tagType, "updatedAt" to now
-        )
-        val recipientLink = hashMapOf<String, Any>(
-            "userId" to currentUserId, "pairId" to pairId, "partnerId" to inviterId,
-            "partnerName" to inviterName, "partnerAvatarUrl" to inviterAvatar,
-            "tagType" to tagType, "updatedAt" to now
-        )
+        // Public per-tag cards are the source of truth for non-Couple tags.
+        // Keep the legacy single relationship link only for Couple compatibility.
         if (tagType == "COUPLE") {
-            inviterLink["ringId"] = ringId
-            inviterLink["ringName"] = ringName
-            recipientLink["ringId"] = ringId
-            recipientLink["ringName"] = ringName
+            val links = firestore.collection("relationship_links")
+            transaction.set(links.document(inviterId), inviterLink)
+            transaction.set(links.document(currentUserId), recipientLink)
         }
-        transaction.set(links.document("${inviterId}_$tagPairId"), inviterLink + ("tagPairId" to tagPairId))
-        transaction.set(links.document("${currentUserId}_$tagPairId"), recipientLink + ("tagPairId" to tagPairId))
 
         val sortedIds = userIds.sorted()
         val userA = if (sortedIds[0] == inviterId) inviterProfile else recipientProfile
