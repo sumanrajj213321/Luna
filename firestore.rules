@@ -1917,8 +1917,10 @@ service cloud.firestore {
         allow create: if isSignedIn() && isValidId(messageId) &&
                          isValidDirectMessage(incoming()) &&
                          isValidTs(incoming().createdAt) && (
-                           (request.auth.uid in getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
-                            incoming().senderId == request.auth.uid) ||
+                           (exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
+                            request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
+                            incoming().senderId == request.auth.uid &&
+                            incoming().participantIds == get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds) ||
                            (incoming().senderId == 'VIBEPLAY_OFFICIAL_BOT' &&
                             incoming().type == 'SYSTEM' &&
                             messageId == 'welcome_10_lakh_bonus' &&
