@@ -740,9 +740,20 @@ private fun AuthenticatedVibePlayApp(
                                     FamilyScreen(currentUser = currentUser, onBack = { navController.popBackStack() })
                                 }
 
+                                composable("family_view/{familyId}") { entry ->
+                                    FamilyScreen(
+                                        currentUser = currentUser,
+                                        onBack = { navController.popBackStack() },
+                                        initialFamilyId = entry.arguments?.getString("familyId")
+                                    )
+                                }
 
                                 composable("family_rankings") {
-                                    FamilyRankingScreen(onBack = { navController.popBackStack() }, onOpenMyFamily = { navController.navigate("family") })
+                                    FamilyRankingScreen(
+                                        onBack = { navController.popBackStack() },
+                                        onOpenMyFamily = { navController.navigate("family") },
+                                        onOpenFamily = { id -> navController.navigate("family_view/$id") }
+                                    )
                                 }
                                 composable("admin-events") {
                                     AdminEventsScreen(
