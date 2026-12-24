@@ -2257,7 +2257,6 @@ service cloud.firestore {
           incoming().proposalMessage.size() <= 300 &&
           exists(senderPath) && exists(recipientPath) && exists(pairPath) &&
           exists(/databases/$(database)/documents/users/$(request.auth.uid)/following/$(incoming().invitedTo)) &&
-          exists(/databases/$(database)/documents/users/$(incoming().invitedTo)/following/$(request.auth.uid)) &&
           (!('accountStatus' in sender) || sender.accountStatus == 'ACTIVE') &&
           (!('accountStatus' in recipient) || recipient.accountStatus == 'ACTIVE') &&
           (incoming().tagType != 'COUPLE' ||
