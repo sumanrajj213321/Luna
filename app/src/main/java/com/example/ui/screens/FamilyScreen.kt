@@ -1196,7 +1196,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit, initialFamilyId: 
                 }
                 when (selectedTab) {
                     "Daily" -> {
-                        item { FamilyDailyContent(f = f, familyId = familyId.orEmpty(), currentUserId = currentUser.userId, members = members, onOpenChat = { selectedTab = "Chat" }, onOpenMembers = { selectedTab = "Members" }) }
+                        item { FamilyDailyContent(f = f, familyId = familyId.orEmpty(), currentUserId = currentUser.userId, members = members, isCurrentFamilyMember = isCurrentFamilyMember, onOpenChat = { selectedTab = "Chat" }, onOpenMembers = { selectedTab = "Members" }) }
                     }
                     "Chat" -> {
                         item {
@@ -1341,6 +1341,7 @@ private fun FamilyDailyContent(
     familyId: String,
     currentUserId: String,
     members: List<Map<String, Any>>,
+    isCurrentFamilyMember: Boolean,
     onOpenChat: () -> Unit,
     onOpenMembers: () -> Unit
 ) {
