@@ -1,0 +1,95 @@
+package com.example.tagsspace.data
+
+import com.example.tagsspace.model.BffSpaceData
+import com.example.tagsspace.model.BondTag
+import com.example.tagsspace.model.BondType
+import com.example.tagsspace.model.BondUser
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Loads the BFF-space view from Yuna's live relationship_tag_pairs and users
+ * collections. Deliberately does not use MockTagsData: an empty result stays empty.
+ */
+class BffSpaceRepository(
+    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
+) {
+    suspend fun load(currentUserId: String): BffSpaceData {
+        require(currentUserId.isNotBlank()) { "Sign in to view BFF Space." }
+
+        val currentSnapshot = firestore.collection("users")
+            .document(currentUserId).get().await()
+        val currentUser = currentSnapshot.toBondUser(currentUserId)
+
+        val tagSnapshot = firestore.collection("relationship_tag_pairs")
+            .whereArrayContains("userIds", currentUserId)
+            .get().await()
+
+        val acceptedTags = tagSnapshot.documents.filter { document ->
+            val status = document.getString("status")?.uppercase()
+            status == null || status == "ACTIVE" || status == "ACCEPTED"
+        }
+
+        val tags = acceptedTags.mapNotNull { document ->
+            val ids = (document.get("userIds") as? List<*>)
+                ?.filterIsInstance<String>().orEmpty()
+            val partnerId = ids.firstOrNull { it != currentUserId } ?: return@mapNotNull null
+            val partnerSnapshot = firestore.collection("users").document(partnerId).get().await()
+            if (!partnerSnapshot.exists()) return@mapNotNull null
+
+            val partner = partnerSnapshot.toBondUser(partnerId)
+            val type = when (document.getString("tagType")?.uppercase()) {
+                "BRO" -> BondType.BRO
+                "BESTIE" -> BondType.BESTIE
+                "CONFIDANT" -> BondType.CONFIDENT
+                "COUPLE" -> BondType.CP
+                else -> return@mapNotNull null
+            }
+            val started = document.getTimestamp("createdAt")?.toDate()
+            val points = document.getLong("intimacyPoints")
+                ?: document.getLong("familiarityPoints") ?: 0L
+            BondTag(
+                id = document.id,
+                userId = partner.id,
+                name = partner.name,
+                avatarUrl = partner.avatarUrl,
+                bondType = type,
+                level = document.getLong("level")?.toInt()?.coerceAtLeast(1) ?: 1,
+                intimacyPoints = points.coerceAtLeast(0L),
+                nextLevelPoints = points.coerceAtLeast(0L),
+                startedAt = started?.let { dateFormat.format(it) } ?: "Recently",
+                daysTogether = started?.let {
+                    ((System.currentTimeMillis() - it.time).coerceAtLeast(0L) / 86_400_000L).toInt()
+                } ?: 0,
+                isTopLevel = false
+            )
+        }.sortedWith(compareBy<BondTag> { it.bondType == BondType.CP }.thenByDescending { it.intimacyPoints })
+
+        // The original BFF design has a separate exclusive card. Yuna's current
+        // backend stores the relationship as individual accepted tag documents;
+        // do not invent a second relationship or fabricate anniversary data here.
+        return BffSpaceData(
+            user = currentUser,
+            totalBondsCount = tags.size,
+            totalCpCount = tags.count { it.bondType == BondType.CP },
+            cpBond = null,
+            exclusiveBond = null,
+            tags = tags
+        )
+    }
+
+    private fun com.google.firebase.firestore.DocumentSnapshot.toBondUser(id: String) =
+        BondUser(
+            id = id,
+            name = getString("username")?.takeIf { it.isNotBlank() } ?: "Yuna user",
+            avatarUrl = getString("avatarUrl").orEmpty()
+        )
+
+    private companion object {
+        val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
+    }
+}
