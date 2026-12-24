@@ -306,6 +306,7 @@ private fun respondRelationshipInviteFree(
                     "userId" to inviterId,
                     "partnerId" to currentUserId,
                     "tagPairId" to tagPairId,
+                    "pairId" to pairId,
                     "createdAt" to now
                 )
             )
@@ -315,6 +316,7 @@ private fun respondRelationshipInviteFree(
                     "userId" to currentUserId,
                     "partnerId" to inviterId,
                     "tagPairId" to tagPairId,
+                    "pairId" to pairId,
                     "createdAt" to now
                 )
             )
