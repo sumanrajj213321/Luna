@@ -35,7 +35,7 @@ private data class FamilyRankingEntry(
 private fun rankingFamilyCapacity(level: Int): Int = level.coerceIn(1, 30) * 50
 
 @Composable
-fun FamilyRankingScreen(onBack: () -> Unit) {
+fun FamilyRankingScreen(onBack: () -> Unit, onOpenMyFamily: () -> Unit = {}) {
     val db = remember { FirebaseFirestore.getInstance() }
     val user = FirebaseAuth.getInstance().currentUser
     val userId = user?.uid.orEmpty()
@@ -185,18 +185,21 @@ fun FamilyRankingScreen(onBack: () -> Unit) {
             !membershipKnown || userId.isBlank() -> "Sign in"
             else -> "Join"
         }
+        val action = {
+            if (alreadyInThisFamily) onOpenMyFamily() else joinFamily(family)
+        }
         if (compact) {
             OutlinedButton(
-                onClick = { joinFamily(family) },
-                enabled = !full && !unavailable && !alreadyInThisFamily && status != "PENDING" && busyFamilyId == null && membershipKnown && userId.isNotBlank()
-            ) { Text(label) }
+                onClick = action,
+                enabled = alreadyInThisFamily || (!full && !unavailable && status != "PENDING" && busyFamilyId == null && membershipKnown && userId.isNotBlank())
+            ) { Text(if (alreadyInThisFamily) "Open Family" else label) }
         } else {
             Button(
-                onClick = { joinFamily(family) },
-                enabled = !full && !unavailable && !alreadyInThisFamily && status != "PENDING" && busyFamilyId == null && membershipKnown && userId.isNotBlank(),
+                onClick = action,
+                enabled = alreadyInThisFamily || (!full && !unavailable && status != "PENDING" && busyFamilyId == null && membershipKnown && userId.isNotBlank()),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8F24D8)),
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(label, fontWeight = FontWeight.Bold) }
+            ) { Text(if (alreadyInThisFamily) "Open Family" else label, fontWeight = FontWeight.Bold) }
         }
     }
 
