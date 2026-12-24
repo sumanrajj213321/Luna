@@ -1314,7 +1314,7 @@ private fun FamilyDailyContent(
         taskBusy = task
         FirebaseFunctions.getInstance("asia-south1").getHttpsCallable("claimFamilyDailyTask")
             .call(mapOf("familyId" to familyId, "task" to task))
-            .addOnSuccessListener { taskBusy = ""; taskMessage = "Coins claimed successfully!"; playClaimSound() }
+            .addOnSuccessListener { taskBusy = ""; taskMessage = "Coins claimed successfully!" }
             .addOnFailureListener { error -> taskBusy = ""; taskMessage = error.localizedMessage ?: "Claim failed." }
     }
     val purple = Color(0xFF9B18E8)
