@@ -279,7 +279,7 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit, initialFamilyId: 
         )
     }
     val isCurrentFamilyMember = familyId != null && familyId == ownFamilyId
-    val isViewingAnotherFamily = familyId != null && !isCurrentFamilyMember
+    val isViewingAnotherFamily = familyId != null && ownFamilyId != null && familyId != ownFamilyId
     val currentFamilyRole = members.firstOrNull { it["userId"] == currentUser.userId }?.get("role") as? String
         ?: if (family?.get("ownerId") == currentUser.userId) "Owner" else "Member"
     val isFamilyLeader = currentFamilyRole == "Owner" || currentFamilyRole == "Leader"
