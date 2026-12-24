@@ -4,7 +4,7 @@ const admin = require("firebase-admin");
 const { createHash } = require("node:crypto");
 
 const LEVELS = [10000, 30000, 60000, 100000, 150000, 220000, 300000, 400000, 550000, 750000];
-const ALLOWED_TAGS = ["COUPLE", "BUDDIES", "BRO", "CONFIDANT", "BESTIE"];
+const ALLOWED_TAGS = ["COUPLE", "BRO", "BESTIE", "CONFIDANT"];
 const PAGE_SIZE = 250;
 const EXPIRY_MS = 48 * 60 * 60 * 1000;
 
@@ -88,8 +88,9 @@ async function processGift(db, giftDoc, dryRun, stats) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
 
+    const acceptedTagThreshold = pair.acceptedTagType === "COUPLE" ? 10000 : 5000;
     const activatesTag = pair.tagStatus === "WAITING_FAMILIARITY" &&
-      familiarityPoints >= 10000 && ALLOWED_TAGS.includes(pair.acceptedTagType);
+      familiarityPoints >= acceptedTagThreshold && ALLOWED_TAGS.includes(pair.acceptedTagType);
     let profiles = null;
     if (activatesTag) {
       const senderRef = db.collection("users").doc(senderId);
@@ -313,7 +314,8 @@ async function processRespondedInvite(db, inviteDoc, dryRun, stats) {
 
     const familiarity = Number.isSafeInteger(pair.familiarityPoints) && pair.familiarityPoints >= 0
       ? pair.familiarityPoints : 0;
-    const activate = familiarity >= 10000;
+    const requiredFamiliarity = tagType === "COUPLE" ? 10000 : 5000;
+    const activate = familiarity >= requiredFamiliarity;
     const [userAId, userBId] = [invite.inviterId, invite.invitedTo].sort();
     const userA = userAId === invite.inviterId ? inviter : invited;
     const userB = userBId === invite.inviterId ? inviter : invited;
