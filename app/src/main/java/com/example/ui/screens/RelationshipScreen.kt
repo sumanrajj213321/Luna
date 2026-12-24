@@ -139,10 +139,15 @@ private fun sendRelationshipInviteFree(
     val pairId = MessageDigest.getInstance("SHA-256")
         .digest(listOf(senderId, recipientId).sorted().joinToString(":").toByteArray())
         .joinToString("") { "%02x".format(it) }
+    // Each tag has its own invitation document, so a pending Bestie invite
+    // does not block a separate Confidant or Bro invite for the same friend.
+    val inviteId = MessageDigest.getInstance("SHA-256")
+        .digest((pairId + ":" + tagType).toByteArray())
+        .joinToString("") { "%02x".format(it) }
     val senderRef = firestore.collection("users").document(senderId)
     val recipientRef = firestore.collection("users").document(recipientId)
     val pairRef = firestore.collection("relationship_pairs").document(pairId)
-    val inviteRef = firestore.collection("relationship_invites").document(pairId)
+    val inviteRef = firestore.collection("relationship_invites").document(inviteId)
     val notificationRef = firestore.collection("notifications").document()
 
     firestore.runTransaction { transaction ->
@@ -229,7 +234,7 @@ private fun sendRelationshipInviteFree(
             "body" to if (tagType == "COUPLE")
                 "$senderName sent you a Couple proposal with Butterfly Love."
             else "$senderName invited you to create a $tagType relationship tag.",
-            "targetId" to pairId,
+            "targetId" to inviteId,
             "read" to false,
             "createdAt" to FieldValue.serverTimestamp()
         ))
