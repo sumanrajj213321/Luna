@@ -2376,7 +2376,12 @@ service cloud.firestore {
     // Relationship familiarity remains gift-trigger controlled. A recipient may only
     // activate a pair in the same atomic transaction that accepts its live invitation.
     match /relationship_pairs/{pairId} {
-      allow get, list: if isSignedIn() &&
+      // Allow a signed-in sender to check a deterministic pair document before
+      // the invitation flow reports a clear eligibility result. Existing pair
+      // contents remain readable only to their two participants.
+      allow get: if isSignedIn() &&
+        (resource == null || request.auth.uid in existing().userIds);
+      allow list: if isSignedIn() &&
         request.auth.uid in existing().userIds;
       allow create, delete: if false;
       allow update: if isSignedIn() &&
