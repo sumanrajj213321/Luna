@@ -1772,19 +1772,20 @@ private fun ChatDetailScreen(
                         }
                     }
                     Box(modifier = Modifier.wrapContentSize(Alignment.BottomEnd)) {
+                    val isGifMessage = msg.type == "GIF" && msg.gifUrl.isNotBlank()
                     val hasEquippedChatBubble = msg.chatBubbleId.isNotBlank() && msg.type in setOf("TEXT", "VOICE")
                     Surface(
-                        shape = if (hasEquippedChatBubble) RoundedCornerShape(4.dp) else RoundedCornerShape(18.dp),
+                        shape = if (isGifMessage || hasEquippedChatBubble) RoundedCornerShape(4.dp) else RoundedCornerShape(18.dp),
                         color = when {
-                            hasEquippedChatBubble -> Color.Transparent
+                            isGifMessage || hasEquippedChatBubble -> Color.Transparent
                             isMine -> VibeViolet
                             isOfficialBotMessage -> VibeGold.copy(alpha = 0.10f)
                             else -> MaterialTheme.colorScheme.surfaceVariant
                         },
-                        modifier = Modifier.widthIn(max = if (hasEquippedChatBubble) 270.dp else 210.dp)
+                        modifier = Modifier.widthIn(max = if (isGifMessage) 290.dp else if (hasEquippedChatBubble) 270.dp else 210.dp)
                             .combinedClickable(onClick = {}, onLongClick = { if (!isOfficialBotMessage) selectedActionMessage = msg })
                     ) {
-                        Column(modifier = Modifier.padding(if (hasEquippedChatBubble) 0.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Column(modifier = Modifier.padding(if (isGifMessage || hasEquippedChatBubble) 0.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             if (msg.senderId.isNotBlank() && !isMine) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
