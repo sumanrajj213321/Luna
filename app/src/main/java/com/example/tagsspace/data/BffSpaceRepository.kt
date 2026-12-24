@@ -16,7 +16,7 @@ import java.util.Locale
  * collections. Deliberately does not use MockTagsData: an empty result stays empty.
  */
 class BffSpaceRepository(
-    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
+    private val firestore: FirebaseFirestore
 ) {
     suspend fun load(currentUserId: String): BffSpaceData {
         require(currentUserId.isNotBlank()) { "Sign in to view BFF Space." }
