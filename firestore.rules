@@ -2218,14 +2218,14 @@ service cloud.firestore {
 
 
     // Free-tier client invitation path. Pair familiarity and activation remain Admin-worker controlled.
-    match /relationship_invites/{pairId} {
+    match /relationship_invites/{inviteId} {
       function isAllowedRelationshipTag(tagType) {
         return tagType in ['COUPLE', 'BRO', 'BESTIE', 'CONFIDANT'];
       }
-      function validRelationshipInvite(pairId) {
+      function validRelationshipInvite(inviteId) {
         let senderPath = /databases/$(database)/documents/users/$(request.auth.uid);
         let recipientPath = /databases/$(database)/documents/users/$(incoming().invitedTo);
-        let pairPath = /databases/$(database)/documents/relationship_pairs/$(pairId);
+        let pairPath = /databases/$(database)/documents/relationship_pairs/$(incoming().pairId);
         let notificationPath = /databases/$(database)/documents/notifications/$(incoming().notificationId);
         let sender = get(senderPath).data;
         let recipient = get(recipientPath).data;
@@ -2286,19 +2286,19 @@ service cloud.firestore {
           notification.senderId == request.auth.uid &&
           notification.recipientId == incoming().invitedTo &&
           notification.type == 'RELATIONSHIP_INVITE' &&
-          notification.targetId == pairId &&
+          notification.targetId == inviteId &&
           true;
       }
-      function canReplaceRelationshipInvite(pairId) {
+      function canReplaceRelationshipInvite(inviteId) {
         return existing().status == 'REJECTED' ||
           (existing().status == 'PENDING' &&
            existing().expiresAt is timestamp &&
            existing().expiresAt <= request.time) ||
           (existing().status == 'ACCEPTED' &&
-           exists(/databases/$(database)/documents/relationship_pairs/$(pairId)) &&
-           get(/databases/$(database)/documents/relationship_pairs/$(pairId)).data.tagStatus == 'BROKEN' &&
-           'tagCooldownUntil' in get(/databases/$(database)/documents/relationship_pairs/$(pairId)).data &&
-           get(/databases/$(database)/documents/relationship_pairs/$(pairId)).data.tagCooldownUntil <= request.time);
+           exists(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)) &&
+           get(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.tagStatus == 'BROKEN' &&
+           'tagCooldownUntil' in get(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data &&
+           get(/databases/$(database)/documents/relationship_pairs/$(incoming().pairId)).data.tagCooldownUntil <= request.time);
       }
 
       // The sender transaction reads this deterministic document before creating it.
@@ -2308,10 +2308,10 @@ service cloud.firestore {
           existing().inviterId == request.auth.uid ||
           existing().invitedTo == request.auth.uid);
       allow list: if false;
-      allow create: if validRelationshipInvite(pairId);
+      allow create: if validRelationshipInvite(inviteId);
       allow update: if (
-        validRelationshipInvite(pairId) &&
-        canReplaceRelationshipInvite(pairId) &&
+        validRelationshipInvite(inviteId) &&
+        canReplaceRelationshipInvite(inviteId) &&
         incoming().inviterId == request.auth.uid
       ) || (
         isSignedIn() &&
