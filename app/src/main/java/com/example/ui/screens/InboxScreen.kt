@@ -915,6 +915,26 @@ fun InboxScreen(
                     val peerId = conv.participantIds.firstOrNull { it != currentUser.userId } ?: ""
                     val isOfficialBot = !conv.isGroupChat && peerId == OFFICIAL_BOT_UID
                     val peerProfile = activeUsers.firstOrNull { it.userId == peerId }
+    var livePeerVipLevel by remember(peerId) { mutableStateOf<Long?>(null) }
+    DisposableEffect(peerId, isGroup, isOfficialBot) {
+        if (peerId.isBlank() || isGroup || isOfficialBot) {
+            livePeerVipLevel = 0L
+            onDispose { }
+        } else {
+            val registration = FirebaseFirestore.getInstance()
+                .collection("users")
+                .document(peerId)
+                .addSnapshotListener { snapshot, error ->
+                    if (error == null && snapshot != null && snapshot.exists()) {
+                        val active = snapshot.getBoolean("isVipActive") == true
+                        livePeerVipLevel = if (active) (snapshot.getLong("vipLevel") ?: 0L) else 0L
+                    }
+                }
+            onDispose { registration.remove() }
+        }
+    }
+    val effectivePeerVipLevel = livePeerVipLevel
+        ?: (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
                     val displayName = if (conv.isGroupChat) {
                         conv.groupName.ifBlank { "Group Chat" }
                     } else {
@@ -1568,12 +1588,12 @@ private fun ChatDetailScreen(
                         avatarUrl = headerAvatar,
                         username = headerTitle,
                         size = 50.dp,
-                        vipLevel = if (isGroup) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L),
+                        vipLevel = if (isGroup) 0L else effectivePeerVipLevel,
                         online = if (isGroup) false else (peerProfile?.let { it.online && it.showOnlineStatus } ?: false)
                     )
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            val headerVipLevel = if (isGroup) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
+                            val headerVipLevel = if (isGroup) 0L else effectivePeerVipLevel
                             if (headerVipLevel > 0L) {
                                 Text(
                                     text = headerTitle,
@@ -1591,7 +1611,7 @@ private fun ChatDetailScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            if (!isGroup) VipMiniBadge(peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
+                            if (!isGroup) VipMiniBadge(effectivePeerVipLevel)
                         }
                         Text(
                             text = when {
