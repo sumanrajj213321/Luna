@@ -171,8 +171,11 @@ private fun sendRelationshipInviteFree(
             "You need ${String.format("%,d", required)} familiarity for this relationship tag."
         }
         val tagStatus = pair.getString("tagStatus")
-        require(tagStatus !in setOf("ACTIVE", "WAITING_FAMILIARITY", "PENDING")) {
-            "A relationship invitation or active tag already exists."
+        // Non-Couple tags are independent: an existing Bestie/Bro/Confidant
+        // must not block another tag invitation for the same friend. Couple
+        // remains exclusive and is additionally protected by couple locks.
+        require(tagType != "COUPLE" || tagStatus !in setOf("ACTIVE", "WAITING_FAMILIARITY", "PENDING")) {
+            "A Couple invitation or active Couple tag already exists."
         }
         val cooldown = pair.getTimestamp("tagCooldownUntil")
         require(cooldown == null || cooldown.toDate().time <= System.currentTimeMillis()) {
