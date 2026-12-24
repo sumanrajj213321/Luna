@@ -71,6 +71,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.MarkChatUnread
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Delete
@@ -2182,7 +2183,7 @@ private fun ChatDetailScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Surface(modifier = Modifier.weight(1f).height(42.dp), color = VibeViolet.copy(alpha = 0.14f), shape = RoundedCornerShape(12.dp)) {
                         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.InsertEmoticon, contentDescription = null, tint = VibeViolet)
+                            Icon(Icons.Filled.Face, contentDescription = null, tint = VibeViolet)
                             Spacer(Modifier.width(6.dp))
                             Text("Emoji", color = VibeViolet, fontWeight = FontWeight.SemiBold)
                         }
