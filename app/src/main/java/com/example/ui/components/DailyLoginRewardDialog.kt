@@ -157,7 +157,7 @@ fun DailyLoginRewardDialog(
                     RewardDayTile(
                         day = 7,
                         reward = "Mystery Gift",
-                        subtitle = "Chance to get 180K coins 🐱",
+                        subtitle = "",
                         modifier = Modifier.weight(1.35f),
                         mystery = true,
                         highlighted = activeRewardDay == 7
@@ -165,7 +165,7 @@ fun DailyLoginRewardDialog(
                 }
 
                 Text(
-                    "Chance to get 180K coins on 7th day 🐱",
+                    "Chance to get 180K coins on 7th day",
                     color = Color(0xFF22B95A),
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
