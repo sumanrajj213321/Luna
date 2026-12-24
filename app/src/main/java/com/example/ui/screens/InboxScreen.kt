@@ -259,11 +259,6 @@ private fun respondRelationshipInviteFree(
         val tagPairRef = firestore.collection("relationship_tag_pairs").document(tagPairId)
         val existingTagPair = transaction.get(tagPairRef)
         require(!existingTagPair.exists()) { "This invitation has already been used." }
-        val pairCooldown = pair.getTimestamp("tagCooldownUntil")
-        require(pairCooldown == null || pairCooldown.toDate().time <= System.currentTimeMillis()) {
-            "You can create another relationship with this friend after the seven-day cooldown."
-        }
-
         val inviterRef = firestore.collection("users").document(inviterId)
         val recipientRef = firestore.collection("users").document(currentUserId)
         val inviterProfile = transaction.get(inviterRef)

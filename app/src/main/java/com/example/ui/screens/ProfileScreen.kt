@@ -907,35 +907,48 @@ fun ProfileScreen(
 
         
 
-        // Show the active BFF tag on the profile and link into BFF Space.
+        // Four independent relationship slots: Confidant, Bestie, Bro and Couple.
         item(key = "profile_relationship_section") {
-            if (linkedTagType.equals("COUPLE", ignoreCase = true) && linkedPartnerId.isNotBlank()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 1.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 1.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenRelationships),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
+                    Text("BFF Space", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                    Icon(
+                        Icons.Filled.ChevronRight,
+                        contentDescription = "Open BFF Space",
+                        tint = Color(0xFFAAAAAA),
+                        modifier = Modifier.size(25.dp)
+                    )
+                }
+                val relationshipSlots = listOf(
+                    "CONFIDANT" to Icons.Filled.Shield,
+                    "BESTIE" to Icons.Filled.Star,
+                    "BRO" to Icons.Filled.VerifiedUser,
+                    "COUPLE" to Icons.Filled.Favorite
+                )
+                relationshipSlots.chunked(2).forEach { rowSlots ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenRelationships),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
-                        Text("BFF Space", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                        Icon(
-                            Icons.Filled.ChevronRight,
-                            contentDescription = "Open BFF Space",
-                            tint = Color(0xFFAAAAAA),
-                            modifier = Modifier.size(25.dp)
-                        )
-                    }
-                    Box(modifier = Modifier.width(150.dp)) {
-                        RelationshipProfileTagCard(
-                            tagTitle = linkedTagType.uppercase(),
-                            tagLevel = "LV-1",
-                            partnerName = linkedPartnerName,
-                            partnerAvatarUrl = linkedPartnerAvatar,
-                            icon = Icons.Filled.Favorite,
-                            onClick = onOpenRelationships
-                        )
+                        rowSlots.forEach { (tagType, tagIcon) ->
+                            val activeTag = allRelationshipTags.firstOrNull { it["tagType"] == tagType }
+                            RelationshipProfileTagCard(
+                                modifier = Modifier.weight(1f),
+                                tagTitle = activeTag?.get("tagType"),
+                                tagLevel = "LV-1",
+                                partnerName = activeTag?.get("partnerName").orEmpty(),
+                                partnerAvatarUrl = activeTag?.get("partnerAvatarUrl").orEmpty(),
+                                icon = tagIcon,
+                                onClick = onOpenRelationships
+                            )
+                        }
                     }
                 }
             }
