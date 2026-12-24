@@ -2717,13 +2717,18 @@ service cloud.firestore {
 
       match /members/{userId} {
         allow get, list: if isSignedIn();
-        allow create: if isSignedIn() && request.auth.uid == userId &&
+        allow create: if isSignedIn() &&
           request.resource.data.userId == userId &&
-          ((request.resource.data.role == 'Owner' &&
+          ((request.auth.uid == userId &&
+            request.resource.data.role == 'Owner' &&
             getAfter(/databases/$(database)/documents/families/$(familyId)).data.ownerId == request.auth.uid) ||
            (request.resource.data.role == 'Member' &&
             existsAfter(/databases/$(database)/documents/users/$(userId)/family/current) &&
-            getAfter(/databases/$(database)/documents/users/$(userId)/family/current).data.familyId == familyId));
+            getAfter(/databases/$(database)/documents/users/$(userId)/family/current).data.familyId == familyId &&
+            ((request.auth.uid == userId) ||
+             (get(/databases/$(database)/documents/families/$(familyId)).data.ownerId == request.auth.uid ||
+              get(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role == 'Co-Leader') &&
+             getAfter(/databases/$(database)/documents/families/$(familyId)/joinRequests/$(userId)).data.status == 'JOINED')));
         function canManageTarget() {
           let family = get(/databases/$(database)/documents/families/$(familyId)).data;
           let actorRole = family.ownerId == request.auth.uid ? 'Leader' :
@@ -2745,7 +2750,7 @@ service cloud.firestore {
 
     match /users/{userId}/family/{membershipId} {
       allow get, list: if isSignedIn() && request.auth.uid == userId;
-      allow create: if isSignedIn() && request.auth.uid == userId &&
+      allow create: if isSignedIn() &&
         membershipId == 'current' &&
         request.resource.data.familyId is string &&
         request.resource.data.familyName is string &&
@@ -2753,10 +2758,15 @@ service cloud.firestore {
         request.resource.data.keys().hasOnly(['familyId', 'familyName', 'role', 'updatedAt']) &&
         request.resource.data.updatedAt == request.time &&
         !exists(/databases/$(database)/documents/users/$(userId)/family/current) &&
-        (request.resource.data.role == 'Owner' ||
-          (existsAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)) &&
-           request.auth.uid in getAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)).data.memberIds &&
-           existsAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)/members/$(userId))));
+        ((request.auth.uid == userId && request.resource.data.role == 'Owner') ||
+         (request.resource.data.role == 'Member' &&
+          existsAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)) &&
+          userId in getAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)).data.memberIds &&
+          existsAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)/members/$(userId)) &&
+          ((request.auth.uid == userId) ||
+           (get(/databases/$(database)/documents/families/$(request.resource.data.familyId)).data.ownerId == request.auth.uid ||
+            get(/databases/$(database)/documents/families/$(request.resource.data.familyId)/members/$(request.auth.uid)).data.role == 'Co-Leader') &&
+           getAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)/joinRequests/$(userId)).data.status == 'JOINED')));
       function canManageFamilyMembership() {
         let family = get(/databases/$(database)/documents/families/$(resource.data.familyId)).data;
         let actorRole = family.ownerId == request.auth.uid ? 'Leader' :
