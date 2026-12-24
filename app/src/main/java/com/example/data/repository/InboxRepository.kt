@@ -852,18 +852,21 @@ class InboxRepository(
         }
         val updatedNames = conversation.participantNames.toMutableMap().apply { put(uid, sender.username.take(60)) }
         val updatedAvatars = conversation.participantAvatars.toMutableMap().apply { put(uid, sender.avatarUrl.take(500)) }
-        val batch = db.batch()
-        batch.set(msgRef, data)
-        batch.update(convRef, mapOf(
-            "participantNames" to updatedNames,
-            "participantAvatars" to updatedAvatars,
-            "lastMessage" to (if (conversation.isGroupChat) "${sender.username}: [GIF]" else "[GIF]").take(400),
-            "lastSenderId" to uid,
-            "unreadBy" to recipients,
-            "updatedAt" to FieldValue.serverTimestamp()
-        ))
-        // Commit the actual message first. A notification-rule failure must not block GIF delivery.
-        batch.commit().await()
+        // Write the GIF message independently so a denied conversation-summary update
+        // cannot roll back the message in the same atomic batch.
+        msgRef.set(data).await()
+        try {
+            convRef.update(mapOf(
+                "participantNames" to updatedNames,
+                "participantAvatars" to updatedAvatars,
+                "lastMessage" to (if (conversation.isGroupChat) "${sender.username}: [GIF]" else "[GIF]").take(400),
+                "lastSenderId" to uid,
+                "unreadBy" to recipients,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )).await()
+        } catch (_: Exception) {
+            // The GIF itself is already delivered; summary/unread state can be refreshed later.
+        }
         recipients.take(25).forEach { target ->
             try {
                 db.collection("notifications").document().set(mapOf(
