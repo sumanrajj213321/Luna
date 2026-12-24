@@ -155,6 +155,8 @@ private fun sendRelationshipInviteFree(
         val recipient = transaction.get(recipientRef)
         val pair = transaction.get(pairRef)
         val following = transaction.get(senderRef.collection("following").document(recipientId))
+        val tagPairRef = firestore.collection("relationship_tag_pairs").document(inviteId)
+        val existingTagPair = transaction.get(tagPairRef)
 
         require(sender.exists() && recipient.exists()) { "The selected user is unavailable." }
         require(following.exists()) {
@@ -169,13 +171,8 @@ private fun sendRelationshipInviteFree(
         require(familiarity >= required) {
             "You need ${String.format("%,d", required)} familiarity for this relationship tag."
         }
-        val tagStatus = pair.getString("tagStatus")
-        require(tagStatus !in setOf("ACTIVE", "WAITING_FAMILIARITY", "PENDING")) {
-            "A relationship invitation or active tag already exists."
-        }
-        val cooldown = pair.getTimestamp("tagCooldownUntil")
-        require(cooldown == null || cooldown.toDate().time <= System.currentTimeMillis()) {
-            "You can invite this user again after the seven-day cooldown."
+        require(!existingTagPair.exists()) {
+            "This tag is already active with this friend."
         }
         val senderName = sender.getString("username").orEmpty().ifBlank { "VibeUser" }.take(60)
         val recipientName = recipient.getString("username").orEmpty().ifBlank { "VibeUser" }.take(60)

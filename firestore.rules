@@ -2278,7 +2278,6 @@ service cloud.firestore {
           ((incoming().tagType == 'COUPLE' && pair.familiarityPoints >= 10000) ||
            (incoming().tagType != 'COUPLE' && pair.familiarityPoints >= 5000)) &&
           (incoming().tagType == 'COUPLE' || !('tagStatus' in pair) || pair.tagStatus != 'COUPLE') &&
-          (incoming().tagType == 'COUPLE' || !('tagCooldownUntil' in pair) || pair.tagCooldownUntil <= request.time) &&
           (
             (incoming().tagType == 'COUPLE' &&
              'ringId' in incoming() && incoming().ringId == 'butterfly_love' &&
@@ -2482,7 +2481,11 @@ service cloud.firestore {
     // the two verified profiles and the ACTIVE pair. Clients cannot edit or delete them.
     // Per-tag state allows multiple non-Couple relationships for one friend pair.
     match /relationship_tag_pairs/{tagPairId} {
-      allow get, list: if isSignedIn() && request.auth.uid in resource.data.userIds;
+      // A participant may check whether their deterministic per-tag document exists.
+      // Missing-document reads are needed before creating a new independent tag.
+      allow get: if isSignedIn() &&
+        (resource == null || request.auth.uid in resource.data.userIds);
+      allow list: if isSignedIn() && request.auth.uid in resource.data.userIds;
       allow create: if isSignedIn() &&
         incoming().userIds is list && incoming().userIds.size() == 2 &&
         request.auth.uid in incoming().userIds &&
