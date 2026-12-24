@@ -895,42 +895,21 @@ fun GiftHistorySheet(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
-                                        val giftAsset = remember(tx.giftId, tx.giftName) {
-                                            val key = (tx.giftName.ifBlank { tx.giftId })
-                                                .lowercase()
+                                        val historyGift = remember(tx.giftId, tx.giftName) {
+                                            val normalizedName = tx.giftName.trim().lowercase()
                                                 .replace(Regex("[^a-z0-9]+"), " ")
                                                 .trim()
-                                            val asset = when {
-                                                "coca cola" in key || "cocacola" in key -> "coca_cola.png"
-                                                "rose bouquet" in key -> "rose_bouquet.png"
-                                                "royal cat" in key -> "royal_cat.png"
-                                                "love wheel" in key -> "love_wheel.png"
-                                                "love letter" in key -> "love_letter.png"
-                                                "icecream" in key || "ice cream" in key -> "icecream.png"
-                                                "diamond ring" in key -> "diamond_ring.png"
-                                                "diamond heels" in key || "diva heels" in key -> "diamond_heels.png"
-                                                "lipstick" in key -> "lipstick.png"
-                                                "perfume" in key -> "perfume.png"
-                                                "chocolate" in key -> "chocolate.png"
-                                                "new year" in key -> "new_year.png"
-                                                "teddy" in key -> "teddy.png"
-                                                "bunny" in key -> "bunny.png"
-                                                "fish" in key -> "fish.png"
-                                                "sakura" in key -> "sakura.png"
-                                                "rose" in key -> "rose.png"
-                                                "kiss" in key -> "kiss.png"
-                                                "hearts" in key || "eternal heart" in key -> "hearts.png"
-                                                "love hug" in key -> "love_hug.png"
-                                                else -> null
+                                            VibeCatalogDefaults.defaultGifts.firstOrNull { gift ->
+                                                gift.id.equals(tx.giftId, ignoreCase = true)
+                                            } ?: VibeCatalogDefaults.defaultGifts.firstOrNull { gift ->
+                                                gift.name.trim().lowercase()
+                                                    .replace(Regex("[^a-z0-9]+"), " ").trim() == normalizedName
                                             }
-                                            asset?.let { "https://raw.githubusercontent.com/sumanrajj213321/Luna/main/gift-assets/$it" }
                                         }
-                                        if (giftAsset != null) {
-                                            AsyncImage(
-                                                model = giftAsset,
-                                                contentDescription = tx.giftName,
-                                                modifier = Modifier.size(54.dp),
-                                                contentScale = ContentScale.Fit
+                                        if (historyGift != null) {
+                                            GiftCatalogArtwork(
+                                                gift = historyGift,
+                                                modifier = Modifier.size(54.dp)
                                             )
                                         } else {
                                             Text(
