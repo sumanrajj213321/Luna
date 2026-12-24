@@ -335,10 +335,19 @@ private fun respondRelationshipInviteFree(
             "ringName" to ringName
         ) else emptyMap())
 
-        // Public per-tag cards are the source of truth for non-Couple tags.
-        // Keep the legacy single relationship link only for Couple compatibility.
+        // Keep the legacy link projection only for Couple compatibility.
         if (tagType == "COUPLE") {
             val links = firestore.collection("relationship_links")
+            val inviterLink = hashMapOf<String, Any>(
+                "userId" to inviterId, "pairId" to pairId, "partnerId" to currentUserId,
+                "partnerName" to recipientName, "partnerAvatarUrl" to recipientAvatar,
+                "tagType" to tagType, "updatedAt" to now, "ringId" to ringId, "ringName" to ringName
+            )
+            val recipientLink = hashMapOf<String, Any>(
+                "userId" to currentUserId, "pairId" to pairId, "partnerId" to inviterId,
+                "partnerName" to inviterName, "partnerAvatarUrl" to inviterAvatar,
+                "tagType" to tagType, "updatedAt" to now, "ringId" to ringId, "ringName" to ringName
+            )
             transaction.set(links.document(inviterId), inviterLink)
             transaction.set(links.document(currentUserId), recipientLink)
         }
