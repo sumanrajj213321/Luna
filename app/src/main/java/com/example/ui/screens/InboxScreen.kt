@@ -329,10 +329,11 @@ private fun respondRelationshipInviteFree(
             "activeInviteId" to inviteId,
             "tagStartedAt" to now,
             "activatedAtFamiliarity" to familiarity,
-            "ringId" to ringId.takeIf { tagType == "COUPLE" },
-            "ringName" to ringName.takeIf { tagType == "COUPLE" },
             "updatedAt" to now
-        ))
+        ) + if (tagType == "COUPLE") mapOf(
+            "ringId" to ringId,
+            "ringName" to ringName
+        ) else emptyMap())
 
         // Public per-tag cards are the source of truth for non-Couple tags.
         // Keep the legacy single relationship link only for Couple compatibility.
