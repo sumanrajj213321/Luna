@@ -1382,7 +1382,7 @@ private fun ChatDetailScreen(
                 if (apiKey.isNotBlank()) {
                     val results = withContext(Dispatchers.IO) {
                         val encoded = java.net.URLEncoder.encode(query, "UTF-8")
-                        val requestUrl = "https://api.giphy.com/v1/gifs/search?api_key=$apiKey&limit=6&rating=pg&q=$encoded"
+                        val requestUrl = "https://api.giphy.com/v1/gifs/search?api_key=$apiKey&limit=30&rating=pg&q=$encoded"
                         val connection = java.net.URL(requestUrl).openConnection() as java.net.HttpURLConnection
                         connection.connectTimeout = 10000
                         connection.readTimeout = 10000
@@ -2168,46 +2168,44 @@ private fun ChatDetailScreen(
             if (inputText.isNotBlank() && (suggestedGifs.isNotEmpty() || gifSuggestionsLoading)) {
                 Row(
                     modifier = Modifier.fillMaxWidth().height(82.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (gifSuggestionsLoading && suggestedGifs.isEmpty()) {
-                        Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.weight(1f).height(72.dp), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                         }
-                    }
-                    suggestedGifs.forEach { gif ->
-                        AsyncImage(
-                            model = gif.first,
-                            contentDescription = "GIF suggestion",
-                            modifier = Modifier.size(width = 104.dp, height = 72.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable {
-                                    sendingMessage = true
-                                    onSendGif(gif.first, gif.second, replyTarget) { success ->
-                                        sendingMessage = false
-                                        if (success) {
-                                            inputText = ""
-                                            replyTarget = null
+                    } else {
+                        suggestedGifs.take(4).forEach { gif ->
+                            AsyncImage(
+                                model = gif.first,
+                                contentDescription = "GIF suggestion",
+                                modifier = Modifier.weight(1f).height(72.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        sendingMessage = true
+                                        onSendGif(gif.first, gif.second, replyTarget) { success ->
+                                            sendingMessage = false
+                                            if (success) { inputText = ""; replyTarget = null }
                                         }
-                                    }
-                                },
-                            contentScale = ContentScale.Crop
-                        )
+                                    },
+                                contentScale = ContentScale.Crop
+                            )
+                        }
                     }
-                    if (suggestedGifs.isNotEmpty()) {
-                        Surface(
-                            modifier = Modifier.size(width = 72.dp, height = 72.dp).clickable {
-                                gifSearchText = inputText.trim()
-                                showGifPicker = true
-                            },
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Icon(Icons.Filled.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("More", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                            }
+                    Surface(
+                        modifier = Modifier.width(68.dp).height(72.dp).clickable {
+                            gifSearchText = inputText.trim()
+                            gifResults = emptyList()
+                            gifError = ""
+                            showGifPicker = true
+                        },
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Icon(Icons.Filled.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("View All", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
