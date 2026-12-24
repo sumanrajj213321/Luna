@@ -77,7 +77,7 @@ fun FamilyRankingScreen(onBack: () -> Unit) {
                         FamilyRankingEntry(
                             id = doc.id,
                             name = doc.getString("name") ?: "Unnamed Family",
-                            coverUrl = doc.getString("coverUrl") ?: doc.getString("ownerAvatarUrl").orEmpty(),
+                            coverUrl = doc.getString("coverUrl").orEmpty(),
                             memberCount = doc.getLong("memberCount") ?: 0L,
                             level = doc.getLong("familyLevel") ?: 1L,
                             totalExp = doc.getLong("familyExpTotal") ?: 0L,
