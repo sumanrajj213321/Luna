@@ -384,7 +384,8 @@ fun ProfileScreen(
                         "partnerName" to (if (isA) doc.getString("userBName") else doc.getString("userAName")).orEmpty(),
                         "partnerAvatarUrl" to (if (isA) doc.getString("userBAvatarUrl") else doc.getString("userAAvatarUrl")).orEmpty(),
                         "tagType" to doc.getString("tagType").orEmpty(),
-                        "pairId" to doc.id,
+                        "pairId" to (doc.getString("basePairId") ?: doc.id),
+                        "tagPairId" to doc.id,
                         "familiarityPoints" to "0"
                     )
                 }.filter { it["tagType"].orEmpty().isNotBlank() }
@@ -394,10 +395,8 @@ fun ProfileScreen(
                     .get()
                     .addOnSuccessListener { pairSnapshot ->
                         val familiarityByPair = pairSnapshot.documents
-                            .filter { it.getString("tagStatus") == "ACTIVE" }
                             .associate { it.id to (it.getLong("familiarityPoints") ?: 0L).toString() }
                         allRelationshipTags = publicTags
-                            .filter { tag -> tag["pairId"].orEmpty() in familiarityByPair.keys }
                             .map { tag ->
                                 tag + ("familiarityPoints" to (familiarityByPair[tag["pairId"]].orEmpty().ifBlank { "0" }))
                             }.sortedWith(
@@ -414,17 +413,6 @@ fun ProfileScreen(
                 val activePairs = snapshot?.documents.orEmpty().filter {
                     it.getString("tagStatus") == "ACTIVE"
                 }
-                val familiarityByPair = activePairs.associate { pair ->
-                    pair.id to (pair.getLong("familiarityPoints") ?: 0L).toString()
-                }
-                allRelationshipTags = allRelationshipTags
-                    .filter { tag -> tag["pairId"].orEmpty() in familiarityByPair.keys }
-                    .map { tag ->
-                        tag + ("familiarityPoints" to (familiarityByPair[tag["pairId"]].orEmpty().ifBlank { "0" }))
-                    }.sortedWith(
-                    compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
-                        .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
-                )
                 val activePair = activePairs.firstOrNull { pair ->
                     val ids = pair.get("userIds") as? List<*>
                     ids?.filterIsInstance<String>()?.any { it == currentFeaturedPartnerId } == true
