@@ -409,7 +409,7 @@ fun ProfileScreen(
                     it.id to (it.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
                 }
                 allRelationshipTags = allRelationshipTags.map { tag ->
-                    val points = familiarityByPair[tag["pairId"]].orEmptyLong()
+                    val points = familiarityByPair[tag["pairId"]] ?: 0L
                     tag.toMutableMap().apply { this["familiarityPoints"] = points.toString() }
                 }
             }
