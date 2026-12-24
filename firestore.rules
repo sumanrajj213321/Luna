@@ -2682,6 +2682,39 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // Join requests: applicants may create/read only their own request;
+      // only the Family owner or a Co-Leader may review/list pending requests.
+      match /joinRequests/{requestUserId} {
+        function isFamilyReviewer() {
+          return isSignedIn() && (
+            get(/databases/$(database)/documents/families/$(familyId)).data.ownerId == request.auth.uid ||
+            get(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role == 'Co-Leader'
+          );
+        }
+        allow get: if isSignedIn() && (request.auth.uid == requestUserId || isFamilyReviewer());
+        allow list: if isFamilyReviewer();
+        allow create: if isSignedIn() &&
+          request.auth.uid == requestUserId &&
+          request.resource.data.keys().hasOnly(['userId', 'username', 'avatarUrl', 'status', 'createdAt', 'updatedAt']) &&
+          request.resource.data.userId == requestUserId &&
+          request.resource.data.username is string &&
+          request.resource.data.username.size() >= 1 &&
+          request.resource.data.username.size() <= 60 &&
+          request.resource.data.avatarUrl is string &&
+          request.resource.data.avatarUrl.size() <= 500 &&
+          request.resource.data.status == 'PENDING' &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time &&
+          !exists(/databases/$(database)/documents/users/$(requestUserId)/family/current);
+        allow update: if isFamilyReviewer() &&
+          resource.data.status == 'PENDING' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'updatedAt']) &&
+          request.resource.data.status in ['JOINED', 'REJECTED'] &&
+          request.resource.data.reviewedBy == request.auth.uid &&
+          request.resource.data.updatedAt == request.time;
+        allow delete: if false;
+      }
+
       match /members/{userId} {
         allow get, list: if isSignedIn();
         allow create: if isSignedIn() && request.auth.uid == userId &&
