@@ -1854,9 +1854,10 @@ private fun FamilyInfoCard(
                 Text("Family Cover", fontWeight = FontWeight.Bold, color = Color(0xFFE2B9F7))
                 TextButton(onClick = onChangeCover, enabled = !uploadingCover) { Text(if (uploadingCover) "Uploading…" else "Change") }
                 val cover = f["coverUrl"] as? String ?: ""
-                if (cover.isNotBlank()) AsyncImage(model = cover, contentDescription = "Family Cover", modifier = Modifier.size(76.dp), contentScale = ContentScale.Crop)
-                else Surface(color = Color(0xFF182235), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(76.dp)) {
-                    Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Groups, null, tint = FamilyAccent, modifier = Modifier.size(32.dp)) }
+                if (cover.isNotBlank()) {
+                    AsyncImage(model = cover, contentDescription = "Family DP", modifier = Modifier.size(76.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+                } else {
+                    Spacer(Modifier.size(76.dp))
                 }
             }
             if (!coverUploadError.isNullOrBlank()) {
