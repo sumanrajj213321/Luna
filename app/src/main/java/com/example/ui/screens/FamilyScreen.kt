@@ -38,7 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.InsertEmoticon
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -2233,7 +2233,7 @@ fun FamilyInboxChatScreenInternal(
                     modifier = Modifier.weight(1f), placeholder = { Text("Write a message…") }, maxLines = 4
                 )
                 IconButton(onClick = { showEmojiPicker = true }) {
-                    Icon(Icons.Filled.InsertEmoticon, "Emoji", tint = Color(0xFF34313B), modifier = Modifier.size(26.dp))
+                    Icon(Icons.Filled.Face, "Emoji", tint = Color(0xFF34313B), modifier = Modifier.size(26.dp))
                 }
                 IconButton(onClick = { showGiftPicker = true; showRecipientPicker = false }) {
                     Icon(Icons.Default.CardGiftcard, "Send gift", tint = Color(0xFFE7C878))
