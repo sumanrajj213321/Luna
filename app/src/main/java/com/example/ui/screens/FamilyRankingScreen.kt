@@ -231,7 +231,7 @@ fun FamilyRankingScreen(onBack: () -> Unit, onOpenMyFamily: () -> Unit = {}) {
                         color = Color(0xFFF8F6FB),
                         shape = RoundedCornerShape(16.dp)
                     ) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Top) {
                             val familyDpShape = RoundedCornerShape(12.dp)
                             Box(
                                 Modifier.size(72.dp)
