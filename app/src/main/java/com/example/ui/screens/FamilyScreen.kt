@@ -296,7 +296,22 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit, initialFamilyId: 
         var activityReg: com.google.firebase.firestore.ListenerRegistration? = null
         val discoverReg = db.collection("families").orderBy("updatedAt", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(30).addSnapshotListener { result, discoverError ->
             if (discoverError != null) error = discoverError.localizedMessage
-            discoverFamilies = result?.documents?.mapNotNull { it.data?.plus("familyId" to it.id) } ?: emptyList()
+            val listedDocs = result?.documents.orEmpty()
+            discoverFamilies = listedDocs.mapNotNull { it.data?.plus("familyId" to it.id) }
+            // Restore the current user's pending Applied state when the screen
+            // is reopened, using each Family's own request document.
+            listedDocs.forEach { familyDoc ->
+                familyDoc.reference.collection("joinRequests").document(currentUser.userId)
+                    .get()
+                    .addOnSuccessListener { request ->
+                        val createdAt = request.getTimestamp("createdAt")?.toDate()?.time
+                        if (request.getString("status") == "PENDING" && createdAt != null) {
+                            appliedAtByFamily = appliedAtByFamily + (familyDoc.id to createdAt)
+                        } else if (request.exists()) {
+                            appliedAtByFamily = appliedAtByFamily - familyDoc.id
+                        }
+                    }
+            }
         }
         val membershipReg = db.collection("users").document(currentUser.userId)
             .collection("family").document("current")
