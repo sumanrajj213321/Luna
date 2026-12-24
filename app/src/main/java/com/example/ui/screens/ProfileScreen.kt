@@ -373,11 +373,9 @@ fun ProfileScreen(
             .collection("relationship_public_tags")
             .whereArrayContains("userIds", profile.userId)
             .addSnapshotListener { snapshot, _ ->
-                val pairFamiliarity = FirebaseFirestore.getInstance()
-                    .collection("relationship_pairs")
-                val publicTags = snapshot?.documents.orEmpty().mapNotNull { doc ->
+                val tags = snapshot?.documents.orEmpty().mapNotNull { doc ->
                     val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
-                    if (profile.userId !in ids) return@mapNotNull null
+                    if (profile.userId !in ids || ids.size != 2) return@mapNotNull null
                     val isA = ids.sorted().firstOrNull() == profile.userId
                     mapOf(
                         "partnerId" to (ids.firstOrNull { it != profile.userId } ?: ""),
@@ -388,62 +386,23 @@ fun ProfileScreen(
                         "tagPairId" to doc.id,
                         "familiarityPoints" to "0"
                     )
-                }.filter { it["tagType"].orEmpty().isNotBlank() }
-                FirebaseFirestore.getInstance()
-                    .collection("relationship_pairs")
-                    .whereArrayContains("userIds", profile.userId)
-                    .get()
-                    .addOnSuccessListener { pairSnapshot ->
-                        val familiarityByPair = pairSnapshot.documents
-                            .associate { it.id to (it.getLong("familiarityPoints") ?: 0L).toString() }
-                        allRelationshipTags = publicTags
-                            .map { tag ->
-                                tag + ("familiarityPoints" to (familiarityByPair[tag["pairId"]].orEmpty().ifBlank { "0" }))
-                            }.sortedWith(
-                            compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
-                                .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
-                        )
-                    }
-            }
-        var partnerRegistration: com.google.firebase.firestore.ListenerRegistration? = null
-        val pairRegistration = FirebaseFirestore.getInstance()
-            .collection("relationship_pairs")
-            .whereArrayContains("userIds", profile.userId)
-            .addSnapshotListener { snapshot, _ ->
-                val activePairs = snapshot?.documents.orEmpty().filter {
-                    it.getString("tagStatus") == "ACTIVE"
-                }
-                val activePair = activePairs.firstOrNull { pair ->
-                    val ids = pair.get("userIds") as? List<*>
-                    ids?.filterIsInstance<String>()?.any { it == currentFeaturedPartnerId } == true
-                } ?: activePairs.firstOrNull { pair ->
-                    pair.getString("tagType") == "COUPLE"
-                } ?: activePairs.firstOrNull()
-                val ids = activePair?.get("userIds") as? List<*>
-                val otherId = ids?.filterIsInstance<String>()?.firstOrNull { it != profile.userId }.orEmpty()
-                linkedTagType = activePair?.getString("tagType").orEmpty()
-                if (otherId.isBlank()) {
-                    partnerRegistration?.remove()
-                    partnerRegistration = null
-                    linkedPartnerId = ""
-                    linkedPartnerName = ""
-                    linkedPartnerAvatar = ""
-                } else if (otherId != linkedPartnerId) {
-                    linkedPartnerId = otherId
-                    partnerRegistration?.remove()
-                    partnerRegistration = FirebaseFirestore.getInstance()
-                        .collection("users").document(otherId)
-                        .addSnapshotListener { userSnapshot, _ ->
-                            linkedPartnerName = userSnapshot?.getString("username").orEmpty()
-                            linkedPartnerAvatar = userSnapshot?.getString("avatarUrl").orEmpty()
-                        }
-                }
+                }.filter { it["tagType"].orEmpty() in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT") }
+                    .sortedWith(
+                        compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
+                            .thenBy { it["tagType"].orEmpty() }
+                    )
+                allRelationshipTags = tags
+                val featured = tags.firstOrNull { it["partnerId"] == currentFeaturedPartnerId }
+                    ?: tags.firstOrNull { it["tagType"] == "COUPLE" }
+                    ?: tags.firstOrNull()
+                linkedPartnerId = featured?.get("partnerId").orEmpty()
+                linkedPartnerName = featured?.get("partnerName").orEmpty()
+                linkedPartnerAvatar = featured?.get("partnerAvatarUrl").orEmpty()
+                linkedTagType = featured?.get("tagType").orEmpty()
             }
         onDispose {
             selectionRegistration.remove()
             tagsRegistration.remove()
-            pairRegistration.remove()
-            partnerRegistration?.remove()
         }
     }
 
@@ -523,88 +482,6 @@ fun ProfileScreen(
                         Text(country.name, color = Color(0xFF9296A8), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-                if (linkedTagType.isNotBlank() && linkedPartnerId.isNotBlank()) {
-                    // Keep the ribbon anchored just above the cover's bottom edge.
-                    // The artwork never scales, pulses, or moves; only the partner photo is dynamic.
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 72.dp, end = 0.dp)
-                            .width(220.dp)
-                            .height(62.dp)
-                            .clickable { onOpenRelationships() }
-                    ) {
-                        // Keep the original artwork at its exact size so its butterfly/
-                        // heart icon does not enlarge; the wider hit area gives the ribbon
-                        // additional room without scaling the icon.
-                        val ribbonBitmap = ImageBitmap.imageResource(R.drawable.blessing_ribbon)
-                        Image(
-                            bitmap = ribbonBitmap,
-                            contentDescription = "Couple blessing ribbon",
-                            modifier = Modifier.fillMaxSize().drawWithCache {
-                                val sourceWidth = ribbonBitmap.width
-                                val sourceHeight = ribbonBitmap.height
-                                // Nine-slice the ribbon: preserve the butterfly and portrait frame,
-                                // and stretch only the blue/gold center so the icon stays unchanged.
-                                val leftCut = (sourceWidth * 0.34f).toInt()
-                                val rightCut = (sourceWidth * 0.72f).toInt()
-                                val leftDest = size.height * leftCut / sourceHeight
-                                val rightDest = size.height * (sourceWidth - rightCut) / sourceHeight
-                                val centerDest = (size.width - leftDest - rightDest).coerceAtLeast(1f)
-                                onDrawWithContent {
-                                    drawImage(
-                                        ribbonBitmap,
-                                        srcOffset = IntOffset.Zero,
-                                        srcSize = IntSize(leftCut, sourceHeight),
-                                        dstOffset = IntOffset.Zero,
-                                        dstSize = IntSize(leftDest.toInt(), size.height.toInt())
-                                    )
-                                    drawImage(
-                                        ribbonBitmap,
-                                        srcOffset = IntOffset(leftCut, 0),
-                                        srcSize = IntSize(rightCut - leftCut, sourceHeight),
-                                        dstOffset = IntOffset(leftDest.toInt(), 0),
-                                        dstSize = IntSize(centerDest.toInt(), size.height.toInt())
-                                    )
-                                    drawImage(
-                                        ribbonBitmap,
-                                        srcOffset = IntOffset(rightCut, 0),
-                                        srcSize = IntSize(sourceWidth - rightCut, sourceHeight),
-                                        dstOffset = IntOffset((leftDest + centerDest).toInt(), 0),
-                                        dstSize = IntSize(rightDest.toInt(), size.height.toInt())
-                                    )
-                                }
-                            }
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(end = 18.dp)
-                                .size(42.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF25103E))
-                                .border(1.8.dp, Color(0xFFFFD78A), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (linkedPartnerAvatar.isNotBlank()) {
-                                AsyncImage(
-                                    model = linkedPartnerAvatar,
-                                    contentDescription = "Relationship partner profile photo",
-                                    modifier = Modifier.fillMaxSize().clip(CircleShape),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else {
-                                Text(
-                                    linkedPartnerName.firstOrNull()?.uppercase() ?: "♥",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 17.sp
-                                )
-                            }
-                        }
-                    }
-                }
-
                 VibeAvatar(
                     avatarUrl = profile.avatarUrl,
                     username = profile.username,

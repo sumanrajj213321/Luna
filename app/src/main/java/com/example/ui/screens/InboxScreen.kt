@@ -285,37 +285,6 @@ private fun respondRelationshipInviteFree(
             "status" to "ACCEPTED",
             "respondedAt" to now
         ))
-        val pairUpdate = hashMapOf<String, Any>(
-            "tagStatus" to "ACTIVE",
-            "tagType" to tagType,
-            "tagStartedAt" to now,
-            "activatedAtFamiliarity" to familiarity,
-            "activeInviteId" to inviteId,
-            "pendingInviteId" to FieldValue.delete(),
-            "pendingTagType" to FieldValue.delete(),
-            "invitedBy" to FieldValue.delete(),
-            "invitedTo" to FieldValue.delete(),
-            "pendingAt" to FieldValue.delete(),
-            "updatedAt" to now
-        )
-        if (tagType == "COUPLE") {
-            pairUpdate["ringId"] = ringId
-            pairUpdate["ringName"] = ringName
-            val lockCollection = firestore.collection("relationship_couple_locks")
-            val inviterLock = lockCollection.document(inviterId)
-            val recipientLock = lockCollection.document(currentUserId)
-            transaction.set(inviterLock, mapOf(
-                "userId" to inviterId, "partnerId" to currentUserId,
-                "pairId" to pairId, "createdAt" to now
-            ))
-            transaction.set(recipientLock, mapOf(
-                "userId" to currentUserId, "partnerId" to inviterId,
-                "pairId" to pairId, "createdAt" to now
-            ))
-        }
-        if (tagType == "COUPLE") {
-            transaction.update(pairRef, pairUpdate)
-        }
         transaction.set(tagPairRef, mapOf(
             "pairId" to pairId,
             "userIds" to userIds.sorted(),
@@ -329,23 +298,6 @@ private fun respondRelationshipInviteFree(
             "ringId" to ringId,
             "ringName" to ringName
         ) else emptyMap())
-
-        // Keep the legacy link projection only for Couple compatibility.
-        if (tagType == "COUPLE") {
-            val links = firestore.collection("relationship_links")
-            val inviterLink = hashMapOf<String, Any>(
-                "userId" to inviterId, "pairId" to pairId, "partnerId" to currentUserId,
-                "partnerName" to recipientName, "partnerAvatarUrl" to recipientAvatar,
-                "tagType" to tagType, "updatedAt" to now, "ringId" to ringId, "ringName" to ringName
-            )
-            val recipientLink = hashMapOf<String, Any>(
-                "userId" to currentUserId, "pairId" to pairId, "partnerId" to inviterId,
-                "partnerName" to inviterName, "partnerAvatarUrl" to inviterAvatar,
-                "tagType" to tagType, "updatedAt" to now, "ringId" to ringId, "ringName" to ringName
-            )
-            transaction.set(links.document(inviterId), inviterLink)
-            transaction.set(links.document(currentUserId), recipientLink)
-        }
 
         val sortedIds = userIds.sorted()
         val userA = if (sortedIds[0] == inviterId) inviterProfile else recipientProfile
