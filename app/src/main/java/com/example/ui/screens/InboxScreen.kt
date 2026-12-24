@@ -1339,6 +1339,8 @@ private fun ChatDetailScreen(
     var gifResults by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var gifLoading by remember { mutableStateOf(false) }
     var gifError by remember { mutableStateOf("") }
+    var suggestedGifs by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var gifSuggestionsLoading by remember { mutableStateOf(false) }
     var showGiftRecipientPicker by remember { mutableStateOf(false) }
     var selectedGiftQuantity by remember { mutableStateOf(1L) }
     var selectedGiftCategory by remember { mutableStateOf("All") }
@@ -1347,6 +1349,48 @@ private fun ChatDetailScreen(
     var inboxGiftBurst by remember(conversation.id) { mutableStateOf<GiftBurstEvent?>(null) }
     var selectedActionMessage by remember { mutableStateOf<DirectMessage?>(null) }
     var replyTarget by remember { mutableStateOf<DirectMessage?>(null) }
+    LaunchedEffect(inputText) {
+        val query = inputText.trim()
+        suggestedGifs = emptyList()
+        if (query.isBlank()) {
+            gifSuggestionsLoading = false
+        } else {
+            gifSuggestionsLoading = true
+            delay(650)
+            try {
+                val apiKey = com.example.BuildConfig.GIPHY_API_KEY.trim()
+                if (apiKey.isNotBlank()) {
+                    val results = withContext(Dispatchers.IO) {
+                        val encoded = java.net.URLEncoder.encode(query, "UTF-8")
+                        val requestUrl = "https://api.giphy.com/v1/gifs/search?api_key=$apiKey&limit=6&rating=pg&q=$encoded"
+                        val connection = java.net.URL(requestUrl).openConnection() as java.net.HttpURLConnection
+                        connection.connectTimeout = 10000
+                        connection.readTimeout = 10000
+                        try {
+                            val responseCode = connection.responseCode
+                            if (responseCode !in 200..299) emptyList()
+                            else {
+                                val json = org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                                val data = json.getJSONArray("data")
+                                (0 until data.length()).mapNotNull { index ->
+                                    val item = data.getJSONObject(index)
+                                    val images = item.getJSONObject("images")
+                                    val rendition = images.optJSONObject("fixed_height_small") ?: images.optJSONObject("fixed_height")
+                                    val url = rendition?.optString("url").orEmpty()
+                                    if (url.startsWith("https://") && url.contains("giphy.com/")) url to item.optString("id") else null
+                                }
+                            }
+                        } finally { connection.disconnect() }
+                    }
+                    suggestedGifs = results
+                }
+            } catch (_: Exception) {
+                suggestedGifs = emptyList()
+            } finally {
+                gifSuggestionsLoading = false
+            }
+        }
+    }
     val voiceContext = androidx.compose.ui.platform.LocalContext.current
     var voiceRecording by remember { mutableStateOf(false) }
     var voicePaused by remember { mutableStateOf(false) }
@@ -2101,6 +2145,53 @@ private fun ChatDetailScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (inputText.isNotBlank() && (suggestedGifs.isNotEmpty() || gifSuggestionsLoading)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(82.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (gifSuggestionsLoading && suggestedGifs.isEmpty()) {
+                        Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                        }
+                    }
+                    suggestedGifs.forEach { gif ->
+                        AsyncImage(
+                            model = gif.first,
+                            contentDescription = "GIF suggestion",
+                            modifier = Modifier.size(width = 104.dp, height = 72.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    sendingMessage = true
+                                    onSendGif(gif.first, gif.second, replyTarget) { success ->
+                                        sendingMessage = false
+                                        if (success) {
+                                            inputText = ""
+                                            replyTarget = null
+                                        }
+                                    }
+                                },
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                    if (suggestedGifs.isNotEmpty()) {
+                        Surface(
+                            modifier = Modifier.size(width = 72.dp, height = 72.dp).clickable {
+                                gifSearchText = inputText.trim()
+                                showGifPicker = true
+                            },
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                Icon(Icons.Filled.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("More", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 verticalAlignment = Alignment.CenterVertically,
