@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -230,9 +231,15 @@ fun FamilyRankingScreen(onBack: () -> Unit, onOpenMyFamily: () -> Unit = {}) {
                         shape = RoundedCornerShape(16.dp)
                     ) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+                            val familyDpShape = RoundedCornerShape(12.dp)
+                            Box(
+                                Modifier.size(72.dp)
+                                    .border(2.dp, Brush.linearGradient(listOf(Color(0xFFD8B15A), Color(0xFF8D7440), Color(0xFF45DFFF), Color(0xFFD8B15A))), familyDpShape)
+                                    .padding(2.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 AsyncImage(model = family.coverUrl.takeIf { it.isNotBlank() }, contentDescription = family.name,
-                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
                                 Surface(color = when (rank) { 1 -> Color(0xFFFFC94D); 2 -> Color(0xFFC4CAD4); 3 -> Color(0xFFCF9369); else -> purple },
                                     shape = RoundedCornerShape(8.dp), modifier = Modifier.align(Alignment.TopEnd).padding(3.dp)) {
                                     Text("Lv.${family.level}", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp))
