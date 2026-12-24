@@ -526,6 +526,54 @@ fun ImageCropDialog(
         else sourceBitmap = decoded
     }
 
+    fun saveCrop() {
+        val original = sourceBitmap ?: return
+        if (previewSize.width <= 0 || previewSize.height <= 0 || saving) return
+        saving = true
+        saveError = null
+        val z = zoom; val dx = offsetX; val dy = offsetY
+        val size = previewSize; val turn = rotation; val flip = flipped
+        scope.launch {
+            try {
+                val croppedUri = withContext(Dispatchers.IO) {
+                    val outputWidth = 1200
+                    val outputHeight = (outputWidth / aspectRatio).toInt().coerceAtLeast(1)
+                    val result = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
+                    val canvas = AndroidCanvas(result)
+                    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                    canvas.drawColor(android.graphics.Color.BLACK)
+                    val swapped = turn % 180 != 0
+                    val visualW = if (swapped) original.height else original.width
+                    val visualH = if (swapped) original.width else original.height
+                    val fitScale = min(outputWidth.toFloat() / visualW, outputHeight.toFloat() / visualH) * z
+                    val drawW = original.width * fitScale
+                    val drawH = original.height * fitScale
+                    val sx = outputWidth.toFloat() / size.width
+                    val sy = outputHeight.toFloat() / size.height
+                    canvas.save()
+                    canvas.translate(outputWidth / 2f + dx * sx, outputHeight / 2f + dy * sy)
+                    canvas.rotate(turn.toFloat())
+                    canvas.scale(if (flip) -1f else 1f, 1f)
+                    canvas.drawBitmap(original, null, RectF(-drawW / 2f, -drawH / 2f, drawW / 2f, drawH / 2f), paint)
+                    canvas.restore()
+                    val outputFile = File(context.filesDir, "image_crop_" + System.currentTimeMillis() + ".jpg")
+                    val compressed = try {
+                        FileOutputStream(outputFile).use { output ->
+                            result.compress(Bitmap.CompressFormat.JPEG, 90, output).also { output.flush() }
+                        }
+                    } finally { result.recycle() }
+                    check(compressed && outputFile.exists() && outputFile.length() > 0L) {
+                        "Could not prepare the photo. Please try again."
+                    }
+                    Uri.fromFile(outputFile)
+                }
+                onApply(croppedUri)
+            } catch (error: Exception) {
+                saveError = error.localizedMessage ?: "Could not prepare this photo. Please try again."
+            } finally { saving = false }
+        }
+    }
+
     Dialog(onDismissRequest = onCancel,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = Color.Black) {
@@ -536,8 +584,14 @@ fun ImageCropDialog(
                     TextButton(onClick = onCancel, enabled = !saving) { Text("‹  Back", color = Color.White) }
                     Text(title, color = Color.White, style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold, maxLines = 1)
-                    TextButton(onClick = { rotation = (rotation + 90) % 360; offsetX = 0f; offsetY = 0f },
-                        enabled = sourceBitmap != null && !saving) { Text("↻ Rotate", color = Color.White) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        TextButton(onClick = { rotation = (rotation + 90) % 360; offsetX = 0f; offsetY = 0f },
+                            enabled = sourceBitmap != null && !saving) { Text("↻ Rotate", color = Color.White) }
+                        TextButton(onClick = { saveCrop() },
+                            enabled = sourceBitmap != null && !saving && loadError == null) {
+                            Text(if (saving) "Saving…" else "Save", color = Color(0xFFBFA0FF), fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
                 Row(Modifier.fillMaxWidth().zIndex(2f).padding(bottom = 10.dp), horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically) {
@@ -597,58 +651,6 @@ fun ImageCropDialog(
                         TextButton(onClick = { zoom = 1f; offsetX = 0f; offsetY = 0f; rotation = 0; flipped = false }) {
                             Text("Reset", color = Color(0xFFBFA0FF))
                         }
-                    }
-                    Button(onClick = {
-                        val original = sourceBitmap ?: return@Button
-                        if (previewSize.width <= 0 || previewSize.height <= 0 || saving) return@Button
-                        saving = true
-                        saveError = null
-                        val z = zoom; val dx = offsetX; val dy = offsetY
-                        val size = previewSize; val turn = rotation; val flip = flipped
-                        scope.launch {
-                            try {
-                                val croppedUri = withContext(Dispatchers.IO) {
-                                    val outputWidth = 1200
-                                    val outputHeight = (outputWidth / aspectRatio).toInt().coerceAtLeast(1)
-                                    val result = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
-                                    val canvas = AndroidCanvas(result)
-                                    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-                                    canvas.drawColor(android.graphics.Color.BLACK)
-                                    val swapped = turn % 180 != 0
-                                    val visualW = if (swapped) original.height else original.width
-                                    val visualH = if (swapped) original.width else original.height
-                                    val fitScale = min(outputWidth.toFloat() / visualW, outputHeight.toFloat() / visualH) * z
-                                    val drawW = original.width * fitScale
-                                    val drawH = original.height * fitScale
-                                    val sx = outputWidth.toFloat() / size.width
-                                    val sy = outputHeight.toFloat() / size.height
-                                    canvas.save()
-                                    canvas.translate(outputWidth / 2f + dx * sx, outputHeight / 2f + dy * sy)
-                                    canvas.rotate(turn.toFloat())
-                                    canvas.scale(if (flip) -1f else 1f, 1f)
-                                    canvas.drawBitmap(original, null, RectF(-drawW / 2f, -drawH / 2f, drawW / 2f, drawH / 2f), paint)
-                                    canvas.restore()
-                                    val outputFile = File(context.filesDir, "image_crop_" + System.currentTimeMillis() + ".jpg")
-                                    val compressed = try {
-                                        FileOutputStream(outputFile).use { output ->
-                                            result.compress(Bitmap.CompressFormat.JPEG, 90, output).also { output.flush() }
-                                        }
-                                    } finally { result.recycle() }
-                                    check(compressed && outputFile.exists() && outputFile.length() > 0L) {
-                                        "Could not prepare the photo. Please try again."
-                                    }
-                                    Uri.fromFile(outputFile)
-                                }
-                                onApply(croppedUri)
-                            } catch (error: Exception) {
-                                saveError = error.localizedMessage ?: "Could not prepare this photo. Please try again."
-                            } finally { saving = false }
-                        }
-                    }, enabled = !saving && loadError == null,
-                        modifier = Modifier.fillMaxWidth().zIndex(2f).height(52.dp).padding(bottom = 4.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED), contentColor = Color.White)) {
-                        Text(if (saving) "Saving…" else "SAVE & CROP", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                     }
                 } else {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
