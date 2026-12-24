@@ -363,13 +363,16 @@ fun ProfileScreen(
 
     val currentFeaturedPartnerId by rememberUpdatedState(selectedFeaturedPartnerId)
     DisposableEffect(profile.userId) {
-        val selectionRegistration = FirebaseFirestore.getInstance()
+        val relationshipDb = FirebaseFirestore.getInstance(
+            profileContext.applicationContext.getString(R.string.firestore_database_id)
+        )
+        val selectionRegistration = relationshipDb
             .collection("relationship_profile_selection")
             .document(profile.userId)
             .addSnapshotListener { snapshot, _ ->
                 selectedFeaturedPartnerId = snapshot?.getString("partnerId").orEmpty()
             }
-        val firestore = FirebaseFirestore.getInstance()
+        val firestore = relationshipDb
         var familiarityByPair = emptyMap<String, Long>()
         val tagsRegistration = firestore.collection("relationship_public_tags")
             .whereArrayContains("userIds", profile.userId)
@@ -1651,7 +1654,7 @@ private fun RelationshipProfileTagCard(
         else -> Color(0xFF39BFA5)
     }
 
-    if (isCouple && active) {
+    if (isCouple && active && false) {
         Box(
             modifier = modifier
                 .fillMaxWidth()
