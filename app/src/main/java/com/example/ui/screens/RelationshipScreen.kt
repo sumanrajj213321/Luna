@@ -258,6 +258,8 @@ fun RelationshipScreen(
     onBack: () -> Unit
 ) {
     var statusMessage by remember { mutableStateOf("") }
+    var selectedTagType by remember { mutableStateOf("CONFIDANT") }
+    val selectedTagLabel = relationshipStyles.first { it.backendType == selectedTagType }.title
     var ownedRing by remember { mutableStateOf(false) }
     var showRingPurchase by remember { mutableStateOf(false) }
     var showInviteFriends by remember { mutableStateOf(false) }
@@ -341,7 +343,7 @@ fun RelationshipScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
-            Text("Relationship", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("BFF Space", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
 
         Surface(
@@ -351,19 +353,19 @@ fun RelationshipScreen(
             border = BorderStroke(1.dp, Color(0xFFE8B7D2))
         ) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("♡  RELATIONSHIP", color = Color(0xFFC95B8A),
+                Text("✦  BFF TAGS", color = Color(0xFF7C3AED),
                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
-                Text("Make every bond special", color = Color(0xFF2D2438),
+                Text("Your people, your bonds", color = Color(0xFF2D2438),
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                Text("Choose a bond and celebrate the people who matter.",
+                Text("Create a Confidant, Bestie, Bro or Couple tag with a friend.",
                     color = Color(0xFF6E657A), style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     relationshipStyles.forEach { style ->
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = style.accent.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, style.accent.copy(alpha = 0.45f)),
-                            modifier = Modifier.weight(1f)
+                            color = if (selectedTagType == style.backendType) style.accent.copy(alpha = 0.24f) else style.accent.copy(alpha = 0.08f),
+                            border = BorderStroke(if (selectedTagType == style.backendType) 2.dp else 1.dp, style.accent.copy(alpha = 0.75f)),
+                            modifier = Modifier.weight(1f).clickable { selectedTagType = style.backendType }
                         ) {
                             Column(Modifier.padding(vertical = 9.dp, horizontal = 3.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally) {
@@ -426,9 +428,10 @@ fun RelationshipScreen(
             }
         }
         Spacer(Modifier.height(18.dp))
-        Text("Rings", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-        Spacer(Modifier.height(12.dp))
-        Surface(
+        if (selectedTagType == "COUPLE") Text("Couple Ring", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+        if (selectedTagType == "COUPLE") Spacer(Modifier.height(12.dp))
+        if (selectedTagType != "COUPLE") Button(onClick = { statusMessage = ""; loadedFriends = emptySet(); eligibleFriends = emptySet(); showInviteFriends = true }, modifier = Modifier.fillMaxWidth()) { Text("Invite " + selectedTagLabel) }
+        if (selectedTagType == "COUPLE") Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             color = Color(0xFFFFF7FC),
@@ -459,7 +462,7 @@ fun RelationshipScreen(
                 Button(
                     onClick = {
                         statusMessage = ""
-                        if (ownedRing) {
+                        if (selectedTagType != "COUPLE" || ownedRing) {
                             loadedFriends = emptySet()
                             eligibleFriends = emptySet()
                             showInviteFriends = true
@@ -468,9 +471,9 @@ fun RelationshipScreen(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !purchasingRing && activeRelationship?.tagType != "COUPLE"
+                    enabled = !purchasingRing && (selectedTagType != "COUPLE" || activeRelationship?.tagType != "COUPLE")
                 ) {
-                    Text(if (activeRelationship?.tagType == "COUPLE") "Couple Active" else "Invite")
+                    Text(if (selectedTagType == "COUPLE" && activeRelationship?.tagType == "COUPLE") "Couple Active" else "Invite " + selectedTagLabel)
                 }
             }
         }
@@ -540,6 +543,7 @@ fun RelationshipScreen(
                                 RelationshipEligibleFriendRow(
                                     person = person,
                                     currentUserId = currentUserId,
+                                    requiredPoints = if (selectedTagType == "COUPLE") 10_000L else 5_000L,
                                     onEligibilityChanged = { isLoaded, isEligible ->
                                         loadedFriends = if (isLoaded) loadedFriends + person.peerId else loadedFriends
                                         eligibleFriends = if (isEligible) eligibleFriends + person.peerId
@@ -559,7 +563,7 @@ fun RelationshipScreen(
                             Text("Checking familiarity…", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else if (eligibleFriends.isEmpty()) {
-                            Text("You haven’t reached 10,000 familiarity with anyone yet.",
+                            Text("You need 5,000 familiarity (10,000 for Couple) with a friend to send this tag.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -576,11 +580,11 @@ fun RelationshipScreen(
     if (showProposalComposer && selectedFriend != null) {
         AlertDialog(
             onDismissRequest = { if (sendingTo == null) showProposalComposer = false },
-            title = { Text("Your Couple Proposal", fontWeight = FontWeight.Bold) },
+            title = { Text("Send " + selectedTagLabel + " Tag", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("To: ${selectedFriend?.peerName?.ifBlank { "Friend" } ?: "Friend"}")
-                    Surface(
+                    if (selectedTagType == "COUPLE") Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = Color(0xFFFFF3F8),
                         border = BorderStroke(1.dp, Color(0xFFE9B9D8)),
@@ -624,7 +628,7 @@ fun RelationshipScreen(
             },
             confirmButton = {
                 Button(
-                    enabled = sendingTo == null && selectedRingId == "butterfly_love",
+                    enabled = sendingTo == null && (selectedTagType != "COUPLE" || (ownedRing && selectedRingId == "butterfly_love")),
                     onClick = {
                         val friendId = selectedFriend?.peerId ?: return@Button
                         sendingTo = friendId
@@ -632,14 +636,14 @@ fun RelationshipScreen(
                             firestore = firestore,
                             senderId = currentUserId,
                             recipientId = friendId,
-                            tagType = "COUPLE",
-                            ringId = selectedRingId,
+                            tagType = selectedTagType,
+                            ringId = if (selectedTagType == "COUPLE") selectedRingId else "",
                             proposalMessage = proposalMessage,
                             onSuccess = {
                                 sendingTo = null
                                 showProposalComposer = false
                                 selectedFriend = null
-                                statusMessage = "Couple proposal sent."
+                                statusMessage = selectedTagLabel + " tag invitation sent."
                             },
                             onFailure = { message ->
                                 sendingTo = null
@@ -647,7 +651,7 @@ fun RelationshipScreen(
                             }
                         )
                     }
-                ) { Text(if (sendingTo != null) "Sending…" else "Send Proposal") }
+                ) { Text(if (sendingTo != null) "Sending…" else "Send " + selectedTagLabel + " Tag") }
             },
             dismissButton = {
                 TextButton(onClick = { showProposalComposer = false }, enabled = sendingTo == null) {
@@ -663,6 +667,7 @@ fun RelationshipScreen(
 private fun RelationshipEligibleFriendRow(
     person: FollowEdge,
     currentUserId: String,
+    requiredPoints: Long,
     onEligibilityChanged: (Boolean, Boolean) -> Unit,
     sending: Boolean,
     onSend: () -> Unit
@@ -697,7 +702,7 @@ private fun RelationshipEligibleFriendRow(
         }
     }
 
-    val isEligible = familiarity >= 10_000L
+    val isEligible = familiarity >= requiredPoints
     val isLoaded = profileLoaded && pairLoaded
     androidx.compose.runtime.LaunchedEffect(isLoaded, isEligible) {
         onEligibilityChanged(isLoaded, isEligible)
