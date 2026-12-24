@@ -3161,7 +3161,7 @@ fun NotificationsCenterSheet(
                                                 onSuccess = {
                                                     respondingInviteId = null
                                                     onMarkRead(item.id)
-                                                    inviteResponseMessage = "Invitation accepted! Your $tag label is now active."
+                                                    inviteResponseMessage = "Invitation accepted! Your BFF tag is now active."
                                                 },
                                                 onFailure = { message ->
                                                     respondingInviteId = null
