@@ -38,6 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.InsertEmoticon
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -2018,6 +2019,7 @@ fun FamilyInboxChatScreenInternal(
     var sending by remember { mutableStateOf(false) }
     var showRecipientPicker by remember { mutableStateOf(false) }
     var showGiftPicker by remember { mutableStateOf(false) }
+    var showEmojiPicker by remember { mutableStateOf(false) }
     var giftRecipient by remember { mutableStateOf<Map<String, Any>?>(null) }
     var sendingGift by remember { mutableStateOf(false) }
     var selectedFamilyGift by remember { mutableStateOf<GiftCatalogItem?>(null) }
@@ -2230,11 +2232,52 @@ fun FamilyInboxChatScreenInternal(
                     value = draft, onValueChange = { draft = it.take(1000) },
                     modifier = Modifier.weight(1f), placeholder = { Text("Write a message…") }, maxLines = 4
                 )
+                IconButton(onClick = { showEmojiPicker = true }) {
+                    Icon(Icons.Filled.InsertEmoticon, "Emoji", tint = Color(0xFF34313B), modifier = Modifier.size(26.dp))
+                }
                 IconButton(onClick = { showGiftPicker = true; showRecipientPicker = false }) {
                     Icon(Icons.Default.CardGiftcard, "Send gift", tint = Color(0xFFE7C878))
                 }
                 IconButton(onClick = ::sendText, enabled = draft.isNotBlank() && !sending) {
                     Icon(Icons.Default.Send, "Send message", tint = FamilyAccent)
+                }
+            }
+        }
+    }
+
+    if (showEmojiPicker) {
+        val familyEmojiItems = listOf(
+            "angry" to R.drawable.emoji_angry, "celebrate" to R.drawable.emoji_celebrate,
+            "cry" to R.drawable.emoji_cry, "dizzy" to R.drawable.emoji_dizzy,
+            "eat" to R.drawable.emoji_eat, "hug" to R.drawable.emoji_hug,
+            "hype" to R.drawable.emoji_hype, "laugh" to R.drawable.emoji_laugh,
+            "love" to R.drawable.emoji_love, "party" to R.drawable.emoji_party,
+            "sing" to R.drawable.emoji_sing, "sleep" to R.drawable.emoji_sleep
+        )
+        ModalBottomSheet(
+            onDismissRequest = { showEmojiPicker = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = Color(0xFFF7F6FA)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Text("Emoji", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color(0xFF292530))
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    modifier = Modifier.height(280.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(familyEmojiItems) { item ->
+                        Image(
+                            painter = painterResource(item.second),
+                            contentDescription = item.first,
+                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).clickable {
+                                draft = (draft + " :" + item.first + ":").trimStart()
+                                showEmojiPicker = false
+                            },
+                            contentScale = ContentScale.Fit
+                        )
+                    }
                 }
             }
         }
