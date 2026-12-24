@@ -153,11 +153,12 @@ private val FAMILY_LEVEL_EXP_REQUIREMENTS = listOf(
 )
 
 @Composable
-fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
+fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit, initialFamilyId: String? = null) {
     val db = remember { FirebaseFirestore.getInstance() }
     val context = LocalContext.current
     val pushScope = rememberCoroutineScope()
-    var familyId by remember { mutableStateOf<String?>(null) }
+    var familyId by remember { mutableStateOf<String?>(initialFamilyId) }
+    var ownFamilyId by remember { mutableStateOf<String?>(null) }
     var family by remember { mutableStateOf<Map<String, Any>?>(null) }
     var members by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var joinRequests by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
@@ -277,6 +278,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             }
         )
     }
+    val isCurrentFamilyMember = familyId != null && familyId == ownFamilyId
+    val isViewingAnotherFamily = familyId != null && !isCurrentFamilyMember
     val currentFamilyRole = members.firstOrNull { it["userId"] == currentUser.userId }?.get("role") as? String
         ?: if (family?.get("ownerId") == currentUser.userId) "Owner" else "Member"
     val isFamilyLeader = currentFamilyRole == "Owner" || currentFamilyRole == "Leader"
@@ -297,7 +300,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
             .addSnapshotListener { snap, e ->
                 if (e != null) { error = e.localizedMessage; return@addSnapshotListener }
                 val id = snap?.getString("familyId").orEmpty()
-                familyId = id.ifBlank { null }
+                ownFamilyId = id.ifBlank { null }
+                familyId = initialFamilyId?.takeIf { it.isNotBlank() } ?: id.ifBlank { null }
                 familyReg?.remove(); membersReg?.remove(); joinRequestsReg?.remove(); messagesReg?.remove(); activityReg?.remove()
                 if (id.isNotBlank()) {
                     familyReg = db.collection("families").document(id).addSnapshotListener { doc, fe ->
@@ -801,6 +805,8 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                     Text("Co-Leader: manages Admins and normal members, and reviews join requests.")
                     Text("Admin: manages normal members only.")
                     Text("Member: no management permissions.")
+                    if (isCurrentFamilyMember && family?.get("ownerId") != currentUser.userId) TextButton(onClick = { showFamilyInfoDialog = false; showLeaveFamilyDialog = true }) { Text("Leave Family", color = Color(0xFFD32F5F), fontWeight = FontWeight.Bold) }
+                    if (isViewingAnotherFamily) Text("You are in another Family.", color = Color(0xFFD32F5F), fontWeight = FontWeight.Bold)
                 }
             },
             confirmButton = { TextButton(onClick = { showFamilyInfoDialog = false }) { Text("Okay") } }
@@ -1444,98 +1450,111 @@ private fun FamilyDailyContent(
             }
         }
 
-        Surface(
-            color = Color.Transparent,
-            shape = RoundedCornerShape(24.dp),
-            modifier = Modifier.fillMaxWidth().border(1.5.dp, border, RoundedCornerShape(24.dp))
-        ) {
-            Column(
-                Modifier.fillMaxWidth().background(cardBrush).padding(horizontal = 12.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+        if (isCurrentFamilyMember) {
+            Surface(
+                color = Color.Transparent,
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxWidth().border(1.5.dp, border, RoundedCornerShape(24.dp))
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Daily Tasks", color = deepPurple, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.width(8.dp))
-                    Text("(${listOf("checkIn","message","gift","room","interact").count { (dailyCounts[it] ?: 0L) >= if (it == "room") 5L else 1L }}/5)", color = purple, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                }
-                if (taskMessage.isNotBlank()) Text(taskMessage, color = deepPurple, style = MaterialTheme.typography.labelSmall)
-                tasks.forEachIndexed { index, task ->
-                    Surface(
-                        color = Color.Transparent,
-                        shape = RoundedCornerShape(20.dp),
-                        modifier = Modifier.fillMaxWidth().border(1.5.dp, border, RoundedCornerShape(20.dp))
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().background(cardBrush).padding(horizontal = 12.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                Column(
+                    Modifier.fillMaxWidth().background(cardBrush).padding(horizontal = 12.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Daily Tasks", color = deepPurple, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                        Spacer(Modifier.width(8.dp))
+                        Text("(${listOf("checkIn","message","gift","room","interact").count { (dailyCounts[it] ?: 0L) >= if (it == "room") 5L else 1L }}/5)", color = purple, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    }
+                    if (taskMessage.isNotBlank()) Text(taskMessage, color = deepPurple, style = MaterialTheme.typography.labelSmall)
+                    tasks.forEachIndexed { index, task ->
+                        Surface(
+                            color = Color.Transparent,
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.fillMaxWidth().border(1.5.dp, border, RoundedCornerShape(20.dp))
                         ) {
-                            Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) {
-                                Icon(task.icon, contentDescription = task.title, tint = purple, modifier = Modifier.size(42.dp))
-                            }
-                            Box(Modifier.width(2.dp).height(48.dp).background(Color(0xFFD0A5F0)))
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(task.title, color = deepPurple, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, lineHeight = 19.sp)
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    VibeCoinIcon(Modifier.size(18.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(task.reward, color = deepPurple, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                            Row(
+                                Modifier.fillMaxWidth().background(cardBrush).padding(horizontal = 12.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) {
+                                    Icon(task.icon, contentDescription = task.title, tint = purple, modifier = Modifier.size(42.dp))
                                 }
-                            }
-                            Spacer(Modifier.width(6.dp))
-                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                val taskKey = listOf("checkIn","message","gift","room","interact")[index]
-                                val progress = dailyCounts[taskKey] ?: 0L
-                                val target = if (index == 3) 5L else 1L
-                                val complete = progress >= target
-                                Text(if (index == 3) "${(progress.coerceAtMost(5L))}/5 min" else "${if (complete) 1 else 0}/1", color = deepPurple, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                                Box(
-                                    modifier = Modifier.background(buttonBrush, RoundedCornerShape(24.dp))
-                                        .clickable(enabled = taskBusy.isBlank() && (complete || index == 0 || index == 1 || index == 2 || index == 4)) {
-                                            when {
-                                                complete -> claimDailyTask(taskKey)
-                                                index == 0 -> {
-                                                    taskBusy = taskKey
-                                                    FirebaseFunctions.getInstance("asia-south1").getHttpsCallable("recordFamilyDailyCheckIn")
-                                                        .call(mapOf("familyId" to familyId))
-                                                        .addOnSuccessListener { taskBusy = ""; taskMessage = "Check-in completed. Claim your coins!" }
-                                                        .addOnFailureListener { e -> taskBusy = ""; taskMessage = e.localizedMessage ?: "Check-in failed." }
+                                Box(Modifier.width(2.dp).height(48.dp).background(Color(0xFFD0A5F0)))
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(task.title, color = deepPurple, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, lineHeight = 19.sp)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        VibeCoinIcon(Modifier.size(18.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(task.reward, color = deepPurple, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                                    }
+                                }
+                                Spacer(Modifier.width(6.dp))
+                                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    val taskKey = listOf("checkIn","message","gift","room","interact")[index]
+                                    val progress = dailyCounts[taskKey] ?: 0L
+                                    val target = if (index == 3) 5L else 1L
+                                    val complete = progress >= target
+                                    Text(if (index == 3) "${(progress.coerceAtMost(5L))}/5 min" else "${if (complete) 1 else 0}/1", color = deepPurple, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                    Box(
+                                        modifier = Modifier.background(buttonBrush, RoundedCornerShape(24.dp))
+                                            .clickable(enabled = taskBusy.isBlank() && (complete || index == 0 || index == 1 || index == 2 || index == 4)) {
+                                                when {
+                                                    complete -> claimDailyTask(taskKey)
+                                                    index == 0 -> {
+                                                        taskBusy = taskKey
+                                                        FirebaseFunctions.getInstance("asia-south1").getHttpsCallable("recordFamilyDailyCheckIn")
+                                                            .call(mapOf("familyId" to familyId))
+                                                            .addOnSuccessListener { taskBusy = ""; taskMessage = "Check-in completed. Claim your coins!" }
+                                                            .addOnFailureListener { e -> taskBusy = ""; taskMessage = e.localizedMessage ?: "Check-in failed." }
+                                                    }
+                                                    index == 1 -> onOpenChat()
+                                                    index == 2 || index == 4 -> onOpenMembers()
+                                                    else -> taskMessage = "Room time tracking is not connected yet."
                                                 }
-                                                index == 1 -> onOpenChat()
-                                                index == 2 || index == 4 -> onOpenMembers()
-                                                else -> taskMessage = "Room time tracking is not connected yet."
-                                            }
-                                        }.padding(horizontal = 14.dp, vertical = 9.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(if (taskBusy == taskKey) "PLEASE WAIT" else if (complete) "CLAIM" else task.action, color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+                                            }.padding(horizontal = 14.dp, vertical = 9.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(if (taskBusy == taskKey) "PLEASE WAIT" else if (complete) "CLAIM" else task.action, color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        }
-
-        Surface(color = Color.Transparent, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().border(1.5.dp, border, RoundedCornerShape(22.dp))) {
-            Column(Modifier.fillMaxWidth().background(cardBrush).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("✦ Family Spotlight", color = deepPurple, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    Text("Manage ›", color = purple, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onOpenMembers() })
-                }
-                val spotlight = members.sortedBy { member -> when (member["role"] as? String) { "Owner", "Leader" -> 0; "Co-Leader" -> 1; "Admin" -> 2; else -> 3 } }.take(5)
-                if (spotlight.isEmpty()) Text("Your Family Spotlight will appear here.", color = Color.Gray)
-                else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    spotlight.forEach { member ->
-                        val role = member["role"] as? String ?: "Member"
-                        val title = member["familyTitle"] as? String ?: when (role) { "Owner", "Leader" -> "Leader"; "Co-Leader" -> "Co-Leader"; "Admin" -> "Admin"; else -> "Member" }
-                        Column(Modifier.width(78.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            FamilySpotlightAvatarFrame(member = member, size = 76.dp, role = role)
-                            Text(member["username"] as? String ?: "Member", color = deepPurple, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Surface(color = when (role) { "Owner", "Leader" -> Color(0xFFFFE5A1); "Co-Leader" -> Color(0xFFEAD7FF); "Admin" -> Color(0xFFDCEAFF); else -> Color(0xFFF0E5F7) }, shape = RoundedCornerShape(50)) {
-                                Text(title, Modifier.padding(horizontal = 7.dp, vertical = 3.dp), color = deepPurple, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+    
+            Surface(color = Color.Transparent, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().border(1.5.dp, border, RoundedCornerShape(22.dp))) {
+                Column(Modifier.fillMaxWidth().background(cardBrush).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("✦ Family Spotlight", color = deepPurple, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                        Text("Manage ›", color = purple, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onOpenMembers() })
+                    }
+                    val spotlight = members.sortedBy { member -> when (member["role"] as? String) { "Owner", "Leader" -> 0; "Co-Leader" -> 1; "Admin" -> 2; else -> 3 } }.take(5)
+                    if (spotlight.isEmpty()) Text("Your Family Spotlight will appear here.", color = Color.Gray)
+                    else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        spotlight.forEach { member ->
+                            val role = member["role"] as? String ?: "Member"
+                            val title = member["familyTitle"] as? String ?: when (role) { "Owner", "Leader" -> "Leader"; "Co-Leader" -> "Co-Leader"; "Admin" -> "Admin"; else -> "Member" }
+                            Column(Modifier.width(78.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                FamilySpotlightAvatarFrame(member = member, size = 76.dp, role = role)
+                                Text(member["username"] as? String ?: "Member", color = deepPurple, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Surface(color = when (role) { "Owner", "Leader" -> Color(0xFFFFE5A1); "Co-Leader" -> Color(0xFFEAD7FF); "Admin" -> Color(0xFFDCEAFF); else -> Color(0xFFF0E5F7) }, shape = RoundedCornerShape(50)) {
+                                    Text(title, Modifier.padding(horizontal = 7.dp, vertical = 3.dp), color = deepPurple, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+                                }
                             }
                         }
+                    }
+                }
+            }
+        } else {
+            Surface(color = Color(0xFFF5EAFE), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, border, RoundedCornerShape(20.dp))) {
+                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Groups, contentDescription = null, tint = purple, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("Family tasks locked", color = deepPurple, fontWeight = FontWeight.Bold)
+                        Text("Join this Family to access and complete its tasks.", color = deepPurple, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
