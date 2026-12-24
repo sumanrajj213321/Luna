@@ -593,69 +593,37 @@ test("Relationship invitations are follow-only and only the invited user can res
     })
   );
 
-  // Acceptance, pair activation, couple locks, and public profile cards must be atomic.
+  // Acceptance creates the independent per-tag state and public card atomically.
   await assertSucceeds(bobDb.runTransaction(async (tx) => {
     const inviteRef = bobDb.collection("relationship_invites").doc(pairId);
     const pairRef = bobDb.collection("relationship_pairs").doc(pairId);
+    const tagPairRef = bobDb.collection("relationship_tag_pairs").doc(pairId);
     const aliceRef = bobDb.collection("users").doc(ALICE_UID);
     const bobRef = bobDb.collection("users").doc(BOB_UID);
-    const [inviteSnap, pairSnap, aliceProfile, bobProfile] = await Promise.all([
-      tx.get(inviteRef), tx.get(pairRef), tx.get(aliceRef), tx.get(bobRef),
+    const [inviteSnap, pairSnap, tagPairSnap, aliceProfile, bobProfile] = await Promise.all([
+      tx.get(inviteRef), tx.get(pairRef), tx.get(tagPairRef), tx.get(aliceRef), tx.get(bobRef),
     ]);
-    if (!inviteSnap.exists || !pairSnap.exists || !aliceProfile.exists || !bobProfile.exists) {
+    if (!inviteSnap.exists || !pairSnap.exists || tagPairSnap.exists || !aliceProfile.exists || !bobProfile.exists) {
       throw new Error("Relationship acceptance fixtures are incomplete.");
     }
     const now = firebase.firestore.FieldValue.serverTimestamp();
-    tx.update(inviteRef, {
-      status: "ACCEPTED",
-      respondedAt: now,
-    });
-    tx.update(pairRef, {
-      tagStatus: "ACTIVE",
+    const sortedIds = [ALICE_UID, BOB_UID].sort();
+    tx.update(inviteRef, { status: "ACCEPTED", respondedAt: now });
+    tx.set(tagPairRef, {
+      pairId,
+      userIds: sortedIds,
       tagType: "COUPLE",
-      ringId: "butterfly_love",
-      ringName: "Butterfly Love",
+      status: "ACTIVE",
+      activeInviteId: pairId,
       tagStartedAt: now,
       activatedAtFamiliarity: 12000,
-      activeInviteId: pairId,
       updatedAt: now,
-    });
-    tx.set(bobDb.collection("relationship_couple_locks").doc(ALICE_UID), {
-      userId: ALICE_UID,
-      partnerId: BOB_UID,
-      pairId,
-      createdAt: now,
-    });
-    tx.set(bobDb.collection("relationship_couple_locks").doc(BOB_UID), {
-      userId: BOB_UID,
-      partnerId: ALICE_UID,
-      pairId,
-      createdAt: now,
-    });
-    tx.set(bobDb.collection("relationship_links").doc(ALICE_UID), {
-      userId: ALICE_UID,
-      pairId,
-      partnerId: BOB_UID,
-      partnerName: bobProfile.get("username"),
-      partnerAvatarUrl: bobProfile.get("avatarUrl"),
-      tagType: "COUPLE",
       ringId: "butterfly_love",
       ringName: "Butterfly Love",
-      updatedAt: now,
     });
-    tx.set(bobDb.collection("relationship_links").doc(BOB_UID), {
-      userId: BOB_UID,
-      pairId,
-      partnerId: ALICE_UID,
-      partnerName: aliceProfile.get("username"),
-      partnerAvatarUrl: aliceProfile.get("avatarUrl"),
-      tagType: "COUPLE",
-      ringId: "butterfly_love",
-      ringName: "Butterfly Love",
-      updatedAt: now,
-    });
-    const sortedIds = [ALICE_UID, BOB_UID].sort();
     tx.set(bobDb.collection("relationship_public_tags").doc(pairId), {
+      tagPairId: pairId,
+      basePairId: pairId,
       userIds: sortedIds,
       userAName: sortedIds[0] === ALICE_UID ? aliceProfile.get("username") : bobProfile.get("username"),
       userAAvatarUrl: sortedIds[0] === ALICE_UID ? aliceProfile.get("avatarUrl") : bobProfile.get("avatarUrl"),
@@ -668,9 +636,9 @@ test("Relationship invitations are follow-only and only the invited user can res
     });
   }));
 
-  const activatedPair = await assertSucceeds(bobDb.collection("relationship_pairs").doc(pairId).get());
-  if (activatedPair.get("tagStatus") !== "ACTIVE" || activatedPair.get("tagType") !== "COUPLE") {
-    throw new Error("Accepting the invitation did not activate the Couple relationship.");
+  const activatedTag = await assertSucceeds(bobDb.collection("relationship_tag_pairs").doc(pairId).get());
+  if (activatedTag.get("status") !== "ACTIVE" || activatedTag.get("tagType") !== "COUPLE") {
+    throw new Error("Accepting the invitation did not activate the Couple tag.");
   }
   await assertSucceeds(bobDb.collection("relationship_public_tags").doc(pairId).get());
 
