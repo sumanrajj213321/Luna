@@ -44,7 +44,7 @@ private fun familyGiftExpFieldsInbox(family: com.google.firebase.firestore.Docum
         "familyLevel" to level, "familyLevelExp" to remaining, "familyLevelRequiredExp" to required,
         "lastFamilyGiftTransactionId" to giftId, "updatedAt" to FieldValue.serverTimestamp())
 
-}}
+}
 
 
 class InboxRepository(

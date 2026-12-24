@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
