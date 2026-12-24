@@ -806,7 +806,7 @@ fun ProfileScreen(
                 val relationshipSlots = listOf(
                     "CONFIDANT" to Icons.Filled.Verified,
                     "BESTIE" to Icons.Filled.Star,
-                    "BRO" to Icons.Filled.VerifiedUser,
+                    "BRO" to Icons.Filled.HelpOutline,
                     "COUPLE" to Icons.Filled.Favorite
                 )
                 relationshipSlots.chunked(2).forEach { rowSlots ->
