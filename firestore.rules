@@ -2506,7 +2506,30 @@ service cloud.firestore {
 
     match /relationship_public_tags/{tagPairId} {
       allow get, list: if isSignedIn();
+      // Backward compatibility for existing Couple cards keyed by the legacy pairId.
       allow create: if isSignedIn() &&
+        incoming().userIds is list && incoming().userIds.size() == 2 &&
+        incoming().userIds == getAfter(/databases/$(database)/documents/relationship_pairs/$(tagPairId)).data.userIds &&
+        incoming().tagType == getAfter(/databases/$(database)/documents/relationship_pairs/$(tagPairId)).data.tagType &&
+        incoming().updatedAt == request.time &&
+        incoming().keys().hasOnly([
+          'userIds', 'userAName', 'userAAvatarUrl', 'userBName', 'userBAvatarUrl',
+          'tagType', 'ringId', 'ringName', 'updatedAt'
+        ]) &&
+        existsAfter(/databases/$(database)/documents/relationship_pairs/$(tagPairId)) &&
+        getAfter(/databases/$(database)/documents/relationship_pairs/$(tagPairId)).data.tagStatus == 'ACTIVE' &&
+        existsAfter(/databases/$(database)/documents/relationship_invites/$(getAfter(/databases/$(database)/documents/relationship_pairs/$(tagPairId)).data.activeInviteId)) &&
+        getAfter(/databases/$(database)/documents/relationship_invites/$(getAfter(/databases/$(database)/documents/relationship_pairs/$(tagPairId)).data.activeInviteId)).data.status == 'ACCEPTED' &&
+        request.auth.uid == getAfter(/databases/$(database)/documents/relationship_invites/$(getAfter(/databases/$(database)/documents/relationship_pairs/$(tagPairId)).data.activeInviteId)).data.invitedTo &&
+        incoming().userAName == get(/databases/$(database)/documents/users/$(incoming().userIds[0])).data.username &&
+        incoming().userAAvatarUrl == get(/databases/$(database)/documents/users/$(incoming().userIds[0])).data.avatarUrl &&
+        incoming().userBName == get(/databases/$(database)/documents/users/$(incoming().userIds[1])).data.username &&
+        incoming().userBAvatarUrl == get(/databases/$(database)/documents/users/$(incoming().userIds[1])).data.avatarUrl &&
+        ((incoming().tagType == 'COUPLE' &&
+          incoming().ringId == 'butterfly_love' && incoming().ringName == 'Butterfly Love') ||
+         (incoming().tagType != 'COUPLE' &&
+          !('ringId' in incoming()) && !('ringName' in incoming()))) ||
+        (isSignedIn() &&
         incoming().tagPairId == tagPairId &&
         incoming().basePairId is string &&
         incoming().userIds is list && incoming().userIds.size() == 2 &&
