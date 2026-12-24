@@ -12,6 +12,10 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.R
 import com.example.tagsspace.data.BffSpaceRepository
 import com.example.tagsspace.model.BondTag
+import com.example.tagsspace.model.BondType
+import com.example.tagsspace.model.CoupleHomeData
+import com.example.tagsspace.model.RingItem
+import com.example.tagsspace.ui.screens.CoupleHomeScreen
 import com.google.firebase.firestore.FirebaseFirestore
 
 @Composable
@@ -31,6 +35,7 @@ fun YunaBffSpaceRoute(
     var selectedTag by remember(userId) { mutableStateOf<BondTag?>(null) }
     var showTagsList by remember(userId) { mutableStateOf(false) }
     var showProfile by remember(userId) { mutableStateOf(false) }
+    var showCoupleHome by remember(userId) { mutableStateOf(false) }
 
     LaunchedEffect(userId, repository) {
         loading = true
@@ -44,12 +49,39 @@ fun YunaBffSpaceRoute(
         }
     }
 
+    val coupleTag = data?.tags?.firstOrNull { it.bondType == BondType.CP }
     when {
         loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
         error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
+        }
+        data != null && showCoupleHome && coupleTag != null -> {
+            val homeData = CoupleHomeData(
+                coupleId = coupleTag.id,
+                partnerA = data!!.user,
+                partnerB = com.example.tagsspace.model.BondUser(
+                    id = coupleTag.userId,
+                    name = coupleTag.name,
+                    avatarUrl = coupleTag.avatarUrl
+                ),
+                anniversaryDate = coupleTag.startedAt,
+                daysTogether = coupleTag.daysTogether,
+                loveLevel = coupleTag.level,
+                lovePoints = coupleTag.intimacyPoints,
+                blessingPoints = coupleTag.intimacyPoints,
+                rings = emptyList<RingItem>(),
+                recentGifts = emptyList(),
+                equippedRing = null
+            )
+            CoupleHomeScreen(
+                data = homeData,
+                userCoinBalance = 0L,
+                onSendGift = { },
+                onTopUpCoins = { },
+                onBack = { showCoupleHome = false }
+            )
         }
         data != null && selectedTag != null -> {
             val tag = selectedTag!!
@@ -74,7 +106,9 @@ fun YunaBffSpaceRoute(
             tags = data!!.tags,
             onViewAllTags = { showProfile = false; showTagsList = true },
             onTagClick = { selectedTag = it },
-            onNavigateToCoupleHome = onOpenRelationshipInvites,
+            onNavigateToCoupleHome = {
+                if (coupleTag != null) showCoupleHome = true else onOpenRelationshipInvites()
+            },
             onBack = { showProfile = false }
         )
         data != null && showTagsList -> TagsListScreen(
@@ -84,8 +118,12 @@ fun YunaBffSpaceRoute(
         )
         data != null -> BffSpaceScreen(
             data = data!!,
-            onNavigateToCoupleHome = onOpenRelationshipInvites,
-            onNavigateToCpSpace = { onOpenRelationshipInvites() },
+            onNavigateToCoupleHome = {
+                if (coupleTag != null) showCoupleHome = true else onOpenRelationshipInvites()
+            },
+            onNavigateToCpSpace = {
+                if (coupleTag != null) selectedTag = coupleTag else onOpenRelationshipInvites()
+            },
             onNavigateToExclusiveSpace = { onOpenRelationshipInvites() },
             onNavigateToTagSpace = { selectedTag = it },
             onNavigateToTagsList = { showTagsList = true },
