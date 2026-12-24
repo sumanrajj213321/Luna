@@ -72,6 +72,7 @@ jobs:
     env:
       DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
       MUSIC_API_BASE_URL: ${{ secrets.MUSIC_API_BASE_URL }}
+      GIPHY_API_KEY: ${{ secrets.GIPHY_API_KEY }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -138,7 +139,7 @@ jobs:
           echo "Missing DEBUG_KEYSTORE_BASE64 repository secret."
           exit 1
       - name: Build debug APK
-        run: ./gradlew --no-daemon --stacktrace -PMUSIC_API_BASE_URL="$MUSIC_API_BASE_URL" :app:assembleDebug
+        run: ./gradlew --no-daemon --stacktrace -PMUSIC_API_BASE_URL="$MUSIC_API_BASE_URL" -PGIPHY_API_KEY="$GIPHY_API_KEY" :app:assembleDebug
       - name: Verify Google Sign-In signing fingerprints
         run: |
           set -euo pipefail
