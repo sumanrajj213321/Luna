@@ -829,10 +829,19 @@ class InboxRepository(
             require(replyTo.id.isNotBlank() && replyTo.senderId in conversation.participantIds) { "The message you are replying to is no longer available." }
         }
         val convRef = db.collection("conversations").document(conversation.id)
+        // Use the latest server-side membership list. The screen's Conversation
+        // model can be stale after group membership changes, and Firestore rules
+        // require the message participantIds to exactly match the parent document.
+        val latestConversation = convRef.get().await()
+        check(latestConversation.exists()) { "This conversation no longer exists." }
+        @Suppress("UNCHECKED_CAST")
+        val currentParticipantIds = (latestConversation.get("participantIds") as? List<String>)
+            ?.distinct()?.take(50) ?: emptyList()
+        check(uid in currentParticipantIds) { "You are no longer a member of this conversation." }
         val msgRef = convRef.collection("messages").document()
-        val recipients = conversation.participantIds.filter { it != uid }.take(49)
+        val recipients = currentParticipantIds.filter { it != uid }.take(49)
         val data = mutableMapOf<String, Any>(
-            "participantIds" to conversation.participantIds,
+            "participantIds" to currentParticipantIds,
             "senderId" to uid,
             "senderName" to sender.username.take(60),
             "senderAvatarUrl" to sender.avatarUrl.take(500),
