@@ -142,7 +142,6 @@ private fun sendRelationshipInviteFree(
     val senderRef = firestore.collection("users").document(senderId)
     val recipientRef = firestore.collection("users").document(recipientId)
     val pairRef = firestore.collection("relationship_pairs").document(pairId)
-    val limitRef = firestore.collection("relationship_proposal_limits").document(senderId)
     val inviteRef = firestore.collection("relationship_invites").document(pairId)
     val notificationRef = firestore.collection("notifications").document()
 
@@ -150,7 +149,6 @@ private fun sendRelationshipInviteFree(
         val sender = transaction.get(senderRef)
         val recipient = transaction.get(recipientRef)
         val pair = transaction.get(pairRef)
-        val limit = transaction.get(limitRef)
         val following = transaction.get(senderRef.collection("following").document(recipientId))
         val followedBack = transaction.get(recipientRef.collection("following").document(senderId))
         val existingInvite = transaction.get(inviteRef)
@@ -176,12 +174,6 @@ private fun sendRelationshipInviteFree(
         require(cooldown == null || cooldown.toDate().time <= System.currentTimeMillis()) {
             "You can invite this user again after the seven-day cooldown."
         }
-        val limitAt = limit.getTimestamp("sentAt")
-        require(!limit.exists() || limitAt == null ||
-            limitAt.toDate().time <= System.currentTimeMillis() - 24L * 60L * 60L * 1000L) {
-            "You can send one relationship invitation every 24 hours."
-        }
-
         val senderName = sender.getString("username").orEmpty().ifBlank { "VibeUser" }.take(60)
         val recipientName = recipient.getString("username").orEmpty().ifBlank { "VibeUser" }.take(60)
         val senderAvatar = sender.getString("avatarUrl").orEmpty().take(2048)
@@ -191,7 +183,13 @@ private fun sendRelationshipInviteFree(
         if (tagType == "COUPLE") {
             require(ringId in ownedRings) { "Buy the selected Couple ring before proposing." }
         }
-        require(!existingInvite.exists()) { "A relationship invitation already exists for this friend." }
+        if (existingInvite.exists()) {
+            val oldStatus = existingInvite.getString("status")
+            val oldExpiry = existingInvite.getTimestamp("expiresAt")?.toDate()?.time ?: 0L
+            require(oldStatus == "REJECTED" || (oldStatus == "PENDING" && oldExpiry <= System.currentTimeMillis())) {
+                "An invitation is already pending for this friend. Wait for the reply before sending another."
+            }
+        }
 
         val now = Timestamp.now()
         val invite = hashMapOf<String, Any>(
@@ -228,13 +226,6 @@ private fun sendRelationshipInviteFree(
             "targetId" to pairId,
             "read" to false,
             "createdAt" to FieldValue.serverTimestamp()
-        ))
-        transaction.set(limitRef, mapOf(
-            "senderId" to senderId,
-            "recipientId" to recipientId,
-            "tagType" to tagType,
-            "inviteId" to pairId,
-            "sentAt" to FieldValue.serverTimestamp()
         ))
         true
     }.addOnSuccessListener {
