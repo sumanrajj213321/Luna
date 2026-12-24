@@ -254,9 +254,11 @@ private fun respondRelationshipInviteFree(
         require(familiarity >= requiredFamiliarity) {
             "You need ${String.format(Locale.US, "%,d", requiredFamiliarity)} familiarity to activate this tag."
         }
-        require(pair.getString("tagStatus") !in setOf("ACTIVE", "WAITING_FAMILIARITY")) {
-            "This relationship already has an active tag."
-        }
+        // Each tag has its own state document; another non-Couple tag may coexist.
+        val tagPairId = inviteId
+        val tagPairRef = firestore.collection("relationship_tag_pairs").document(tagPairId)
+        val existingTagPair = transaction.get(tagPairRef)
+        require(!existingTagPair.exists()) { "This invitation has already been used." }
         val pairCooldown = pair.getTimestamp("tagCooldownUntil")
         require(pairCooldown == null || pairCooldown.toDate().time <= System.currentTimeMillis()) {
             "You can create another relationship with this friend after the seven-day cooldown."
@@ -316,7 +318,18 @@ private fun respondRelationshipInviteFree(
                 "pairId" to pairId, "createdAt" to now
             ))
         }
-        transaction.update(pairRef, pairUpdate)
+        transaction.set(tagPairRef, mapOf(
+            "pairId" to pairId,
+            "userIds" to userIds.sorted(),
+            "tagType" to tagType,
+            "status" to "ACTIVE",
+            "activeInviteId" to inviteId,
+            "tagStartedAt" to now,
+            "activatedAtFamiliarity" to familiarity,
+            "ringId" to ringId.takeIf { tagType == "COUPLE" },
+            "ringName" to ringName.takeIf { tagType == "COUPLE" },
+            "updatedAt" to now
+        ))
 
         val links = firestore.collection("relationship_links")
         val inviterLink = hashMapOf<String, Any>(
@@ -335,8 +348,8 @@ private fun respondRelationshipInviteFree(
             recipientLink["ringId"] = ringId
             recipientLink["ringName"] = ringName
         }
-        transaction.set(links.document(inviterId), inviterLink)
-        transaction.set(links.document(currentUserId), recipientLink)
+        transaction.set(links.document("${inviterId}_$tagPairId"), inviterLink + ("tagPairId" to tagPairId))
+        transaction.set(links.document("${currentUserId}_$tagPairId"), recipientLink + ("tagPairId" to tagPairId))
 
         val sortedIds = userIds.sorted()
         val userA = if (sortedIds[0] == inviterId) inviterProfile else recipientProfile
@@ -354,7 +367,9 @@ private fun respondRelationshipInviteFree(
             publicTag["ringId"] = ringId
             publicTag["ringName"] = ringName
         }
-        transaction.set(firestore.collection("relationship_public_tags").document(pairId), publicTag)
+        publicTag["basePairId"] = pairId
+        publicTag["tagPairId"] = tagPairId
+        transaction.set(firestore.collection("relationship_public_tags").document(tagPairId), publicTag)
         true
     }.addOnSuccessListener {
         onSuccess()
