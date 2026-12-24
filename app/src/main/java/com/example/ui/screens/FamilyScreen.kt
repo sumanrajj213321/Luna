@@ -100,12 +100,14 @@ private fun familyGiftExpFieldsScreen(family: com.google.firebase.firestore.Docu
     var level = 1
     requirements.forEach { required -> if (remaining >= required && level < 30) { remaining -= required; level++ } }
     val required = if (level >= 30) 0L else requirements[level - 1]
-    val calendar = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Kolkata")).apply {
+    val weekCalendar = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Kolkata")).apply {
         firstDayOfWeek = java.util.Calendar.MONDAY
+        set(java.util.Calendar.DAY_OF_WEEK, java.util.Calendar.MONDAY)
     }
-    val weekKey = "%04d-W%02d".format(calendar.get(java.util.Calendar.YEAR), calendar.get(java.util.Calendar.WEEK_OF_YEAR))
-    val storedWeekKey = family.getString("weeklyExpWeekKey").orEmpty()
-    val currentWeeklyExp = if (storedWeekKey == weekKey) (family.getLong("weeklyExp") ?: 0L) else 0L
+    val weekKey = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
+        timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+    }.format(weekCalendar.time)
+    val currentWeeklyExp = if (family.getString("weeklyExpWeekKey") == weekKey) (family.getLong("weeklyExp") ?: 0L) else 0L
     return mapOf("familyExpTotal" to total, "familyExpRemainderCoins" to accumulated % 10L,
         "familyLevel" to level, "familyLevelExp" to remaining, "familyLevelRequiredExp" to required,
         "weeklyExp" to currentWeeklyExp + earnedExp, "weeklyExpWeekKey" to weekKey,
