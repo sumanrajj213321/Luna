@@ -3161,7 +3161,7 @@ fun NotificationsCenterSheet(
                                                 onSuccess = {
                                                     respondingInviteId = null
                                                     onMarkRead(item.id)
-                                                    inviteResponseMessage = "Accepted! Your Couple tag is now active and visible in Relationship."
+                                                    inviteResponseMessage = "Invitation accepted! Your $tag label is now active."
                                                 },
                                                 onFailure = { message ->
                                                     respondingInviteId = null
@@ -3217,6 +3217,7 @@ fun NotificationsCenterSheet(
 
 @Composable
 private fun RelationshipProposalPreview(inviteId: String) {
+    var tagType by remember(inviteId) { mutableStateOf("COUPLE") }
     var ringId by remember(inviteId) { mutableStateOf("") }
     var ringName by remember(inviteId) { mutableStateOf("Couple Ring") }
     var proposalMessage by remember(inviteId) { mutableStateOf("A little ring, a special promise. Will you be my partner? 💍") }
@@ -3224,13 +3225,22 @@ private fun RelationshipProposalPreview(inviteId: String) {
         val registration = FirebaseFirestore.getInstance()
             .collection("relationship_invites").document(inviteId)
             .addSnapshotListener { snapshot, _ ->
+                tagType = snapshot?.getString("tagType").orEmpty().ifBlank { "COUPLE" }
                 ringId = snapshot?.getString("ringId").orEmpty()
                 ringName = snapshot?.getString("ringName").orEmpty().ifBlank { "Couple Ring" }
-                proposalMessage = snapshot?.getString("proposalMessage").orEmpty()
-                    .ifBlank { "A little ring, a special promise. Will you be my partner? 💍" }
+                proposalMessage = snapshot?.getString("proposalMessage").orEmpty().ifBlank {
+                    when (tagType) {
+                        "CONFIDANT" -> "Would you like to be my Confidant?"
+                        "BESTIE" -> "Would you like to be my Bestie?"
+                        "BRO" -> "Would you like to be my Bro?"
+                        else -> "A little ring, a special promise. Will you be my partner? 💍"
+                    }
+                }
             }
         onDispose { registration.remove() }
     }
+    val isCouple = tagType == "COUPLE"
+    val label = tagType.lowercase().replaceFirstChar { it.uppercase() }
     val transition = rememberInfiniteTransition(label = "proposal-ring")
     val scale by transition.animateFloat(
         initialValue = 0.96f,
@@ -3252,17 +3262,22 @@ private fun RelationshipProposalPreview(inviteId: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text("A SPECIAL COUPLE PROPOSAL", color = Color(0xFFB34D83), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
-            Image(
-                painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
-                contentDescription = ringName,
-                modifier = Modifier.size(148.dp).graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                },
-                contentScale = ContentScale.Fit
+            Text(
+                if (isCouple) "A SPECIAL COUPLE PROPOSAL" else "A SPECIAL $label INVITATION",
+                color = Color(0xFFB34D83), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp
             )
-            Text(ringName, color = Color(0xFF713A79), fontWeight = FontWeight.Bold)
+            if (isCouple) {
+                Image(
+                    painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
+                    contentDescription = ringName,
+                    modifier = Modifier.size(148.dp).graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    },
+                    contentScale = ContentScale.Fit
+                )
+                Text(ringName, color = Color(0xFF713A79), fontWeight = FontWeight.Bold)
+            }
             Text(
                 proposalMessage,
                 color = Color(0xFF49364E),
@@ -3272,7 +3287,6 @@ private fun RelationshipProposalPreview(inviteId: String) {
         }
     }
 }
-
 
 
 
