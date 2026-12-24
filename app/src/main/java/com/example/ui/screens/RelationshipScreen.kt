@@ -453,9 +453,9 @@ fun RelationshipScreen(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !purchasingRing && (selectedTagType != "COUPLE" || activeRelationship?.tagType != "COUPLE")
+                    enabled = !purchasingRing && (selectedTagType != "COUPLE" || activeRelationships.none { it.tagType == "COUPLE" })
                 ) {
-                    Text(if (selectedTagType == "COUPLE" && activeRelationship?.tagType == "COUPLE") "Couple Active" else "Invite " + selectedTagLabel)
+                    Text(if (selectedTagType == "COUPLE" && activeRelationships.any { it.tagType == "COUPLE" }) "Couple Active" else "Invite " + selectedTagLabel)
                 }
             }
         }
