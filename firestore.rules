@@ -2277,7 +2277,7 @@ service cloud.firestore {
           pair.familiarityPoints is int &&
           ((incoming().tagType == 'COUPLE' && pair.familiarityPoints >= 10000) ||
            (incoming().tagType != 'COUPLE' && pair.familiarityPoints >= 5000)) &&
-          (incoming().tagType == 'COUPLE' || !('tagStatus' in pair) || pair.tagStatus != 'COUPLE') &&
+          // Independent per-tag records allow Bestie/Bro/Confidant alongside an active Couple tag.
           (
             (incoming().tagType == 'COUPLE' &&
              'ringId' in incoming() && incoming().ringId == 'butterfly_love' &&
