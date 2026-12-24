@@ -2220,8 +2220,8 @@ private fun ChatDetailScreen(
                 }, modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_pick_image_button")) {
                     Icon(Icons.Filled.Image, contentDescription = "Share image", tint = VibeCyan)
                 }
-                IconButton(onClick = { showEmojiPicker = true }, modifier = Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(Color.White).testTag("chat_emoji_button")) {
-                    Text("☺", color = Color(0xFF34313A), fontSize = 27.sp, fontWeight = FontWeight.Normal)
+                IconButton(onClick = { showEmojiPicker = true }, modifier = Modifier.size(44.dp).testTag("chat_emoji_button")) {
+                    Text("☺", color = Color.Black, fontSize = 27.sp, fontWeight = FontWeight.Normal)
                 }
                 IconButton(onClick = { voicePermission.launch(android.Manifest.permission.RECORD_AUDIO) },
                     modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_voice_note_button")) {
