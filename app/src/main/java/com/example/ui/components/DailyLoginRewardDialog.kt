@@ -80,7 +80,7 @@ fun DailyLoginRewardDialog(
         Surface(
             modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
             shape = RoundedCornerShape(26.dp),
-            color = Color(0xFFFFFCF7),
+            color = Color(0xFFFFFBFF),
             shadowElevation = 18.dp
         ) {
             Column(
@@ -96,7 +96,7 @@ fun DailyLoginRewardDialog(
                         Icon(
                             imageVector = Icons.Filled.Close,
                             contentDescription = "Close daily rewards",
-                            tint = Color(0xFF8D4A26),
+                            tint = Color(0xFF6A238F),
                             modifier = Modifier.size(21.dp)
                         )
                     }
@@ -104,7 +104,7 @@ fun DailyLoginRewardDialog(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    color = Color(0xFFFFE7B6)
+                    color = Color(0xFFEEDBFF)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -118,14 +118,14 @@ fun DailyLoginRewardDialog(
                         ) {
                             Text(
                                 "Daily Login Rewards",
-                                color = Color(0xFF9B3C13),
+                                color = Color(0xFF5B168A),
                                 fontSize = 21.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 textAlign = TextAlign.Center
                             )
                             Text(
                                 "A little surprise every day ✨",
-                                color = Color(0xFF9A5B2A),
+                                color = Color(0xFF75429A),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -166,7 +166,7 @@ fun DailyLoginRewardDialog(
 
                 Text(
                     "Chance to get 180K coins on 7th day",
-                    color = Color(0xFF22B95A),
+                    color = Color(0xFF6E22A5),
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyMedium
@@ -184,12 +184,11 @@ fun DailyLoginRewardDialog(
                 Button(
                     onClick = {
                         if (!claiming) {
-                            playRewardClaimSound(context)
                             claiming = true
                             errorText = null
                             onClaim { result ->
                                 claiming = false
-                                result.onSuccess { (_, coins) -> onClaimed(coins.toInt()) }
+                                result.onSuccess { (_, coins) -> playRewardClaimSound(context); onClaimed(coins.toInt()) }
                                     .onFailure { errorText = it.localizedMessage ?: "Unable to claim. Please try again." }
                             }
                         }
@@ -231,10 +230,10 @@ private fun RewardDayTile(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(13.dp),
-        color = if (highlighted) Color(0xFFFFE2A0) else Color(0xFFFFF4D7),
+        color = if (highlighted) Color(0xFFE5C6FF) else Color(0xFFFAF3FF),
         border = androidx.compose.foundation.BorderStroke(
             1.dp,
-            if (highlighted) Color(0xFFFF8B32) else Color(0xFFFFC36B)
+            if (highlighted) Color(0xFFB34BEB) else Color(0xFFD9B5F2)
         )
     ) {
         Column(
@@ -244,7 +243,7 @@ private fun RewardDayTile(
         ) {
             Text(
                 "Day $day",
-                color = Color(0xFF9B4B1B),
+                color = Color(0xFF64218C),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1
@@ -258,7 +257,7 @@ private fun RewardDayTile(
             }
             Text(
                 reward,
-                color = Color(0xFFE85C17),
+                color = Color(0xFF7918B5),
                 fontSize = if (mystery) 11.sp else 14.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -267,7 +266,7 @@ private fun RewardDayTile(
             if (subtitle.isNotBlank()) {
                 Text(
                     subtitle,
-                    color = Color(0xFF9A6B43),
+                    color = Color(0xFF86649B),
                     fontSize = 10.sp,
                     maxLines = 1,
                     textAlign = TextAlign.Center
@@ -344,12 +343,15 @@ private fun AnimatedRewardGiftIcon(
 /** A bright three-note chime for the daily reward claim action. */
 private fun playRewardClaimSound(context: Context) {
     val sampleRate = 44_100
-    val durationSeconds = 0.82
+    val durationSeconds = 1.18
     val pcm = ShortArray((sampleRate * durationSeconds).toInt())
+    // Punchy celebratory hit followed by a bright, layered rising reward fanfare.
     val notes = listOf(
-        Triple(659.25, 0.00, 0.24),
-        Triple(783.99, 0.15, 0.27),
-        Triple(987.77, 0.32, 0.46)
+        Triple(523.25, 0.08, 0.52),
+        Triple(659.25, 0.12, 0.62),
+        Triple(783.99, 0.27, 0.68),
+        Triple(1046.50, 0.48, 0.66),
+        Triple(1318.51, 0.66, 0.48)
     )
     for (i in pcm.indices) {
         val time = i.toDouble() / sampleRate
@@ -357,14 +359,20 @@ private fun playRewardClaimSound(context: Context) {
         notes.forEach { (frequency, start, length) ->
             val local = time - start
             if (local >= 0.0 && local <= length) {
-                val attack = (local / 0.012).coerceIn(0.0, 1.0)
-                val release = ((length - local) / 0.11).coerceIn(0.0, 1.0)
+                val attack = (local / 0.009).coerceIn(0.0, 1.0)
+                val release = ((length - local) / 0.16).coerceIn(0.0, 1.0)
                 val envelope = minOf(attack, release)
                 mixed += (sin(2.0 * PI * frequency * local) +
-                    sin(2.0 * PI * frequency * 2.0 * local) * 0.22) * envelope * 0.30
+                    sin(2.0 * PI * frequency * 2.0 * local) * 0.28 +
+                    sin(2.0 * PI * frequency * 3.0 * local) * 0.10) * envelope * 0.19
             }
         }
-        pcm[i] = (mixed.coerceIn(-0.92, 0.92) * Short.MAX_VALUE).toInt().toShort()
+        // Short low-frequency impact adds a satisfying claim-button punch.
+        if (time in 0.0..0.24) {
+            val impactEnvelope = (1.0 - time / 0.24).coerceIn(0.0, 1.0)
+            mixed += sin(2.0 * PI * (105.0 - 55.0 * time / 0.24) * time) * impactEnvelope * 0.32
+        }
+        pcm[i] = (mixed.coerceIn(-0.98, 0.98) * Short.MAX_VALUE).toInt().toShort()
     }
 
     var track: AudioTrack? = null
@@ -393,7 +401,7 @@ private fun playRewardClaimSound(context: Context) {
                 if (playingTrack.playState == AudioTrack.PLAYSTATE_PLAYING) playingTrack.stop()
                 playingTrack.release()
             }
-        }, (durationSeconds * 1000).toLong() + 180L)
+        }, (durationSeconds * 1000).toLong() + 220L)
     } catch (_: Exception) {
         runCatching { track?.release() }
     }
@@ -554,7 +562,7 @@ fun DailyRewardClaimedDialog(
                     Text("You got", modifier = Modifier.padding(vertical = 12.dp), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Surface(color = Color(0xFFFFF5D9), shape = RoundedCornerShape(14.dp)) {
+                    Surface(color = Color(0xFFF0E0FF), shape = RoundedCornerShape(14.dp)) {
                         Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             VibeCoinIcon(modifier = Modifier.size(66.dp))
                             if (coins > 0) {
@@ -564,10 +572,10 @@ fun DailyRewardClaimedDialog(
                             }
                         }
                     }
-                    if (coins > 0) Text("Gold", color = Color(0xFF4A4A4A), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    else Text("Mystery Gift", color = Color(0xFF4A4A4A), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    if (coins > 0) Text("Gold", color = Color(0xFF54206F), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    else Text("Mystery Gift", color = Color(0xFF54206F), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
-                Text("Chance to get 180K coins on 7th day 🐱", color = Color(0xFF22C55E), fontSize = 14.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
+                Text("Chance to get 180K coins on 7th day", color = Color(0xFF7B2CBF), fontSize = 14.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
                 Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9B18E8), contentColor = Color.White)) {
                     Text("OK", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
