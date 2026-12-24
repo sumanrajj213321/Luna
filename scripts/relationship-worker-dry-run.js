@@ -314,12 +314,19 @@ async function processRespondedInvite(db, inviteDoc, dryRun, stats) {
 
     const familiarity = Number.isSafeInteger(pair.familiarityPoints) && pair.familiarityPoints >= 0
       ? pair.familiarityPoints : 0;
+    const tagType = invite.tagType;
+    if (!ALLOWED_TAGS.includes(tagType)) {
+      tx.update(inviteRef, {
+        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processingError: "INVALID_TAG_TYPE"
+      });
+      return "pair_unavailable";
+    }
     const requiredFamiliarity = tagType === "COUPLE" ? 10000 : 5000;
     const activate = familiarity >= requiredFamiliarity;
     const [userAId, userBId] = [invite.inviterId, invite.invitedTo].sort();
     const userA = userAId === invite.inviterId ? inviter : invited;
     const userB = userBId === invite.inviterId ? inviter : invited;
-    const tagType = invite.tagType;
 
     tx.set(pairRef, {
       userIds: [userAId, userBId],
