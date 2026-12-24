@@ -165,9 +165,9 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit, initialFamilyId: 
     var familyMessages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var familyActivity by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var discoverFamilies by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
-    // Tracks join requests sent during this screen session so the Join action
-    // immediately becomes a disabled, muted "Applied" state.
-    var appliedFamilyIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // Local display cache for the 24-hour Applied window. The authoritative
+    // request timestamp/status remains in Firestore.
+    var appliedAtByFamily by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
     var showLeaveFamilyDialog by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf("Daily") }
     var name by remember { mutableStateOf("") }
@@ -370,12 +370,23 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit, initialFamilyId: 
             check(count < max) { "This Family is full." }
             val requiresApproval = familySnap.getBoolean("requiresApproval") == true
             if (requiresApproval && requestSnap.getString("status") != "APPROVED") {
-                // A pending request already exists. Do not write it again:
-                // Firestore correctly rejects an applicant trying to update
-                // their own existing request, and the duplicate write caused
-                // "permission-denied" when users tapped Join more than once.
+                val requestStatus = requestSnap.getString("status")
+                val createdAt = requestSnap.getTimestamp("createdAt")?.toDate()?.time ?: 0L
+                val expiredPending = requestStatus == "PENDING" &&
+                    createdAt > 0L && System.currentTimeMillis() - createdAt >= 24L * 60L * 60L * 1000L
                 if (!requestSnap.exists()) {
                     tx.set(requestRef, mapOf(
+                        "userId" to currentUser.userId,
+                        "username" to currentUser.username,
+                        "avatarUrl" to currentUser.avatarUrl,
+                        "status" to "PENDING",
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                } else if (requestStatus == "REJECTED" || expiredPending) {
+                    // Rejected applicants may apply again immediately. A still-pending
+                    // request may be refreshed only after its 24-hour Applied window.
+                    tx.update(requestRef, mapOf(
                         "userId" to currentUser.userId,
                         "username" to currentUser.username,
                         "avatarUrl" to currentUser.avatarUrl,
@@ -394,10 +405,10 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit, initialFamilyId: 
         }.addOnSuccessListener { result ->
             busy = false
             if (result == "REQUESTED") {
-                appliedFamilyIds = appliedFamilyIds + id
+                appliedAtByFamily = appliedAtByFamily + (id to System.currentTimeMillis())
                 error = "Applied successfully. Waiting for Family approval."
             } else {
-                appliedFamilyIds = appliedFamilyIds - id
+                appliedAtByFamily = appliedAtByFamily - id
                 error = null
             }
         }.addOnFailureListener {
@@ -1018,7 +1029,9 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit, initialFamilyId: 
                                 val listedCount = (listed["memberCount"] as? Number)?.toInt() ?: 0
                                 val listedMax = familyCapacity(listedLevel)
                                 val full = listedCount >= listedMax
-                                val alreadyApplied = listedId in appliedFamilyIds
+                                val appliedAt = appliedAtByFamily[listedId]
+                                val alreadyApplied = appliedAt != null &&
+                                    System.currentTimeMillis() - appliedAt < 24L * 60L * 60L * 1000L
                                 Surface(
                                     color = Color(0xFF1A2638),
                                     shape = RoundedCornerShape(14.dp),
