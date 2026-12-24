@@ -915,26 +915,6 @@ fun InboxScreen(
                     val peerId = conv.participantIds.firstOrNull { it != currentUser.userId } ?: ""
                     val isOfficialBot = !conv.isGroupChat && peerId == OFFICIAL_BOT_UID
                     val peerProfile = activeUsers.firstOrNull { it.userId == peerId }
-    var livePeerVipLevel by remember(peerId) { mutableStateOf<Long?>(null) }
-    DisposableEffect(peerId, isGroup, isOfficialBot) {
-        if (peerId.isBlank() || isGroup || isOfficialBot) {
-            livePeerVipLevel = 0L
-            onDispose { }
-        } else {
-            val registration = FirebaseFirestore.getInstance()
-                .collection("users")
-                .document(peerId)
-                .addSnapshotListener { snapshot, error ->
-                    if (error == null && snapshot != null && snapshot.exists()) {
-                        val active = snapshot.getBoolean("isVipActive") == true
-                        livePeerVipLevel = if (active) (snapshot.getLong("vipLevel") ?: 0L) else 0L
-                    }
-                }
-            onDispose { registration.remove() }
-        }
-    }
-    val effectivePeerVipLevel = livePeerVipLevel
-        ?: (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
                     val displayName = if (conv.isGroupChat) {
                         conv.groupName.ifBlank { "Group Chat" }
                     } else {
@@ -1253,6 +1233,26 @@ private fun ChatDetailScreen(
     val peerId = conversation.participantIds.firstOrNull { it != currentUser.userId } ?: ""
     val isOfficialBot = !isGroup && peerId == OFFICIAL_BOT_UID
     val peerProfile = activeUsers.firstOrNull { it.userId == peerId }
+    var livePeerVipLevel by remember(peerId) { mutableStateOf<Long?>(null) }
+    DisposableEffect(peerId, isGroup, isOfficialBot) {
+        if (peerId.isBlank() || isGroup || isOfficialBot) {
+            livePeerVipLevel = 0L
+            onDispose { }
+        } else {
+            val registration = FirebaseFirestore.getInstance()
+                .collection("users")
+                .document(peerId)
+                .addSnapshotListener { snapshot, error ->
+                    if (error == null && snapshot != null && snapshot.exists()) {
+                        val active = snapshot.getBoolean("isVipActive") == true
+                        livePeerVipLevel = if (active) (snapshot.getLong("vipLevel") ?: 0L) else 0L
+                    }
+                }
+            onDispose { registration.remove() }
+        }
+    }
+    val effectivePeerVipLevel = livePeerVipLevel
+        ?: (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
     val headerTitle = if (isGroup) {
         conversation.groupName.ifBlank { "Group Chat" }
     } else {
