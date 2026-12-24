@@ -612,6 +612,8 @@ data class DirectMessage(
     val text: String = "",
     val imageUri: String = "",
     val imageData: String = "",
+    val gifUrl: String = "",
+    val gifId: String = "",
     val giftId: String = "",
     val giftName: String = "",
     val giftEmoji: String = "",

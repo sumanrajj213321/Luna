@@ -881,6 +881,7 @@ private fun AuthenticatedVibePlayApp(
                                         onSendMessage = { conv, text, imageUri, replyTo, onComplete ->
                                             viewModel.sendDirectMessage(conv, currentUser, text, imageUri, replyTo, onComplete)
                                         },
+                                        onSendGifMessage = { conv, url, id, replyTo, onComplete -> viewModel.sendDirectGifMessage(conv, currentUser, url, id, replyTo, onComplete) },
                                         onMarkConversationRead = { viewModel.markConversationRead(it) },
                                         onMarkNotificationRead = { viewModel.markNotificationRead(it) },
                                         onMarkAllNotificationsRead = { viewModel.markAllNotificationsRead(notifications) },

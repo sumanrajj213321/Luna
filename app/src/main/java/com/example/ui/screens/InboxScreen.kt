@@ -379,6 +379,7 @@ fun InboxScreen(
     observeMessages: (String) -> Flow<List<DirectMessage>>,
     loadOlderMessages: suspend (String, DirectMessage) -> List<DirectMessage> = { _, _ -> emptyList() },
     onSendMessage: (Conversation, String, String?, DirectMessage?, (Boolean) -> Unit) -> Unit,
+    onSendGifMessage: (Conversation, String, String, DirectMessage?, (Boolean) -> Unit) -> Unit = { _, _, _, _, done -> done(false) },
     onMarkConversationRead: (Conversation) -> Unit,
     onMarkNotificationRead: (String) -> Unit,
     onMarkAllNotificationsRead: () -> Unit = {},
@@ -608,6 +609,7 @@ fun InboxScreen(
             loadOlderMessages = loadOlderMessages,
             onBack = { onSelectConversation(null) },
             onSendMessage = { text, imageUri, replyTo, onComplete -> onSendMessage(selectedConversation, text, imageUri, replyTo, onComplete) },
+            onSendGif = { url, id, replyTo, done -> onSendGifMessage(selectedConversation, url, id, replyTo, done) },
             onMarkRead = { onMarkConversationRead(selectedConversation) },
             onTogglePin = { pin -> onTogglePinConversation(selectedConversation.id, pin) },
             activeGifts = activeGifts,
@@ -1203,6 +1205,7 @@ private fun ChatDetailScreen(
     loadOlderMessages: suspend (String, DirectMessage) -> List<DirectMessage> = { _, _ -> emptyList() },
     onBack: () -> Unit,
     onSendMessage: (String, String?, DirectMessage?, (Boolean) -> Unit) -> Unit,
+    onSendGif: (String, String, DirectMessage?, (Boolean) -> Unit) -> Unit,
     onMarkRead: () -> Unit,
     onTogglePin: (Boolean) -> Unit,
     activeGifts: List<GiftCatalogItem>,
@@ -1321,6 +1324,7 @@ private fun ChatDetailScreen(
     var showReportDialog by remember { mutableStateOf(false) }
     var showGroupInfoSheet by remember { mutableStateOf(false) }
     var showGiftPicker by remember { mutableStateOf(false) }
+    var showGifPicker by remember { mutableStateOf(false) }
     var showGiftRecipientPicker by remember { mutableStateOf(false) }
     var selectedGiftQuantity by remember { mutableStateOf(1L) }
     var selectedGiftCategory by remember { mutableStateOf("All") }
@@ -1843,6 +1847,9 @@ private fun ChatDetailScreen(
                                     }
                                 }
                             }
+                            if (msg.type == "GIF" && msg.gifUrl.isNotBlank()) {
+                                AsyncImage(model = msg.gifUrl, contentDescription = "Animated GIF", modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Fit)
+                            }
                             if (msg.type == "IMAGE" && (msg.imageData.isNotBlank() || msg.imageUri.isNotBlank())) {
                                 val imageCreatedAt = msg.createdAt?.toDate()?.time
                                 val imageExpired = imageCreatedAt != null &&
@@ -2097,6 +2104,8 @@ private fun ChatDetailScreen(
             ) {
                 Icon(Icons.Filled.Image, contentDescription = "Share image", tint = VibeCyan)
             }
+
+            IconButton(onClick = { showGifPicker = true }, modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) { Text("GIF", color = VibeCyan, fontWeight = FontWeight.Bold) }
 
             IconButton(onClick = { voicePermission.launch(android.Manifest.permission.RECORD_AUDIO) },
                 modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_voice_note_button")) {

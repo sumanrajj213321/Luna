@@ -530,6 +530,15 @@ class VibePlayViewModel(
     suspend fun loadOlderDirectMessages(conversationId: String, oldestMessage: DirectMessage): List<DirectMessage> =
         inboxRepository.loadOlderMessages(conversationId, oldestMessage)
 
+
+    fun sendDirectGifMessage(conversation: Conversation, sender: UserProfile, gifUrl: String, gifId: String, replyTo: DirectMessage? = null, onComplete: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val result = inboxRepository.sendGifMessage(conversation, sender, gifUrl, gifId, replyTo)
+            result.onSuccess { _statusMessage.value = "GIF sent"; onComplete(true) }
+                .onFailure { _statusMessage.value = it.localizedMessage ?: "GIF send failed"; onComplete(false) }
+        }
+    }
+
     fun sendDirectMessage(
         conversation: Conversation,
         sender: UserProfile,

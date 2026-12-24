@@ -213,7 +213,9 @@ service cloud.firestore {
              (!('senderName' in data) || (data.senderName is string && data.senderName.size() <= 60)) &&
              (!('senderAvatarUrl' in data) || (data.senderAvatarUrl is string && data.senderAvatarUrl.size() <= 500)) &&
              (!('senderGender' in data) || data.senderGender in ['UNSPECIFIED', 'FEMALE', 'MALE', 'NON_BINARY']) &&
-             data.type in ['TEXT', 'IMAGE', 'VOICE', 'SYSTEM', 'GIFT'] &&
+             data.type in ['TEXT', 'IMAGE', 'VOICE', 'SYSTEM', 'GIFT', 'GIF'] &&
+             (!('gifUrl' in data) || (data.gifUrl is string && data.gifUrl.size() <= 600 && data.gifUrl.matches('https://.*giphy\\.com/.*'))) &&
+             (!('gifId' in data) || (data.gifId is string && data.gifId.size() <= 80)) &&
              data.text is string && data.text.size() <= 1000 &&
              (!('imageUri' in data) || (data.imageUri is string && data.imageUri.size() <= 600)) &&
              (!('imageData' in data) || (data.imageData is string && data.imageData.size() <= 819200)) &&

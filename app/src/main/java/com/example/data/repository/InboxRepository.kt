@@ -43,6 +43,47 @@ private fun familyGiftExpFieldsInbox(family: com.google.firebase.firestore.Docum
     return mapOf("familyExpTotal" to total, "familyExpRemainderCoins" to accumulated % 10L,
         "familyLevel" to level, "familyLevelExp" to remaining, "familyLevelRequiredExp" to required,
         "lastFamilyGiftTransactionId" to giftId, "updatedAt" to FieldValue.serverTimestamp())
+
+    suspend fun sendGifMessage(conversation: Conversation, sender: UserProfile, gifUrl: String, gifId: String, replyTo: DirectMessage? = null): Result<Unit> = runCatching {
+        val uid = requireUserId()
+        require(uid == sender.userId && uid in conversation.participantIds)
+        val safeUrl = gifUrl.trim()
+        require(safeUrl.startsWith("https://") && safeUrl.length <= 600 && safeUrl.contains("giphy.com/")) { "Invalid GIF URL." }
+        val convRef = db.collection("conversations").document(conversation.id)
+        val msgRef = convRef.collection("messages").document()
+        val recipients = conversation.participantIds.filter { it != uid }.take(49)
+        val data = mutableMapOf<String, Any>(
+            "participantIds" to conversation.participantIds, "senderId" to uid,
+            "senderName" to sender.username, "senderAvatarUrl" to sender.avatarUrl,
+            "senderGender" to sender.gender, "type" to "GIF", "text" to "",
+            "gifUrl" to safeUrl, "gifId" to gifId.take(80), "read" to false,
+            "createdAt" to FieldValue.serverTimestamp()
+        )
+        if (replyTo != null) {
+            data["replyToId"] = replyTo.id
+            data["replyToSenderId"] = replyTo.senderId
+            data["replyToSenderName"] = replyTo.senderName.take(80)
+            data["replyToText"] = if (replyTo.recalled) "Message recalled" else replyTo.text.take(180)
+        }
+        val batch = db.batch()
+        batch.set(msgRef, data)
+        batch.update(convRef, mapOf(
+            "lastMessage" to if (conversation.isGroupChat) "${sender.username}: [GIF]" else "[GIF]",
+            "lastSenderId" to uid, "unreadBy" to recipients,
+            "updatedAt" to FieldValue.serverTimestamp()
+        ))
+        recipients.forEach { target ->
+            batch.set(db.collection("notifications").document(), mapOf(
+                "recipientId" to target, "senderId" to uid, "senderName" to sender.username,
+                "type" to "MESSAGE", "title" to sender.username.take(100), "body" to "[GIF]",
+                "targetId" to conversation.id, "read" to false,
+                "createdAt" to FieldValue.serverTimestamp()
+            ))
+        }
+        batch.commit().await()
+        ChatPushNotifier.notify("conversation", conversation.id, msgRef.id)
+    }
+
 }
 
 
