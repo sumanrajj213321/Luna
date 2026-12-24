@@ -826,23 +826,36 @@ fun ProfileScreen(
                     "BESTIE" to Icons.Filled.Star,
                     "BRO" to Icons.Filled.HelpOutline,
                     "COUPLE" to Icons.Filled.Favorite
-                )
-                relationshipSlots.chunked(2).forEach { rowSlots ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(9.dp)
-                    ) {
-                        rowSlots.forEach { (tagType, tagIcon) ->
-                            val activeTag = allRelationshipTags.firstOrNull { it["tagType"] == tagType }
-                            RelationshipProfileTagCard(
-                                modifier = Modifier.weight(1f),
-                                tagTitle = activeTag?.get("tagType"),
-                                tagLevel = activeTag?.get("familiarityPoints")?.toLongOrNull()?.let { points -> "${String.format(java.util.Locale.US, "%,d", points)} XP" } ?: "0 XP",
-                                partnerName = activeTag?.get("partnerName").orEmpty(),
-                                partnerAvatarUrl = activeTag?.get("partnerAvatarUrl").orEmpty(),
-                                icon = tagIcon,
-                                onClick = onOpenRelationships
-                            )
+                ).mapNotNull { (tagType, tagIcon) ->
+                    allRelationshipTags.firstOrNull { it["tagType"]?.equals(tagType, ignoreCase = true) == true }
+                        ?.let { activeTag -> tagType to (tagIcon to activeTag) }
+                }
+                if (relationshipSlots.isEmpty()) {
+                    Text(
+                        "No active tags yet. Open BFF Space to create a bond.",
+                        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenRelationships).padding(vertical = 12.dp),
+                        color = Color(0xFF81788A),
+                        fontSize = 13.sp
+                    )
+                } else {
+                    relationshipSlots.chunked(2).forEach { rowSlots ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            rowSlots.forEach { (_, iconAndTag) ->
+                                val (tagIcon, activeTag) = iconAndTag
+                                RelationshipProfileTagCard(
+                                    modifier = Modifier.weight(1f),
+                                    tagTitle = activeTag["tagType"],
+                                    tagLevel = activeTag["familiarityPoints"]?.toLongOrNull()?.let { points -> "${String.format(java.util.Locale.US, "%,d", points)} XP" } ?: "0 XP",
+                                    partnerName = activeTag["partnerName"].orEmpty(),
+                                    partnerAvatarUrl = activeTag["partnerAvatarUrl"].orEmpty(),
+                                    icon = tagIcon,
+                                    onClick = onOpenRelationships
+                                )
+                            }
+                            if (rowSlots.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                 }
