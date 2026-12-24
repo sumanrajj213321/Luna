@@ -374,7 +374,7 @@ fun HomeScreen(
                     subtitle = "Your community",
                     accent = Color(0xFF70D7F4),
                     modifier = Modifier.weight(1f),
-                    familyCoverUrls = topFamilyCoverUrls,
+                    familyCoverUrls = topFamilyCoverUrls.filterNotNull(),
                     onClick = onOpenFamily
                 )
                 HomeCategoryTile(
