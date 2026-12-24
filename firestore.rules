@@ -2285,9 +2285,7 @@ service cloud.firestore {
           notification.recipientId == incoming().invitedTo &&
           notification.type == 'RELATIONSHIP_INVITE' &&
           notification.targetId == pairId &&
-          existsAfter(/databases/$(database)/documents/relationship_proposal_limits/$(request.auth.uid)) &&
-          getAfter(/databases/$(database)/documents/relationship_proposal_limits/$(request.auth.uid)).data.inviteId == pairId &&
-          getAfter(/databases/$(database)/documents/relationship_proposal_limits/$(request.auth.uid)).data.sentAt == request.time;
+          true;
       }
       function canReplaceRelationshipInvite(pairId) {
         return existing().status == 'REJECTED' ||
