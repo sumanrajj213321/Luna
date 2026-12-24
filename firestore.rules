@@ -2549,7 +2549,7 @@ service cloud.firestore {
         ((incoming().tagType == 'COUPLE' &&
           incoming().ringId == 'butterfly_love' && incoming().ringName == 'Butterfly Love') ||
          (incoming().tagType != 'COUPLE' &&
-          !('ringId' in incoming()) && !('ringName' in incoming())));
+          !('ringId' in incoming()) && !('ringName' in incoming()))));
       allow update, delete: if false;
     }
 
