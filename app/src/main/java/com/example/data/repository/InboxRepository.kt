@@ -813,41 +813,58 @@ class InboxRepository(
 
     suspend fun sendGifMessage(conversation: Conversation, sender: UserProfile, gifUrl: String, gifId: String, replyTo: DirectMessage? = null): Result<Unit> = runCatching {
         val uid = requireUserId()
-        require(uid == sender.userId && uid in conversation.participantIds)
+        require(uid == sender.userId && uid in conversation.participantIds) { "You are not a member of this conversation." }
         val safeUrl = gifUrl.trim()
         require(safeUrl.startsWith("https://") && safeUrl.length <= 600 && safeUrl.contains("giphy.com/")) { "Invalid GIF URL." }
+        if (replyTo != null) {
+            require(replyTo.id.isNotBlank() && replyTo.senderId in conversation.participantIds) { "The message you are replying to is no longer available." }
+        }
         val convRef = db.collection("conversations").document(conversation.id)
         val msgRef = convRef.collection("messages").document()
         val recipients = conversation.participantIds.filter { it != uid }.take(49)
         val data = mutableMapOf<String, Any>(
-            "participantIds" to conversation.participantIds, "senderId" to uid,
-            "senderName" to sender.username, "senderAvatarUrl" to sender.avatarUrl,
-            "senderGender" to sender.gender, "type" to "GIF", "text" to "",
-            "gifUrl" to safeUrl, "gifId" to gifId.take(80), "read" to false,
+            "participantIds" to conversation.participantIds,
+            "senderId" to uid,
+            "senderName" to sender.username.take(60),
+            "senderAvatarUrl" to sender.avatarUrl.take(500),
+            "type" to "GIF",
+            "text" to "",
+            "gifUrl" to safeUrl,
+            "gifId" to gifId.take(80),
+            "read" to false,
             "createdAt" to FieldValue.serverTimestamp()
         )
+        if (sender.gender in listOf("UNSPECIFIED", "FEMALE", "MALE", "NON_BINARY")) data["senderGender"] = sender.gender
         if (replyTo != null) {
-            data["replyToId"] = replyTo.id
-            data["replyToSenderId"] = replyTo.senderId
-            data["replyToSenderName"] = replyTo.senderName.take(80)
+            data["replyToId"] = replyTo.id.take(128)
+            data["replyToSenderId"] = replyTo.senderId.take(128)
+            data["replyToSenderName"] = replyTo.senderName.take(60)
             data["replyToText"] = if (replyTo.recalled) "Message recalled" else replyTo.text.take(180)
         }
+        val updatedNames = conversation.participantNames.toMutableMap().apply { put(uid, sender.username.take(60)) }
+        val updatedAvatars = conversation.participantAvatars.toMutableMap().apply { put(uid, sender.avatarUrl.take(500)) }
         val batch = db.batch()
         batch.set(msgRef, data)
         batch.update(convRef, mapOf(
-            "lastMessage" to if (conversation.isGroupChat) "${sender.username}: [GIF]" else "[GIF]",
-            "lastSenderId" to uid, "unreadBy" to recipients,
+            "participantNames" to updatedNames,
+            "participantAvatars" to updatedAvatars,
+            "lastMessage" to (if (conversation.isGroupChat) "${sender.username}: [GIF]" else "[GIF]").take(400),
+            "lastSenderId" to uid,
+            "unreadBy" to recipients,
             "updatedAt" to FieldValue.serverTimestamp()
         ))
-        recipients.forEach { target ->
-            batch.set(db.collection("notifications").document(), mapOf(
-                "recipientId" to target, "senderId" to uid, "senderName" to sender.username,
-                "type" to "MESSAGE", "title" to sender.username.take(100), "body" to "[GIF]",
-                "targetId" to conversation.id, "read" to false,
-                "createdAt" to FieldValue.serverTimestamp()
-            ))
-        }
+        // Commit the actual message first. A notification-rule failure must not block GIF delivery.
         batch.commit().await()
+        recipients.take(25).forEach { target ->
+            try {
+                db.collection("notifications").document().set(mapOf(
+                    "recipientId" to target, "senderId" to uid, "senderName" to sender.username.take(60),
+                    "type" to "MESSAGE", "title" to sender.username.take(60), "body" to "[GIF]",
+                    "targetId" to conversation.id.take(128), "read" to false,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )).await()
+            } catch (_: Exception) { /* Message delivery remains successful if notification creation is denied. */ }
+        }
         ChatPushNotifier.notify("conversation", conversation.id, msgRef.id)
     }
 }
