@@ -200,8 +200,13 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                         ?.addOnSuccessListener { tokenResult ->
                             thread(name = "family-cover-upload") {
                                 try {
-                                    val mime = context.contentResolver.getType(croppedUri)?.lowercase()?.substringBefore(";")
-                                        ?: throw IllegalStateException("Could not read image type.")
+                                    // ImageCropDialog writes a JPEG into app-private storage (file:// URI).
+                                    // ContentResolver.getType() returns null for file URIs, so use the
+                                    // known output format as a safe fallback and keep provider MIME types.
+                                    val mime = context.contentResolver.getType(croppedUri)
+                                        ?.lowercase()?.substringBefore(";")
+                                        ?: if (croppedUri.scheme == "file") "image/jpeg"
+                                        else throw IllegalStateException("Could not read image type.")
                                     if (mime !in setOf("image/jpeg", "image/png", "image/webp")) {
                                         throw IllegalStateException("Choose a JPG, PNG or WebP image.")
                                     }
