@@ -625,12 +625,14 @@ test("Relationship invitations are follow-only and only the invited user can res
       userId: ALICE_UID,
       partnerId: BOB_UID,
       tagPairId: pairId,
+      pairId,
       createdAt: now,
     });
     tx.set(bobDb.collection("relationship_couple_locks").doc(BOB_UID), {
       userId: BOB_UID,
       partnerId: ALICE_UID,
       tagPairId: pairId,
+      pairId,
       createdAt: now,
     });
     tx.set(bobDb.collection("relationship_public_tags").doc(pairId), {
