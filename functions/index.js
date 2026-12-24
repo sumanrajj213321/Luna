@@ -604,6 +604,14 @@ exports.recordVoiceRoomGiftExp = onDocumentCreated(
   }
 );
 
+function currentFamilyWeekKey() {
+  const istNow = new Date(Date.now() + 330 * 60 * 1000);
+  const day = istNow.getUTCDay();
+  const daysFromMonday = (day + 6) % 7;
+  istNow.setUTCDate(istNow.getUTCDate() - daysFromMonday);
+  return istNow.toISOString().slice(0, 10);
+}
+
 // Gift transactions are shared by Family Chat, Inbox and Voice Rooms.
 exports.recordFamilyGiftExp = onDocumentCreated(
   { document: "gift_transactions/{giftId}", region: "asia-south1", retry: true },
@@ -643,8 +651,13 @@ exports.recordFamilyGiftExp = onDocumentCreated(
       const earnedExp = Math.floor(coinPool / 10);
       const nextTotal = oldTotal + earnedExp;
       const progression = familyLevelForTotalExp(nextTotal);
+      const weekKey = currentFamilyWeekKey();
+      const previousWeeklyExp = String(family.weeklyExpWeekKey || "") === weekKey
+        ? Number(family.weeklyExp || 0) : 0;
       tx.update(familyRef, {
         familyExpTotal: nextTotal,
+        weeklyExp: previousWeeklyExp + earnedExp,
+        weeklyExpWeekKey: weekKey,
         familyExpRemainderCoins: coinPool % 10,
         familyLevel: progression.level,
         familyLevelExp: progression.levelExp,
