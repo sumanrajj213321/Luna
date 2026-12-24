@@ -18,6 +18,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -57,6 +58,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
@@ -1093,6 +1096,34 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit) {
                                                 modifier = Modifier.fillMaxSize(),
                                                 contentScale = ContentScale.Fit
                                             )
+                                            val levelShieldColors = listOf(
+                                                Color(0xFF8B20C6), Color(0xFF1769AA), Color(0xFF16866A),
+                                                Color(0xFFC04472), Color(0xFFB56A16), Color(0xFF4657B8),
+                                                Color(0xFF8B4A9E), Color(0xFF247D91), Color(0xFF9B3F35),
+                                                Color(0xFF477A35), Color(0xFF6A50B5), Color(0xFFB23C8A),
+                                                Color(0xFF2873C7), Color(0xFF9A641D), Color(0xFF287E69),
+                                                Color(0xFF763EAA), Color(0xFFB44E42), Color(0xFF3D629D),
+                                                Color(0xFF9A3E65), Color(0xFF557B28), Color(0xFF5C45A6),
+                                                Color(0xFFB05B20), Color(0xFF247F83), Color(0xFF873C91),
+                                                Color(0xFF3F6EBA), Color(0xFF9D4D36), Color(0xFF367B4C),
+                                                Color(0xFF7044A1), Color(0xFFB13E70), Color(0xFF346B91)
+                                            )
+                                            val shieldColor = levelShieldColors[(familyLevel - 1).coerceIn(0, 29)]
+                                            Canvas(Modifier.fillMaxSize()) {
+                                                val w = size.width
+                                                val h = size.height
+                                                val shield = Path().apply {
+                                                    moveTo(w * 0.50f, h * 0.23f)
+                                                    lineTo(w * 0.78f, h * 0.34f)
+                                                    lineTo(w * 0.75f, h * 0.65f)
+                                                    lineTo(w * 0.50f, h * 0.82f)
+                                                    lineTo(w * 0.25f, h * 0.65f)
+                                                    lineTo(w * 0.22f, h * 0.34f)
+                                                    close()
+                                                }
+                                                drawPath(shield, shieldColor)
+                                                drawPath(shield, Color(0xFFFFD86A), style = Stroke(width = 1.5.dp.toPx()))
+                                            }
                                             Text(
                                                 "Lv.$familyLevel",
                                                 color = Color(0xFFFFF4F9),
