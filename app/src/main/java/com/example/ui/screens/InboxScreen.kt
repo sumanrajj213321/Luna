@@ -299,6 +299,27 @@ private fun respondRelationshipInviteFree(
             "ringName" to ringName
         ) else emptyMap())
 
+        if (tagType == "COUPLE") {
+            transaction.set(
+                firestore.collection("relationship_couple_locks").document(inviterId),
+                mapOf(
+                    "userId" to inviterId,
+                    "partnerId" to currentUserId,
+                    "tagPairId" to tagPairId,
+                    "createdAt" to now
+                )
+            )
+            transaction.set(
+                firestore.collection("relationship_couple_locks").document(currentUserId),
+                mapOf(
+                    "userId" to currentUserId,
+                    "partnerId" to inviterId,
+                    "tagPairId" to tagPairId,
+                    "createdAt" to now
+                )
+            )
+        }
+
         val sortedIds = userIds.sorted()
         val userA = if (sortedIds[0] == inviterId) inviterProfile else recipientProfile
         val userB = if (sortedIds[1] == inviterId) inviterProfile else recipientProfile
