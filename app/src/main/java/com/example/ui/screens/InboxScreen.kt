@@ -1329,6 +1329,7 @@ private fun ChatDetailScreen(
     var showGroupInfoSheet by remember { mutableStateOf(false) }
     var showGiftPicker by remember { mutableStateOf(false) }
     var showGifPicker by remember { mutableStateOf(false) }
+    var showEmojiPicker by remember { mutableStateOf(false) }
     var gifSearchText by remember { mutableStateOf("") }
     var gifResults by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var gifLoading by remember { mutableStateOf(false) }
@@ -2113,6 +2114,8 @@ private fun ChatDetailScreen(
                 Icon(Icons.Filled.Image, contentDescription = "Share image", tint = VibeCyan)
             }
 
+            IconButton(onClick = { showEmojiPicker = true }, modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_emoji_button")) { Text("☺", color = VibePink, fontSize = 22.sp) }
+
             IconButton(onClick = { showGifPicker = true }, modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) { Text("GIF", color = VibeCyan, fontWeight = FontWeight.Bold) }
 
             IconButton(onClick = { showGifPicker = true }, modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_gif_button")) { Text("GIF", color = VibeCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
@@ -2174,6 +2177,34 @@ private fun ChatDetailScreen(
     }
 
 
+
+
+    if (showEmojiPicker) {
+        val emojiItems = listOf(
+            "angry" to R.drawable.emoji_angry, "celebrate" to R.drawable.emoji_celebrate,
+            "cry" to R.drawable.emoji_cry, "dizzy" to R.drawable.emoji_dizzy,
+            "eat" to R.drawable.emoji_eat, "hug" to R.drawable.emoji_hug,
+            "hype" to R.drawable.emoji_hype, "laugh" to R.drawable.emoji_laugh,
+            "love" to R.drawable.emoji_love, "party" to R.drawable.emoji_party,
+            "sing" to R.drawable.emoji_sing, "sleep" to R.drawable.emoji_sleep
+        )
+        ModalBottomSheet(onDismissRequest = { showEmojiPicker = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Text("Emoji", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                LazyVerticalGrid(columns = GridCells.Fixed(4), modifier = Modifier.height(260.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(emojiItems) { item ->
+                        Image(painter = painterResource(item.second), contentDescription = item.first,
+                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).clickable {
+                                inputText = (inputText + " :" + item.first + ":").trimStart()
+                                showEmojiPicker = false
+                            }, contentScale = ContentScale.Fit)
+                    }
+                }
+            }
+        }
+    }
 
     if (showGifPicker) {
         val gifScope = rememberCoroutineScope()
