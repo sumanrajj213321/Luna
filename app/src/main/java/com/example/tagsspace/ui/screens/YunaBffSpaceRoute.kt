@@ -30,6 +30,7 @@ fun YunaBffSpaceRoute(
     var error by remember(userId) { mutableStateOf<String?>(null) }
     var selectedTag by remember(userId) { mutableStateOf<BondTag?>(null) }
     var showTagsList by remember(userId) { mutableStateOf(false) }
+    var showProfile by remember(userId) { mutableStateOf(false) }
 
     LaunchedEffect(userId, repository) {
         loading = true
@@ -66,6 +67,16 @@ fun YunaBffSpaceRoute(
                 onBack = { selectedTag = null }
             )
         }
+        data != null && showProfile -> ProfileScreen(
+            userName = data!!.user.name,
+            userAvatarUrl = data!!.user.avatarUrl,
+            coupleData = null,
+            tags = data!!.tags,
+            onViewAllTags = { showProfile = false; showTagsList = true },
+            onTagClick = { selectedTag = it },
+            onNavigateToCoupleHome = onOpenRelationshipInvites,
+            onBack = { showProfile = false }
+        )
         data != null && showTagsList -> TagsListScreen(
             tags = data!!.tags,
             onTagClick = { selectedTag = it },
@@ -78,7 +89,7 @@ fun YunaBffSpaceRoute(
             onNavigateToExclusiveSpace = { onOpenRelationshipInvites() },
             onNavigateToTagSpace = { selectedTag = it },
             onNavigateToTagsList = { showTagsList = true },
-            onNavigateToProfile = onBack
+            onNavigateToProfile = { showProfile = true }
         )
     }
 }
