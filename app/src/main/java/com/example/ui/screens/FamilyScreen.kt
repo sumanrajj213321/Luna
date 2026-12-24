@@ -165,6 +165,9 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit, initialFamilyId: 
     var familyMessages by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var familyActivity by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var discoverFamilies by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    // Tracks join requests sent during this screen session so the Join action
+    // immediately becomes a disabled, muted "Applied" state.
+    var appliedFamilyIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showLeaveFamilyDialog by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf("Daily") }
     var name by remember { mutableStateOf("") }
@@ -390,8 +393,17 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit, initialFamilyId: 
             "JOINED"
         }.addOnSuccessListener { result ->
             busy = false
-            error = if (result == "REQUESTED") "Join request sent. You can join after the Family owner approves it." else null
-        }.addOnFailureListener { busy = false; error = it.localizedMessage ?: "Could not join Family." }
+            if (result == "REQUESTED") {
+                appliedFamilyIds = appliedFamilyIds + id
+                error = "Applied successfully. Waiting for Family approval."
+            } else {
+                appliedFamilyIds = appliedFamilyIds - id
+                error = null
+            }
+        }.addOnFailureListener {
+            busy = false
+            error = it.localizedMessage ?: "Could not join Family."
+        }
     }
 
     fun respondToFamilyJoinRequest(userId: String, approved: Boolean) {
@@ -1006,14 +1018,28 @@ fun FamilyScreen(currentUser: UserProfile, onBack: () -> Unit, initialFamilyId: 
                                 val listedCount = (listed["memberCount"] as? Number)?.toInt() ?: 0
                                 val listedMax = familyCapacity(listedLevel)
                                 val full = listedCount >= listedMax
-                                Surface(color = Color(0xFF1A2638), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                                val alreadyApplied = listedId in appliedFamilyIds
+                                Surface(
+                                    color = Color(0xFF1A2638),
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.fillMaxWidth().graphicsLayer(alpha = if (alreadyApplied) 0.62f else 1f)
+                                ) {
                                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
                                             Text(listed["name"] as? String ?: "Family", fontWeight = FontWeight.Bold)
                                             Text("Lv.$listedLevel • $listedCount/$listedMax members", color = familyLevelColor(listedLevel), style = MaterialTheme.typography.bodySmall)
                                             if (full) Text("Family Full", color = Color(0xFFE36B73), style = MaterialTheme.typography.labelSmall)
                                         }
-                                        OutlinedButton(onClick = { joinId = listedId; joinFamily() }, enabled = !busy && !full && listedId.isNotBlank()) { Text(if (full) "Full" else "Join") }
+                                        OutlinedButton(
+                                            onClick = { joinId = listedId; joinFamily() },
+                                            enabled = !busy && !full && !alreadyApplied && listedId.isNotBlank()
+                                        ) {
+                                            Text(when {
+                                                full -> "Full"
+                                                alreadyApplied -> "Applied"
+                                                else -> "Join"
+                                            })
+                                        }
                                     }
                                 }
                             }
