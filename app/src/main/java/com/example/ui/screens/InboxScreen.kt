@@ -2221,7 +2221,7 @@ private fun ChatDetailScreen(
                     Icon(Icons.Filled.Image, contentDescription = "Share image", tint = VibeCyan)
                 }
                 IconButton(onClick = { showEmojiPicker = true }, modifier = Modifier.size(44.dp).testTag("chat_emoji_button")) {
-                    Text("☺", color = Color.Black, fontSize = 27.sp, fontWeight = FontWeight.Normal)
+                    Icon(Icons.Filled.Face, contentDescription = "Emoji", tint = Color.Black, modifier = Modifier.size(26.dp))
                 }
                 IconButton(onClick = { voicePermission.launch(android.Manifest.permission.RECORD_AUDIO) },
                     modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_voice_note_button")) {
