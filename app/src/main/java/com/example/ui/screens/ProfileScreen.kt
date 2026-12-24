@@ -535,7 +535,7 @@ fun ProfileScreen(
                         Text(country.name, color = Color(0xFF9296A8), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-                if (linkedTagType.equals("COUPLE", ignoreCase = true) && linkedPartnerId.isNotBlank()) {
+                if (linkedTagType.isNotBlank() && linkedPartnerId.isNotBlank()) {
                     // Keep the ribbon anchored just above the cover's bottom edge.
                     // The artwork never scales, pulses, or moves; only the partner photo is dynamic.
                     Box(
@@ -919,8 +919,7 @@ fun ProfileScreen(
 
         
 
-        // Restore the Relationship heading and the existing Couple artwork card.
-        // The Connected Relationship and All Relationship Tags panels remain removed.
+        // Show the active BFF tag on the profile and link into BFF Space.
         item(key = "profile_relationship_section") {
             if (linkedTagType.equals("COUPLE", ignoreCase = true) && linkedPartnerId.isNotBlank()) {
                 Column(
@@ -932,17 +931,17 @@ fun ProfileScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Relationship", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                        Text("BFF Space", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                         Icon(
                             Icons.Filled.ChevronRight,
-                            contentDescription = "Open Relationship",
+                            contentDescription = "Open BFF Space",
                             tint = Color(0xFFAAAAAA),
                             modifier = Modifier.size(25.dp)
                         )
                     }
                     Box(modifier = Modifier.width(150.dp)) {
                         RelationshipProfileTagCard(
-                            tagTitle = "COUPLE",
+                            tagTitle = linkedTagType.uppercase(),
                             tagLevel = "LV-1",
                             partnerName = linkedPartnerName,
                             partnerAvatarUrl = linkedPartnerAvatar,
