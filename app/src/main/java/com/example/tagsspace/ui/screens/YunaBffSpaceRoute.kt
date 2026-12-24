@@ -11,8 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.example.R
 import com.example.tagsspace.data.BffSpaceRepository
+import com.example.tagsspace.model.BondTag
 import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.launch
 
 @Composable
 fun YunaBffSpaceRoute(
@@ -25,10 +25,11 @@ fun YunaBffSpaceRoute(
         FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
     }
     val repository = remember(firestore) { BffSpaceRepository(firestore) }
-    val scope = rememberCoroutineScope()
     var data by remember(userId) { mutableStateOf<com.example.tagsspace.model.BffSpaceData?>(null) }
     var loading by remember(userId) { mutableStateOf(true) }
     var error by remember(userId) { mutableStateOf<String?>(null) }
+    var selectedTag by remember(userId) { mutableStateOf<BondTag?>(null) }
+    var showTagsList by remember(userId) { mutableStateOf(false) }
 
     LaunchedEffect(userId, repository) {
         loading = true
@@ -49,13 +50,34 @@ fun YunaBffSpaceRoute(
         error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
         }
+        data != null && selectedTag != null -> {
+            val tag = selectedTag!!
+            IntimateSpaceScreen(
+                partnerA = data!!.user,
+                partnerBName = tag.name,
+                partnerBAvatarUrl = tag.avatarUrl,
+                bondType = tag.bondType,
+                level = tag.level,
+                intimacyPoints = tag.intimacyPoints,
+                daysTogether = tag.daysTogether,
+                startedAt = tag.startedAt,
+                isTopLevel = tag.isTopLevel,
+                note = tag.note,
+                onBack = { selectedTag = null }
+            )
+        }
+        data != null && showTagsList -> TagsListScreen(
+            tags = data!!.tags,
+            onTagClick = { selectedTag = it },
+            onBack = { showTagsList = false }
+        )
         data != null -> BffSpaceScreen(
             data = data!!,
             onNavigateToCoupleHome = onOpenRelationshipInvites,
             onNavigateToCpSpace = { onOpenRelationshipInvites() },
             onNavigateToExclusiveSpace = { onOpenRelationshipInvites() },
-            onNavigateToTagSpace = { onOpenRelationshipInvites() },
-            onNavigateToTagsList = onOpenRelationshipInvites,
+            onNavigateToTagSpace = { selectedTag = it },
+            onNavigateToTagsList = { showTagsList = true },
             onNavigateToProfile = onBack
         )
     }
