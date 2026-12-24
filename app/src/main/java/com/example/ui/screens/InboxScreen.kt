@@ -162,6 +162,10 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.rememberCoroutineScope
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -1325,6 +1329,10 @@ private fun ChatDetailScreen(
     var showGroupInfoSheet by remember { mutableStateOf(false) }
     var showGiftPicker by remember { mutableStateOf(false) }
     var showGifPicker by remember { mutableStateOf(false) }
+    var gifSearchText by remember { mutableStateOf("") }
+    var gifResults by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var gifLoading by remember { mutableStateOf(false) }
+    var gifError by remember { mutableStateOf("") }
     var showGiftRecipientPicker by remember { mutableStateOf(false) }
     var selectedGiftQuantity by remember { mutableStateOf(1L) }
     var selectedGiftCategory by remember { mutableStateOf("All") }
@@ -2107,6 +2115,8 @@ private fun ChatDetailScreen(
 
             IconButton(onClick = { showGifPicker = true }, modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) { Text("GIF", color = VibeCyan, fontWeight = FontWeight.Bold) }
 
+            IconButton(onClick = { showGifPicker = true }, modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_gif_button")) { Text("GIF", color = VibeCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+
             IconButton(onClick = { voicePermission.launch(android.Manifest.permission.RECORD_AUDIO) },
                 modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_voice_note_button")) {
                 Icon(Icons.Filled.Mic, contentDescription = "Record voice note", tint = VibeCyan)
@@ -2163,6 +2173,73 @@ private fun ChatDetailScreen(
         }
     }
 
+
+
+    if (showGifPicker) {
+        val gifScope = rememberCoroutineScope()
+        fun loadGifs(query: String) {
+            gifLoading = true
+            gifError = ""
+            gifScope.launch {
+                try {
+                    val items = withContext(Dispatchers.IO) {
+                        val encoded = java.net.URLEncoder.encode(query.trim(), "UTF-8")
+                        val endpoint = if (encoded.isBlank()) "trending" else "search"
+                        val queryPart = if (encoded.isBlank()) "" else "&q=$encoded"
+                        val requestUrl = "https://api.giphy.com/v1/gifs/$endpoint?api_key=${com.example.BuildConfig.GIPHY_API_KEY}&limit=30&rating=pg$queryPart"
+                        val connection = java.net.URL(requestUrl).openConnection() as java.net.HttpURLConnection
+                        connection.connectTimeout = 12000
+                        connection.readTimeout = 12000
+                        try {
+                            val json = org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                            val data = json.getJSONArray("data")
+                            (0 until data.length()).mapNotNull { index ->
+                                val item = data.getJSONObject(index)
+                                val images = item.getJSONObject("images")
+                                val rendition = images.optJSONObject("fixed_height") ?: images.optJSONObject("downsized")
+                                val url = rendition?.optString("url").orEmpty()
+                                if (url.startsWith("https://") && url.contains("giphy.com/")) url to item.optString("id") else null
+                            }
+                        } finally { connection.disconnect() }
+                    }
+                    gifResults = items
+                    if (items.isEmpty()) gifError = "No GIFs found."
+                } catch (error: Exception) {
+                    gifError = error.localizedMessage ?: "Could not load GIFs. Check API key and connection."
+                } finally { gifLoading = false }
+            }
+        }
+        LaunchedEffect(showGifPicker) { if (showGifPicker && gifResults.isEmpty()) loadGifs("") }
+        ModalBottomSheet(onDismissRequest = { showGifPicker = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Column(Modifier.fillMaxWidth().height(500.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("GIFs · Powered by GIPHY", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = gifSearchText, onValueChange = { gifSearchText = it },
+                        modifier = Modifier.weight(1f), singleLine = true, placeholder = { Text("Search GIFs") })
+                    Button(onClick = { loadGifs(gifSearchText) }, enabled = !gifLoading) { Text("Search") }
+                }
+                when {
+                    gifLoading -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    gifError.isNotBlank() -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { Text(gifError, color = MaterialTheme.colorScheme.error) }
+                    else -> LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(gifResults) { gif ->
+                            AsyncImage(model = gif.first, contentDescription = "Select GIF",
+                                modifier = Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(10.dp)).clickable {
+                                    showGifPicker = false
+                                    sendingMessage = true
+                                    onSendGif(gif.first, gif.second, replyTarget) { success ->
+                                        sendingMessage = false
+                                        if (success) replyTarget = null
+                                    }
+                                }, contentScale = ContentScale.Crop)
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     if (showGiftPicker && !isOfficialBot) {
         val categories = listOf("All", "Daily", "Love", "Premium", "VIP")
