@@ -374,7 +374,7 @@ fun HomeScreen(
                     subtitle = "Your community",
                     accent = Color(0xFF70D7F4),
                     modifier = Modifier.weight(1f),
-                    familyCoverUrls = topFamilyCoverUrls.filterNotNull(),
+                    familyCoverUrls = topFamilyCoverUrls,
                     onClick = onOpenFamily
                 )
                 HomeCategoryTile(
@@ -1028,16 +1028,8 @@ private fun HomeCategoryTile(
                     }
                     drawPath(crown, gold.copy(alpha = .75f))
                 } else if (isFamily) {
-                    // Three friendly portrait medallions with a shared crown.
-                    val centers = listOf(.30f, .50f, .70f)
-                    centers.forEachIndexed { index, x ->
-                        val cy = if (index == 1) .57f else .62f
-                        val radius = h * if (index == 1) .19f else .155f
-                        drawCircle(Color(0xFFFFF5E5), radius, Offset(w*x, h*cy))
-                        drawCircle(Color(0xFF2F7187).copy(alpha = .75f), radius, Offset(w*x, h*cy), style = Stroke(2.2.dp.toPx()))
-                        drawCircle(if (index == 1) Color(0xFFB96F83) else Color(0xFF456B8A), radius*.27f, Offset(w*x, h*(cy-.04f)))
-                        drawRoundRect(if (index == 1) Color(0xFFB96F83) else Color(0xFF456B8A), Offset(w*x-radius*.46f,h*(cy+.015f)), Size(radius*.92f,radius*.48f), CornerRadius(radius))
-                    }
+                    // Keep only the shared crown; portraits are rendered below using the
+                    // same three-slot avatar treatment as the Ranking tile.
                     val crown = Path().apply {
                         moveTo(w*.42f,h*.32f); lineTo(w*.39f,h*.21f); lineTo(w*.47f,h*.26f)
                         lineTo(w*.50f,h*.17f); lineTo(w*.53f,h*.26f); lineTo(w*.61f,h*.21f)
@@ -1076,7 +1068,9 @@ private fun HomeCategoryTile(
                         val url = familyCoverUrls.getOrNull(index)
                         Box(
                             modifier = Modifier.weight(1f).size(if (index == 1) 43.dp else 39.dp)
-                                .clip(CircleShape).background(Color.White, CircleShape),
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = if (url.isNullOrBlank()) 0.12f else 1f), CircleShape)
+                                .then(Modifier),
                             contentAlignment = Alignment.Center
                         ) {
                             if (!url.isNullOrBlank()) {
