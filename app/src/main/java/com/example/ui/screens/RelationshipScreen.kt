@@ -155,7 +155,6 @@ private fun sendRelationshipInviteFree(
         val recipient = transaction.get(recipientRef)
         val pair = transaction.get(pairRef)
         val following = transaction.get(senderRef.collection("following").document(recipientId))
-        val existingInvite = transaction.get(inviteRef)
 
         require(sender.exists() && recipient.exists()) { "The selected user is unavailable." }
         require(following.exists()) {
@@ -187,14 +186,6 @@ private fun sendRelationshipInviteFree(
         if (tagType == "COUPLE") {
             require(ringId in ownedRings) { "Buy the selected Couple ring before proposing." }
         }
-        if (existingInvite.exists()) {
-            val oldStatus = existingInvite.getString("status")
-            val oldExpiry = existingInvite.getTimestamp("expiresAt")?.toDate()?.time ?: 0L
-            require(oldStatus == "REJECTED" || (oldStatus == "PENDING" && oldExpiry <= System.currentTimeMillis())) {
-                "An invitation is already pending for this friend. Wait for the reply before sending another."
-            }
-        }
-
         val now = Timestamp.now()
         val invite = hashMapOf<String, Any>(
             "pairId" to pairId,
