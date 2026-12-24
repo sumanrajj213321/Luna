@@ -370,6 +370,7 @@ fun ProfileScreen(
                 selectedFeaturedPartnerId = snapshot?.getString("partnerId").orEmpty()
             }
         val firestore = FirebaseFirestore.getInstance()
+        var familiarityByPair = emptyMap<String, Long>()
         val tagsRegistration = firestore.collection("relationship_public_tags")
             .whereArrayContains("userIds", profile.userId)
             .addSnapshotListener { snapshot, _ ->
@@ -391,7 +392,10 @@ fun ProfileScreen(
                         compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
                             .thenBy { it["tagType"].orEmpty() }
                     )
-                allRelationshipTags = tags
+                allRelationshipTags = tags.map { tag ->
+                    val points = familiarityByPair[tag["pairId"]] ?: 0L
+                    tag.toMutableMap().apply { this["familiarityPoints"] = points.toString() }
+                }
                 val featured = tags.firstOrNull { it["partnerId"] == currentFeaturedPartnerId }
                     ?: tags.firstOrNull { it["tagType"] == "COUPLE" }
                     ?: tags.firstOrNull()
@@ -405,7 +409,7 @@ fun ProfileScreen(
         val familiarityRegistration = firestore.collection("relationship_pairs")
             .whereArrayContains("userIds", profile.userId)
             .addSnapshotListener { snapshot, _ ->
-                val familiarityByPair = snapshot?.documents.orEmpty().associate {
+                familiarityByPair = snapshot?.documents.orEmpty().associate {
                     it.id to (it.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
                 }
                 allRelationshipTags = allRelationshipTags.map { tag ->
