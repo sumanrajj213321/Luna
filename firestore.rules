@@ -2431,7 +2431,8 @@ service cloud.firestore {
         incoming().partnerId is string && incoming().partnerId != userId &&
         incoming().tagPairId is string &&
         incoming().createdAt == request.time &&
-        incoming().keys().hasOnly(['userId', 'partnerId', 'tagPairId', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'partnerId', 'tagPairId', 'pairId', 'createdAt']) &&
+        incoming().pairId == getAfter(/databases/$(database)/documents/relationship_tag_pairs/$(incoming().tagPairId)).data.pairId &&
         existsAfter(/databases/$(database)/documents/relationship_tag_pairs/$(incoming().tagPairId)) &&
         getAfter(/databases/$(database)/documents/relationship_tag_pairs/$(incoming().tagPairId)).data.status == 'ACTIVE' &&
         getAfter(/databases/$(database)/documents/relationship_tag_pairs/$(incoming().tagPairId)).data.tagType == 'COUPLE' &&
