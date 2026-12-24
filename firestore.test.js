@@ -621,6 +621,18 @@ test("Relationship invitations are follow-only and only the invited user can res
       ringId: "butterfly_love",
       ringName: "Butterfly Love",
     });
+    tx.set(bobDb.collection("relationship_couple_locks").doc(ALICE_UID), {
+      userId: ALICE_UID,
+      partnerId: BOB_UID,
+      tagPairId: pairId,
+      createdAt: now,
+    });
+    tx.set(bobDb.collection("relationship_couple_locks").doc(BOB_UID), {
+      userId: BOB_UID,
+      partnerId: ALICE_UID,
+      tagPairId: pairId,
+      createdAt: now,
+    });
     tx.set(bobDb.collection("relationship_public_tags").doc(pairId), {
       tagPairId: pairId,
       basePairId: pairId,
