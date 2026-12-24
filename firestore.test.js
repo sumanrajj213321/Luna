@@ -469,6 +469,13 @@ test("Only the owner can feature a partner from an ACTIVE relationship pair", as
   );
 });
 
+test("Relationship participants can check a missing per-tag state document before creating a tag", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  await assertSucceeds(
+    aliceDb.collection("relationship_tag_pairs").doc("b".repeat(64)).get()
+  );
+});
+
 test("Relationship invitations are follow-only and only the invited user can respond", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
