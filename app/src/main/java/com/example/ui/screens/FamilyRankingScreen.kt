@@ -37,7 +37,7 @@ private data class FamilyRankingEntry(
 private fun rankingFamilyCapacity(level: Int): Int = level.coerceIn(1, 30) * 50
 
 @Composable
-fun FamilyRankingScreen(onBack: () -> Unit, onOpenMyFamily: () -> Unit = {}) {
+fun FamilyRankingScreen(onBack: () -> Unit, onOpenMyFamily: () -> Unit = {}, onOpenFamily: (String) -> Unit = {}) {
     val db = remember { FirebaseFirestore.getInstance() }
     val user = FirebaseAuth.getInstance().currentUser
     val userId = user?.uid.orEmpty()
@@ -227,7 +227,7 @@ fun FamilyRankingScreen(onBack: () -> Unit, onOpenMyFamily: () -> Unit = {}) {
                     val rank = index + 1
                     val progress = (family.levelExp.toFloat() / family.levelRequiredExp.toFloat()).coerceIn(0f, 1f)
                     Surface(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { selectedFamily = family },
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onOpenFamily(family.id) },
                         color = Color(0xFFF8F6FB),
                         shape = RoundedCornerShape(16.dp)
                     ) {
@@ -266,32 +266,4 @@ fun FamilyRankingScreen(onBack: () -> Unit, onOpenMyFamily: () -> Unit = {}) {
         }
     }
 
-    selectedFamily?.let { family ->
-        AlertDialog(
-            onDismissRequest = { selectedFamily = null },
-            title = { Text(family.name, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    AsyncImage(
-                        model = family.coverUrl.takeIf { it.isNotBlank() },
-                        contentDescription = family.name,
-                        modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(12.dp)),
-                        contentScale = ContentScale.Crop
-                    )
-                    Text("Level ${family.level}  •  ${family.memberCount}/${rankingFamilyCapacity(family.level.toInt())} members")
-                    Text("Total EXP ${String.format("%,d", family.totalExp)}")
-                    Text(if (family.requiresApproval) "Joining requires Family owner approval." else "Anyone can join while seats are available.")
-                    if (family.bulletin.isNotBlank()) Text(family.bulletin)
-                    if (family.tags.isNotEmpty()) Text("Tags: ${family.tags.joinToString(" • ")}")
-                    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                }
-            },
-            confirmButton = {
-                JoinAction(family)
-            },
-            dismissButton = {
-                TextButton(onClick = { selectedFamily = null }) { Text("Close") }
-            }
-        )
-    }
 }
