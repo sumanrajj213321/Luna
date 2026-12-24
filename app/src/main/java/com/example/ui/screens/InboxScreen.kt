@@ -2215,16 +2215,28 @@ private fun ChatDetailScreen(
             gifError = ""
             gifScope.launch {
                 try {
+                    val apiKey = com.example.BuildConfig.GIPHY_API_KEY.trim()
+                    if (apiKey.isBlank()) {
+                        gifResults = emptyList()
+                        gifError = "GIF service is not configured. Add GIPHY_API_KEY to GitHub Actions secrets and rebuild."
+                        return@launch
+                    }
                     val items = withContext(Dispatchers.IO) {
                         val encoded = java.net.URLEncoder.encode(query.trim(), "UTF-8")
                         val endpoint = if (encoded.isBlank()) "trending" else "search"
                         val queryPart = if (encoded.isBlank()) "" else "&q=$encoded"
-                        val requestUrl = "https://api.giphy.com/v1/gifs/$endpoint?api_key=${com.example.BuildConfig.GIPHY_API_KEY}&limit=30&rating=pg$queryPart"
+                        val requestUrl = "https://api.giphy.com/v1/gifs/$endpoint?api_key=$apiKey&limit=30&rating=pg$queryPart"
                         val connection = java.net.URL(requestUrl).openConnection() as java.net.HttpURLConnection
                         connection.connectTimeout = 12000
                         connection.readTimeout = 12000
                         try {
-                            val json = org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                            val responseCode = connection.responseCode
+                            val responseStream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
+                            val responseText = responseStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                            if (responseCode !in 200..299) {
+                                throw IllegalStateException("GIPHY request failed (HTTP $responseCode). Check the API key.")
+                            }
+                            val json = org.json.JSONObject(responseText)
                             val data = json.getJSONArray("data")
                             (0 until data.length()).mapNotNull { index ->
                                 val item = data.getJSONObject(index)
