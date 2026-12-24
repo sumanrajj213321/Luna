@@ -742,7 +742,7 @@ private fun AuthenticatedVibePlayApp(
 
 
                                 composable("family_rankings") {
-                                    FamilyRankingScreen(onBack = { navController.popBackStack() })
+                                    FamilyRankingScreen(onBack = { navController.popBackStack() }, onOpenMyFamily = { navController.navigate("family") })
                                 }
                                 composable("admin-events") {
                                     AdminEventsScreen(
