@@ -284,13 +284,20 @@ class InboxRepository(
             require(cleanText.isNotEmpty() || isImage) { "Enter a message or pick an image." }
 
             val convRef = db.collection("conversations").document(conversation.id)
-            require(uid in conversation.participantIds) { "You are not a member of this conversation." }
+            // Always use current membership from Firestore, not a potentially stale
+            // Conversation object retained by the Inbox screen.
+            val latest = convRef.get().await()
+            check(latest.exists()) { "This conversation no longer exists." }
+            @Suppress("UNCHECKED_CAST")
+            val currentParticipantIds = (latest.get("participantIds") as? List<String>)
+                ?.distinct()?.take(50) ?: emptyList()
+            check(uid in currentParticipantIds) { "You are no longer a member of this conversation." }
+
             val msgRef = convRef.collection("messages").document()
             val preview = if (isImage && cleanText.isEmpty()) "[Photo]" else cleanText.take(120)
-            val recipients = conversation.participantIds.filter { it != uid }.take(49)
+            val recipients = currentParticipantIds.filter { it != uid }.take(49)
 
-            // Upload image bytes to Firebase Storage instead of embedding Base64 in
-            // Firestore documents. This keeps message documents small.
+            // Store image bytes in Firebase Storage; Firestore stores only the URL.
             val storedImageUrl = imageUri?.takeIf { it.isNotBlank() }?.let { selected ->
                 if (selected.startsWith("https://") || selected.startsWith("http://")) {
                     selected
@@ -306,33 +313,27 @@ class InboxRepository(
                 "Image link is too long to send. Please choose another photo."
             }
 
-            val updatedNames = conversation.participantNames.toMutableMap().apply {
-                put(uid, sender.username)
-            }
-            val updatedAvatars = conversation.participantAvatars.toMutableMap().apply {
-                put(uid, sender.avatarUrl)
-            }
-
-            val batch = db.batch()
             val msgPayload = mutableMapOf<String, Any>(
-                "participantIds" to conversation.participantIds,
+                "participantIds" to currentParticipantIds,
                 "senderId" to uid,
-                "senderName" to sender.username,
-                "senderAvatarUrl" to sender.avatarUrl,
-                "senderGender" to sender.gender,
+                "senderName" to sender.username.take(60),
+                "senderAvatarUrl" to sender.avatarUrl.take(500),
                 "type" to if (isImage) "IMAGE" else "TEXT",
                 "text" to cleanText,
                 "chatBubbleId" to if (!isImage) sender.activeChatBubbleId.takeIf { it.isNotBlank() }.orEmpty() else "",
                 "read" to false,
                 "createdAt" to FieldValue.serverTimestamp()
             )
+            if (sender.gender in listOf("UNSPECIFIED", "FEMALE", "MALE", "NON_BINARY")) {
+                msgPayload["senderGender"] = sender.gender
+            }
             if (replyTo != null) {
-                require(replyTo.id.isNotBlank() && replyTo.senderId in conversation.participantIds) {
+                require(replyTo.id.isNotBlank() && replyTo.senderId in currentParticipantIds) {
                     "The message you are replying to is no longer available."
                 }
-                msgPayload["replyToId"] = replyTo.id
-                msgPayload["replyToSenderId"] = replyTo.senderId
-                msgPayload["replyToSenderName"] = replyTo.senderName.take(80)
+                msgPayload["replyToId"] = replyTo.id.take(128)
+                msgPayload["replyToSenderId"] = replyTo.senderId.take(128)
+                msgPayload["replyToSenderName"] = replyTo.senderName.take(60)
                 msgPayload["replyToText"] = when {
                     replyTo.recalled -> "Message recalled"
                     replyTo.type == "IMAGE" -> "Photo"
@@ -341,41 +342,57 @@ class InboxRepository(
                 }
             }
             if (!storedImageUrl.isNullOrBlank()) msgPayload["imageUri"] = storedImageUrl
-            batch.set(msgRef, msgPayload)
-            batch.update(
-                convRef,
-                mapOf(
-                    "participantNames" to updatedNames,
-                    "participantAvatars" to updatedAvatars,
-                    "lastMessage" to if (conversation.isGroupChat) "${sender.username}: $preview".take(400) else preview,
-                    "lastSenderId" to uid,
-                    "unreadBy" to recipients,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            )
-            recipients.take(25).forEach { targetId ->
-                batch.set(
-                    db.collection("notifications").document(),
-                    mapOf(
-                        "recipientId" to targetId,
-                        "senderId" to uid,
-                        "senderName" to sender.username,
-                        "type" to "MESSAGE",
-                        "title" to if (conversation.isGroupChat) {
-                            "${conversation.groupName.ifBlank { "Group" }} · ${sender.username}".take(100)
-                        } else {
-                            sender.username.take(100)
-                        },
-                        "body" to preview.take(240),
-                        "targetId" to conversation.id,
-                        "read" to false,
-                        "createdAt" to FieldValue.serverTimestamp()
-                    )
-                )
-            }
-            batch.commit().await()
+
+            // Commit the actual message independently. Summary or notification rule
+            // failures must never roll back a successfully uploaded photo/message.
+            msgRef.set(msgPayload).await()
             uploadedImageRef = null
-            if (!isImage) ChatPushNotifier.notify("conversation", conversation.id, msgRef.id)
+
+            val names = (latest.get("participantNames") as? Map<*, *>)?.entries
+                ?.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }
+                ?.toMap()?.toMutableMap() ?: mutableMapOf()
+            val avatars = (latest.get("participantAvatars") as? Map<*, *>)?.entries
+                ?.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }
+                ?.toMap()?.toMutableMap() ?: mutableMapOf()
+            names[uid] = sender.username.take(60)
+            avatars[uid] = sender.avatarUrl.take(500)
+            try {
+                convRef.update(
+                    mapOf(
+                        "participantNames" to names,
+                        "participantAvatars" to avatars,
+                        "lastMessage" to (if (conversation.isGroupChat) "${sender.username}: $preview" else preview).take(400),
+                        "lastSenderId" to uid,
+                        "unreadBy" to recipients,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } catch (_: Exception) {
+                // Message delivery has already succeeded; summary can refresh later.
+            }
+
+            recipients.take(25).forEach { targetId ->
+                try {
+                    db.collection("notifications").document().set(
+                        mapOf(
+                            "recipientId" to targetId,
+                            "senderId" to uid,
+                            "senderName" to sender.username.take(60),
+                            "type" to "MESSAGE",
+                            "title" to if (conversation.isGroupChat) {
+                                "${conversation.groupName.ifBlank { "Group" }} · ${sender.username}".take(100)
+                            } else sender.username.take(100),
+                            "body" to preview.take(240),
+                            "targetId" to conversation.id.take(128),
+                            "read" to false,
+                            "createdAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                } catch (_: Exception) {
+                    // Notification failure must not block the chat message.
+                }
+            }
+            ChatPushNotifier.notify("conversation", conversation.id, msgRef.id)
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
