@@ -259,7 +259,10 @@ private fun sendRelationshipInviteFree(
     }.addOnSuccessListener {
         onSuccess()
     }.addOnFailureListener { error ->
-        onFailure(error.localizedMessage ?: "Could not send invitation.")
+        val firestoreError = error as? com.google.firebase.firestore.FirebaseFirestoreException
+        val code = firestoreError?.code?.name ?: error.javaClass.simpleName
+        val detail = error.localizedMessage?.takeIf { it.isNotBlank() } ?: "No additional details."
+        onFailure("Invitation failed [$code]: $detail")
     }
 }
 
