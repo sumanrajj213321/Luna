@@ -20,13 +20,26 @@ class BffSpaceRepository(
     suspend fun load(currentUserId: String): BffSpaceData {
         require(currentUserId.isNotBlank()) { "Sign in to view BFF Space." }
 
-        val currentSnapshot = firestore.collection("users")
-            .document(currentUserId).get().await()
-        val currentUser = currentSnapshot.toBondUser(currentUserId)
+        val currentUser = try {
+            firestore.collection("users")
+                .document(currentUserId).get().await().toBondUser(currentUserId)
+        } catch (error: Exception) {
+            throw IllegalStateException(
+                "BFF Space could not read your profile: ${error.localizedMessage ?: "permission denied"}",
+                error
+            )
+        }
 
-        val tagSnapshot = firestore.collection("relationship_tag_pairs")
-            .whereArrayContains("userIds", currentUserId)
-            .get().await()
+        val tagSnapshot = try {
+            firestore.collection("relationship_tag_pairs")
+                .whereArrayContains("userIds", currentUserId)
+                .get().await()
+        } catch (error: Exception) {
+            throw IllegalStateException(
+                "BFF Space could not read your relationship tags: ${error.localizedMessage ?: "permission denied"}",
+                error
+            )
+        }
 
         val tags = tagSnapshot.documents.mapNotNull { document ->
             val ids = (document.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
@@ -35,9 +48,15 @@ class BffSpaceRepository(
                 return@mapNotNull null
             }
             val partnerId = ids.firstOrNull { it != currentUserId } ?: return@mapNotNull null
-            val partnerSnapshot = firestore.collection("users").document(partnerId).get().await()
-            if (!partnerSnapshot.exists()) return@mapNotNull null
-            val partner = partnerSnapshot.toBondUser(partnerId)
+            // A stale tag must not blank the whole Relationship screen if the
+            // other account is no longer publicly readable (for example, suspended).
+            val partner = try {
+                val partnerSnapshot = firestore.collection("users").document(partnerId).get().await()
+                if (!partnerSnapshot.exists()) return@mapNotNull null
+                partnerSnapshot.toBondUser(partnerId)
+            } catch (_: Exception) {
+                return@mapNotNull null
+            }
             val type = when (document.getString("tagType")?.uppercase()) {
                 "BRO" -> BondType.BRO
                 "BESTIE" -> BondType.BESTIE
