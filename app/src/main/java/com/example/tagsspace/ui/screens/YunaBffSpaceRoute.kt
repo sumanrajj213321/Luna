@@ -22,7 +22,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 fun YunaBffSpaceRoute(
     userId: String,
     onBack: () -> Unit,
-    onOpenRelationshipInvites: () -> Unit
+    onOpenRelationshipInvites: () -> Unit,
+    startOnTagsList: Boolean = false
 ) {
     val context = LocalContext.current
     val firestore = remember {
@@ -33,7 +34,7 @@ fun YunaBffSpaceRoute(
     var loading by remember(userId) { mutableStateOf(true) }
     var error by remember(userId) { mutableStateOf<String?>(null) }
     var selectedTag by remember(userId) { mutableStateOf<BondTag?>(null) }
-    var showTagsList by remember(userId) { mutableStateOf(false) }
+    var showTagsList by remember(userId, startOnTagsList) { mutableStateOf(startOnTagsList) }
     var showProfile by remember(userId) { mutableStateOf(false) }
     var showCoupleHome by remember(userId) { mutableStateOf(false) }
 
