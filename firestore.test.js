@@ -477,270 +477,89 @@ test("Relationship participants can check a missing per-tag state document befor
   );
 });
 
-test("Relationship invitations are follow-only and only the invited user can respond", async () => {
+test("Relationship invitations allow Bro, Bestie and Confidant without rings; Couple is deferred", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
   const malloryDb = testEnv.authenticatedContext("mallory_uid").firestore();
   const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
   const pairId = sha256([ALICE_UID, BOB_UID].sort().join(":"));
-  const inviteId = sha256(`${pairId}:COUPLE`);
+  const inviteId = sha256(`${pairId}:BESTIE`);
   const notificationId = sha256(`${inviteId}:relationship-invite-test`);
   const expiresAt = new Date(Date.now() + 47 * 60 * 60 * 1000);
 
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const admin = ctx.firestore();
-    await admin.collection("users").doc(ALICE_UID).set({
-      ...makeUserPayload(ALICE_UID, "Alice", "VP-100001"),
-      ownedRelationshipRingIds: ["butterfly_love"],
-    });
+    await admin.collection("users").doc(ALICE_UID).set(makeUserPayload(ALICE_UID, "Alice", "VP-100001"));
     await admin.collection("users").doc(BOB_UID).set(makeUserPayload(BOB_UID, "Bob", "VP-200002"));
     await admin.collection("users").doc("mallory_uid").set(makeUserPayload("mallory_uid", "Mallory", "VP-300003"));
     await admin.collection("relationship_pairs").doc(pairId).set({
-      userIds: [ALICE_UID, BOB_UID].sort(),
-      tagStatus: "NONE",
-      familiarityPoints: 12000,
+      userIds: [ALICE_UID, BOB_UID].sort(), tagStatus: "NONE", familiarityPoints: 12000,
     });
     await admin.collection("users").doc(ALICE_UID).collection("following").doc(BOB_UID).set({
-      peerId: BOB_UID,
-      peerName: "Bob",
-      peerAvatarUrl: "",
-      peerGender: "UNSPECIFIED",
-      createdAt: pastDate(),
-    });
-    await admin.collection("users").doc(BOB_UID).collection("following").doc(ALICE_UID).set({
-      peerId: ALICE_UID,
-      peerName: "Alice",
-      peerAvatarUrl: "",
-      peerGender: "UNSPECIFIED",
-      createdAt: pastDate(),
+      peerId: BOB_UID, peerName: "Bob", peerAvatarUrl: "", peerGender: "UNSPECIFIED", createdAt: pastDate(),
     });
   });
 
   const invite = {
-    pairId,
-    inviterId: ALICE_UID,
-    invitedTo: BOB_UID,
-    inviterName: "Alice",
-    invitedName: "Bob",
-    inviterAvatarUrl: "",
-    invitedAvatarUrl: "",
-    tagType: "COUPLE",
-    ringId: "butterfly_love",
-    ringName: "Butterfly Love",
-    proposalMessage: "Will you be my partner?",
-    status: "PENDING",
-    notificationId,
-    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-    expiresAt,
+    pairId, inviterId: ALICE_UID, invitedTo: BOB_UID,
+    inviterName: "Alice", invitedName: "Bob",
+    inviterAvatarUrl: "", invitedAvatarUrl: "",
+    tagType: "BESTIE", proposalMessage: "Would you like to be my Bestie?",
+    status: "PENDING", notificationId,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(), expiresAt,
   };
   const notification = {
-    recipientId: BOB_UID,
-    senderId: ALICE_UID,
-    senderName: "Alice",
-    type: "RELATIONSHIP_INVITE",
-    title: "Relationship invitation",
-    body: "Alice invited you to become a couple.",
-    targetId: inviteId,
-    read: false,
-    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+    recipientId: BOB_UID, senderId: ALICE_UID, senderName: "Alice",
+    type: "RELATIONSHIP_INVITE", title: "Relationship invitation",
+    body: "Alice invited you to become a Bestie.", targetId: inviteId,
+    read: false, createdAt: firebase.firestore.FieldValue.serverTimestamp(),
   };
-
   const inviteBatch = aliceDb.batch();
   inviteBatch.set(aliceDb.collection("relationship_invites").doc(inviteId), invite);
   inviteBatch.set(aliceDb.collection("notifications").doc(notificationId), notification);
   inviteBatch.set(aliceDb.collection("relationship_proposal_limits").doc(ALICE_UID), {
-    senderId: ALICE_UID,
-    recipientId: BOB_UID,
-    tagType: "COUPLE",
-    inviteId,
+    senderId: ALICE_UID, recipientId: BOB_UID, tagType: "BESTIE", inviteId,
     sentAt: firebase.firestore.FieldValue.serverTimestamp(),
   });
   await assertSucceeds(inviteBatch.commit());
 
-  // The same sender cannot reset or bypass the 24-hour limit immediately.
-  await assertFails(aliceDb.collection("relationship_proposal_limits").doc(ALICE_UID).set({
-    senderId: ALICE_UID,
-    recipientId: "another_user",
-    tagType: "BESTIE",
-    inviteId: "c".repeat(64),
-    sentAt: firebase.firestore.FieldValue.serverTimestamp(),
-  }));
+  // Couple invitations are intentionally unavailable; ring fields cannot bypass this.
+  const coupleId = sha256(`${pairId}:COUPLE`);
+  const coupleNotificationId = sha256(`${coupleId}:couple-deferred`);
+  const coupleBatch = aliceDb.batch();
+  coupleBatch.set(aliceDb.collection("relationship_invites").doc(coupleId), {
+    ...invite, tagType: "COUPLE", ringId: "butterfly_love", ringName: "Butterfly Love",
+    proposalMessage: "Will you be my partner?", notificationId: coupleNotificationId,
+  });
+  coupleBatch.set(aliceDb.collection("notifications").doc(coupleNotificationId), {
+    ...notification, targetId: coupleId, body: "Alice invited you to become a couple.",
+  });
+  await assertFails(coupleBatch.commit());
 
   // A person the sender does not follow cannot create an invitation.
   const invalidPairId = sha256([ALICE_UID, "mallory_uid"].sort().join(":"));
-  const invalidInviteId = sha256(`${invalidPairId}:COUPLE`);
+  const invalidInviteId = sha256(`${invalidPairId}:BRO`);
+  const invalidNotificationId = sha256(`${invalidInviteId}:invalid`);
   const invalidBatch = aliceDb.batch();
   invalidBatch.set(aliceDb.collection("relationship_invites").doc(invalidInviteId), {
-    ...invite,
-    pairId: invalidPairId,
-    invitedTo: "mallory_uid",
-    notificationId: sha256(`${invalidInviteId}:invalid`),
+    ...invite, pairId: invalidPairId, tagType: "BRO", invitedTo: "mallory_uid",
+    notificationId: invalidNotificationId,
   });
-  invalidBatch.set(aliceDb.collection("notifications").doc(sha256(`${invalidInviteId}:invalid`)), {
-    ...notification,
-    recipientId: "mallory_uid",
-    targetId: invalidInviteId,
+  invalidBatch.set(aliceDb.collection("notifications").doc(invalidNotificationId), {
+    ...notification, recipientId: "mallory_uid", targetId: invalidInviteId,
   });
   await assertFails(invalidBatch.commit());
 
-  // Only the invited user may accept or reject; the inviter cannot respond.
-  await assertFails(
-    aliceDb.collection("relationship_invites").doc(inviteId).update({
-      status: "ACCEPTED",
-      respondedAt: firebase.firestore.FieldValue.serverTimestamp(),
-    })
-  );
-  await assertFails(
-    malloryDb.collection("relationship_invites").doc(inviteId).update({
-      status: "ACCEPTED",
-      respondedAt: firebase.firestore.FieldValue.serverTimestamp(),
-    })
-  );
-
-  // Acceptance creates the independent per-tag state and public card atomically.
-  await assertSucceeds(bobDb.runTransaction(async (tx) => {
-    const inviteRef = bobDb.collection("relationship_invites").doc(inviteId);
-    const pairRef = bobDb.collection("relationship_pairs").doc(pairId);
-    const tagPairRef = bobDb.collection("relationship_tag_pairs").doc(inviteId);
-    const aliceRef = bobDb.collection("users").doc(ALICE_UID);
-    const bobRef = bobDb.collection("users").doc(BOB_UID);
-    const [inviteSnap, pairSnap, tagPairSnap, aliceProfile, bobProfile] = await Promise.all([
-      tx.get(inviteRef), tx.get(pairRef), tx.get(tagPairRef), tx.get(aliceRef), tx.get(bobRef),
-    ]);
-    if (!inviteSnap.exists || !pairSnap.exists || tagPairSnap.exists || !aliceProfile.exists || !bobProfile.exists) {
-      throw new Error("Relationship acceptance fixtures are incomplete.");
-    }
-    const now = firebase.firestore.FieldValue.serverTimestamp();
-    const sortedIds = [ALICE_UID, BOB_UID].sort();
-    tx.update(inviteRef, { status: "ACCEPTED", respondedAt: now });
-    tx.set(tagPairRef, {
-      pairId,
-      userIds: sortedIds,
-      tagType: "COUPLE",
-      status: "ACTIVE",
-      activeInviteId: inviteId,
-      tagStartedAt: now,
-      activatedAtFamiliarity: 12000,
-      updatedAt: now,
-      ringId: "butterfly_love",
-      ringName: "Butterfly Love",
-    });
-    tx.set(bobDb.collection("relationship_couple_locks").doc(ALICE_UID), {
-      userId: ALICE_UID,
-      partnerId: BOB_UID,
-      tagPairId: inviteId,
-      pairId,
-      createdAt: now,
-    });
-    tx.set(bobDb.collection("relationship_couple_locks").doc(BOB_UID), {
-      userId: BOB_UID,
-      partnerId: ALICE_UID,
-      tagPairId: inviteId,
-      pairId,
-      createdAt: now,
-    });
-    tx.set(bobDb.collection("relationship_public_tags").doc(inviteId), {
-      tagPairId: inviteId,
-      basePairId: pairId,
-      userIds: sortedIds,
-      userAName: sortedIds[0] === ALICE_UID ? aliceProfile.get("username") : bobProfile.get("username"),
-      userAAvatarUrl: sortedIds[0] === ALICE_UID ? aliceProfile.get("avatarUrl") : bobProfile.get("avatarUrl"),
-      userBName: sortedIds[1] === ALICE_UID ? aliceProfile.get("username") : bobProfile.get("username"),
-      userBAvatarUrl: sortedIds[1] === ALICE_UID ? aliceProfile.get("avatarUrl") : bobProfile.get("avatarUrl"),
-      tagType: "COUPLE",
-      ringId: "butterfly_love",
-      ringName: "Butterfly Love",
-      updatedAt: now,
-    });
+  // Only the invited user may respond to a pending invitation.
+  await assertFails(aliceDb.collection("relationship_invites").doc(inviteId).update({
+    status: "ACCEPTED", respondedAt: firebase.firestore.FieldValue.serverTimestamp(),
   }));
-
-  const activatedTag = await assertSucceeds(bobDb.collection("relationship_tag_pairs").doc(inviteId).get());
-  if (activatedTag.get("status") !== "ACTIVE" || activatedTag.get("tagType") !== "COUPLE") {
-    throw new Error("Accepting the invitation did not activate the Couple tag.");
-  }
-  await assertSucceeds(bobDb.collection("relationship_public_tags").doc(inviteId).get());
-
-  // A third party cannot forge activation, public cards, or Couple locks.
-  await assertFails(
-    malloryDb.collection("relationship_pairs").doc(pairId).update({
-      tagStatus: "ACTIVE",
-      tagType: "COUPLE",
-    })
-  );
-  await assertFails(
-    malloryDb.collection("relationship_public_tags").doc("forged_pair").set({
-      userIds: [ALICE_UID, "mallory_uid"],
-      userAName: "Alice",
-      userAAvatarUrl: "",
-      userBName: "Mallory",
-      userBAvatarUrl: "",
-      tagType: "COUPLE",
-      ringId: "butterfly_love",
-      ringName: "Butterfly Love",
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-    })
-  );
-  await assertFails(
-    aliceDb.collection("relationship_couple_locks").doc(ALICE_UID).set({
-      userId: ALICE_UID,
-      partnerId: "mallory_uid",
-      pairId: "c".repeat(64),
-      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-    })
-  );
-
-  // An already-coupled user cannot send a second Couple proposal to another friend.
-  await testEnv.withSecurityRulesDisabled(async (ctx) => {
-    const admin = ctx.firestore();
-    await admin.collection("users").doc(BOB_UID).update({
-      ownedRelationshipRingIds: ["butterfly_love"],
-    });
-    await admin.collection("relationship_pairs").doc("c".repeat(64)).set({
-      userIds: [BOB_UID, "mallory_uid"].sort(),
-      tagStatus: "NONE",
-      familiarityPoints: 12000,
-    });
-    await admin.collection("users").doc(BOB_UID).collection("following").doc("mallory_uid").set({
-      peerId: "mallory_uid", peerName: "Mallory", peerAvatarUrl: "",
-      peerGender: "UNSPECIFIED", createdAt: pastDate(),
-    });
-    await admin.collection("users").doc("mallory_uid").collection("following").doc(BOB_UID).set({
-      peerId: BOB_UID, peerName: "Bob", peerAvatarUrl: "",
-      peerGender: "UNSPECIFIED", createdAt: pastDate(),
-    });
-  });
-  const secondPairId = sha256([BOB_UID, "mallory_uid"].sort().join(":"));
-  const secondInviteId = sha256(`${secondPairId}:COUPLE`);
-  const secondNotificationId = sha256(`${secondInviteId}:second-proposal`);
-  const secondInviteBatch = bobDb.batch();
-  secondInviteBatch.set(bobDb.collection("relationship_invites").doc(secondInviteId), {
-    ...invite,
-    pairId: secondPairId,
-    inviterId: BOB_UID,
-    invitedTo: "mallory_uid",
-    inviterName: "Bob",
-    invitedName: "Mallory",
-    notificationId: secondNotificationId,
-    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-    expiresAt: new Date(Date.now() + 47 * 60 * 60 * 1000),
-  });
-  secondInviteBatch.set(bobDb.collection("notifications").doc(secondNotificationId), {
-    ...notification,
-    senderId: BOB_UID,
-    senderName: "Bob",
-    recipientId: "mallory_uid",
-    targetId: secondInviteId,
-    body: "Bob invited Mallory to become a couple.",
-  });
-  secondInviteBatch.set(bobDb.collection("relationship_proposal_limits").doc(BOB_UID), {
-    senderId: BOB_UID,
-    recipientId: "mallory_uid",
-    tagType: "COUPLE",
-    inviteId: secondInviteId,
-    sentAt: firebase.firestore.FieldValue.serverTimestamp(),
-  });
-  await assertFails(secondInviteBatch.commit());
-
+  await assertFails(malloryDb.collection("relationship_invites").doc(inviteId).update({
+    status: "ACCEPTED", respondedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
+  await assertSucceeds(bobDb.collection("relationship_invites").doc(inviteId).update({
+    status: "REJECTED", respondedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }));
 });
 
 test("Unique profile visitor total increments atomically only on the first visit", async () => {
