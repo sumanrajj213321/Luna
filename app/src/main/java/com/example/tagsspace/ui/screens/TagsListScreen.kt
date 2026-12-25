@@ -44,8 +44,8 @@ fun TagsListScreen(
         Pair<BondType?, String>(null, "✨ All"),
         Pair(BondType.BRO, "🥊 Bro"),
         Pair(BondType.BESTIE, "🎀 Bestie"),
-        Pair(BondType.CONFIDENT, "🧩 Confident"),
-        Pair(BondType.LUCKY, "🍀 Siblings")
+        Pair(BondType.CONFIDENT, "🧩 Confidant"),
+        Pair(BondType.CP, "💖 Couple")
     )
 
     Scaffold(
