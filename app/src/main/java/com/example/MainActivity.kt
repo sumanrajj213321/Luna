@@ -937,7 +937,7 @@ private fun AuthenticatedVibePlayApp(
                                         onOpenNotifications = { showNotificationsSheet = true },
                                         onSignOut = signOutAction,
                                         onOpenShop = { navController.navigate("shop") },
-                                        onOpenRelationships = { navController.navigate("relationships") },
+                                        onOpenRelationships = { navController.navigate("bff_space") },
                                         onViewAllRelationshipTags = { navController.navigate("bff_tags") },
                                         onOpenCharmLevels = { navController.navigate("charm-levels") },
                                         isOfficialAdmin = isOfficialAdmin,
