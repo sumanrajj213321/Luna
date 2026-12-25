@@ -696,7 +696,12 @@ private fun RelationshipEligibleFriendRow(
     var familiarity by remember(person.peerId, currentUserId) { mutableStateOf(0L) }
     var profileLoaded by remember(person.peerId) { mutableStateOf(false) }
     var pairLoaded by remember(person.peerId, currentUserId) { mutableStateOf(false) }
-    val db = remember { FirebaseFirestore.getInstance() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val db = remember(context) {
+        FirebaseFirestore.getInstance(
+            context.applicationContext.getString(com.example.R.string.firestore_database_id)
+        )
+    }
 
     DisposableEffect(person.peerId, currentUserId) {
         val profileReg = db.collection("users").document(person.peerId)
