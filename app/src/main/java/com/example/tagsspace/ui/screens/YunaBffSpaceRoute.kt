@@ -5,10 +5,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.Button
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.example.R
@@ -39,9 +37,7 @@ fun YunaBffSpaceRoute(
     var showTagsList by remember(userId, startOnTagsList) { mutableStateOf(startOnTagsList) }
     var showProfile by remember(userId) { mutableStateOf(false) }
     var showCoupleHome by remember(userId) { mutableStateOf(false) }
-    var loadAttempt by remember(userId) { mutableIntStateOf(0) }
-
-    LaunchedEffect(userId, repository, loadAttempt) {
+    LaunchedEffect(userId, repository) {
         loading = true
         error = null
         try {
@@ -59,15 +55,7 @@ fun YunaBffSpaceRoute(
             CircularProgressIndicator()
         }
         error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            androidx.compose.foundation.layout.Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
-            ) {
-                Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
-                Button(onClick = { loadAttempt += 1 }) { Text("Try again") }
-                Button(onClick = onBack) { Text("Go back") }
-            }
+            Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
         }
         data != null && showCoupleHome && coupleTag != null -> {
             val homeData = CoupleHomeData(
