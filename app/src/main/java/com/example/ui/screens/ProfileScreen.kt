@@ -384,7 +384,7 @@ fun ProfileScreen(
                 val activeDocs = snapshot?.documents.orEmpty().filter { doc ->
                     val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
                     profile.userId in ids && ids.size == 2 &&
-                        doc.getString("status") == "ACTIVE" &&
+                        doc.getString("status") in setOf("ACTIVE", "ACCEPTED") &&
                         doc.getString("tagType") in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")
                 }
                 if (activeDocs.isEmpty()) {
