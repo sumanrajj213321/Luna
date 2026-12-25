@@ -851,7 +851,7 @@ fun ProfileScreen(
                                 RelationshipProfileTagCard(
                                     modifier = Modifier.weight(1f),
                                     tagTitle = activeTag["tagType"],
-                                    tagLevel = activeTag["familiarityPoints"]?.toLongOrNull()?.let { points -> "${String.format(java.util.Locale.US, "%,d", points)} XP" } ?: "0 XP",
+                                    tagLevel = "LV" + com.example.tagsspace.theme.BondThemes.calculateLevelFromPoints(activeTag["familiarityPoints"]?.toLongOrNull() ?: 0L),
                                     partnerName = activeTag["partnerName"].orEmpty(),
                                     partnerAvatarUrl = activeTag["partnerAvatarUrl"].orEmpty(),
                                     icon = tagIcon,
@@ -1637,7 +1637,7 @@ private fun ProfileSettingsRow(
 private fun RelationshipProfileTagCard(
     modifier: Modifier = Modifier,
     tagTitle: String? = null,
-    tagLevel: String = "LV-1",
+    tagLevel: String = "LV1",
     ownerName: String = "",
     ownerAvatarUrl: String = "",
     partnerName: String = "",
@@ -1645,41 +1645,62 @@ private fun RelationshipProfileTagCard(
     icon: ImageVector?,
     onClick: () -> Unit
 ) {
-    val active = !tagTitle.isNullOrBlank()
-    val isCouple = tagTitle.equals("COUPLE", ignoreCase = true)
-    val accent = when (tagTitle?.uppercase()) {
-        "COUPLE" -> Color(0xFFE45B91)
-        "BRO" -> Color(0xFF8970DC)
-        "BESTIE" -> Color(0xFFE36DAA)
-        else -> Color(0xFF39BFA5)
+    val bondType = when (tagTitle?.uppercase()) {
+        "COUPLE" -> BondType.CP
+        "BESTIE" -> BondType.BESTIE
+        "BRO" -> BondType.BRO
+        else -> BondType.LUCKY // Confidant uses the custom four-leaf clover emblem.
     }
-
-    if (isCouple && active && false) {
+    val level = tagLevel.removePrefix("LV").toIntOrNull() ?: 1
+    val cardGradient = com.example.tagsspace.theme.BondThemes.getCardGradient(bondType, level)
+    val accent = com.example.tagsspace.theme.BondThemes.getPrimaryColor(bondType, level)
+    val borderColor = when (bondType) {
+        BondType.CP -> Color(0xFFFF8DBB)
+        BondType.BESTIE -> Color(0xFFFFC64D)
+        BondType.BRO -> Color(0xFF438CF5)
+        BondType.LUCKY -> Color(0xFF35C978)
+        else -> accent
+    }
+    Column(
+        modifier = modifier
+            .height(205.dp)
+            .clip(RoundedCornerShape(17.dp))
+            .background(cardGradient)
+            .border(1.5.dp, borderColor, RoundedCornerShape(17.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
         Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(178.dp)
-                .clip(RoundedCornerShape(13.dp))
-                .clickable(onClick = onClick)
+            modifier = Modifier
+                .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
+                .background(Color.Black.copy(alpha = 0.13f))
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Image(
-                painter = painterResource(R.drawable.couple_card),
-                contentDescription = "Couple relationship card",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.FillBounds
+            Text(
+                tagLevel,
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 0.4.sp
             )
+        }
 
-            // Replace the sample portrait baked into the artwork with the live partner photo.
+        BondEmblemIcon(type = bondType, size = 66.dp)
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .offset(y = 1.dp)
-                    // Cover the sample portrait embedded in the card artwork;
-                    // only the live partner avatar should remain visible.
-                    .size(60.dp)
+                    .size(49.dp)
+                    .shadow(2.dp, CircleShape)
+                    .border(2.dp, Color.White, CircleShape)
                     .clip(CircleShape)
-                    .background(Color(0xFFFFD7E8))
-                    .border(2.dp, Color(0xFFFFD58A), CircleShape),
+                    .background(Color.White),
                 contentAlignment = Alignment.Center
             ) {
                 if (partnerAvatarUrl.isNotBlank()) {
@@ -1690,148 +1711,26 @@ private fun RelationshipProfileTagCard(
                         contentScale = ContentScale.Crop
                     )
                 } else {
-                    Icon(Icons.Filled.Favorite, contentDescription = null, tint = accent)
-                }
-            }
-
-            // Show the partner's actual profile name as ordinary text.
-            // Keep any emoji or symbols that are already part of their username;
-            // do not append decorative characters or apply a special name effect.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 25.dp)
-                    .fillMaxWidth(0.82f)
-                    .height(22.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = partnerName.ifBlank { "Partner" },
-                    color = Color(0xFF9B5B79),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Normal,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    } else {
-        Column(
-            modifier = modifier
-                .clip(RoundedCornerShape(17.dp))
-                .background(
-                    if (isCouple) {
-                        Brush.verticalGradient(listOf(Color(0xFFFFE3EF), Color(0xFFFFC5DD), Color(0xFFFFEDF5)))
-                    } else {
-                        Brush.verticalGradient(listOf(Color(0xFFFFFBFF), Color(0xFFF1EAFE), Color(0xFFE7F4FF)))
-                    }
-                )
-                .border(
-                    if (isCouple) 2.dp else 1.5.dp,
-                    if (isCouple) {
-                        Brush.linearGradient(listOf(Color(0xFFFF78B5), Color(0xFFFFD58A), Color(0xFFE85A9D)))
-                    } else {
-                        Brush.linearGradient(listOf(accent.copy(alpha = 0.8f), Color(0xFF8CCFEA), accent.copy(alpha = 0.55f)))
-                    },
-                    RoundedCornerShape(17.dp)
-                )
-                .clickable(onClick = onClick)
-                .padding(horizontal = 5.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            if (active) {
-                Text(
-                    tagTitle!!.uppercase(),
-                    color = if (isCouple) Color(0xFFB51F68) else accent,
-                    fontSize = if (isCouple) 13.sp else 12.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = if (isCouple) 1.8.sp else 1.4.sp,
-                    maxLines = 1
-                )
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = if (isCouple) Color(0xFF9E245F) else Color(0xFF3A2B56),
-                    border = BorderStroke(1.dp, if (isCouple) Color(0xFFFFD58A) else Color(0xFFE8C77A))
-                ) {
-                    Text(
-                        tagLevel,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
-                        color = if (isCouple) Color(0xFFFFE7F1) else Color(0xFFFFE6A6),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.5.sp
+                    Icon(
+                        imageVector = icon ?: Icons.Filled.Person,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(25.dp)
                     )
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    listOf(ownerName to ownerAvatarUrl, partnerName to partnerAvatarUrl).forEachIndexed { index, person ->
-                        if (index == 1) {
-                            Text(
-                                "♥",
-                                modifier = Modifier.padding(top = 12.dp),
-                                color = accent,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Black
-                            )
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier.size(43.dp).clip(CircleShape)
-                                    .background(Color(0xFFE9DDF5))
-                                    .border(2.dp, Color.White, CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (person.second.isNotBlank()) {
-                                    AsyncImage(
-                                        model = person.second,
-                                        contentDescription = "${person.first} profile photo",
-                                        modifier = Modifier.fillMaxSize().clip(CircleShape),
-                                        contentScale = ContentScale.Crop
-                                    )
-                                } else {
-                                    Icon(icon ?: Icons.Filled.Favorite, contentDescription = null, tint = accent)
-                                }
-                            }
-                            Text(
-                                person.first.ifBlank { if (index == 0) "You" else "Partner" },
-                                color = Color(0xFF40344F),
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            } else {
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(29.dp)
-                        .clip(RoundedCornerShape(bottomStart = 11.dp, bottomEnd = 11.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFFB9A3ED), Color(0xFF8CBFEA), Color(0xFFB9A3ED)))),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Filled.HelpOutline, contentDescription = "Empty relationship slot", tint = Color.White, modifier = Modifier.size(19.dp))
-                }
-                Spacer(Modifier.height(20.dp))
-                Box(
-                    modifier = Modifier.size(35.dp).clip(CircleShape)
-                        .background(Brush.radialGradient(listOf(Color(0xFFB9A7E9), Color(0xFF8170B9))))
-                        .border(1.dp, Color.White.copy(alpha = 0.95f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Filled.HelpOutline, contentDescription = "Relationship slot", tint = Color.White, modifier = Modifier.size(22.dp))
-                }
             }
+            Text(
+                partnerName.ifBlank { "User" },
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
+
 @Composable
 private fun ProfileQuickAction(
     icon: ImageVector,
