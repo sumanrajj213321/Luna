@@ -200,6 +200,7 @@ fun ProfileScreen(
     onSignOut: () -> Unit,
     onOpenShop: () -> Unit = {},
     onOpenRelationships: () -> Unit = {},
+    onViewAllRelationshipTags: () -> Unit = {},
     onOpenCharmLevels: () -> Unit = {},
     isOfficialAdmin: Boolean = false,
     onOpenAdmin: () -> Unit = {}
@@ -817,22 +818,32 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("BFF Space", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                    Icon(
-                        Icons.Filled.ChevronRight,
-                        contentDescription = "Open BFF Space",
-                        tint = Color(0xFFAAAAAA),
-                        modifier = Modifier.size(25.dp)
-                    )
+                    Row(
+                        modifier = Modifier.clickable(onClick = onViewAllRelationshipTags),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text("View all", color = Color(0xFF8170B9), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Icon(
+                            Icons.Filled.ChevronRight,
+                            contentDescription = "View all relationship tags",
+                            tint = Color(0xFF8170B9),
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
                 }
-                val relationshipSlots = listOf(
-                    "CONFIDANT" to Icons.Filled.Verified,
-                    "BESTIE" to Icons.Filled.Star,
-                    "BRO" to Icons.Filled.HelpOutline,
-                    "COUPLE" to Icons.Filled.Favorite
-                ).mapNotNull { (tagType, tagIcon) ->
-                    allRelationshipTags.firstOrNull { it["tagType"]?.equals(tagType, ignoreCase = true) == true }
-                        ?.let { activeTag -> tagType to (tagIcon to activeTag) }
-                }
+                val relationshipSlots = allRelationshipTags
+                    .sortedByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
+                    .take(3)
+                    .map { activeTag ->
+                        val tagIcon = when (activeTag["tagType"]?.uppercase()) {
+                            "CONFIDANT" -> Icons.Filled.Verified
+                            "BESTIE" -> Icons.Filled.Star
+                            "BRO" -> Icons.Filled.HelpOutline
+                            else -> Icons.Filled.Favorite
+                        }
+                        tagIcon to activeTag
+                    }
                 if (relationshipSlots.isEmpty()) {
                     Text(
                         "No active tags yet. Open BFF Space to create a bond.",
@@ -846,8 +857,7 @@ fun ProfileScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-                            rowSlots.forEach { (_, iconAndTag) ->
-                                val (tagIcon, activeTag) = iconAndTag
+                            rowSlots.forEach { (tagIcon, activeTag) ->
                                 RelationshipProfileTagCard(
                                     modifier = Modifier.weight(1f),
                                     tagTitle = activeTag["tagType"],
