@@ -13,12 +13,12 @@ object BondThemes {
     )
     val BroLightBg = Color(0xFFEDF5FF)
 
-    val BestiePrimary = Color(0xFFFF3366)
-    val BestieSecondary = Color(0xFFFB7185)
+    val BestiePrimary = Color(0xFF7C3AED)
+    val BestieSecondary = Color(0xFFA78BFA)
     val BestieCardGradient = Brush.verticalGradient(
-        colors = listOf(Color(0xFFFB7185), Color(0xFFF43F5E))
+        colors = listOf(Color(0xFFA78BFA), Color(0xFF7C3AED), Color(0xFF6D28D9))
     )
-    val BestieLightBg = Color(0xFFFFF0F3)
+    val BestieLightBg = Color(0xFFF3E8FF)
 
     val ConfidentPrimary = Color(0xFF9333EA)
     val ConfidentSecondary = Color(0xFFC084FC)
