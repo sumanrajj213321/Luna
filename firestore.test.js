@@ -5,6 +5,7 @@ const {
 } = require("@firebase/rules-unit-testing");
 const { test, before, after, beforeEach } = require("node:test");
 const fs = require("node:fs");
+const crypto = require("node:crypto");
 const firebase = require("firebase/compat/app");
 require("firebase/compat/firestore");
 
@@ -480,8 +481,10 @@ test("Relationship invitations are follow-only and only the invited user can res
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
   const malloryDb = testEnv.authenticatedContext("mallory_uid").firestore();
-  const pairId = "a".repeat(64);
-  const notificationId = "relationship-invite-test";
+  const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
+  const pairId = sha256([ALICE_UID, BOB_UID].sort().join(":"));
+  const inviteId = sha256(`${pairId}:COUPLE`);
+  const notificationId = sha256(`${inviteId}:relationship-invite-test`);
   const expiresAt = new Date(Date.now() + 47 * 60 * 60 * 1000);
 
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -537,19 +540,19 @@ test("Relationship invitations are follow-only and only the invited user can res
     type: "RELATIONSHIP_INVITE",
     title: "Relationship invitation",
     body: "Alice invited you to become a couple.",
-    targetId: pairId,
+    targetId: inviteId,
     read: false,
     createdAt: firebase.firestore.FieldValue.serverTimestamp(),
   };
 
   const inviteBatch = aliceDb.batch();
-  inviteBatch.set(aliceDb.collection("relationship_invites").doc(pairId), invite);
+  inviteBatch.set(aliceDb.collection("relationship_invites").doc(inviteId), invite);
   inviteBatch.set(aliceDb.collection("notifications").doc(notificationId), notification);
   inviteBatch.set(aliceDb.collection("relationship_proposal_limits").doc(ALICE_UID), {
     senderId: ALICE_UID,
     recipientId: BOB_UID,
     tagType: "COUPLE",
-    inviteId: pairId,
+    inviteId,
     sentAt: firebase.firestore.FieldValue.serverTimestamp(),
   });
   await assertSucceeds(inviteBatch.commit());
@@ -564,30 +567,31 @@ test("Relationship invitations are follow-only and only the invited user can res
   }));
 
   // A person the sender does not follow cannot create an invitation.
-  const invalidPairId = "b".repeat(64);
+  const invalidPairId = sha256([ALICE_UID, "mallory_uid"].sort().join(":"));
+  const invalidInviteId = sha256(`${invalidPairId}:COUPLE`);
   const invalidBatch = aliceDb.batch();
-  invalidBatch.set(aliceDb.collection("relationship_invites").doc(invalidPairId), {
+  invalidBatch.set(aliceDb.collection("relationship_invites").doc(invalidInviteId), {
     ...invite,
     pairId: invalidPairId,
     invitedTo: "mallory_uid",
-    notificationId: "relationship-invite-invalid",
+    notificationId: sha256(`${invalidInviteId}:invalid`),
   });
-  invalidBatch.set(aliceDb.collection("notifications").doc("relationship-invite-invalid"), {
+  invalidBatch.set(aliceDb.collection("notifications").doc(sha256(`${invalidInviteId}:invalid`)), {
     ...notification,
     recipientId: "mallory_uid",
-    targetId: invalidPairId,
+    targetId: invalidInviteId,
   });
   await assertFails(invalidBatch.commit());
 
   // Only the invited user may accept or reject; the inviter cannot respond.
   await assertFails(
-    aliceDb.collection("relationship_invites").doc(pairId).update({
+    aliceDb.collection("relationship_invites").doc(inviteId).update({
       status: "ACCEPTED",
       respondedAt: firebase.firestore.FieldValue.serverTimestamp(),
     })
   );
   await assertFails(
-    malloryDb.collection("relationship_invites").doc(pairId).update({
+    malloryDb.collection("relationship_invites").doc(inviteId).update({
       status: "ACCEPTED",
       respondedAt: firebase.firestore.FieldValue.serverTimestamp(),
     })
@@ -595,9 +599,9 @@ test("Relationship invitations are follow-only and only the invited user can res
 
   // Acceptance creates the independent per-tag state and public card atomically.
   await assertSucceeds(bobDb.runTransaction(async (tx) => {
-    const inviteRef = bobDb.collection("relationship_invites").doc(pairId);
+    const inviteRef = bobDb.collection("relationship_invites").doc(inviteId);
     const pairRef = bobDb.collection("relationship_pairs").doc(pairId);
-    const tagPairRef = bobDb.collection("relationship_tag_pairs").doc(pairId);
+    const tagPairRef = bobDb.collection("relationship_tag_pairs").doc(inviteId);
     const aliceRef = bobDb.collection("users").doc(ALICE_UID);
     const bobRef = bobDb.collection("users").doc(BOB_UID);
     const [inviteSnap, pairSnap, tagPairSnap, aliceProfile, bobProfile] = await Promise.all([
@@ -614,7 +618,7 @@ test("Relationship invitations are follow-only and only the invited user can res
       userIds: sortedIds,
       tagType: "COUPLE",
       status: "ACTIVE",
-      activeInviteId: pairId,
+      activeInviteId: inviteId,
       tagStartedAt: now,
       activatedAtFamiliarity: 12000,
       updatedAt: now,
@@ -624,7 +628,7 @@ test("Relationship invitations are follow-only and only the invited user can res
     tx.set(bobDb.collection("relationship_couple_locks").doc(ALICE_UID), {
       userId: ALICE_UID,
       partnerId: BOB_UID,
-      tagPairId: pairId,
+      tagPairId: inviteId,
       pairId,
       createdAt: now,
     });
@@ -636,7 +640,7 @@ test("Relationship invitations are follow-only and only the invited user can res
       createdAt: now,
     });
     tx.set(bobDb.collection("relationship_public_tags").doc(pairId), {
-      tagPairId: pairId,
+      tagPairId: inviteId,
       basePairId: pairId,
       userIds: sortedIds,
       userAName: sortedIds[0] === ALICE_UID ? aliceProfile.get("username") : bobProfile.get("username"),
@@ -650,11 +654,11 @@ test("Relationship invitations are follow-only and only the invited user can res
     });
   }));
 
-  const activatedTag = await assertSucceeds(bobDb.collection("relationship_tag_pairs").doc(pairId).get());
+  const activatedTag = await assertSucceeds(bobDb.collection("relationship_tag_pairs").doc(inviteId).get());
   if (activatedTag.get("status") !== "ACTIVE" || activatedTag.get("tagType") !== "COUPLE") {
     throw new Error("Accepting the invitation did not activate the Couple tag.");
   }
-  await assertSucceeds(bobDb.collection("relationship_public_tags").doc(pairId).get());
+  await assertSucceeds(bobDb.collection("relationship_public_tags").doc(inviteId).get());
 
   // A third party cannot forge activation, public cards, or Couple locks.
   await assertFails(
@@ -705,32 +709,34 @@ test("Relationship invitations are follow-only and only the invited user can res
       peerGender: "UNSPECIFIED", createdAt: pastDate(),
     });
   });
-  const secondPairId = "c".repeat(64);
+  const secondPairId = sha256([BOB_UID, "mallory_uid"].sort().join(":"));
+  const secondInviteId = sha256(`${secondPairId}:COUPLE`);
+  const secondNotificationId = sha256(`${secondInviteId}:second-proposal`);
   const secondInviteBatch = bobDb.batch();
-  secondInviteBatch.set(bobDb.collection("relationship_invites").doc(secondPairId), {
+  secondInviteBatch.set(bobDb.collection("relationship_invites").doc(secondInviteId), {
     ...invite,
     pairId: secondPairId,
     inviterId: BOB_UID,
     invitedTo: "mallory_uid",
     inviterName: "Bob",
     invitedName: "Mallory",
-    notificationId: "second-couple-proposal",
+    notificationId: secondNotificationId,
     createdAt: firebase.firestore.FieldValue.serverTimestamp(),
     expiresAt: new Date(Date.now() + 47 * 60 * 60 * 1000),
   });
-  secondInviteBatch.set(bobDb.collection("notifications").doc("second-couple-proposal"), {
+  secondInviteBatch.set(bobDb.collection("notifications").doc(secondNotificationId), {
     ...notification,
     senderId: BOB_UID,
     senderName: "Bob",
     recipientId: "mallory_uid",
-    targetId: secondPairId,
+    targetId: secondInviteId,
     body: "Bob invited Mallory to become a couple.",
   });
   secondInviteBatch.set(bobDb.collection("relationship_proposal_limits").doc(BOB_UID), {
     senderId: BOB_UID,
     recipientId: "mallory_uid",
     tagType: "COUPLE",
-    inviteId: secondPairId,
+    inviteId: secondInviteId,
     sentAt: firebase.firestore.FieldValue.serverTimestamp(),
   });
   await assertFails(secondInviteBatch.commit());
