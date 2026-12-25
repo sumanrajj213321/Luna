@@ -497,10 +497,11 @@ test("Relationship participants can list only their own per-tag relationship doc
   await assertSucceeds(
     aliceDb.collection("relationship_tag_pairs").doc(tagId).get()
   );
-  await assertFails(
+  const malloryQuery = await assertSucceeds(
     malloryDb.collection("relationship_tag_pairs")
       .where("userIds", "array-contains", "mallory_uid").get()
   );
+  assert.equal(malloryQuery.empty, true);
   await assertFails(
     malloryDb.collection("relationship_tag_pairs").doc(tagId).get()
   );
