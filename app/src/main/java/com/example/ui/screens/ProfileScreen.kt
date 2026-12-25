@@ -388,50 +388,11 @@ fun ProfileScreen(
                         doc.getString("tagType")?.uppercase() in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")
                 }
                 if (activeDocs.isEmpty()) {
-                    // Older accepted Couple bonds live in relationship_public_tags.
-                    // Fall back to that collection so existing bonds remain visible.
-                    firestore.collection("relationship_public_tags")
-                        .whereArrayContains("userIds", profile.userId).get()
-                        .addOnSuccessListener { legacy ->
-                            val docs = legacy.documents.filter { doc ->
-                                val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
-                                ids.size == 2 && profile.userId in ids &&
-                                    doc.getString("tagType")?.uppercase() in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")
-                            }
-                            if (docs.isEmpty()) {
-                                allRelationshipTags = emptyList()
-                                linkedPartnerId = ""
-                                linkedPartnerName = ""
-                                linkedPartnerAvatar = ""
-                                linkedTagType = ""
-                            } else docs.forEach { doc ->
-                                val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
-                                val partnerId = ids.firstOrNull { it != profile.userId } ?: return@forEach
-                                firestore.collection("users").document(partnerId).get()
-                                    .addOnSuccessListener { partner ->
-                                        if (!partner.exists()) return@addOnSuccessListener
-                                        val tag = mapOf(
-                                            "partnerId" to partnerId,
-                                            "partnerName" to partner.getString("username").orEmpty(),
-                                            "partnerAvatarUrl" to partner.getString("avatarUrl").orEmpty(),
-                                            "tagType" to doc.getString("tagType").orEmpty().uppercase(),
-                                            "pairId" to doc.id,
-                                            "tagPairId" to doc.id,
-                                            "familiarityPoints" to "0"
-                                        )
-                                        allRelationshipTags = (allRelationshipTags.filterNot { it["tagPairId"] == doc.id } + tag)
-                                            .sortedBy { if (it["tagType"] == "COUPLE") 0 else 1 }
-                                        val featured = allRelationshipTags.firstOrNull()
-                                        linkedPartnerId = featured?.get("partnerId").orEmpty()
-                                        linkedPartnerName = featured?.get("partnerName").orEmpty()
-                                        linkedPartnerAvatar = featured?.get("partnerAvatarUrl").orEmpty()
-                                        linkedTagType = featured?.get("tagType").orEmpty()
-                                    }
-                            }
-                        }
-                        .addOnFailureListener {
-                            relationshipFeatureStatus = "Unable to load relationship tags."
-                        }
+                    allRelationshipTags = emptyList()
+                    linkedPartnerId = ""
+                    linkedPartnerName = ""
+                    linkedPartnerAvatar = ""
+                    linkedTagType = ""
                 } else {
                     activeDocs.forEach { doc ->
                         val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
