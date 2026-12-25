@@ -151,7 +151,11 @@ private fun sendRelationshipInviteFree(
     val pairRef = firestore.collection("relationship_pairs").document(pairId)
     val inviteRef = firestore.collection("relationship_invites").document(inviteId)
     val proposalLimitRef = firestore.collection("relationship_proposal_limits").document(senderId)
-    // Unique per attempt while satisfying the 64-character lowercase-hex notification rule.\n    val notificationId = MessageDigest.getInstance("SHA-256")\n        .digest((inviteId + ":" + System.currentTimeMillis().toString()).toByteArray())\n        .joinToString("") { "%02x".format(it) }\n    val notificationRef = firestore.collection("notifications").document(notificationId)
+    // Unique per attempt while satisfying the 64-character lowercase-hex notification rule.
+    val notificationId = MessageDigest.getInstance("SHA-256")
+        .digest((inviteId + ":" + System.currentTimeMillis().toString()).toByteArray())
+        .joinToString("") { "%02x".format(it) }
+    val notificationRef = firestore.collection("notifications").document(notificationId)
 
     firestore.runTransaction { transaction ->
         val sender = transaction.get(senderRef)
