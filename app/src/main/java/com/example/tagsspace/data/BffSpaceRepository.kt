@@ -26,57 +26,50 @@ class BffSpaceRepository(
             .document(currentUserId).get().await()
         val currentUser = currentSnapshot.toBondUser(currentUserId)
 
+        // Keep legacy Couple cards visible while the app migrates to per-tag records.
         val tagSnapshot = firestore.collection("relationship_tag_pairs")
-            .whereArrayContains("userIds", currentUserId)
-            .get().await()
+            .whereArrayContains("userIds", currentUserId).get().await()
+        val legacySnapshot = firestore.collection("relationship_public_tags")
+            .whereArrayContains("userIds", currentUserId).get().await()
 
-        val acceptedTags = tagSnapshot.documents.filter { document ->
-            val status = document.getString("status")?.uppercase()
-            val ids = (document.get("userIds") as? List<*>)
-                ?.filterIsInstance<String>().orEmpty()
-            ids.size == 2 && currentUserId in ids &&
-                (status == "ACTIVE" || status == "ACCEPTED")
+        data class TagRecord(val id: String, val ids: List<String>, val type: String, val started: Date?, val points: Long)
+        val records = tagSnapshot.documents.mapNotNull { doc ->
+            val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
+            val status = doc.getString("status")?.uppercase()
+            if (ids.size != 2 || currentUserId !in ids || status !in setOf("ACTIVE", "ACCEPTED")) null
+            else TagRecord(doc.id, ids, doc.getString("tagType")?.uppercase().orEmpty(),
+                doc.getTimestamp("createdAt")?.toDate(),
+                doc.getLong("intimacyPoints") ?: doc.getLong("familiarityPoints") ?: 0L)
+        } + legacySnapshot.documents.mapNotNull { doc ->
+            val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
+            if (ids.size != 2 || currentUserId !in ids) null
+            else TagRecord(doc.getString("tagPairId") ?: doc.id, ids,
+                doc.getString("tagType")?.uppercase().orEmpty(), doc.getTimestamp("updatedAt")?.toDate(), 0L)
         }
-
-        val tags = acceptedTags.mapNotNull { document ->
-            val ids = (document.get("userIds") as? List<*>)
-                ?.filterIsInstance<String>().orEmpty()
-            val partnerId = ids.firstOrNull { it != currentUserId } ?: return@mapNotNull null
+        val uniqueRecords = records.distinctBy { record ->
+            record.type + ":" + record.ids.filter { it != currentUserId }.sorted().joinToString(":")
+        }
+        val tags = uniqueRecords.mapNotNull { record ->
+            val partnerId = record.ids.firstOrNull { it != currentUserId } ?: return@mapNotNull null
             val partnerSnapshot = firestore.collection("users").document(partnerId).get().await()
             if (!partnerSnapshot.exists()) return@mapNotNull null
-
             val partner = partnerSnapshot.toBondUser(partnerId)
-            val type = when (document.getString("tagType")?.uppercase()) {
+            val type = when (record.type) {
                 "BRO" -> BondType.BRO
                 "BESTIE" -> BondType.BESTIE
                 "CONFIDANT" -> BondType.CONFIDENT
                 "COUPLE" -> BondType.CP
                 else -> return@mapNotNull null
             }
-            val started = document.getTimestamp("createdAt")?.toDate()
-            val points = document.getLong("intimacyPoints")
-                ?: document.getLong("familiarityPoints") ?: 0L
-            BondTag(
-                id = document.id,
-                userId = partner.id,
-                name = partner.name,
-                avatarUrl = partner.avatarUrl,
-                bondType = type,
-                // Keep BFF Space levels consistent with the Profile preview.
-                level = BondThemes.calculateLevelFromPoints(points.coerceAtLeast(0L)),
-                intimacyPoints = points.coerceAtLeast(0L),
-                nextLevelPoints = points.coerceAtLeast(0L),
-                startedAt = started?.let { dateFormat.format(it) } ?: "Recently",
-                daysTogether = started?.let {
+            val points = record.points.coerceAtLeast(0L)
+            BondTag(id = record.id, userId = partner.id, name = partner.name, avatarUrl = partner.avatarUrl,
+                bondType = type, level = BondThemes.calculateLevelFromPoints(points),
+                intimacyPoints = points, nextLevelPoints = points,
+                startedAt = record.started?.let { dateFormat.format(it) } ?: "Recently",
+                daysTogether = record.started?.let {
                     ((System.currentTimeMillis() - it.time).coerceAtLeast(0L) / 86_400_000L).toInt()
-                } ?: 0,
-                isTopLevel = false
-            )
-        }.sortedWith(
-            compareByDescending<BondTag> { it.bondType == BondType.CP }
-                .thenByDescending { it.intimacyPoints }
-        )
-
+                } ?: 0, isTopLevel = false)
+        }.sortedWith(compareByDescending<BondTag> { it.bondType == BondType.CP }.thenByDescending { it.intimacyPoints))
         // The original BFF design has a separate exclusive card. Yuna's current
         // backend stores the relationship as individual accepted tag documents;
         // do not invent a second relationship or fabricate anniversary data here.
