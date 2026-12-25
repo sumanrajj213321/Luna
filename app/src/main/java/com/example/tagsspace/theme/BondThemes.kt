@@ -135,8 +135,8 @@ object BondThemes {
         LevelThresholdConfig(16, 21000000L, 27000000L),
         LevelThresholdConfig(17, 27000000L, 35000000L),
         LevelThresholdConfig(18, 35000000L, 45000000L),
-        LevelThresholdConfig(19, 45000000L, 6000000L),
-        LevelThresholdConfig(20, 60000000L, 60000000L, isTopLevel = true)
+        LevelThresholdConfig(19, 45000000L, 60000000L),
+        LevelThresholdConfig(20, 60000000L, Long.MAX_VALUE, isTopLevel = true)
     )
 
     /**
