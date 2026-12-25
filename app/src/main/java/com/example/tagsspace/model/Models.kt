@@ -3,7 +3,7 @@ package com.example.tagsspace.model
 enum class BondType(val label: String, val iconLabel: String, val emoji: String) {
     BRO("Bro", "Boxing Glove", "🥊"),
     BESTIE("Bestie", "Red Bow", "🎀"),
-    CONFIDENT("Confident", "Puzzle Piece", "🧩"),
+    CONFIDENT("Confidant", "Puzzle Piece", "🧩"),
     LUCKY("Siblings", "Four-Leaf Clover", "🍀"),
     CP("CP", "Heart & Ring", "💖")
 }
