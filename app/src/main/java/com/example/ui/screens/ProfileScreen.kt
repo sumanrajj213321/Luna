@@ -137,6 +137,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
+import androidx.compose.ui.draw.shadow
+import com.example.tagsspace.model.BondType
+import com.example.tagsspace.ui.components.BondEmblemIcon
 import com.example.service.YunaMessagingService
 import com.example.data.model.FollowEdge
 import com.example.ui.components.GiftCatalogArtwork
@@ -1722,7 +1725,7 @@ private fun RelationshipProfileTagCard(
                     )
                 } else {
                     Icon(
-                        imageVector = icon ?: Icons.Filled.Person,
+                        imageVector = icon ?: Icons.Filled.HelpOutline,
                         contentDescription = null,
                         tint = accent,
                         modifier = Modifier.size(25.dp)
