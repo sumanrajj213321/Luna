@@ -378,41 +378,35 @@ fun ProfileScreen(
             }
         val firestore = relationshipDb
         var familiarityByPair = emptyMap<String, Long>()
-        val tagsRegistration = firestore.collection("relationship_public_tags")
+        val tagsRegistration = firestore.collection("relationship_tag_pairs")
             .whereArrayContains("userIds", profile.userId)
             .addSnapshotListener { snapshot, _ ->
                 val tags = snapshot?.documents.orEmpty().mapNotNull { doc ->
                     val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
-                    if (profile.userId !in ids || ids.size != 2) return@mapNotNull null
+                    if (profile.userId !in ids || ids.size != 2 || doc.getString("status") != "ACTIVE") return@mapNotNull null
                     val isA = ids.sorted().firstOrNull() == profile.userId
                     mapOf(
                         "partnerId" to (ids.firstOrNull { it != profile.userId } ?: ""),
                         "partnerName" to (if (isA) doc.getString("userBName") else doc.getString("userAName")).orEmpty(),
                         "partnerAvatarUrl" to (if (isA) doc.getString("userBAvatarUrl") else doc.getString("userAAvatarUrl")).orEmpty(),
                         "tagType" to doc.getString("tagType").orEmpty(),
-                        "pairId" to (doc.getString("basePairId") ?: doc.id),
+                        "pairId" to doc.getString("pairId").orEmpty(),
                         "tagPairId" to doc.id,
                         "familiarityPoints" to "0"
                     )
                 }.filter { it["tagType"].orEmpty() in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT") }
-                    .sortedWith(
-                        compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
-                            .thenBy { it["tagType"].orEmpty() }
-                    )
                 allRelationshipTags = tags.map { tag ->
                     val points = familiarityByPair[tag["pairId"]] ?: 0L
                     tag.toMutableMap().apply { this["familiarityPoints"] = points.toString() }
                 }
-                val featured = tags.firstOrNull { it["partnerId"] == currentFeaturedPartnerId }
-                    ?: tags.firstOrNull { it["tagType"] == "COUPLE" }
-                    ?: tags.firstOrNull()
+                val featured = allRelationshipTags.firstOrNull { it["partnerId"] == currentFeaturedPartnerId }
+                    ?: allRelationshipTags.firstOrNull { it["tagType"] == "COUPLE" }
+                    ?: allRelationshipTags.firstOrNull()
                 linkedPartnerId = featured?.get("partnerId").orEmpty()
                 linkedPartnerName = featured?.get("partnerName").orEmpty()
                 linkedPartnerAvatar = featured?.get("partnerAvatarUrl").orEmpty()
                 linkedTagType = featured?.get("tagType").orEmpty()
             }
-        // Familiarity is stored on the shared pair aggregate. Listen once for the
-        // signed-in profile's pairs and join those values to the independent tag cards.
         val familiarityRegistration = firestore.collection("relationship_pairs")
             .whereArrayContains("userIds", profile.userId)
             .addSnapshotListener { snapshot, _ ->
