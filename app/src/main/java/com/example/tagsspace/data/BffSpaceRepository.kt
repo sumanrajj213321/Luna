@@ -26,30 +26,35 @@ class BffSpaceRepository(
             .document(currentUserId).get().await()
         val currentUser = currentSnapshot.toBondUser(currentUserId)
 
-        // Keep legacy Couple cards visible while the app migrates to per-tag records.
+        // Only the current relationship_tag_pairs schema is supported.
+        // Legacy relationship_public_tags are intentionally excluded.
         val tagSnapshot = firestore.collection("relationship_tag_pairs")
             .whereArrayContains("userIds", currentUserId).get().await()
-        val legacySnapshot = firestore.collection("relationship_public_tags")
-            .whereArrayContains("userIds", currentUserId).get().await()
-
-        data class TagRecord(val id: String, val ids: List<String>, val type: String, val started: Date?, val points: Long)
-        val records = tagSnapshot.documents.mapNotNull { doc ->
-            val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
-            val status = doc.getString("status")?.uppercase()
-            if (ids.size != 2 || currentUserId !in ids || status !in setOf("ACTIVE", "ACCEPTED")) null
-            else TagRecord(doc.id, ids, doc.getString("tagType")?.uppercase().orEmpty(),
-                doc.getTimestamp("createdAt")?.toDate(),
-                doc.getLong("intimacyPoints") ?: doc.getLong("familiarityPoints") ?: 0L)
-        } + legacySnapshot.documents.mapNotNull { doc ->
-            val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
-            if (ids.size != 2 || currentUserId !in ids) null
-            else TagRecord(doc.getString("tagPairId") ?: doc.id, ids,
-                doc.getString("tagType")?.uppercase().orEmpty(), doc.getTimestamp("updatedAt")?.toDate(), 0L)
-        }
-        val uniqueRecords = records.distinctBy { record ->
-            record.type + ":" + record.ids.filter { it != currentUserId }.sorted().joinToString(":")
-        }
-        val tags = uniqueRecords.mapNotNull { record ->
+        val tags = tagSnapshot.documents.mapNotNull { document ->
+            val ids = (document.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
+            val status = document.getString("status")?.uppercase()
+            if (ids.size != 2 || currentUserId !in ids || status !in setOf("ACTIVE", "ACCEPTED")) return@mapNotNull null
+            val partnerId = ids.firstOrNull { it != currentUserId } ?: return@mapNotNull null
+            val partnerSnapshot = firestore.collection("users").document(partnerId).get().await()
+            if (!partnerSnapshot.exists()) return@mapNotNull null
+            val partner = partnerSnapshot.toBondUser(partnerId)
+            val type = when (document.getString("tagType")?.uppercase()) {
+                "BRO" -> BondType.BRO
+                "BESTIE" -> BondType.BESTIE
+                "CONFIDANT" -> BondType.CONFIDENT
+                "COUPLE" -> BondType.CP
+                else -> return@mapNotNull null
+            }
+            val points = (document.getLong("intimacyPoints") ?: document.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
+            val started = document.getTimestamp("createdAt")?.toDate()
+            BondTag(id = document.id, userId = partner.id, name = partner.name, avatarUrl = partner.avatarUrl,
+                bondType = type, level = BondThemes.calculateLevelFromPoints(points),
+                intimacyPoints = points, nextLevelPoints = points,
+                startedAt = started?.let { dateFormat.format(it) } ?: "Recently",
+                daysTogether = started?.let { ((System.currentTimeMillis() - it.time).coerceAtLeast(0L) / 86_400_000L).toInt() } ?: 0,
+                isTopLevel = false)
+        }.sortedWith(compareByDescending<BondTag> { it.bondType == BondType.CP }.thenByDescending { it.intimacyPoints })
+ { record ->
             val partnerId = record.ids.firstOrNull { it != currentUserId } ?: return@mapNotNull null
             val partnerSnapshot = firestore.collection("users").document(partnerId).get().await()
             if (!partnerSnapshot.exists()) return@mapNotNull null
