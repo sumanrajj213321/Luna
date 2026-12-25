@@ -470,6 +470,42 @@ test("Only the owner can feature a partner from an ACTIVE relationship pair", as
   );
 });
 
+test("Relationship participants can list only their own per-tag relationship documents", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const malloryDb = testEnv.authenticatedContext("mallory_uid").firestore();
+  const tagId = "c".repeat(64);
+
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("relationship_tag_pairs").doc(tagId).set({
+      userIds: [ALICE_UID, BOB_UID],
+      tagType: "BESTIE",
+      status: "ACTIVE",
+      pairId: "test_pair",
+      activeInviteId: tagId,
+    });
+  });
+
+  await assertSucceeds(
+    aliceDb.collection("relationship_tag_pairs")
+      .where("userIds", "array-contains", ALICE_UID).get()
+  );
+  await assertSucceeds(
+    bobDb.collection("relationship_tag_pairs")
+      .where("userIds", "array-contains", BOB_UID).get()
+  );
+  await assertSucceeds(
+    aliceDb.collection("relationship_tag_pairs").doc(tagId).get()
+  );
+  await assertFails(
+    malloryDb.collection("relationship_tag_pairs")
+      .where("userIds", "array-contains", "mallory_uid").get()
+  );
+  await assertFails(
+    malloryDb.collection("relationship_tag_pairs").doc(tagId).get()
+  );
+});
+
 test("Relationship participants can check a missing per-tag state document before creating a tag", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   await assertSucceeds(
