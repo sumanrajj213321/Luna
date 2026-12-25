@@ -151,7 +151,7 @@ private fun sendRelationshipInviteFree(
     val pairRef = firestore.collection("relationship_pairs").document(pairId)
     val inviteRef = firestore.collection("relationship_invites").document(inviteId)
     val proposalLimitRef = firestore.collection("relationship_proposal_limits").document(senderId)
-    val notificationRef = firestore.collection("notifications").document()
+    // Notification IDs must satisfy the 64-character hex Firestore rule.\n    val notificationRef = firestore.collection("notifications").document(inviteId)
 
     firestore.runTransaction { transaction ->
         val sender = transaction.get(senderRef)
@@ -307,39 +307,41 @@ fun RelationshipScreen(
     }
 
     DisposableEffect(currentUserId) {
-        val tagsRegistration = firestore.collection("relationship_public_tags")
+        val tagsRegistration = firestore.collection("relationship_tag_pairs")
             .whereArrayContains("userIds", currentUserId)
-            .addSnapshotListener { tagsSnapshot, _ ->
-                val tags = tagsSnapshot?.documents.orEmpty()
-                firestore.collection("relationship_pairs")
-                    .whereArrayContains("userIds", currentUserId)
-                    .get()
-                    .addOnSuccessListener { pairsSnapshot ->
-                        val familiarityByPair = pairsSnapshot.documents.associate {
-                            it.id to (it.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
-                        }
-                        activeRelationships = tags.mapNotNull { tag ->
-                            val ids = (tag.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
-                            val partnerId = ids.firstOrNull { it != currentUserId }.orEmpty()
-                            val basePairId = tag.getString("basePairId") ?: tag.id
-                            val tagType = tag.getString("tagType").orEmpty()
-                            if (partnerId.isBlank() || tagType !in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")) {
-                                null
-                            } else {
-                                val isA = ids.sorted().firstOrNull() == currentUserId
-                                ActiveRelationshipInfo(
-                                    partnerId = partnerId,
-                                    partnerName = (if (isA) tag.getString("userBName") else tag.getString("userAName"))
-                                        .orEmpty().ifBlank { "VibePlay user" },
-                                    partnerAvatarUrl = (if (isA) tag.getString("userBAvatarUrl") else tag.getString("userAAvatarUrl"))
-                                        .orEmpty(),
-                                    tagType = tagType,
-                                    ringName = tag.getString("ringName").orEmpty(),
-                                    familiarityPoints = familiarityByPair[basePairId] ?: 0L
-                                )
-                            }
-                        }.sortedBy { if (it.tagType == "COUPLE") 0 else 1 }
+            .addSnapshotListener { tagsSnapshot, tagsError ->
+                if (tagsError != null) {
+                    activeRelationships = emptyList()
+                } else {
+                    val tags = tagsSnapshot?.documents.orEmpty().filter { tag ->
+                        val ids = (tag.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
+                        ids.size == 2 && currentUserId in ids &&
+                            tag.getString("status") == "ACTIVE" &&
+                            tag.getString("tagType") in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")
                     }
+                    firestore.collection("relationship_pairs").whereArrayContains("userIds", currentUserId).get()
+                        .addOnSuccessListener { pairs ->
+                            val familiarity = pairs.documents.associate { it.id to (it.getLong("familiarityPoints") ?: 0L) }
+                            activeRelationships = emptyList()
+                            tags.forEach { tag ->
+                                val partnerId = (tag.get("userIds") as? List<*>)?.filterIsInstance<String>()
+                                    ?.firstOrNull { it != currentUserId } ?: return@forEach
+                                firestore.collection("users").document(partnerId).get()
+                                    .addOnSuccessListener { partner ->
+                                        if (partner.exists()) {
+                                            val info = ActiveRelationshipInfo(
+                                                partnerId, partner.getString("username").orEmpty().ifBlank { "VibePlay user" },
+                                                partner.getString("avatarUrl").orEmpty(), tag.getString("tagType").orEmpty(),
+                                                tag.getString("ringName").orEmpty(), familiarity[tag.getString("pairId").orEmpty()] ?: 0L
+                                            )
+                                            activeRelationships = (activeRelationships.filterNot {
+                                                it.partnerId == partnerId && it.tagType == info.tagType
+                                            } + info).sortedBy { if (it.tagType == "COUPLE") 0 else 1 }
+                                        }
+                                    }
+                            }
+                        }
+                }
             }
         onDispose { tagsRegistration.remove() }
     }
