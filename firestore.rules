@@ -2232,7 +2232,7 @@ service cloud.firestore {
     // Free-tier client invitation path. Pair familiarity and activation remain Admin-worker controlled.
     match /relationship_invites/{inviteId} {
       function isAllowedRelationshipTag(tagType) {
-        return tagType in ['COUPLE', 'BRO', 'BESTIE', 'CONFIDANT'];
+        return tagType in ['BRO', 'BESTIE', 'CONFIDANT'];
       }
       function validRelationshipInvite(inviteId) {
         let senderPath = /databases/$(database)/documents/users/$(request.auth.uid);
@@ -2347,7 +2347,7 @@ service cloud.firestore {
         request.auth.uid == senderId &&
         incoming().senderId == senderId &&
         incoming().recipientId is string &&
-        incoming().tagType in ['COUPLE', 'BRO', 'BESTIE', 'CONFIDANT'] &&
+        incoming().tagType in ['BRO', 'BESTIE', 'CONFIDANT'] &&
         incoming().inviteId is string &&
         incoming().inviteId.matches('^[a-f0-9]{64}$') &&
         incoming().sentAt == request.time &&
@@ -2362,7 +2362,7 @@ service cloud.firestore {
         existing().sentAt <= request.time - duration.value(24, 'h') &&
         incoming().senderId == senderId &&
         incoming().recipientId is string &&
-        incoming().tagType in ['COUPLE', 'BRO', 'BESTIE', 'CONFIDANT'] &&
+        incoming().tagType in ['BRO', 'BESTIE', 'CONFIDANT'] &&
         incoming().inviteId is string &&
         incoming().inviteId.matches('^[a-f0-9]{64}$') &&
         incoming().sentAt == request.time &&
