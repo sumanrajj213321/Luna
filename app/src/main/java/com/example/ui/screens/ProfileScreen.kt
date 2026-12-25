@@ -851,9 +851,14 @@ fun ProfileScreen(
                         )
                     }
                 }
+                // Render all four independent relationship types; Couple, Bro,
+                // Bestie and Confidant must not disappear from the profile preview.
                 val relationshipSlots = allRelationshipTags
-                    .sortedByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
-                    .take(3)
+                    .sortedWith(
+                        compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
+                            .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
+                    )
+                    .take(4)
                     .map { activeTag ->
                         val tagIcon = when (activeTag["tagType"]?.uppercase()) {
                             "CONFIDANT" -> Icons.Filled.Verified
@@ -871,7 +876,7 @@ fun ProfileScreen(
                         fontSize = 13.sp
                     )
                 } else {
-                    relationshipSlots.chunked(3).forEach { rowSlots ->
+                    relationshipSlots.chunked(2).forEach { rowSlots ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(9.dp)
@@ -887,7 +892,7 @@ fun ProfileScreen(
                                     onClick = onOpenRelationships
                                 )
                             }
-                            repeat(3 - rowSlots.size) { Spacer(Modifier.weight(1f)) }
+                            repeat(2 - rowSlots.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
