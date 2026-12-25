@@ -987,11 +987,10 @@ private fun AuthenticatedVibePlayApp(
                                 }
 
                                 composable("relationships") {
-                                    YunaBffSpaceRoute(
-                                        userId = uid,
-                                        onBack = { navController.popBackStack() },
-                                        onOpenRelationshipInvites = { navController.navigate("relationships") },
-                                        startOnTagsList = true
+                                    RelationshipScreen(
+                                        currentUserId = uid,
+                                        followingList = followingList,
+                                        onBack = { navController.popBackStack() }
                                     )
                                 }
 
