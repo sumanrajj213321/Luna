@@ -4,6 +4,7 @@ import com.example.tagsspace.model.BffSpaceData
 import com.example.tagsspace.model.BondTag
 import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.BondUser
+import com.example.tagsspace.theme.BondThemes
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
@@ -31,7 +32,10 @@ class BffSpaceRepository(
 
         val acceptedTags = tagSnapshot.documents.filter { document ->
             val status = document.getString("status")?.uppercase()
-            status == null || status == "ACTIVE" || status == "ACCEPTED"
+            val ids = (document.get("userIds") as? List<*>)
+                ?.filterIsInstance<String>().orEmpty()
+            ids.size == 2 && currentUserId in ids &&
+                (status == "ACTIVE" || status == "ACCEPTED")
         }
 
         val tags = acceptedTags.mapNotNull { document ->
@@ -58,7 +62,8 @@ class BffSpaceRepository(
                 name = partner.name,
                 avatarUrl = partner.avatarUrl,
                 bondType = type,
-                level = document.getLong("level")?.toInt()?.coerceAtLeast(1) ?: 1,
+                // Keep BFF Space levels consistent with the Profile preview.
+                level = BondThemes.calculateLevelFromPoints(points.coerceAtLeast(0L)),
                 intimacyPoints = points.coerceAtLeast(0L),
                 nextLevelPoints = points.coerceAtLeast(0L),
                 startedAt = started?.let { dateFormat.format(it) } ?: "Recently",
@@ -67,7 +72,10 @@ class BffSpaceRepository(
                 } ?: 0,
                 isTopLevel = false
             )
-        }.sortedWith(compareBy<BondTag> { it.bondType == BondType.CP }.thenByDescending { it.intimacyPoints })
+        }.sortedWith(
+            compareByDescending<BondTag> { it.bondType == BondType.CP }
+                .thenByDescending { it.intimacyPoints }
+        )
 
         // The original BFF design has a separate exclusive card. Yuna's current
         // backend stores the relationship as individual accepted tag documents;
