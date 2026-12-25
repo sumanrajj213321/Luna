@@ -2453,6 +2453,8 @@ service cloud.firestore {
     // Public tag cards are created atomically with acceptance and must exactly mirror
     // the two verified profiles and the ACTIVE pair. Clients cannot edit or delete them.
     // Per-tag state allows multiple non-Couple relationships for one friend pair.
+    // Re-deployed with the participant-scoped array-contains read rule: clients may
+    // list only relationship documents whose userIds include their authenticated UID.
     match /relationship_tag_pairs/{tagPairId} {
       // A participant may check whether their deterministic per-tag document exists.
       // Missing-document reads are needed before creating a new independent tag.
