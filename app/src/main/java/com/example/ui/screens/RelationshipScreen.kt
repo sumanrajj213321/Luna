@@ -322,28 +322,33 @@ fun RelationshipScreen(
                             tag.getString("status") == "ACTIVE" &&
                             tag.getString("tagType") in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")
                     }
-                    firestore.collection("relationship_pairs").whereArrayContains("userIds", currentUserId).get()
-                        .addOnSuccessListener { pairs ->
-                            val familiarity = pairs.documents.associate { it.id to (it.getLong("familiarityPoints") ?: 0L) }
-                            activeRelationships = emptyList()
-                            tags.forEach { tag ->
-                                val partnerId = (tag.get("userIds") as? List<*>)?.filterIsInstance<String>()
-                                    ?.firstOrNull { it != currentUserId } ?: return@forEach
-                                firestore.collection("users").document(partnerId).get()
-                                    .addOnSuccessListener { partner ->
-                                        if (partner.exists()) {
-                                            val info = ActiveRelationshipInfo(
-                                                partnerId, partner.getString("username").orEmpty().ifBlank { "VibePlay user" },
-                                                partner.getString("avatarUrl").orEmpty(), tag.getString("tagType").orEmpty(),
-                                                tag.getString("ringName").orEmpty(), familiarity[tag.getString("pairId").orEmpty()] ?: 0L
-                                            )
-                                            activeRelationships = (activeRelationships.filterNot {
-                                                it.partnerId == partnerId && it.tagType == info.tagType
-                                            } + info).sortedBy { if (it.tagType == "COUPLE") 0 else 1 }
-                                        }
-                                    }
-                            }
-                        }
+                    // Active tag documents already carry the activation familiarity.
+                    // Avoid a second collection query here: the Relationship page
+                    // should not depend on reading the private pair ledger.
+                    activeRelationships = emptyList()
+                    tags.forEach { tag ->
+                        val ids = (tag.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
+                        val partnerId = ids.firstOrNull { it != currentUserId } ?: return@forEach
+                        val partnerName = when {
+                            tag.getString("userAId") == partnerId -> tag.getString("userAName")
+                            tag.getString("userBId") == partnerId -> tag.getString("userBName")
+                            else -> null
+                        }.orEmpty().ifBlank { "VibePlay user" }
+                        val partnerAvatar = when {
+                            tag.getString("userAId") == partnerId -> tag.getString("userAAvatarUrl")
+                            tag.getString("userBId") == partnerId -> tag.getString("userBAvatarUrl")
+                            else -> null
+                        }.orEmpty()
+                        val info = ActiveRelationshipInfo(
+                            partnerId, partnerName, partnerAvatar,
+                            tag.getString("tagType").orEmpty(),
+                            tag.getString("ringName").orEmpty(),
+                            tag.getLong("activatedAtFamiliarity") ?: 0L
+                        )
+                        activeRelationships = (activeRelationships.filterNot {
+                            it.partnerId == partnerId && it.tagType == info.tagType
+                        } + info).sortedBy { if (it.tagType == "COUPLE") 0 else 1 }
+                    }
                 }
             }
         onDispose { tagsRegistration.remove() }
