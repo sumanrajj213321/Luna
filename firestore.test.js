@@ -3,6 +3,7 @@ const {
   assertFails,
   assertSucceeds,
 } = require("@firebase/rules-unit-testing");
+const assert = require("node:assert/strict");
 const { test, before, after, beforeEach } = require("node:test");
 const fs = require("node:fs");
 const crypto = require("node:crypto");
