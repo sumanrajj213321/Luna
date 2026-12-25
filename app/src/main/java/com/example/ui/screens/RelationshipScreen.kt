@@ -127,12 +127,8 @@ private fun sendRelationshipInviteFree(
         onFailure("This user cannot receive an invitation.")
         return
     }
-    if (tagType !in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")) {
-        onFailure("Choose a valid relationship type.")
-        return
-    }
-    if (tagType == "COUPLE" && ringId != "butterfly_love") {
-        onFailure("Choose your owned Couple ring.")
+    if (tagType !in setOf("BRO", "BESTIE", "CONFIDANT")) {
+        onFailure("Couple invitations are temporarily unavailable. Choose Bro, Bestie or Confidant.")
         return
     }
 
@@ -375,7 +371,7 @@ fun RelationshipScreen(
                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
                 Text("Your people, your bonds", color = Color(0xFF2D2438),
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                Text("Create a Confidant, Bestie, Bro or Couple tag with a friend.",
+                Text("Choose one of four tags. Bro, Bestie and Confidant invitations are available now; Couple is coming later.",
                     color = Color(0xFF6E657A), style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     relationshipStyles.forEach { style ->
@@ -383,7 +379,14 @@ fun RelationshipScreen(
                             shape = RoundedCornerShape(14.dp),
                             color = if (selectedTagType == style.backendType) style.accent.copy(alpha = 0.24f) else style.accent.copy(alpha = 0.08f),
                             border = BorderStroke(if (selectedTagType == style.backendType) 2.dp else 1.dp, style.accent.copy(alpha = 0.75f)),
-                            modifier = Modifier.weight(1f).clickable { selectedTagType = style.backendType }
+                            modifier = Modifier.weight(1f).clickable {
+                                if (style.backendType == "COUPLE") {
+                                    statusMessage = "Couple tag is temporarily unavailable. Bro, Bestie and Confidant invitations are enabled."
+                                } else {
+                                    selectedTagType = style.backendType
+                                    statusMessage = ""
+                                }
+                            }
                         ) {
                             Column(Modifier.padding(vertical = 9.dp, horizontal = 3.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally) {
