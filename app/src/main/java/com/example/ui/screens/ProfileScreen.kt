@@ -384,8 +384,8 @@ fun ProfileScreen(
                 val activeDocs = snapshot?.documents.orEmpty().filter { doc ->
                     val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
                     profile.userId in ids && ids.size == 2 &&
-                        doc.getString("status") in setOf("ACTIVE", "ACCEPTED") &&
-                        doc.getString("tagType") in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")
+                        doc.getString("status")?.uppercase() in setOf("ACTIVE", "ACCEPTED") &&
+                        doc.getString("tagType")?.uppercase() in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")
                 }
                 if (activeDocs.isEmpty()) {
                     allRelationshipTags = emptyList()
@@ -404,7 +404,7 @@ fun ProfileScreen(
                                     "partnerId" to partnerId,
                                     "partnerName" to partner.getString("username").orEmpty(),
                                     "partnerAvatarUrl" to partner.getString("avatarUrl").orEmpty(),
-                                    "tagType" to doc.getString("tagType").orEmpty(),
+                                    "tagType" to doc.getString("tagType").orEmpty().uppercase(),
                                     "pairId" to doc.getString("pairId").orEmpty(),
                                     "tagPairId" to doc.id,
                                     "familiarityPoints" to (familiarityByPair[doc.getString("pairId").orEmpty()] ?: 0L).toString()
@@ -436,7 +436,7 @@ fun ProfileScreen(
                     it.id to (it.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
                 }
                 allRelationshipTags = allRelationshipTags.map { tag ->
-                    val points = familiarityByPair[tag["pairId"]] ?: 0L
+                    val points = familiarityByPair[tag["pairId"]] ?: tag["familiarityPoints"]?.toLongOrNull() ?: 0L
                     tag.toMutableMap().apply { this["familiarityPoints"] = points.toString() }
                 }
             }
