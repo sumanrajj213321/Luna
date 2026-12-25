@@ -841,7 +841,7 @@ fun ProfileScreen(
                         fontSize = 13.sp
                     )
                 } else {
-                    relationshipSlots.chunked(2).forEach { rowSlots ->
+                    relationshipSlots.chunked(3).forEach { rowSlots ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(9.dp)
@@ -858,7 +858,7 @@ fun ProfileScreen(
                                     onClick = onOpenRelationships
                                 )
                             }
-                            if (rowSlots.size == 1) Spacer(Modifier.weight(1f))
+                            repeat(3 - rowSlots.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
@@ -1663,12 +1663,12 @@ private fun RelationshipProfileTagCard(
     }
     Column(
         modifier = modifier
-            .height(205.dp)
+            .height(148.dp)
             .clip(RoundedCornerShape(17.dp))
             .background(cardGradient)
             .border(1.5.dp, borderColor, RoundedCornerShape(17.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 9.dp),
+            .padding(horizontal = 5.dp, vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -1676,19 +1676,19 @@ private fun RelationshipProfileTagCard(
             modifier = Modifier
                 .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
                 .background(Color.Black.copy(alpha = 0.13f))
-                .padding(horizontal = 12.dp, vertical = 4.dp),
+                .padding(horizontal = 8.dp, vertical = 3.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 tagLevel,
                 color = Color.White,
-                fontSize = 13.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = 0.4.sp
+                letterSpacing = 0.3.sp
             )
         }
 
-        BondEmblemIcon(type = bondType, size = 66.dp)
+        BondEmblemIcon(type = bondType, size = 48.dp)
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1696,7 +1696,7 @@ private fun RelationshipProfileTagCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(49.dp)
+                    .size(36.dp)
                     .shadow(2.dp, CircleShape)
                     .border(2.dp, Color.White, CircleShape)
                     .clip(CircleShape)
@@ -1722,7 +1722,7 @@ private fun RelationshipProfileTagCard(
             Text(
                 partnerName.ifBlank { "User" },
                 color = Color.White,
-                fontSize = 12.sp,
+                fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
