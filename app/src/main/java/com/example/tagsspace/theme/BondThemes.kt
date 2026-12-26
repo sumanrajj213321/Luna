@@ -6,31 +6,31 @@ import com.example.tagsspace.model.BondType
 
 object BondThemes {
 
-    val BroPrimary = Color(0xFF2B70F7)
-    val BroSecondary = Color(0xFF60A5FA)
+    val BroPrimary = Color(0xFF4C9BEF)
+    val BroSecondary = Color(0xFF9CCBFF)
     val BroCardGradient = Brush.verticalGradient(
-        colors = listOf(Color(0xFF60A5FA), Color(0xFF3B82F6))
+        colors = listOf(Color(0xFFB9DCFF), Color(0xFF82B8F5))
     )
     val BroLightBg = Color(0xFFEDF5FF)
 
-    val BestiePrimary = Color(0xFF7C3AED)
-    val BestieSecondary = Color(0xFFA78BFA)
+    val BestiePrimary = Color(0xFFEC78A7)
+    val BestieSecondary = Color(0xFFFFB5D0)
     val BestieCardGradient = Brush.verticalGradient(
-        colors = listOf(Color(0xFFA78BFA), Color(0xFF7C3AED), Color(0xFF6D28D9))
+        colors = listOf(Color(0xFFFFC5DA), Color(0xFFF69ABC))
     )
     val BestieLightBg = Color(0xFFF3E8FF)
 
-    val ConfidentPrimary = Color(0xFF9333EA)
-    val ConfidentSecondary = Color(0xFFC084FC)
+    val ConfidentPrimary = Color(0xFF48BBD1)
+    val ConfidentSecondary = Color(0xFF9BE7F0)
     val ConfidentCardGradient = Brush.verticalGradient(
-        colors = listOf(Color(0xFFC084FC), Color(0xFF9333EA))
+        colors = listOf(Color(0xFFB8F0F5), Color(0xFF79D6E4))
     )
     val ConfidentLightBg = Color(0xFFF8F0FF)
 
-    val LuckyPrimary = Color(0xFF16A34A)
-    val LuckySecondary = Color(0xFF4ADE80)
+    val LuckyPrimary = Color(0xFF54B88A)
+    val LuckySecondary = Color(0xFFA8E8C8)
     val LuckyCardGradient = Brush.verticalGradient(
-        colors = listOf(Color(0xFF4ADE80), Color(0xFF16A34A))
+        colors = listOf(Color(0xFFC9F2DD), Color(0xFF8DD9B2))
     )
     val LuckyLightBg = Color(0xFFF0FDF4)
 
