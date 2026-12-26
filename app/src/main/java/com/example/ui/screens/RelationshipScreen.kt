@@ -63,6 +63,8 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.Timestamp
 import java.util.Date
+import java.security.MessageDigest
+import java.util.UUID
 
 private data class RelationshipStyle(
     val title: String,
@@ -111,6 +113,11 @@ private fun purchaseCoupleRing(
     }
 }
 
+private fun relationshipHash(value: String): String =
+    MessageDigest.getInstance("SHA-256")
+        .digest(value.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
+
 private fun sendRelationshipInviteFree(
     firestore: FirebaseFirestore,
     senderId: String,
@@ -125,25 +132,98 @@ private fun sendRelationshipInviteFree(
         onFailure("This user cannot receive an invitation.")
         return
     }
-    if (tagType !in setOf("BRO", "BESTIE", "CONFIDANT", "COUPLE")) {
-        onFailure("Choose a valid relationship tag.")
+    if (tagType !in setOf("BRO", "BESTIE", "CONFIDANT")) {
+        onFailure("Couple invitations need the Couple service. Choose Bro, Bestie or Confidant for the free invite.")
         return
     }
-    val payload = hashMapOf<String, Any>(
-        "otherUserId" to recipientId,
-        "tagType" to tagType,
-        "proposalMessage" to proposalMessage.trim().take(300)
-    )
-    if (tagType == "COUPLE") payload["ringId"] = ringId
-    com.google.firebase.functions.FirebaseFunctions.getInstance("asia-south1")
-        .getHttpsCallable("sendRelationshipInvite")
-        .call(payload)
-        .addOnSuccessListener { onSuccess() }
-        .addOnFailureListener { error ->
-            val detail = error.localizedMessage?.takeIf { it.isNotBlank() }
-                ?: "Please try again."
-            onFailure("Invitation failed: $detail")
+
+    val senderRef = firestore.collection("users").document(senderId)
+    val recipientRef = firestore.collection("users").document(recipientId)
+    val pairId = relationshipHash(listOf(senderId, recipientId).sorted().joinToString(":"))
+    val pairRef = firestore.collection("relationship_pairs").document(pairId)
+    val followingRef = senderRef.collection("following").document(recipientId)
+    val limitRef = firestore.collection("relationship_proposal_limits").document(senderId)
+    val inviteId = relationshipHash("$senderId:$recipientId:$tagType:${UUID.randomUUID()}")
+    val inviteRef = firestore.collection("relationship_invites").document(inviteId)
+    val notificationId = UUID.randomUUID().toString().replace("-", "")
+    val notificationRef = firestore.collection("notifications").document(notificationId)
+    val now = Date()
+    val expiresAt = Timestamp(Date(now.time + 48L * 60L * 60L * 1000L))
+    val cleanMessage = proposalMessage.trim().take(300)
+
+    firestore.runTransaction { transaction ->
+        val sender = transaction.get(senderRef)
+        val recipient = transaction.get(recipientRef)
+        val pair = transaction.get(pairRef)
+        val following = transaction.get(followingRef)
+        val limit = transaction.get(limitRef)
+        require(sender.exists() && recipient.exists()) { "The selected user is unavailable." }
+        require(sender.getString("accountStatus") == null || sender.getString("accountStatus") == "ACTIVE") {
+            "Your account is not active."
         }
+        require(recipient.getString("accountStatus") == null || recipient.getString("accountStatus") == "ACTIVE") {
+            "The selected user is unavailable."
+        }
+        require(following.exists()) { "You can invite only users you follow." }
+        require(pair.exists()) { "Build at least 5,000 familiarity with this friend first." }
+        val familiarity = pair.getLong("familiarityPoints") ?: 0L
+        require(familiarity >= 5_000L) { "You need 5,000 familiarity for this tag." }
+        require(pair.getString("tagStatus") != "ACTIVE") {
+            "You already have an active relationship tag with this user."
+        }
+        val pendingInviteId = pair.getString("pendingInviteId")
+        require(pendingInviteId.isNullOrBlank()) {
+            "A relationship invitation is already pending for this friend."
+        }
+        val lastSent = limit.getTimestamp("sentAt")
+        require(lastSent == null || lastSent.toDate().time <= now.time - 24L * 60L * 60L * 1000L) {
+            "You can send one relationship proposal every 24 hours."
+        }
+
+        val senderName = sender.getString("username").orEmpty().ifBlank { "VibeUser" }.take(60)
+        val recipientName = recipient.getString("username").orEmpty().ifBlank { "VibeUser" }.take(60)
+        val senderAvatar = sender.getString("avatarUrl").orEmpty().take(2048)
+        val recipientAvatar = recipient.getString("avatarUrl").orEmpty().take(2048)
+
+        transaction.set(inviteRef, hashMapOf<String, Any>(
+            "pairId" to pairId,
+            "inviterId" to senderId,
+            "invitedTo" to recipientId,
+            "inviterName" to senderName,
+            "invitedName" to recipientName,
+            "inviterAvatarUrl" to senderAvatar,
+            "invitedAvatarUrl" to recipientAvatar,
+            "tagType" to tagType,
+            "status" to "PENDING",
+            "notificationId" to notificationId,
+            "createdAt" to FieldValue.serverTimestamp(),
+            "expiresAt" to expiresAt,
+            "proposalMessage" to cleanMessage
+        ))
+        transaction.set(notificationRef, hashMapOf<String, Any>(
+            "recipientId" to recipientId,
+            "senderId" to senderId,
+            "senderName" to senderName,
+            "type" to "RELATIONSHIP_INVITE",
+            "title" to "Relationship invitation",
+            "body" to "$senderName invited you to become ${tagType.lowercase()}.",
+            "targetId" to inviteId,
+            "read" to false,
+            "createdAt" to FieldValue.serverTimestamp()
+        ))
+        transaction.set(limitRef, hashMapOf<String, Any>(
+            "senderId" to senderId,
+            "recipientId" to recipientId,
+            "tagType" to tagType,
+            "inviteId" to inviteId,
+            "sentAt" to FieldValue.serverTimestamp()
+        ))
+        true
+    }.addOnSuccessListener {
+        onSuccess()
+    }.addOnFailureListener { error ->
+        onFailure(error.localizedMessage?.takeIf { it.isNotBlank() } ?: "Invitation could not be sent.")
+    }
 }
 
 private val relationshipStyles = listOf(
