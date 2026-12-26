@@ -8,7 +8,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,6 +75,16 @@ fun TagCard(
 ) {
     val currentLevel = BondThemes.calculateLevelFromPoints(tag.intimacyPoints).coerceAtLeast(tag.level)
     val gradient = BondThemes.getCardGradient(tag.bondType, currentLevel)
+    val showerTransition = rememberInfiniteTransition(label = "crystal_shower")
+    val showerProgress by showerTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 18000),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "slow_falling_gems"
+    )
 
     Box(
         modifier = modifier
@@ -107,6 +123,70 @@ fun TagCard(
             }
             drawLine(Color.White.copy(alpha = 0.30f), androidx.compose.ui.geometry.Offset(w * 0.22f, h * 0.42f), androidx.compose.ui.geometry.Offset(w * 0.78f, h * 0.38f), strokeWidth = 1.dp.toPx())
             drawLine(Color.White.copy(alpha = 0.26f), androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.78f), androidx.compose.ui.geometry.Offset(w * 0.52f, 0f), strokeWidth = 1.dp.toPx())
+        }
+
+        // Slow, delicate celestial shower: flowers, gems, planets, moons and tiny stars.
+        // Kept low-contrast so the card artwork and names remain easy to read.
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val particles = listOf(
+                Triple(0.10f, 0.04f, 0), Triple(0.30f, 0.30f, 1),
+                Triple(0.53f, 0.12f, 2), Triple(0.76f, 0.48f, 3),
+                Triple(0.91f, 0.18f, 4), Triple(0.18f, 0.66f, 2),
+                Triple(0.63f, 0.78f, 1), Triple(0.43f, 0.56f, 0),
+                Triple(0.84f, 0.88f, 3), Triple(0.06f, 0.90f, 4)
+            )
+            particles.forEachIndexed { index, particle ->
+                val x = particle.first * w
+                val travel = (showerProgress + particle.second) % 1f
+                val y = travel * h
+                val alpha = (0.24f + 0.12f * kotlin.math.sin((showerProgress * 6.283f + index).toDouble()).toFloat()).coerceIn(0.10f, 0.38f)
+                val tint = when (index % 3) {
+                    0 -> Color(0xFFFFF4C7)
+                    1 -> Color(0xFFFFFFFF)
+                    else -> Color(0xFFE8DFFF)
+                }
+                val radius = 2.0.dp.toPx()
+                when (particle.third) {
+                    0 -> {
+                        // Tiny four-petal flower.
+                        for (petal in 0..3) {
+                            val angle = petal * 1.5708f
+                            drawCircle(tint.copy(alpha = alpha), radius,
+                                androidx.compose.ui.geometry.Offset(x + kotlin.math.cos(angle) * radius, y + kotlin.math.sin(angle) * radius))
+                        }
+                        drawCircle(Color(0xFFFFD98A).copy(alpha = alpha), radius * 0.42f, androidx.compose.ui.geometry.Offset(x, y))
+                    }
+                    1, 3 -> {
+                        // Faceted floating gem / crystal.
+                        val gem = Path().apply {
+                            moveTo(x, y - radius * 1.8f)
+                            lineTo(x + radius * 1.25f, y)
+                            lineTo(x, y + radius * 1.8f)
+                            lineTo(x - radius * 1.25f, y)
+                            close()
+                        }
+                        drawPath(gem, tint.copy(alpha = alpha))
+                        drawLine(Color.White.copy(alpha = alpha * 0.8f), androidx.compose.ui.geometry.Offset(x, y - radius), androidx.compose.ui.geometry.Offset(x, y + radius), strokeWidth = 0.6.dp.toPx())
+                    }
+                    2 -> {
+                        // Small star glint.
+                        drawLine(tint.copy(alpha = alpha), androidx.compose.ui.geometry.Offset(x - radius * 1.5f, y), androidx.compose.ui.geometry.Offset(x + radius * 1.5f, y), strokeWidth = 0.8.dp.toPx())
+                        drawLine(tint.copy(alpha = alpha), androidx.compose.ui.geometry.Offset(x, y - radius * 1.5f), androidx.compose.ui.geometry.Offset(x, y + radius * 1.5f), strokeWidth = 0.8.dp.toPx())
+                        drawCircle(tint.copy(alpha = alpha), radius * 0.45f, androidx.compose.ui.geometry.Offset(x, y))
+                    }
+                    else -> {
+                        // Tiny moon / orbiting planet motif.
+                        drawCircle(tint.copy(alpha = alpha), radius * 1.15f, androidx.compose.ui.geometry.Offset(x, y))
+                        drawCircle(Color(0xFFB9A8E8).copy(alpha = alpha), radius * 0.95f, androidx.compose.ui.geometry.Offset(x + radius * 0.7f, y - radius * 0.35f))
+                        drawOval(Color.White.copy(alpha = alpha * 0.75f),
+                            topLeft = androidx.compose.ui.geometry.Offset(x - radius * 1.8f, y - radius * 0.45f),
+                            size = androidx.compose.ui.geometry.Size(radius * 3.6f, radius * 0.9f),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.65.dp.toPx()))
+                    }
+                }
+            }
         }
 
         // Bright inset glass panel and delicate crystal highlights.
