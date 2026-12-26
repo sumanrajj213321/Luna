@@ -132,6 +132,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1682,89 +1684,106 @@ private fun RelationshipProfileTagCard(
         "COUPLE" -> BondType.CP
         "BESTIE" -> BondType.BESTIE
         "BRO" -> BondType.BRO
-        else -> BondType.LUCKY // Confidant uses the custom four-leaf clover emblem.
+        "CONFIDANT" -> BondType.CONFIDENT
+        else -> BondType.LUCKY
     }
     val level = tagLevel.removePrefix("LV").toIntOrNull() ?: 1
     val cardGradient = com.example.tagsspace.theme.BondThemes.getCardGradient(bondType, level)
     val accent = com.example.tagsspace.theme.BondThemes.getPrimaryColor(bondType, level)
     val borderColor = when (bondType) {
-        BondType.CP -> Color(0xFFFF8DBB)
-        BondType.BESTIE -> Color(0xFFFFC64D)
+        BondType.CP -> Color(0xFFFF4FA3)
+        BondType.BESTIE -> Color(0xFFFF78B5)
         BondType.BRO -> Color(0xFF438CF5)
-        BondType.LUCKY -> Color(0xFF35C978)
-        else -> accent
+        BondType.LUCKY, BondType.CONFIDENT -> Color(0xFF9B72F5)
     }
-    Column(
+    Box(
         modifier = modifier
             .height(148.dp)
+            .shadow(4.dp, RoundedCornerShape(17.dp), spotColor = borderColor.copy(alpha = 0.45f))
             .clip(RoundedCornerShape(17.dp))
             .background(cardGradient)
-            .border(1.5.dp, borderColor, RoundedCornerShape(17.dp))
+            .border(1.5.dp, borderColor.copy(alpha = 0.9f), RoundedCornerShape(17.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 5.dp, vertical = 7.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+            .padding(5.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
-                .background(Color.Black.copy(alpha = 0.13f))
-                .padding(horizontal = 8.dp, vertical = 3.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                tagLevel,
-                color = Color.White,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 0.3.sp
-            )
-        }
-
-        BondEmblemIcon(type = bondType, size = 48.dp)
-
         Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(13.dp))
+                .background(Color.White.copy(alpha = 0.075f))
+                .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(13.dp))
+                .padding(horizontal = 5.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .shadow(2.dp, CircleShape)
-                    .border(2.dp, Color.White, CircleShape)
-                    .clip(CircleShape)
-                    .background(Color.White),
+                    .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
+                    .background(accent.copy(alpha = 0.48f))
+                    .padding(horizontal = 10.dp, vertical = 3.dp),
                 contentAlignment = Alignment.Center
             ) {
-                if (partnerAvatarUrl.isNotBlank()) {
-                    AsyncImage(
-                        model = partnerAvatarUrl,
-                        contentDescription = "$partnerName profile photo",
-                        modifier = Modifier.fillMaxSize().clip(CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Icon(
-                        imageVector = icon ?: Icons.Filled.HelpOutline,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(25.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    BondEmblemIcon(type = bondType, size = 13.dp)
+                    Text(
+                        tagLevel,
+                        color = Color.White,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.Bold,
+                        fontStyle = FontStyle.Italic,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
-            Text(
-                partnerName.ifBlank { "User" },
-                color = Color.White,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+
+            BondEmblemIcon(type = bondType, size = 48.dp)
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .shadow(2.dp, CircleShape)
+                        .border(2.dp, Color.White, CircleShape)
+                        .clip(CircleShape)
+                        .background(Color.White),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (partnerAvatarUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = partnerAvatarUrl,
+                            contentDescription = "$partnerName profile photo",
+                            modifier = Modifier.fillMaxSize().clip(CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Icon(
+                            imageVector = icon ?: Icons.Filled.HelpOutline,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(25.dp)
+                        )
+                    }
+                }
+                Text(
+                    partnerName.ifBlank { "User" },
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
 
-@Composable
 private fun ProfileQuickAction(
     icon: ImageVector,
     label: String,
