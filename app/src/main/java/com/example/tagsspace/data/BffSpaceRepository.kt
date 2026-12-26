@@ -74,7 +74,7 @@ class BffSpaceRepository(
             }
             val points = (document.getLong("intimacyPoints")
                 ?: document.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
-            val started = document.getTimestamp("createdAt")?.toDate()
+            val started = (document.getTimestamp("tagStartedAt") ?: document.getTimestamp("createdAt"))?.toDate()
             BondTag(
                 id = document.id,
                 userId = partner.id,
