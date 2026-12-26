@@ -158,8 +158,9 @@ private fun sendRelationshipInviteFree(
         val recipient = transaction.get(recipientRef)
         val pair = transaction.get(pairRef)
         val following = transaction.get(senderRef.collection("following").document(recipientId))
-        val tagPairRef = firestore.collection("relationship_tag_pairs").document(inviteId)
-        val existingTagPair = transaction.get(tagPairRef)
+        // The deterministic invite document already prevents duplicate active tags.
+        // Avoid an extra relationship_tag_pairs read here: legacy tag records can
+        // have older participant metadata and must not block a new invite attempt.
         val existingInvite = transaction.get(inviteRef)
         val proposalLimit = transaction.get(proposalLimitRef)
 
@@ -175,9 +176,6 @@ private fun sendRelationshipInviteFree(
         val required = if (tagType == "COUPLE") 10_000L else 5_000L
         require(familiarity >= required) {
             "You need ${String.format("%,d", required)} familiarity for this relationship tag."
-        }
-        require(!existingTagPair.exists()) {
-            "This tag is already active with this friend."
         }
         if (existingInvite.exists()) {
             val previousStatus = existingInvite.getString("status").orEmpty()
