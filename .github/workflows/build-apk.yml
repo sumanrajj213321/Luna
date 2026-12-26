@@ -160,11 +160,20 @@ jobs:
             du -h "$APK"
             "$APKSIGNER" verify --verbose --print-certs "$APK"
           done
-      - name: Upload Yuna APK
+      # Keep ABI APKs in separate artifacts so each download stays small and can be
+      # extracted independently instead of creating one oversized combined ZIP.
+      - name: Upload Yuna arm64 APK
         uses: actions/upload-artifact@v4
         with:
-          name: Yuna-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: Yuna-arm64-v8a-debug-apk
+          path: app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload Yuna armeabi-v7a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Yuna-armeabi-v7a-debug-apk
+          path: app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
           if-no-files-found: error
           retention-days: 14
 
