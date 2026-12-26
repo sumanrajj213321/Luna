@@ -126,7 +126,8 @@ fun YunaBffSpaceRoute(
             onNavigateToExclusiveSpace = { onOpenRelationshipInvites() },
             onNavigateToTagSpace = { selectedTag = it },
             onNavigateToTagsList = { showTagsList = true },
-            onNavigateToProfile = { showProfile = true }
+            onNavigateToProfile = { showProfile = true },
+            onSendTagRequest = onOpenRelationshipInvites
         )
     }
 }
