@@ -1545,8 +1545,8 @@ fun ProfileScreen(
                             Text("No gift badges yet", color = Color(0xFFD8D0EA), fontSize = 14.sp)
                         }
                     } else {
-                        androidx.compose.foundation.lazy.LazyVerticalGrid(
-                            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(4),
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(4),
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = 24.dp),
                             horizontalArrangement = Arrangement.spacedBy(7.dp),
