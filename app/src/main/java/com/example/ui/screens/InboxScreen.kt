@@ -214,17 +214,94 @@ private fun respondRelationshipInviteFree(
         onFailure("This invitation is unavailable.")
         return
     }
-    // Invitation documents and relationship state are mutated only by the
-    // authenticated callable; client Firestore transactions caused PERMISSION_DENIED.
-    com.google.firebase.functions.FirebaseFunctions.getInstance("asia-south1")
-        .getHttpsCallable("respondRelationshipInvite")
-        .call(hashMapOf("inviteId" to inviteId, "accept" to accept))
-        .addOnSuccessListener { onSuccess() }
-        .addOnFailureListener { error ->
-            val detail = error.localizedMessage?.takeIf { it.isNotBlank() }
-                ?: "Please try again."
-            onFailure("Could not respond to invitation: $detail")
+    val inviteRef = firestore.collection("relationship_invites").document(inviteId)
+    firestore.runTransaction { tx ->
+        val invite = tx.get(inviteRef)
+        require(invite.exists()) { "Invitation not found." }
+        require(invite.getString("invitedTo") == currentUserId) {
+            "Only the invited user can respond."
         }
+        require(invite.getString("status") == "PENDING") {
+            "This invitation has already been answered."
+        }
+        val pairId = invite.getString("pairId").orEmpty()
+        val inviterId = invite.getString("inviterId").orEmpty()
+        val tagType = invite.getString("tagType").orEmpty()
+        require(pairId.isNotBlank() && inviterId.isNotBlank() &&
+            tagType in setOf("BRO", "BESTIE", "CONFIDANT")) {
+            "This free invitation is invalid or expired."
+        }
+        val pairRef = firestore.collection("relationship_pairs").document(pairId)
+        val pair = tx.get(pairRef)
+        require(pair.exists() &&
+            pair.getString("pendingInviteId") == inviteId &&
+            pair.getString("invitedTo") == currentUserId &&
+            pair.getString("invitedBy") == inviterId &&
+            pair.getString("pendingTagType") == tagType) {
+            "This invitation is no longer active."
+        }
+        val expiresAt = invite.getTimestamp("expiresAt")?.toDate()?.time ?: 0L
+        require(expiresAt > System.currentTimeMillis()) { "This invitation has expired." }
+        val now = FieldValue.serverTimestamp()
+        tx.update(inviteRef, mapOf(
+            "status" to if (accept) "ACCEPTED" else "REJECTED",
+            "respondedAt" to now
+        ))
+        if (!accept) {
+            tx.update(pairRef, mapOf(
+                "tagStatus" to "NONE",
+                "pendingInviteId" to FieldValue.delete(),
+                "pendingTagType" to FieldValue.delete(),
+                "invitedBy" to FieldValue.delete(),
+                "invitedTo" to FieldValue.delete(),
+                "pendingAt" to FieldValue.delete(),
+                "updatedAt" to now
+            ))
+        } else {
+            val userIds = (pair.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
+            require(userIds.size == 2 && inviterId in userIds && currentUserId in userIds) {
+                "Relationship participants do not match this invitation."
+            }
+            val familiarity = pair.getLong("familiarityPoints") ?: 0L
+            require(familiarity >= 5_000L) { "You need 5,000 familiarity to activate this tag." }
+            val inviterRef = firestore.collection("users").document(inviterId)
+            val recipientRef = firestore.collection("users").document(currentUserId)
+            val inviter = tx.get(inviterRef)
+            val recipient = tx.get(recipientRef)
+            require(inviter.exists() && recipient.exists()) { "A participant profile is unavailable." }
+            val sortedIds = userIds.sorted()
+            val userA = if (sortedIds[0] == inviterId) inviter else recipient
+            val userB = if (sortedIds[1] == currentUserId) recipient else inviter
+            val publicTagRef = firestore.collection("relationship_public_tags").document(pairId)
+            tx.update(pairRef, mapOf(
+                "tagStatus" to "ACTIVE",
+                "tagType" to tagType,
+                "tagStartedAt" to now,
+                "activatedAtFamiliarity" to familiarity,
+                "activeInviteId" to inviteId,
+                "pendingInviteId" to FieldValue.delete(),
+                "pendingTagType" to FieldValue.delete(),
+                "invitedBy" to FieldValue.delete(),
+                "invitedTo" to FieldValue.delete(),
+                "pendingAt" to FieldValue.delete(),
+                "updatedAt" to now
+            ))
+            tx.set(publicTagRef, mapOf(
+                "userIds" to sortedIds,
+                "userAName" to (userA.getString("username") ?: userA.getString("displayName") ?: "VibePlay user"),
+                "userAAvatarUrl" to userA.getString("avatarUrl").orEmpty(),
+                "userBName" to (userB.getString("username") ?: userB.getString("displayName") ?: "VibePlay user"),
+                "userBAvatarUrl" to userB.getString("avatarUrl").orEmpty(),
+                "tagType" to tagType,
+                "updatedAt" to now
+            ))
+        }
+        true
+    }.addOnSuccessListener {
+        onSuccess()
+    }.addOnFailureListener { error ->
+        onFailure(error.localizedMessage?.takeIf { it.isNotBlank() } ?: "Could not respond to invitation.")
+    }
 }
 
 @Composable
