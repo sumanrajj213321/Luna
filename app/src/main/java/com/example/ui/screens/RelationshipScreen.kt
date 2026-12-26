@@ -310,8 +310,7 @@ fun RelationshipScreen(
     }
 
     DisposableEffect(currentUserId) {
-        val tagsRegistration = firestore.collection("users").document(currentUserId)
-            .collection("relationship_tags")
+        val tagsRegistration = firestore.collection("relationship_public_tags")
             .addSnapshotListener { tagsSnapshot, tagsError ->
                 if (tagsError != null) {
                     activeRelationships = emptyList()
@@ -319,7 +318,7 @@ fun RelationshipScreen(
                     val tags = tagsSnapshot?.documents.orEmpty().filter { tag ->
                         val ids = (tag.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
                         ids.size == 2 && currentUserId in ids &&
-                            tag.getString("status") == "ACTIVE" &&
+                            (tag.getString("status") == null || tag.getString("status") == "ACTIVE") &&
                             tag.getString("tagType") in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")
                     }
                     // Avoid a second relationship_pairs collection query during page load.
