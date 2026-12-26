@@ -299,31 +299,6 @@ private fun respondRelationshipInviteFree(
             "ringName" to ringName
         ) else emptyMap())
 
-        // Materialize a private per-user index for both participants in the same
-        // transaction as activation. BFF Space can then read only its owner's
-        // subcollection instead of running a collection-group membership query.
-        val relationshipIndex = hashMapOf<String, Any>(
-            "pairId" to pairId,
-            "userIds" to userIds.sorted(),
-            "tagType" to tagType,
-            "status" to "ACTIVE",
-            "activeInviteId" to inviteId,
-            "tagStartedAt" to now,
-            "activatedAtFamiliarity" to familiarity,
-            "updatedAt" to now
-        )
-        if (tagType == "COUPLE") {
-            relationshipIndex["ringId"] = ringId
-            relationshipIndex["ringName"] = ringName
-        }
-        userIds.forEach { participantId ->
-            transaction.set(
-                firestore.collection("users").document(participantId)
-                    .collection("relationship_tags").document(tagPairId),
-                relationshipIndex
-            )
-        }
-
         if (tagType == "COUPLE") {
             transaction.set(
                 firestore.collection("relationship_couple_locks").document(inviterId),
