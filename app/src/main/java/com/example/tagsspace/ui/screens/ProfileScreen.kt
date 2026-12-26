@@ -30,6 +30,7 @@ import com.example.tagsspace.model.BondTag
 import com.example.tagsspace.model.CoupleHomeData
 import com.example.tagsspace.theme.BondThemes
 import com.example.tagsspace.ui.components.TagCard
+import com.example.tagsspace.ui.components.TagsGrid
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
