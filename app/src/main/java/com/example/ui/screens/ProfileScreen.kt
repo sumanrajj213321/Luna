@@ -1785,6 +1785,7 @@ private fun RelationshipProfileTagCard(
     }
 }
 
+@Composable
 private fun ProfileQuickAction(
     icon: ImageVector,
     label: String,
