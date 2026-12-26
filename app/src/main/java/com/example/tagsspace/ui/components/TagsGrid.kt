@@ -16,8 +16,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.res.painterResource
-import com.example.R
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -120,18 +118,7 @@ fun TagCard(
                     }
                 }
 
-                Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    if (tag.bondType == com.example.tagsspace.model.BondType.CP) {
-                        androidx.compose.foundation.Image(
-                            painter = painterResource(id = R.drawable.couple_card),
-                            contentDescription = "Couple emblem",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        BondEmblemIcon(type = tag.bondType, size = 44.dp)
-                    }
-                }
+                BondEmblemIcon(type = tag.bondType, size = 48.dp)
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
