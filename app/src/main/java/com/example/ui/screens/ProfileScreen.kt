@@ -969,11 +969,8 @@ fun ProfileScreen(
             }
         }
 
-        // Gift Wall: distinct gifts received by this profile with their combined quantities.
+        // Gift Wall: one premium banner, matching the supplied profile reference.
         item {
-            // Only show gifts that still exist in the same active catalogue used by
-            // the room gift box. Old/removed gift IDs in historical transactions
-            // must not create extra cards on the profile Gift Wall.
             val receivedGiftWall = remember(giftHistory, profile.userId) {
                 val roomGiftCatalog = VibeCatalogDefaults.defaultGifts
                     .filter { it.active }
@@ -992,57 +989,84 @@ fun ProfileScreen(
                     }
                     .sortedByDescending { it.second }
             }
+            val totalReceivedGiftCount = remember(giftHistory, profile.userId) {
+                giftHistory.asSequence()
+                    .filter { it.recipientId == profile.userId && it.giftId.isNotBlank() }
+                    .sumOf { it.quantity.coerceAtLeast(1L) }
+            }
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().clickable { showFullGiftWall = true },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Gift Wall", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, modifier = Modifier.clickable { showFullGiftWall = true })
-                    Text("${receivedGiftWall.size} gifts  ›", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clickable { showFullGiftWall = true })
+                    Text("Gift Wall", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                    Icon(Icons.Filled.ChevronRight, contentDescription = "View Gift Wall", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (receivedGiftWall.isEmpty()) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                Surface(
+                    modifier = Modifier.fillMaxWidth().height(82.dp).clickable { showFullGiftWall = true },
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, Color(0xFFB77A82).copy(alpha = 0.65f))
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xFF351021), Color(0xFF64233F), Color(0xFF351021))
+                            )
+                        ).padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
-                        Text("Gifts received will appear here", modifier = Modifier.padding(horizontal = 16.dp, vertical = 22.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        receivedGiftWall.forEach { (gift, quantity) ->
-                            Surface(
-                                modifier = Modifier.width(112.dp).clickable {
-                                    selectedGiftPrice = gift
-                                },
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f),
-                                border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.20f))
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val gold = Color(0xFFFFD987)
+                            val points = listOf(
+                                Offset(size.width * .30f, size.height * .22f),
+                                Offset(size.width * .38f, size.height * .78f),
+                                Offset(size.width * .57f, size.height * .18f),
+                                Offset(size.width * .68f, size.height * .82f),
+                                Offset(size.width * .86f, size.height * .24f)
+                            )
+                            points.forEachIndexed { index, point ->
+                                val radius = if (index % 2 == 0) 2.4.dp.toPx() else 1.6.dp.toPx()
+                                drawCircle(gold.copy(alpha = .85f), radius, point)
+                                drawLine(gold.copy(alpha = .55f), Offset(point.x - radius * 2.2f, point.y), Offset(point.x + radius * 2.2f, point.y), strokeWidth = 1.dp.toPx())
+                                drawLine(gold.copy(alpha = .55f), Offset(point.x, point.y - radius * 2.2f), Offset(point.x, point.y + radius * 2.2f), strokeWidth = 1.dp.toPx())
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.size(width = 76.dp, height = 60.dp)
+                                    .clip(RoundedCornerShape(13.dp))
+                                    .background(Color(0xFFFFF0F5).copy(alpha = .96f))
+                                    .border(1.dp, Color(0xFFFFD88C), RoundedCornerShape(13.dp)),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier.size(66.dp).background(
-                                            Brush.linearGradient(listOf(VibeViolet.copy(alpha = 0.18f), VibeCyan.copy(alpha = 0.12f))),
-                                            RoundedCornerShape(15.dp)
-                                        ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        GiftCatalogArtwork(gift = gift, modifier = Modifier.size(58.dp))
-                                    }
-                                    Text(gift.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("×$quantity", style = MaterialTheme.typography.labelSmall, color = VibeCyan, fontWeight = FontWeight.ExtraBold)
+                                val featuredGift = receivedGiftWall.firstOrNull()?.first
+                                if (featuredGift != null) {
+                                    GiftCatalogArtwork(gift = featuredGift, modifier = Modifier.size(58.dp))
+                                } else {
+                                    Icon(Icons.Filled.CardGiftcard, contentDescription = null, tint = Color(0xFF8B3156), modifier = Modifier.size(35.dp))
                                 }
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                Text(
+                                    formatGiftCount(totalReceivedGiftCount),
+                                    color = Color(0xFFFFE8B5),
+                                    fontSize = 23.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1
+                                )
+                                Text("Gift", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
