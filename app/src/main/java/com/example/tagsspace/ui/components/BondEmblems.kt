@@ -1,6 +1,7 @@
 package com.example.tagsspace.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -15,6 +16,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,18 +30,23 @@ fun BondEmblemIcon(
     modifier: Modifier = Modifier,
     size: Dp = 48.dp
 ) {
-    Box(
-        modifier = modifier.size(size),
-        contentAlignment = Alignment.Center
-    ) {
-        when (type) {
-            BondType.BRO -> BoxingGloveEmblem(size = size)
-            BondType.BESTIE -> RibbonBowEmblem(size = size)
-            BondType.CONFIDENT -> PuzzlePieceEmblem(size = size)
-            BondType.LUCKY -> FourLeafCloverEmblem(size = size)
-            BondType.CP -> HeartRingEmblem(size = size)
-        }
+    val iconRes = when (type) {
+        BondType.BRO -> R.drawable.bro
+        BondType.BESTIE -> R.drawable.bestie
+        BondType.CONFIDENT, BondType.LUCKY -> R.drawable.confidant
+        BondType.CP -> R.drawable.couple
     }
+    Image(
+        painter = painterResource(id = iconRes),
+        contentDescription = when (type) {
+            BondType.BRO -> "Bro"
+            BondType.BESTIE -> "Bestie"
+            BondType.CONFIDENT, BondType.LUCKY -> "Confidant"
+            BondType.CP -> "Couple"
+        },
+        contentScale = ContentScale.Fit,
+        modifier = modifier.size(size)
+    )
 }
 
 @Composable
