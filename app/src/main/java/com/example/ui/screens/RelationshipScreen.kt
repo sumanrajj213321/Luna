@@ -152,6 +152,10 @@ private fun sendRelationshipInviteFree(
         .digest((inviteId + ":" + System.currentTimeMillis().toString()).toByteArray())
         .joinToString("") { "%02x".format(it) }
     val notificationRef = firestore.collection("notifications").document(notificationId)
+    val sentNotificationId = MessageDigest.getInstance("SHA-256")
+        .digest((notificationId + ":sender-sent").toByteArray())
+        .joinToString("") { "%02x".format(it) }
+    val sentNotificationRef = firestore.collection("notifications").document(sentNotificationId)
 
     firestore.runTransaction { transaction ->
         val sender = transaction.get(senderRef)
@@ -248,6 +252,19 @@ private fun sendRelationshipInviteFree(
             "tagType" to tagType,
             "inviteId" to inviteId,
             "sentAt" to FieldValue.serverTimestamp()
+        ))
+        // Sender receives a read-only "sent" inbox item; only the recipient
+        // receives the actionable RELATIONSHIP_INVITE notification above.
+        transaction.set(sentNotificationRef, mapOf(
+            "recipientId" to senderId,
+            "senderId" to senderId,
+            "senderName" to senderName,
+            "type" to "RELATIONSHIP_INVITE_SENT",
+            "title" to "$label invitation sent",
+            "body" to "You sent $recipientName a $label invitation.",
+            "targetId" to inviteId,
+            "read" to false,
+            "createdAt" to FieldValue.serverTimestamp()
         ))
         true
     }.addOnSuccessListener {
