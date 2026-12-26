@@ -1039,9 +1039,15 @@ exports.respondRelationshipInvite = onCall(
       }
       pairId = invite.pairId;
       inviterId = invite.inviterId;
+      if (typeof pairId !== "string" || !pairId || typeof inviterId !== "string" || !inviterId ||
+          !["COUPLE", "BRO", "BESTIE", "CONFIDANT"].includes(invite.tagType)) {
+        throw new HttpsError("failed-precondition", "This invitation is invalid.");
+      }
       const pairRef = db.collection("relationship_pairs").doc(pairId);
       const pairSnap = await tx.get(pairRef);
-      if (!pairSnap.exists || pairSnap.get("pendingInviteId") !== inviteId) {
+      if (!pairSnap.exists || pairSnap.get("pendingInviteId") !== inviteId ||
+          pairSnap.get("invitedBy") !== inviterId || pairSnap.get("invitedTo") !== userId ||
+          pairSnap.get("pendingTagType") !== invite.tagType) {
         throw new HttpsError("failed-precondition", "This invitation is no longer active.");
       }
       const expiryMs = invite.expiresAt && typeof invite.expiresAt.toMillis === "function"
