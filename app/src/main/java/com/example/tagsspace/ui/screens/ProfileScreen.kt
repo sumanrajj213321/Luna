@@ -337,7 +337,7 @@ fun ProfileScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         previewTags.forEach { tag ->
-                            Box(modifier = Modifier.weight(1f)) {
+                            Box(modifier = Modifier.width(115.dp)) {
                                 TagCard(tag = tag, onClick = { onTagClick(tag) })
                             }
                         }
