@@ -62,8 +62,6 @@ import com.example.ui.components.VibeAvatar
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.Timestamp
-import com.google.firebase.firestore.ListenerRegistration
-import java.security.MessageDigest
 import java.util.Date
 
 private data class RelationshipStyle(
@@ -127,154 +125,25 @@ private fun sendRelationshipInviteFree(
         onFailure("This user cannot receive an invitation.")
         return
     }
-    if (tagType !in setOf("BRO", "BESTIE", "CONFIDANT")) {
-        onFailure("Couple invitations are temporarily unavailable. Choose Bro, Bestie or Confidant.")
+    if (tagType !in setOf("BRO", "BESTIE", "CONFIDANT", "COUPLE")) {
+        onFailure("Choose a valid relationship tag.")
         return
     }
-
-    // Spark/free-tier path: write the invite, notification and 24-hour proposal
-    // limit atomically through Firestore rules. No Cloud Function deployment/billing.
-    val pairId = MessageDigest.getInstance("SHA-256")
-        .digest(listOf(senderId, recipientId).sorted().joinToString(":").toByteArray())
-        .joinToString("") { "%02x".format(it) }
-    // Each tag has its own invitation document, so a pending Bestie invite
-    // does not block a separate Confidant or Bro invite for the same friend.
-    val inviteId = MessageDigest.getInstance("SHA-256")
-        .digest((pairId + ":" + tagType).toByteArray())
-        .joinToString("") { "%02x".format(it) }
-    val senderRef = firestore.collection("users").document(senderId)
-    val recipientRef = firestore.collection("users").document(recipientId)
-    val pairRef = firestore.collection("relationship_pairs").document(pairId)
-    val inviteRef = firestore.collection("relationship_invites").document(inviteId)
-    val proposalLimitRef = firestore.collection("relationship_proposal_limits").document(senderId)
-    // Unique per attempt while satisfying the 64-character lowercase-hex notification rule.
-    val notificationId = MessageDigest.getInstance("SHA-256")
-        .digest((inviteId + ":" + System.currentTimeMillis().toString()).toByteArray())
-        .joinToString("") { "%02x".format(it) }
-    val notificationRef = firestore.collection("notifications").document(notificationId)
-    val sentNotificationId = MessageDigest.getInstance("SHA-256")
-        .digest((notificationId + ":sender-sent").toByteArray())
-        .joinToString("") { "%02x".format(it) }
-    val sentNotificationRef = firestore.collection("notifications").document(sentNotificationId)
-
-    firestore.runTransaction { transaction ->
-        val sender = transaction.get(senderRef)
-        val recipient = transaction.get(recipientRef)
-        val pair = transaction.get(pairRef)
-        val following = transaction.get(senderRef.collection("following").document(recipientId))
-        // The deterministic invite document already prevents duplicate active tags.
-        // Avoid an extra relationship_tag_pairs read here: legacy tag records can
-        // have older participant metadata and must not block a new invite attempt.
-        val existingInvite = transaction.get(inviteRef)
-        val proposalLimit = transaction.get(proposalLimitRef)
-
-        require(sender.exists() && recipient.exists()) { "The selected user is unavailable." }
-        require(following.exists()) {
-            "Follow this user before sending a relationship invitation."
+    val payload = hashMapOf<String, Any>(
+        "otherUserId" to recipientId,
+        "tagType" to tagType,
+        "proposalMessage" to proposalMessage.trim().take(300)
+    )
+    if (tagType == "COUPLE") payload["ringId"] = ringId
+    com.google.firebase.functions.FirebaseFunctions.getInstance("asia-south1")
+        .getHttpsCallable("sendRelationshipInvite")
+        .call(payload)
+        .addOnSuccessListener { onSuccess() }
+        .addOnFailureListener { error ->
+            val detail = error.localizedMessage?.takeIf { it.isNotBlank() }
+                ?: "Please try again."
+            onFailure("Invitation failed: $detail")
         }
-        val senderStatus = sender.getString("accountStatus")
-        val recipientStatus = recipient.getString("accountStatus")
-        require(senderStatus.isNullOrBlank() || senderStatus == "ACTIVE") { "Your account is unavailable." }
-        require(recipientStatus.isNullOrBlank() || recipientStatus == "ACTIVE") { "The selected user is unavailable." }
-        val familiarity = pair.getLong("familiarityPoints") ?: 0L
-        val required = if (tagType == "COUPLE") 10_000L else 5_000L
-        require(familiarity >= required) {
-            "You need ${String.format("%,d", required)} familiarity for this relationship tag."
-        }
-        if (existingInvite.exists()) {
-            val previousStatus = existingInvite.getString("status").orEmpty()
-            val previousExpiry = existingInvite.getTimestamp("expiresAt")
-            require(previousStatus == "REJECTED" ||
-                (previousStatus == "PENDING" && previousExpiry != null &&
-                    previousExpiry.toDate().time <= System.currentTimeMillis())) {
-                "You already have an invitation for this tag with this friend."
-            }
-        }
-        val previousSentAt = proposalLimit.getTimestamp("sentAt")
-        require(previousSentAt == null ||
-            previousSentAt.toDate().time <= System.currentTimeMillis() - 24L * 60L * 60L * 1000L) {
-            "You can send one relationship invitation every 24 hours."
-        }
-        val senderName = sender.getString("username").orEmpty().ifBlank { "VibeUser" }.take(60)
-        val recipientName = recipient.getString("username").orEmpty().ifBlank { "VibeUser" }.take(60)
-        val senderAvatar = sender.getString("avatarUrl").orEmpty().take(2048)
-        val recipientAvatar = recipient.getString("avatarUrl").orEmpty().take(2048)
-        val ownedRings = (sender.get("ownedRelationshipRingIds") as? List<*>)
-            ?.filterIsInstance<String>().orEmpty()
-        if (tagType == "COUPLE") {
-            require(ringId in ownedRings) { "Buy the selected Couple ring before proposing." }
-        }
-        val now = Timestamp.now()
-        val invite = hashMapOf<String, Any>(
-            "pairId" to pairId,
-            "inviterId" to senderId,
-            "invitedTo" to recipientId,
-            "inviterName" to senderName,
-            "invitedName" to recipientName,
-            "inviterAvatarUrl" to senderAvatar,
-            "invitedAvatarUrl" to recipientAvatar,
-            "tagType" to tagType,
-            "status" to "PENDING",
-            "notificationId" to notificationRef.id,
-            "createdAt" to FieldValue.serverTimestamp(),
-            "expiresAt" to Timestamp(Date(now.toDate().time + 48L * 60L * 60L * 1000L))
-        )
-        invite["proposalMessage"] = proposalMessage.trim().take(300).ifBlank {
-            when (tagType) {
-                "CONFIDANT" -> "Would you like to be my Confidant?"
-                "BESTIE" -> "Would you like to be my Bestie?"
-                "BRO" -> "Would you like to be my Bro?"
-                else -> "A little ring, a special promise. Will you be my partner? 💍"
-            }
-        }
-        if (tagType == "COUPLE") {
-            invite["ringId"] = ringId
-            invite["ringName"] = if (ringId == "butterfly_love") "Butterfly Love" else "Couple Ring"
-        }
-
-        transaction.set(inviteRef, invite)
-        transaction.set(notificationRef, mapOf(
-            "recipientId" to recipientId,
-            "senderId" to senderId,
-            "senderName" to senderName,
-            "type" to "RELATIONSHIP_INVITE",
-            "title" to "Relationship invitation",
-            "body" to if (tagType == "COUPLE")
-                "$senderName sent you a Couple proposal with Butterfly Love."
-            else "$senderName invited you to create a $tagType relationship tag.",
-            "targetId" to inviteId,
-            "read" to false,
-            "createdAt" to FieldValue.serverTimestamp()
-        ))
-        transaction.set(proposalLimitRef, mapOf(
-            "senderId" to senderId,
-            "recipientId" to recipientId,
-            "tagType" to tagType,
-            "inviteId" to inviteId,
-            "sentAt" to FieldValue.serverTimestamp()
-        ))
-        // Sender receives a read-only "sent" inbox item; only the recipient
-        // receives the actionable RELATIONSHIP_INVITE notification above.
-        transaction.set(sentNotificationRef, mapOf(
-            "recipientId" to senderId,
-            "senderId" to senderId,
-            "senderName" to senderName,
-            "type" to "RELATIONSHIP_INVITE_SENT",
-            "title" to "${tagType.lowercase().replaceFirstChar { it.uppercase() }} invitation sent",
-            "body" to "You sent $recipientName a ${tagType.lowercase().replaceFirstChar { it.uppercase() }} invitation.",
-            "targetId" to inviteId,
-            "read" to false,
-            "createdAt" to FieldValue.serverTimestamp()
-        ))
-        true
-    }.addOnSuccessListener {
-        onSuccess()
-    }.addOnFailureListener { error ->
-        val firestoreError = error as? com.google.firebase.firestore.FirebaseFirestoreException
-        val code = firestoreError?.code?.name ?: error.javaClass.simpleName
-        val detail = error.localizedMessage?.takeIf { it.isNotBlank() } ?: "No additional details."
-        onFailure("Invitation failed [$code]: $detail")
-    }
 }
 
 private val relationshipStyles = listOf(
@@ -723,9 +592,6 @@ private fun RelationshipEligibleFriendRow(
     var peerName by remember(person.peerId) { mutableStateOf(person.peerName) }
     var peerAvatar by remember(person.peerId) { mutableStateOf(person.peerAvatarUrl) }
     var vibeId by remember(person.peerId) { mutableStateOf("") }
-    var familiarity by remember(person.peerId, currentUserId) { mutableStateOf(0L) }
-    var profileLoaded by remember(person.peerId) { mutableStateOf(false) }
-    var pairLoaded by remember(person.peerId, currentUserId) { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val db = remember(context) {
         FirebaseFirestore.getInstance(
@@ -733,61 +599,42 @@ private fun RelationshipEligibleFriendRow(
         )
     }
 
-    DisposableEffect(person.peerId, currentUserId) {
+    DisposableEffect(person.peerId) {
         val profileReg = db.collection("users").document(person.peerId)
             .addSnapshotListener { snap, _ ->
                 peerName = snap?.getString("username").orEmpty().ifBlank { person.peerName }
                 peerAvatar = snap?.getString("avatarUrl").orEmpty().ifBlank { person.peerAvatarUrl }
                 vibeId = snap?.getString("vibeId").orEmpty()
-                profileLoaded = true
             }
-        val pairId = MessageDigest.getInstance("SHA-256")
-            .digest(listOf(currentUserId, person.peerId).sorted().joinToString(":").toByteArray())
-            .joinToString("") { "%02x".format(it) }
-        val pairReg = db.collection("relationship_pairs").document(pairId)
-            .addSnapshotListener { snap, _ ->
-                familiarity = (snap?.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
-                pairLoaded = true
-            }
-        onDispose {
-            profileReg.remove()
-            pairReg.remove()
-        }
+        onEligibilityChanged(true, true)
+        onDispose { profileReg.remove() }
     }
 
-    val isEligible = familiarity >= requiredPoints
-    val isLoaded = profileLoaded && pairLoaded
-    androidx.compose.runtime.LaunchedEffect(isLoaded, isEligible) {
-        onEligibilityChanged(isLoaded, isEligible)
-    }
-
-    if (isEligible) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Row(
+            Modifier.padding(9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Row(
-                Modifier.padding(9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                VibeAvatar(
-                    avatarUrl = peerAvatar.ifBlank { "firestore-avatar://${person.peerId}" },
-                    username = peerName.ifBlank { "Friend" },
-                    size = 48.dp
+            VibeAvatar(
+                avatarUrl = peerAvatar.ifBlank { "firestore-avatar://${person.peerId}" },
+                username = peerName.ifBlank { "Friend" },
+                size = 48.dp
+            )
+            Column(Modifier.weight(1f)) {
+                Text(peerName.ifBlank { "Friend" }, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(
+                    if (vibeId.isNotBlank()) "ID: $vibeId" else "ID unavailable",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Column(Modifier.weight(1f)) {
-                    Text(peerName.ifBlank { "Friend" }, fontWeight = FontWeight.Bold, maxLines = 1)
-                    Text(
-                        if (vibeId.isNotBlank()) "ID: $vibeId" else "ID unavailable",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Button(onClick = onSend, enabled = !sending) {
-                    Text(if (sending) "Sending…" else "Send Invitation")
-                }
+            }
+            Button(onClick = onSend, enabled = !sending) {
+                Text(if (sending) "Sending…" else "Choose")
             }
         }
     }
