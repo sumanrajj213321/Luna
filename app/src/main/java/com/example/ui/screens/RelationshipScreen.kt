@@ -260,8 +260,8 @@ private fun sendRelationshipInviteFree(
             "senderId" to senderId,
             "senderName" to senderName,
             "type" to "RELATIONSHIP_INVITE_SENT",
-            "title" to "$label invitation sent",
-            "body" to "You sent $recipientName a $label invitation.",
+            "title" to "${tagType.lowercase().replaceFirstChar { it.uppercase() }} invitation sent",
+            "body" to "You sent $recipientName a ${tagType.lowercase().replaceFirstChar { it.uppercase() }} invitation.",
             "targetId" to inviteId,
             "read" to false,
             "createdAt" to FieldValue.serverTimestamp()
