@@ -310,8 +310,8 @@ fun RelationshipScreen(
     }
 
     DisposableEffect(currentUserId) {
-        val tagsRegistration = firestore.collection("relationship_tag_pairs")
-            .whereArrayContains("userIds", currentUserId)
+        val tagsRegistration = firestore.collection("users").document(currentUserId)
+            .collection("relationship_tags")
             .addSnapshotListener { tagsSnapshot, tagsError ->
                 if (tagsError != null) {
                     activeRelationships = emptyList()
