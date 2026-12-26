@@ -6,6 +6,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.tagsspace.data.BffSpaceRepository
@@ -15,6 +16,7 @@ import com.example.tagsspace.model.CoupleHomeData
 import com.example.tagsspace.model.RingItem
 import com.example.tagsspace.ui.screens.CoupleHomeScreen
 import com.google.firebase.firestore.FirebaseFirestore
+import com.aistudio.vibeplay.vqrmkx.R
 
 @Composable
 fun YunaBffSpaceRoute(
@@ -25,8 +27,14 @@ fun YunaBffSpaceRoute(
 ) {
     // Use the Firebase app's default Firestore database, matching firebase.json
     // and the deployed (default) database rules.
-    val firestore = remember {
-        FirebaseFirestore.getInstance()
+    val context = LocalContext.current
+    // Match RelationshipScreen and the deployed Firebase config: always use the
+    // explicitly configured (default) Firestore database rather than relying on
+    // the implicit singleton overload in this route.
+    val firestore = remember(context) {
+        FirebaseFirestore.getInstance(
+            context.applicationContext.getString(R.string.firestore_database_id)
+        )
     }
     val repository = remember(firestore) { BffSpaceRepository(firestore) }
     var data by remember(userId) { mutableStateOf<com.example.tagsspace.model.BffSpaceData?>(null) }
