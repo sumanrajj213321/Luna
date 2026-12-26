@@ -230,13 +230,35 @@ fun FourLeafCloverEmblem(size: Dp) {
 
 @Composable
 fun HeartRingEmblem(size: Dp) {
-    Box(
-        modifier = Modifier.size(size),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "💍",
-            fontSize = (size.value * 0.65f).sp
+    Canvas(modifier = Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val gold = Brush.linearGradient(
+            colors = listOf(Color(0xFFFFF1A8), Color(0xFFFFC83D), Color(0xFFB87916)),
+            start = Offset(w * 0.15f, h * 0.1f),
+            end = Offset(w * 0.85f, h * 0.9f)
         )
+        val pink = Brush.radialGradient(
+            colors = listOf(Color(0xFFFFB4E0), Color(0xFFFF4FA3), Color(0xFFB91C72)),
+            center = Offset(w * 0.5f, h * 0.32f),
+            radius = w * 0.32f
+        )
+        drawOval(
+            brush = gold,
+            topLeft = Offset(w * 0.19f, h * 0.47f),
+            size = Size(w * 0.62f, h * 0.39f),
+            style = Stroke(width = w * 0.12f)
+        )
+        val heart = Path().apply {
+            moveTo(w * 0.5f, h * 0.58f)
+            cubicTo(w * 0.36f, h * 0.43f, w * 0.16f, h * 0.49f, w * 0.22f, h * 0.65f)
+            cubicTo(w * 0.27f, h * 0.78f, w * 0.43f, h * 0.88f, w * 0.5f, h * 0.94f)
+            cubicTo(w * 0.57f, h * 0.88f, w * 0.73f, h * 0.78f, w * 0.78f, h * 0.65f)
+            cubicTo(w * 0.84f, h * 0.49f, w * 0.64f, h * 0.43f, w * 0.5f, h * 0.58f)
+            close()
+        }
+        drawPath(heart, pink)
+        drawCircle(Color(0xFFB9F4FF), radius = w * 0.095f, center = Offset(w * 0.5f, h * 0.18f))
+        drawCircle(Color.White.copy(alpha = 0.9f), radius = w * 0.035f, center = Offset(w * 0.47f, h * 0.15f))
     }
 }
