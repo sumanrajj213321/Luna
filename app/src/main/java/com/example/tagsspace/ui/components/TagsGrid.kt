@@ -42,7 +42,7 @@ fun TagsGrid(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 rowTags.forEach { tag ->
-                    Box(modifier = Modifier.width(115.dp)) {
+                    Box(modifier = Modifier.weight(1f)) {
                         TagCard(tag = tag, onClick = { onTagClick(tag) })
                     }
                 }
