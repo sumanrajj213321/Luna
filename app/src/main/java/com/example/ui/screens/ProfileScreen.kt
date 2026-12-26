@@ -378,13 +378,13 @@ fun ProfileScreen(
             }
         val firestore = relationshipDb
         var familiarityByPair = emptyMap<String, Long>()
-        val tagsRegistration = firestore.collection("relationship_tag_pairs")
-            .whereArrayContains("userIds", profile.userId)
+        val tagsRegistration = firestore.collection("relationship_public_tags")
             .addSnapshotListener { snapshot, _ ->
                 val activeDocs = snapshot?.documents.orEmpty().filter { doc ->
                     val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
+                    val status = doc.getString("status")?.uppercase()
                     profile.userId in ids && ids.size == 2 &&
-                        doc.getString("status")?.uppercase() in setOf("ACTIVE", "ACCEPTED") &&
+                        (status == null || status in setOf("ACTIVE", "ACCEPTED")) &&
                         doc.getString("tagType")?.uppercase() in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")
                 }
                 if (activeDocs.isEmpty()) {
