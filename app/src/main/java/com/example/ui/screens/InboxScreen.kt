@@ -225,6 +225,845 @@ private fun respondRelationshipInviteFree(
         }
 }
 
+@Composable
+fun InboxScreen(
+    currentUser: UserProfile,
+    conversations: List<Conversation>,
+    activeUsers: List<UserProfile>,
+    followingList: List<FollowEdge> = emptyList(),
+    notifications: List<AppNotification>,
+    blockedUserIds: List<String>,
+    pinnedConversationIds: List<String> = emptyList(),
+    selectedConversationId: String?,
+    onSelectConversation: (String?) -> Unit,
+    onOpenConversationWithUser: (UserProfile) -> Unit,
+    onOpenFamilyScreen: () -> Unit = {},
+    onCreateGroupChat: (groupName: String, groupAvatarUrl: String, members: List<UserProfile>) -> Unit = { _, _, _ -> },
+    onAddGroupMembers: (Conversation, List<UserProfile>) -> Unit = { _, _ -> },
+    onRemoveGroupMember: (Conversation, String) -> Unit = { _, _ -> },
+    onUpdateGroupDetails: (Conversation, String, String) -> Unit = { _, _, _ -> },
+    onLeaveGroup: (Conversation) -> Unit = {},
+    onTogglePinConversation: (conversationId: String, pin: Boolean) -> Unit = { _, _ -> },
+    activeGifts: List<GiftCatalogItem> = VibeCatalogDefaults.defaultGifts,
+    onSendGift: (Conversation, GiftCatalogItem, Long, String?) -> Unit = { _, _, _, _ -> },
+    observeMessages: (String) -> Flow<List<DirectMessage>>,
+    loadOlderMessages: suspend (String, DirectMessage) -> List<DirectMessage> = { _, _ -> emptyList() },
+    onSendMessage: (Conversation, String, String?, DirectMessage?, (Boolean) -> Unit) -> Unit,
+    onSendGifMessage: (Conversation, String, String, DirectMessage?, (Boolean) -> Unit) -> Unit = { _, _, _, _, done -> done(false) },
+    onMarkConversationRead: (Conversation) -> Unit,
+    onMarkNotificationRead: (String) -> Unit,
+    onMarkAllNotificationsRead: () -> Unit = {},
+    onOpenRoomById: (String) -> Unit,
+    onOpenUserById: (String) -> Unit = {},
+    onBlockUser: (String) -> Unit,
+    onSubmitReport: (targetType: String, targetId: String, targetName: String, reason: String, details: String) -> Unit
+) {
+    var showNewChatSheet by remember { mutableStateOf(false) }
+    var showCreateGroupSheet by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var showVisitorsScreen by remember { mutableStateOf(false) }
+    var unreadVisitorCount by remember { mutableStateOf(0) }
+    var familyChatId by remember { mutableStateOf<String?>(null) }
+    var familyChatName by remember { mutableStateOf("Family") }
+    var familyChatCover by remember { mutableStateOf("") }
+    var familyChatLastMessageAt by remember { mutableStateOf<Timestamp?>(null) }
+    var familyChatOpen by remember { mutableStateOf(false) }
+    var conversationMenuId by remember { mutableStateOf<String?>(null) }
+    var hiddenConversationIds by remember(currentUser.userId) { mutableStateOf<Set<String>>(emptySet()) }
+    var hiddenConversationAt by remember(currentUser.userId) { mutableStateOf<Map<String, Timestamp>>(emptyMap()) }
+    var mutedConversationIds by remember(currentUser.userId) { mutableStateOf<Set<String>>(emptySet()) }
+    var isFamilyChatPinned by remember(currentUser.userId) { mutableStateOf(false) }
+    val notificationContext = LocalContext.current
+    val messageNotificationPrefs = remember(currentUser.userId) {
+        notificationContext.getSharedPreferences("yuna_notification_settings_${currentUser.userId}", Context.MODE_PRIVATE)
+    }
+    var messageNotificationsEnabled by remember(currentUser.userId) {
+        mutableStateOf(messageNotificationPrefs.getBoolean("messages_enabled", true))
+    }
+    DisposableEffect(currentUser.userId, conversations, messageNotificationsEnabled) {
+        val db = FirebaseFirestore.getInstance()
+        val regs = mutableListOf<com.google.firebase.firestore.ListenerRegistration>()
+        conversations.forEach { conversation ->
+            val reg = db.collection("conversations").document(conversation.id)
+                .collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) return@addSnapshotListener
+                    val doc = snapshot?.documents?.firstOrNull() ?: return@addSnapshotListener
+                    val msgId = doc.id
+                    val senderId = doc.getString("senderId").orEmpty()
+                    val type = doc.getString("type").orEmpty()
+                    val firstSnapshotKey = "inbox_seen_${conversation.id}"
+                    val seenId = messageNotificationPrefs.getString(firstSnapshotKey, null)
+                    if (seenId == null) {
+                        messageNotificationPrefs.edit().putString(firstSnapshotKey, msgId).apply()
+                    } else if (seenId != msgId) {
+                        messageNotificationPrefs.edit().putString(firstSnapshotKey, msgId).apply()
+                        if (messageNotificationsEnabled && senderId != currentUser.userId && type == "TEXT") {
+                            val sender = doc.getString("senderName").orEmpty().ifBlank { "New message" }
+                            val body = doc.getString("text").orEmpty().ifBlank { "You received a message" }
+                            showYunaMessageNotification(notificationContext, conversation.id.hashCode(), sender,
+                                if (conversation.isGroupChat) "${conversation.groupName}: $body" else body)
+                        }
+                    }
+                }
+            regs += reg
+        }
+        onDispose { regs.forEach { it.remove() } }
+    }
+    DisposableEffect(familyChatId, currentUser.userId, messageNotificationsEnabled) {
+        val id = familyChatId ?: return@DisposableEffect onDispose { }
+        val reg = FirebaseFirestore.getInstance().collection("families").document(id)
+            .collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) return@addSnapshotListener
+                val doc = snapshot?.documents?.firstOrNull() ?: return@addSnapshotListener
+                val msgId = doc.id
+                val seenId = messageNotificationPrefs.getString("family_seen_$id", null)
+                if (seenId == null) {
+                    messageNotificationPrefs.edit().putString("family_seen_$id", msgId).apply()
+                } else if (seenId != msgId) {
+                    messageNotificationPrefs.edit().putString("family_seen_$id", msgId).apply()
+                    val senderId = doc.getString("senderId").orEmpty()
+                    val type = doc.getString("type").orEmpty()
+                    if (messageNotificationsEnabled && senderId != currentUser.userId && type == "TEXT") {
+                        val sender = doc.getString("senderName").orEmpty().ifBlank { "Family member" }
+                        val body = doc.getString("text").orEmpty().ifBlank { "You received a message" }
+                        showYunaMessageNotification(notificationContext, ("family:$id").hashCode(), sender, "$familyChatName: $body")
+                    }
+                }
+            }
+        onDispose { reg.remove() }
+    }
+
+
+    // Per-user inbox preferences: hiding or muting a chat never changes it for other participants.
+    DisposableEffect(currentUser.userId) {
+        val accountRef = FirebaseFirestore.getInstance().collection("users")
+            .document(currentUser.userId).collection("private").document("account")
+        val listener = accountRef.addSnapshotListener { snapshot, _ ->
+            @Suppress("UNCHECKED_CAST")
+            val hiddenIds = (snapshot?.get("hiddenConversationIds") as? List<String>).orEmpty().toSet()
+            @Suppress("UNCHECKED_CAST")
+            val savedHiddenAt = (snapshot?.get("hiddenConversationAt") as? Map<String, Timestamp>).orEmpty()
+            val migratedHiddenAt = savedHiddenAt.toMutableMap()
+            hiddenIds.filterNot { it in migratedHiddenAt }.forEach { migratedHiddenAt[it] = Timestamp.now() }
+            hiddenConversationIds = hiddenIds
+            hiddenConversationAt = migratedHiddenAt
+            if (migratedHiddenAt.size != savedHiddenAt.size) {
+                accountRef.set(
+                    mapOf("hiddenConversationAt" to migratedHiddenAt),
+                    com.google.firebase.firestore.SetOptions.merge()
+                ).addOnFailureListener { error ->
+                    android.util.Log.w("VibePlay", "Unable to migrate hidden chat timestamps", error)
+                }
+            }
+            @Suppress("UNCHECKED_CAST")
+            mutedConversationIds = (snapshot?.get("mutedConversationIds") as? List<String>).orEmpty().toSet()
+            isFamilyChatPinned = snapshot?.getBoolean("pinnedFamilyChat") == true
+        }
+        onDispose { listener.remove() }
+    }
+
+    DisposableEffect(currentUser.userId) {
+        val db = FirebaseFirestore.getInstance()
+        var familyListener: com.google.firebase.firestore.ListenerRegistration? = null
+        val membershipListener = db.collection("users").document(currentUser.userId)
+            .collection("family").document("current")
+            .addSnapshotListener { membership, _ ->
+                val id = membership?.getString("familyId").orEmpty()
+                familyListener?.remove()
+                familyListener = null
+                if (id.isBlank()) {
+                    familyChatId = null
+                    familyChatName = "Family"
+                    familyChatCover = ""
+                } else {
+                    familyChatId = id
+                    familyListener = db.collection("families").document(id)
+                        .addSnapshotListener { family, _ ->
+                            if (family?.exists() == true) {
+                                familyChatName = family.getString("name") ?: "Family"
+                                familyChatCover = family.getString("coverUrl").orEmpty()
+                            }
+                        }
+                }
+            }
+        onDispose {
+            membershipListener.remove()
+            familyListener?.remove()
+        }
+    }
+
+    DisposableEffect(familyChatId) {
+        val id = familyChatId ?: return@DisposableEffect onDispose { familyChatLastMessageAt = null }
+        val listener = FirebaseFirestore.getInstance().collection("families").document(id)
+            .collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1)
+            .addSnapshotListener { snapshot, error ->
+                if (error == null) familyChatLastMessageAt = snapshot?.documents?.firstOrNull()?.getTimestamp("createdAt")
+            }
+        onDispose { listener.remove() }
+    }
+
+    DisposableEffect(familyChatId, currentUser.userId, hiddenConversationAt) {
+        val id = familyChatId ?: return@DisposableEffect onDispose { }
+        val hiddenAt = hiddenConversationAt["family:$id"] ?: return@DisposableEffect onDispose { }
+        val accountRef = FirebaseFirestore.getInstance().collection("users")
+            .document(currentUser.userId).collection("private").document("account")
+        val listener = FirebaseFirestore.getInstance().collection("families").document(id)
+            .collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1)
+            .addSnapshotListener { snapshot, error ->
+                if (error == null) {
+                    val latestAt = snapshot?.documents?.firstOrNull()?.getTimestamp("createdAt")
+                    if (latestAt != null && latestAt > hiddenAt) {
+                        hiddenConversationIds = hiddenConversationIds - "family:$id"
+                        accountRef.update("hiddenConversationIds", FieldValue.arrayRemove("family:$id"))
+                            .addOnFailureListener { e -> android.util.Log.w("VibePlay", "Unable to restore Family chat in inbox", e) }
+                    }
+                }
+            }
+        onDispose { listener.remove() }
+    }
+
+    DisposableEffect(currentUser.userId) {
+        val db = FirebaseFirestore.getInstance()
+        val ownerRef = db.collection("users").document(currentUser.userId)
+        val profileListener = ownerRef.addSnapshotListener { snapshot, _ ->
+            val total = snapshot?.getLong("totalVisitors") ?: 0L
+            val viewed = snapshot?.getLong("visitorsLastViewedTotal") ?: 0L
+            unreadVisitorCount = (total - viewed).coerceAtLeast(0L).toInt()
+        }
+        onDispose { profileListener.remove() }
+    }
+
+    if (showVisitorsScreen) {
+        VisitorsCenterScreen(
+            currentUser = currentUser,
+            onBack = { showVisitorsScreen = false },
+            onOpenUserById = onOpenUserById,
+            onViewed = {
+                unreadVisitorCount = 0
+                val ownerRef = FirebaseFirestore.getInstance().collection("users").document(currentUser.userId)
+                FirebaseFirestore.getInstance().runTransaction { tx ->
+                    val snapshot = tx.get(ownerRef)
+                    tx.update(ownerRef, "visitorsLastViewedTotal", snapshot.getLong("totalVisitors") ?: 0L)
+                }.addOnFailureListener { error ->
+                    android.util.Log.w("VibePlay", "Unable to clear visitor badge", error)
+                }
+            }
+        )
+        return
+    }
+
+    if (familyChatOpen && familyChatId != null) {
+        FamilyInboxChatScreen(
+            familyId = familyChatId!!,
+            familyName = familyChatName,
+            familyCoverUrl = familyChatCover,
+            currentUser = currentUser,
+            onBack = { familyChatOpen = false },
+            onOpenFamilyScreen = onOpenFamilyScreen
+        )
+        return
+    }
+
+    val selectedConversation = conversations.firstOrNull { it.id == selectedConversationId }
+    if (selectedConversation != null) {
+        ChatDetailScreen(
+            currentUser = currentUser,
+            conversation = selectedConversation,
+            activeUsers = activeUsers,
+            followingList = followingList,
+            blockedUserIds = blockedUserIds,
+            isPinned = selectedConversation.id in pinnedConversationIds,
+            observeMessages = observeMessages,
+            loadOlderMessages = loadOlderMessages,
+            onBack = { onSelectConversation(null) },
+            onSendMessage = { text, imageUri, replyTo, onComplete -> onSendMessage(selectedConversation, text, imageUri, replyTo, onComplete) },
+            onSendGif = { url, id, replyTo, done -> onSendGifMessage(selectedConversation, url, id, replyTo, done) },
+            onMarkRead = { onMarkConversationRead(selectedConversation) },
+            onTogglePin = { pin -> onTogglePinConversation(selectedConversation.id, pin) },
+            activeGifts = activeGifts,
+            onSendGift = { gift, quantity, recipientId -> onSendGift(selectedConversation, gift, quantity, recipientId) },
+            onInspectPeer = { peerId -> onOpenUserById(peerId) },
+            onAddGroupMembers = { newMembers -> onAddGroupMembers(selectedConversation, newMembers) },
+            onRemoveGroupMember = { targetUid -> onRemoveGroupMember(selectedConversation, targetUid) },
+            onUpdateGroupDetails = { name, avatar -> onUpdateGroupDetails(selectedConversation, name, avatar) },
+            onLeaveGroup = { onLeaveGroup(selectedConversation) },
+            onBlockUser = onBlockUser,
+            onSubmitReport = onSubmitReport
+        )
+        return
+    }
+
+    val pinnedSet = remember(pinnedConversationIds) { pinnedConversationIds.toSet() }
+    val visibleConversations = remember(
+        conversations,
+        currentUser.userId,
+        blockedUserIds,
+        searchQuery,
+        activeUsers,
+        pinnedSet,
+        hiddenConversationIds
+    ) {
+        conversations
+            .filter { conv ->
+                (conv.id !in hiddenConversationIds ||
+                    (conv.updatedAt != null && hiddenConversationAt[conv.id]?.let { conv.updatedAt!! > it } == true)) &&
+                if (conv.isGroupChat) {
+                    searchQuery.isBlank() ||
+                        conv.groupName.contains(searchQuery, ignoreCase = true) ||
+                        conv.lastMessage.contains(searchQuery, ignoreCase = true)
+                } else {
+                    val peerId = conv.participantIds.firstOrNull { it != currentUser.userId } ?: ""
+                    val peerName = activeUsers.firstOrNull { it.userId == peerId }?.username
+                        ?: conv.participantNames[peerId].orEmpty()
+                    peerId !in blockedUserIds &&
+                        (searchQuery.isBlank() ||
+                            peerName.contains(searchQuery, ignoreCase = true) ||
+                            conv.lastMessage.contains(searchQuery, ignoreCase = true))
+                }
+            }
+            .sortedWith(
+                compareByDescending<Conversation> { it.id in pinnedSet }
+                    .thenByDescending { it.updatedAt?.seconds ?: 0L }
+            )
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Inbox",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Direct chats, group chats & alerts",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { showVisitorsScreen = true }, modifier = Modifier.testTag("inbox_visitors_button")) {
+                    BadgedBox(badge = { if (unreadVisitorCount > 0) Badge { Text(unreadVisitorCount.toString()) } }) {
+                        Icon(Icons.Filled.Visibility, contentDescription = null, tint = VibeCyan, modifier = Modifier.size(17.dp))
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    Text("Visitors", color = VibeCyan, fontWeight = FontWeight.SemiBold)
+                }
+                IconButton(
+                    onClick = {
+                        messageNotificationsEnabled = !messageNotificationsEnabled
+                        messageNotificationPrefs.edit()
+                            .putBoolean("messages_enabled", messageNotificationsEnabled)
+                            .apply()
+                        YunaMessagingService.syncToken(notificationContext, currentUser.userId)
+                    },
+                    modifier = Modifier.testTag("inbox_notifications_button")
+                ) {
+                    Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Filled.Notifications,
+                            contentDescription = if (messageNotificationsEnabled) "Turn notifications off" else "Turn notifications on"
+                        )
+                        if (!messageNotificationsEnabled) {
+                            Canvas(modifier = Modifier.matchParentSize()) {
+                                drawLine(
+                                    color = Color.Black,
+                                    start = androidx.compose.ui.geometry.Offset(size.width * 0.08f, size.height * 0.90f),
+                                    end = androidx.compose.ui.geometry.Offset(size.width * 0.92f, size.height * 0.10f),
+                                    strokeWidth = 3.dp.toPx(),
+                                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                )
+                            }
+                        }
+                    }
+                }
+                IconButton(
+                    onClick = { showCreateGroupSheet = true },
+                    modifier = Modifier.testTag("new_group_chat_button")
+                ) {
+                    Icon(Icons.Filled.GroupAdd, contentDescription = "Create group chat", tint = VibeViolet)
+                }
+                IconButton(
+                    onClick = { showNewChatSheet = true },
+                    modifier = Modifier.testTag("new_chat_button")
+                ) {
+                    Icon(Icons.Filled.AddComment, contentDescription = "Start new chat", tint = VibeCyan)
+                }
+            }
+        }
+
+        if (conversations.isNotEmpty()) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Search direct or group chats...") },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotBlank()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .testTag("inbox_search_input")
+            )
+        }
+
+        if (familyChatId != null && "family:$familyChatId" !in hiddenConversationIds) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .combinedClickable(
+                        onClick = { familyChatOpen = true },
+                        onLongClick = { conversationMenuId = "family:$familyChatId" }
+                    )
+                    .testTag("inbox_family_chat"),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (familyChatCover.isNotBlank()) {
+                        AsyncImage(
+                            model = familyChatCover,
+                            contentDescription = null,
+                            modifier = Modifier.size(52.dp).clip(CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Surface(shape = CircleShape, color = VibeEmerald.copy(alpha = 0.16f)) {
+                            Icon(Icons.Filled.Groups, contentDescription = null, tint = VibeEmerald, modifier = Modifier.padding(12.dp).size(28.dp))
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("$familyChatName  [Family]", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Open Family group chat", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(
+                        text = formatInboxTimestamp(familyChatLastMessageAt),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+            }
+            DropdownMenu(
+                expanded = conversationMenuId == "family:$familyChatId",
+                onDismissRequest = { conversationMenuId = null },
+                modifier = Modifier.background(Color.White)
+            ) {
+                DropdownMenuItem(
+                    text = { Text(if (isFamilyChatPinned) "Unpin" else "Pin", color = Color.Black) },
+                    leadingIcon = { Icon(Icons.Filled.PushPin, contentDescription = null, tint = if (isFamilyChatPinned) VibeGold else VibeViolet) },
+                    onClick = {
+                        val pinFamily = !isFamilyChatPinned
+                        isFamilyChatPinned = pinFamily
+                        conversationMenuId = null
+                        // Family chat pinning is local to this user's inbox.
+                        val accountRef = FirebaseFirestore.getInstance().collection("users")
+                            .document(currentUser.userId).collection("private").document("account")
+                        accountRef.set(
+                            mapOf("pinnedFamilyChat" to pinFamily),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        ).addOnFailureListener { error ->
+                            isFamilyChatPinned = !pinFamily
+                            android.util.Log.w("VibePlay", "Unable to update Family chat pin", error)
+                        }
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Delete", color = Color.Black) },
+                    leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = VibeCoral) },
+                    onClick = {
+                        val idToHide = "family:$familyChatId"
+                        conversationMenuId = null
+                        val accountRef = FirebaseFirestore.getInstance().collection("users")
+                            .document(currentUser.userId).collection("private").document("account")
+                        accountRef.set(
+                            mapOf(
+                                "hiddenConversationIds" to FieldValue.arrayUnion(idToHide),
+                                "hiddenConversationAt" to mapOf(idToHide to FieldValue.serverTimestamp())
+                            ),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        ).addOnFailureListener { error ->
+                            android.util.Log.w("VibePlay", "Unable to hide Family chat for this user", error)
+                        }
+                        // Mark existing Family messages as deleted only for this user; never delete shared messages.
+                        FirebaseFirestore.getInstance().collection("families").document(familyChatId!!)
+                            .collection("messages").get()
+                            .addOnSuccessListener { snapshot ->
+                                snapshot.documents.chunked(450).forEach { chunk ->
+                                    val batch = FirebaseFirestore.getInstance().batch()
+                                    chunk.forEach { message ->
+                                        batch.update(message.reference, "deletedFor", FieldValue.arrayUnion(currentUser.userId))
+                                    }
+                                    batch.commit().addOnFailureListener { error ->
+                                        android.util.Log.w("VibePlay", "Unable to clear Family messages for this user", error)
+                                    }
+                                }
+                            }
+                            .addOnFailureListener { error ->
+                                android.util.Log.w("VibePlay", "Unable to load Family messages for per-user deletion", error)
+                            }
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Mute Notifications", color = Color.Black) },
+                    leadingIcon = { Icon(Icons.Filled.Notifications, contentDescription = null, tint = VibeCyan) },
+                    onClick = {
+                        val accountRef = FirebaseFirestore.getInstance().collection("users")
+                            .document(currentUser.userId).collection("private").document("account")
+                        accountRef.set(
+                            mapOf("mutedConversationIds" to FieldValue.arrayUnion("family:$familyChatId")),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        )
+                        conversationMenuId = null
+                    }
+                )
+            }
+        }
+
+        if (visibleConversations.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MarkChatUnread,
+                        contentDescription = null,
+                        tint = VibeCyan,
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Text("No Messages Yet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "Start a private 1-to-1 chat or create a group with people you follow.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(visibleConversations, key = { it.id }) { conv ->
+                    val isPinned = conv.id in pinnedSet
+                    val isUnread = conv.unreadBy.contains(currentUser.userId)
+                    val peerId = conv.participantIds.firstOrNull { it != currentUser.userId } ?: ""
+                    val isOfficialBot = !conv.isGroupChat && peerId == OFFICIAL_BOT_UID
+                    val peerProfile = activeUsers.firstOrNull { it.userId == peerId }
+                    val displayName = if (conv.isGroupChat) {
+                        conv.groupName.ifBlank { "Group Chat" }
+                    } else {
+                        peerProfile?.username ?: conv.participantNames[peerId] ?: "VibeUser"
+                    }
+                    val displayAvatar = if (conv.isGroupChat) {
+                        conv.groupAvatarUrl
+                    } else {
+                        peerProfile?.avatarUrl ?: conv.participantAvatars[peerId] ?: ""
+                    }
+                    val isOnline = if (conv.isGroupChat || isOfficialBot) false else (peerProfile?.let { it.online && it.showOnlineStatus } ?: false)
+
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = when {
+                            isUnread -> VibeViolet.copy(alpha = 0.16f)
+                            isPinned -> VibeGold.copy(alpha = 0.08f)
+                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            when {
+                                isUnread -> VibeCyan.copy(alpha = 0.55f)
+                                isPinned -> VibeGold.copy(alpha = 0.45f)
+                                else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                            }
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .combinedClickable(
+                                onClick = { onSelectConversation(conv.id) },
+                                onLongClick = { conversationMenuId = conv.id }
+                            )
+                            .testTag("conversation_${conv.id}")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                                .heightIn(min = 88.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Box {
+                                VibeAvatar(
+                                    avatarUrl = displayAvatar,
+                                    username = displayName,
+                                    size = 64.dp,
+                                    vipLevel = 0L,
+                                    online = isOnline
+                                )
+                                if (conv.isGroupChat) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = VibeViolet,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .size(18.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Groups,
+                                                contentDescription = "Group chat",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(11.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    val inboxVipLevel = if (conv.isGroupChat || isOfficialBot) 0L else (peerProfile?.let { if (it.isVipActive) it.vipLevel else 0L } ?: 0L)
+                                    if (inboxVipLevel > 0L) {
+                                        Text(
+                                            text = displayName,
+                                            color = Color(0xFFFF8A00),
+                                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                    } else {
+                                        VipShiningNameText(
+                                            text = displayName,
+                                            vipLevel = 0L,
+                                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                    }
+                                    if (isOfficialBot) {
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = VibeGold.copy(alpha = 0.18f)
+                                        ) {
+                                            Text(
+                                                text = "BOT",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = VibeGold,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                modifier = Modifier
+                                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                                                    .testTag("official_bot_badge_${conv.id}")
+                                            )
+                                        }
+                                    }
+                                    if (conv.isGroupChat) {
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = VibeCyan.copy(alpha = 0.16f)
+                                        ) {
+                                            Text(
+                                                text = "${conv.participantIds.size}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = VibeCyan,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                    }
+                                    if (isPinned) {
+                                        Icon(
+                                            imageVector = Icons.Filled.PushPin,
+                                            contentDescription = "Pinned",
+                                            tint = VibeGold,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = conv.lastMessage,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (isUnread) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = if (isUnread) FontWeight.SemiBold else FontWeight.Normal,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            if (isUnread) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(VibePink)
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.width(92.dp).fillMaxHeight(),
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = formatInboxTimestamp(conv.updatedAt),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Box {
+                                DropdownMenu(
+                                    expanded = conversationMenuId == conv.id,
+                                    onDismissRequest = { conversationMenuId = null },
+                                    modifier = Modifier.background(Color.White)
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(if (isPinned) "Unpin" else "Pin", color = Color.Black) },
+                                        leadingIcon = { Icon(Icons.Filled.PushPin, contentDescription = null, tint = VibeViolet) },
+                                        onClick = {
+                                            onTogglePinConversation(conv.id, !isPinned)
+                                            conversationMenuId = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Delete", color = Color.Black) },
+                                        leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = VibeCoral) },
+                                        onClick = {
+                                            val accountRef = FirebaseFirestore.getInstance().collection("users")
+                                                .document(currentUser.userId).collection("private").document("account")
+                                            accountRef.set(
+                                                mapOf(
+                                                    "hiddenConversationIds" to FieldValue.arrayUnion(conv.id),
+                                                    "hiddenConversationAt" to mapOf(conv.id to FieldValue.serverTimestamp())
+                                                ),
+                                                com.google.firebase.firestore.SetOptions.merge()
+                                            ).addOnFailureListener { error ->
+                                                android.util.Log.w("VibePlay", "Unable to hide inbox conversation", error)
+                                            }
+                                            // Clear the existing history only for this account. Shared message documents
+                                            // remain intact for every other participant.
+                                            FirebaseFirestore.getInstance().collection("conversations").document(conv.id)
+                                                .collection("messages").get()
+                                                .addOnSuccessListener { snapshot ->
+                                                    snapshot.documents.chunked(450).forEach { chunk ->
+                                                        val batch = FirebaseFirestore.getInstance().batch()
+                                                        chunk.forEach { message ->
+                                                            batch.update(message.reference, "deletedFor", FieldValue.arrayUnion(currentUser.userId))
+                                                        }
+                                                        batch.commit().addOnFailureListener { error ->
+                                                            android.util.Log.w("VibePlay", "Unable to clear conversation history for this user", error)
+                                                        }
+                                                    }
+                                                }
+                                                .addOnFailureListener { error ->
+                                                    android.util.Log.w("VibePlay", "Unable to load conversation history for per-user deletion", error)
+                                                }
+                                            conversationMenuId = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (conv.id in mutedConversationIds) "Unmute Notifications" else "Mute Notifications", color = Color.Black) },
+                                        leadingIcon = { Icon(Icons.Filled.Notifications, contentDescription = null, tint = VibeCyan) },
+                                        onClick = {
+                                            val accountRef = FirebaseFirestore.getInstance().collection("users")
+                                                .document(currentUser.userId).collection("private").document("account")
+                                            val fieldValue = if (conv.id in mutedConversationIds) {
+                                                FieldValue.arrayRemove(conv.id)
+                                            } else {
+                                                FieldValue.arrayUnion(conv.id)
+                                            }
+                                            accountRef.set(
+                                                mapOf("mutedConversationIds" to fieldValue),
+                                                com.google.firebase.firestore.SetOptions.merge()
+                                            ).addOnFailureListener { error ->
+                                                android.util.Log.w("VibePlay", "Unable to update inbox mute preference", error)
+                                            }
+                                            conversationMenuId = null
+                                        }
+                                    )
+                                }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showNewChatSheet) {
+        val candidates = activeUsers.filter { it.userId != currentUser.userId && it.userId !in blockedUserIds }
+        NewChatPickerSheet(
+            users = candidates,
+            onPickUser = { peer ->
+                showNewChatSheet = false
+                onOpenConversationWithUser(peer)
+            },
+            onDismiss = { showNewChatSheet = false }
+        )
+    }
+
+    if (showCreateGroupSheet) {
+        val followingCandidates = remember(followingList, activeUsers, blockedUserIds, currentUser.userId) {
+            followingList
+                .filter { it.peerId.isNotBlank() && it.peerId != currentUser.userId && it.peerId !in blockedUserIds }
+                .map { edge ->
+                    activeUsers.firstOrNull { it.userId == edge.peerId }
+                        ?: UserProfile(
+                            userId = edge.peerId,
+                            username = edge.peerName.ifBlank { "VibeUser" },
+                            avatarUrl = edge.peerAvatarUrl,
+                            gender = edge.peerGender
+                        )
+                }
+        }
+        CreateGroupSheet(
+            followingCandidates = followingCandidates,
+            onCreateGroup = { groupName, groupAvatarUrl, members ->
+                showCreateGroupSheet = false
+                onCreateGroupChat(groupName, groupAvatarUrl, members)
+            },
+            onDismiss = { showCreateGroupSheet = false }
+        )
+    }
+
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
 private fun ChatDetailScreen(
     currentUser: UserProfile,
     conversation: Conversation,
