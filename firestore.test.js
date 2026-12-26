@@ -555,6 +555,13 @@ test("Relationship invitations allow Bro, Bestie and Confidant without rings; Co
   const inviteBatch = aliceDb.batch();
   inviteBatch.set(aliceDb.collection("relationship_invites").doc(inviteId), invite);
   inviteBatch.set(aliceDb.collection("notifications").doc(notificationId), notification);
+  const sentNotificationId = sha256(`${notificationId}:sender-sent`);
+  inviteBatch.set(aliceDb.collection("notifications").doc(sentNotificationId), {
+    recipientId: ALICE_UID, senderId: ALICE_UID, senderName: "Alice",
+    type: "RELATIONSHIP_INVITE_SENT", title: "Bestie invitation sent",
+    body: "You sent Bob a Bestie invitation.", targetId: inviteId,
+    read: false, createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
   inviteBatch.set(aliceDb.collection("relationship_proposal_limits").doc(ALICE_UID), {
     senderId: ALICE_UID, recipientId: BOB_UID, tagType: "BESTIE", inviteId,
     sentAt: firebase.firestore.FieldValue.serverTimestamp(),
