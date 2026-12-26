@@ -104,10 +104,7 @@ fun TagCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        Text(
-                            text = if (currentLevel >= 16) "💎" else tag.bondType.emoji,
-                            fontSize = 9.sp
-                        )
+                        BondEmblemIcon(type = tag.bondType, size = 13.dp)
                         Text(
                             text = "LV$currentLevel",
                             color = Color.White,
