@@ -5,7 +5,9 @@ import com.example.tagsspace.model.BondTag
 import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.BondUser
 import com.example.tagsspace.theme.BondThemes
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -19,6 +21,10 @@ class BffSpaceRepository(
 ) {
     suspend fun load(currentUserId: String): BffSpaceData {
         require(currentUserId.isNotBlank()) { "Sign in to view BFF Space." }
+        val authenticatedUid = FirebaseAuth.getInstance().currentUser?.uid
+        check(authenticatedUid == currentUserId) {
+            "BFF Space identity mismatch. Please sign out and sign in again."
+        }
 
         val currentUser = try {
             firestore.collection("users")
@@ -35,8 +41,10 @@ class BffSpaceRepository(
                 .whereArrayContains("userIds", currentUserId)
                 .get().await()
         } catch (error: Exception) {
+            val firestoreCode = (error as? FirebaseFirestoreException)?.code?.name ?: "UNKNOWN"
             throw IllegalStateException(
-                "BFF Space could not read your relationship tags: ${error.localizedMessage ?: "permission denied"}",
+                "BFF Space could not read your relationship tags [$firestoreCode]. " +
+                    "Signed-in account check passed. ${error.localizedMessage ?: "Permission denied."}",
                 error
             )
         }
