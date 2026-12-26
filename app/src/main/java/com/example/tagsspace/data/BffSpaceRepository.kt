@@ -13,8 +13,8 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 /**
- * Loads BFF Space only from Yuna's current per-tag relationship collection.
- * Legacy relationship_public_tags are intentionally not read.
+ * Loads the signed-in user's relationship cards from the authenticated public-tag
+ * projection. Firestore rules explicitly allow signed-in reads of this projection.
  */
 class BffSpaceRepository(
     private val firestore: FirebaseFirestore
@@ -37,9 +37,7 @@ class BffSpaceRepository(
         }
 
         val tagSnapshot = try {
-            firestore.collection("users").document(currentUserId)
-                .collection("relationship_tags")
-                .get().await()
+            firestore.collection("relationship_public_tags").get().await()
         } catch (error: Exception) {
             val firestoreCode = (error as? FirebaseFirestoreException)?.code?.name ?: "UNKNOWN"
             throw IllegalStateException(
@@ -52,7 +50,8 @@ class BffSpaceRepository(
         val tags = tagSnapshot.documents.mapNotNull { document ->
             val ids = (document.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
             val status = document.getString("status")?.uppercase()
-            if (ids.size != 2 || currentUserId !in ids || status !in setOf("ACTIVE", "ACCEPTED")) {
+            if (ids.size != 2 || currentUserId !in ids ||
+                (status != null && status !in setOf("ACTIVE", "ACCEPTED"))) {
                 return@mapNotNull null
             }
             val partnerId = ids.firstOrNull { it != currentUserId } ?: return@mapNotNull null
