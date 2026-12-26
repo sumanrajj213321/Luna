@@ -16,7 +16,7 @@ import com.example.tagsspace.model.CoupleHomeData
 import com.example.tagsspace.model.RingItem
 import com.example.tagsspace.ui.screens.CoupleHomeScreen
 import com.google.firebase.firestore.FirebaseFirestore
-import com.aistudio.vibeplay.vqrmkx.R
+import com.example.R
 
 @Composable
 fun YunaBffSpaceRoute(
