@@ -37,8 +37,8 @@ class BffSpaceRepository(
         }
 
         val tagSnapshot = try {
-            firestore.collection("relationship_tag_pairs")
-                .whereArrayContains("userIds", currentUserId)
+            firestore.collection("users").document(currentUserId)
+                .collection("relationship_tags")
                 .get().await()
         } catch (error: Exception) {
             val firestoreCode = (error as? FirebaseFirestoreException)?.code?.name ?: "UNKNOWN"
