@@ -35,6 +35,7 @@ fun BffSpaceScreen(
     onNavigateToTagSpace: (BondTag) -> Unit,
     onNavigateToTagsList: () -> Unit,
     onNavigateToProfile: () -> Unit,
+    onSendTagRequest: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -124,6 +125,17 @@ fun BffSpaceScreen(
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }
+                }
+            }
+
+            // Tag invitations are sent through the existing friend-only relationship flow.
+            item {
+                Button(
+                    onClick = onSendTagRequest,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("Send Tag Request")
                 }
             }
 
