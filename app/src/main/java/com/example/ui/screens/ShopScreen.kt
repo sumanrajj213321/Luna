@@ -82,7 +82,7 @@ fun ShopScreen(
             .build()
     }
     // Normalize legacy VIP values to the same 1–8 range used by Profile.
-    val effectiveVipLevel = if (profile.isVipActive) profile.vipLevel.coerceIn(1L, 10L) else 0L
+    val effectiveVipLevel = if (profile.isVipActive) profile.vipLevel.coerceIn(1L, 9L) else 0L
     // Show only the Golden Banner matching this user's active VIP tier.
     // Do not expose other VIP tiers in this user's Shop.
     val visibleFrames = VibeShopCatalog.frames.filter { it.id.startsWith("uploaded_frame_") }
