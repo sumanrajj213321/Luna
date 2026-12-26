@@ -330,18 +330,11 @@ fun ProfileScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // 3-card preview row
-                    val previewTags = tags.take(3)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        previewTags.forEach { tag ->
-                            Box(modifier = Modifier.width(115.dp)) {
-                                TagCard(tag = tag, onClick = { onTagClick(tag) })
-                            }
-                        }
-                    }
+                    // Reuse the exact responsive grid used by BFF Space.
+                    TagsGrid(
+                        tags = tags.take(3),
+                        onTagClick = onTagClick
+                    )
                 }
             }
 
