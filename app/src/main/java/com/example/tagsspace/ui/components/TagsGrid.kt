@@ -125,66 +125,42 @@ fun TagCard(
             drawLine(Color.White.copy(alpha = 0.26f), androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.78f), androidx.compose.ui.geometry.Offset(w * 0.52f, 0f), strokeWidth = 1.dp.toPx())
         }
 
-        // Slow, delicate celestial shower: flowers, gems, planets, moons and tiny stars.
-        // Kept low-contrast so the card artwork and names remain easy to read.
+        // One cohesive slow crystal-gem shower with occasional soft glints.
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
-            val particles = listOf(
-                Triple(0.10f, 0.04f, 0), Triple(0.30f, 0.30f, 1),
-                Triple(0.53f, 0.12f, 2), Triple(0.76f, 0.48f, 3),
-                Triple(0.91f, 0.18f, 4), Triple(0.18f, 0.66f, 2),
-                Triple(0.63f, 0.78f, 1), Triple(0.43f, 0.56f, 0),
-                Triple(0.84f, 0.88f, 3), Triple(0.06f, 0.90f, 4)
+            val phase = showerProgress
+            val gems = listOf(
+                0.12f to 0.03f,
+                0.38f to 0.28f,
+                0.68f to 0.12f,
+                0.88f to 0.55f,
+                0.24f to 0.72f
             )
-            particles.forEachIndexed { index, particle ->
-                val x = particle.first * w
-                val travel = (showerProgress + particle.second) % 1f
-                val y = travel * h
-                val alpha = (0.24f + 0.12f * kotlin.math.sin((showerProgress * 6.283f + index).toDouble()).toFloat()).coerceIn(0.10f, 0.38f)
-                val tint = when (index % 3) {
-                    0 -> Color(0xFFFFF4C7)
-                    1 -> Color(0xFFFFFFFF)
-                    else -> Color(0xFFE8DFFF)
+            gems.forEachIndexed { index, point ->
+                val x = point.first * w + kotlin.math.sin((phase * 6.283f + index).toDouble()).toFloat() * 3.dp.toPx()
+                val y = ((phase + point.second) % 1f) * h
+                val r = 2.8.dp.toPx()
+                val alpha = (0.16f + 0.12f * kotlin.math.sin((phase * 6.283f + index * 1.4f).toDouble()).toFloat()).coerceIn(0.07f, 0.30f)
+                val gem = Path().apply {
+                    moveTo(x, y - r * 1.8f)
+                    lineTo(x + r * 1.15f, y - r * 0.25f)
+                    lineTo(x + r * 0.65f, y + r * 1.25f)
+                    lineTo(x - r * 0.65f, y + r * 1.25f)
+                    lineTo(x - r * 1.15f, y - r * 0.25f)
+                    close()
                 }
-                val radius = 2.0.dp.toPx()
-                when (particle.third) {
-                    0 -> {
-                        // Tiny four-petal flower.
-                        for (petal in 0..3) {
-                            val angle = petal * 1.5708f
-                            drawCircle(tint.copy(alpha = alpha), radius,
-                                androidx.compose.ui.geometry.Offset(x + kotlin.math.cos(angle) * radius, y + kotlin.math.sin(angle) * radius))
-                        }
-                        drawCircle(Color(0xFFFFD98A).copy(alpha = alpha), radius * 0.42f, androidx.compose.ui.geometry.Offset(x, y))
-                    }
-                    1, 3 -> {
-                        // Faceted floating gem / crystal.
-                        val gem = Path().apply {
-                            moveTo(x, y - radius * 1.8f)
-                            lineTo(x + radius * 1.25f, y)
-                            lineTo(x, y + radius * 1.8f)
-                            lineTo(x - radius * 1.25f, y)
-                            close()
-                        }
-                        drawPath(gem, tint.copy(alpha = alpha))
-                        drawLine(Color.White.copy(alpha = alpha * 0.8f), androidx.compose.ui.geometry.Offset(x, y - radius), androidx.compose.ui.geometry.Offset(x, y + radius), strokeWidth = 0.6.dp.toPx())
-                    }
-                    2 -> {
-                        // Small star glint.
-                        drawLine(tint.copy(alpha = alpha), androidx.compose.ui.geometry.Offset(x - radius * 1.5f, y), androidx.compose.ui.geometry.Offset(x + radius * 1.5f, y), strokeWidth = 0.8.dp.toPx())
-                        drawLine(tint.copy(alpha = alpha), androidx.compose.ui.geometry.Offset(x, y - radius * 1.5f), androidx.compose.ui.geometry.Offset(x, y + radius * 1.5f), strokeWidth = 0.8.dp.toPx())
-                        drawCircle(tint.copy(alpha = alpha), radius * 0.45f, androidx.compose.ui.geometry.Offset(x, y))
-                    }
-                    else -> {
-                        // Tiny moon / orbiting planet motif.
-                        drawCircle(tint.copy(alpha = alpha), radius * 1.15f, androidx.compose.ui.geometry.Offset(x, y))
-                        drawCircle(Color(0xFFB9A8E8).copy(alpha = alpha), radius * 0.95f, androidx.compose.ui.geometry.Offset(x + radius * 0.7f, y - radius * 0.35f))
-                        drawOval(Color.White.copy(alpha = alpha * 0.75f),
-                            topLeft = androidx.compose.ui.geometry.Offset(x - radius * 1.8f, y - radius * 0.45f),
-                            size = androidx.compose.ui.geometry.Size(radius * 3.6f, radius * 0.9f),
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.65.dp.toPx()))
-                    }
+                drawPath(gem, Color.White.copy(alpha = alpha))
+                drawLine(
+                    Color(0xFFEAFBFF).copy(alpha = alpha * 0.9f),
+                    androidx.compose.ui.geometry.Offset(x, y - r),
+                    androidx.compose.ui.geometry.Offset(x, y + r),
+                    strokeWidth = 0.7.dp.toPx()
+                )
+                // A tiny glint appears briefly as the gem drifts down.
+                if ((phase + point.second) % 0.42f < 0.045f) {
+                    drawLine(Color.White.copy(alpha = alpha), androidx.compose.ui.geometry.Offset(x - r * 1.8f, y), androidx.compose.ui.geometry.Offset(x + r * 1.8f, y), strokeWidth = 0.7.dp.toPx())
+                    drawLine(Color.White.copy(alpha = alpha), androidx.compose.ui.geometry.Offset(x, y - r * 1.8f), androidx.compose.ui.geometry.Offset(x, y + r * 1.8f), strokeWidth = 0.7.dp.toPx())
                 }
             }
         }
