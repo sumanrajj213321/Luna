@@ -125,42 +125,52 @@ fun TagCard(
             drawLine(Color.White.copy(alpha = 0.26f), androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.78f), androidx.compose.ui.geometry.Offset(w * 0.52f, 0f), strokeWidth = 1.dp.toPx())
         }
 
-        // One cohesive slow crystal-gem shower with occasional soft glints.
+        // One gentle shower of tiny illustrated flowers, drawn as petals (not emoji).
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
-            val phase = showerProgress
-            val gems = listOf(
-                0.12f to 0.03f,
-                0.38f to 0.28f,
-                0.68f to 0.12f,
-                0.88f to 0.55f,
-                0.24f to 0.72f
+            val flowers = listOf(
+                0.12f to 0.04f,
+                0.38f to 0.27f,
+                0.72f to 0.12f,
+                0.88f to 0.53f,
+                0.24f to 0.76f
             )
-            gems.forEachIndexed { index, point ->
-                val x = point.first * w + kotlin.math.sin((phase * 6.283f + index).toDouble()).toFloat() * 3.dp.toPx()
-                val y = ((phase + point.second) % 1f) * h
-                val r = 2.8.dp.toPx()
-                val alpha = (0.16f + 0.12f * kotlin.math.sin((phase * 6.283f + index * 1.4f).toDouble()).toFloat()).coerceIn(0.07f, 0.30f)
-                val gem = Path().apply {
-                    moveTo(x, y - r * 1.8f)
-                    lineTo(x + r * 1.15f, y - r * 0.25f)
-                    lineTo(x + r * 0.65f, y + r * 1.25f)
-                    lineTo(x - r * 0.65f, y + r * 1.25f)
-                    lineTo(x - r * 1.15f, y - r * 0.25f)
-                    close()
+            flowers.forEachIndexed { index, point ->
+                val drift = kotlin.math.sin((showerProgress * 6.283f + index * 1.2f).toDouble()).toFloat() * 3.dp.toPx()
+                val cx = point.first * w + drift
+                val cy = ((showerProgress + point.second) % 1f) * h
+                val radius = 2.5.dp.toPx()
+                val alpha = (0.22f + 0.12f * kotlin.math.sin((showerProgress * 6.283f + index).toDouble()).toFloat()).coerceIn(0.10f, 0.34f)
+                val petalColor = when (index % 3) {
+                    0 -> Color(0xFFFFD8E8)
+                    1 -> Color(0xFFFFE9B8)
+                    else -> Color(0xFFE4D9FF)
+                }.copy(alpha = alpha)
+                // Five softly rounded petals and a luminous center make a small flower illustration.
+                for (petal in 0 until 5) {
+                    val angle = (petal * 1.256637f) - 1.5708f
+                    val px = cx + kotlin.math.cos(angle) * radius * 1.15f
+                    val py = cy + kotlin.math.sin(angle) * radius * 1.15f
+                    drawCircle(
+                        color = petalColor,
+                        radius = radius * 0.72f,
+                        center = androidx.compose.ui.geometry.Offset(px, py)
+                    )
                 }
-                drawPath(gem, Color.White.copy(alpha = alpha))
-                drawLine(
-                    Color(0xFFEAFBFF).copy(alpha = alpha * 0.9f),
-                    androidx.compose.ui.geometry.Offset(x, y - r),
-                    androidx.compose.ui.geometry.Offset(x, y + r),
-                    strokeWidth = 0.7.dp.toPx()
+                drawCircle(
+                    color = Color(0xFFFFF5CF).copy(alpha = alpha * 1.15f),
+                    radius = radius * 0.42f,
+                    center = androidx.compose.ui.geometry.Offset(cx, cy)
                 )
-                // A tiny glint appears briefly as the gem drifts down.
-                if ((phase + point.second) % 0.42f < 0.045f) {
-                    drawLine(Color.White.copy(alpha = alpha), androidx.compose.ui.geometry.Offset(x - r * 1.8f, y), androidx.compose.ui.geometry.Offset(x + r * 1.8f, y), strokeWidth = 0.7.dp.toPx())
-                    drawLine(Color.White.copy(alpha = alpha), androidx.compose.ui.geometry.Offset(x, y - r * 1.8f), androidx.compose.ui.geometry.Offset(x, y + r * 1.8f), strokeWidth = 0.7.dp.toPx())
+                // A restrained glint occasionally catches the flower center.
+                if ((showerProgress + point.second) % 0.48f < 0.035f) {
+                    drawLine(
+                        Color.White.copy(alpha = alpha),
+                        androidx.compose.ui.geometry.Offset(cx - radius * 1.7f, cy),
+                        androidx.compose.ui.geometry.Offset(cx + radius * 1.7f, cy),
+                        strokeWidth = 0.65.dp.toPx()
+                    )
                 }
             }
         }
