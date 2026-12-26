@@ -2460,8 +2460,11 @@ service cloud.firestore {
       // Missing-document reads are needed before creating a new independent tag.
       allow get: if isSignedIn() &&
         (resource == null || request.auth.uid in resource.data.userIds);
+      // Use the list membership helper explicitly for the array-contains query
+      // issued by BffSpaceRepository. Keep the query participant-scoped.
       allow list: if isSignedIn() &&
-        request.auth.uid in resource.data.userIds;
+        resource.data.userIds is list &&
+        resource.data.userIds.hasAny([request.auth.uid]);
       allow create: if isSignedIn() &&
         incoming().userIds is list && incoming().userIds.size() == 2 &&
         request.auth.uid in incoming().userIds &&
