@@ -8,8 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import com.example.R
 import com.example.tagsspace.data.BffSpaceRepository
 import com.example.tagsspace.model.BondTag
 import com.example.tagsspace.model.BondType
@@ -26,8 +24,10 @@ fun YunaBffSpaceRoute(
     startOnTagsList: Boolean = false
 ) {
     val context = LocalContext.current
+    // Use the Firebase app's default Firestore database, matching firebase.json
+    // and the deployed (default) database rules.
     val firestore = remember {
-        FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
+        FirebaseFirestore.getInstance()
     }
     val repository = remember(firestore) { BffSpaceRepository(firestore) }
     var data by remember(userId) { mutableStateOf<com.example.tagsspace.model.BffSpaceData?>(null) }
