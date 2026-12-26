@@ -2,6 +2,7 @@ package com.example.tagsspace.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontStyle
@@ -80,13 +82,40 @@ fun TagCard(
             .padding(5.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Large inset rounded-square panel inspired by the reference level cards.
+        // Soft translucent crystal facets, matching the pale gemstone cards in the reference.
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val facets = listOf(
+                listOf(0f to 0f, 0.52f to 0f, 0.22f to 0.42f),
+                listOf(0.52f to 0f, 1f to 0f, 0.78f to 0.38f),
+                listOf(0f to 0f, 0.22f to 0.42f, 0f to 0.72f),
+                listOf(1f to 0f, 0.78f to 0.38f, 1f to 0.72f),
+                listOf(0.22f to 0.42f, 0.78f to 0.38f, 0.5f to 0.78f),
+                listOf(0f to 0.72f, 0.5f to 0.78f, 0f to 1f),
+                listOf(0.5f to 0.78f, 1f to 0.72f, 1f to 1f),
+                listOf(0f to 1f, 0.5f to 0.78f, 1f to 1f)
+            )
+            facets.forEachIndexed { index, points ->
+                val facet = Path().apply {
+                    moveTo(points[0].first * w, points[0].second * h)
+                    lineTo(points[1].first * w, points[1].second * h)
+                    lineTo(points[2].first * w, points[2].second * h)
+                    close()
+                }
+                drawPath(facet, Color.White.copy(alpha = if (index % 2 == 0) 0.19f else 0.09f))
+            }
+            drawLine(Color.White.copy(alpha = 0.30f), androidx.compose.ui.geometry.Offset(w * 0.22f, h * 0.42f), androidx.compose.ui.geometry.Offset(w * 0.78f, h * 0.38f), strokeWidth = 1.dp.toPx())
+            drawLine(Color.White.copy(alpha = 0.26f), androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.78f), androidx.compose.ui.geometry.Offset(w * 0.52f, 0f), strokeWidth = 1.dp.toPx())
+        }
+
+        // Bright inset glass panel and delicate crystal highlights.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(RoundedCornerShape(13.dp))
-                .background(Color.White.copy(alpha = 0.075f))
-                .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(13.dp))
+                .background(Color.White.copy(alpha = 0.12f))
+                .border(1.dp, Color.White.copy(alpha = 0.58f), RoundedCornerShape(13.dp))
                 .padding(horizontal = 5.dp, vertical = 4.dp)
         ) {
             Column(
@@ -98,7 +127,7 @@ fun TagCard(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
-                        .background(BondThemes.getPrimaryColor(tag.bondType, currentLevel).copy(alpha = 0.48f))
+                        .background(BondThemes.getPrimaryColor(tag.bondType, currentLevel).copy(alpha = 0.70f))
                         .padding(horizontal = 10.dp, vertical = 3.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -109,7 +138,7 @@ fun TagCard(
                         BondEmblemIcon(type = tag.bondType, size = 13.dp)
                         Text(
                             text = "LV$currentLevel",
-                            color = Color.White,
+                            color = Color(0xFF334155),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             fontStyle = FontStyle.Italic,
@@ -142,7 +171,7 @@ fun TagCard(
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         text = tag.name,
-                        color = Color.White,
+                        color = Color(0xFF334155),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
