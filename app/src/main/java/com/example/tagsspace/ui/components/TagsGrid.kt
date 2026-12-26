@@ -15,6 +15,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,92 +77,93 @@ fun TagCard(
             .shadow(4.dp, RoundedCornerShape(16.dp), spotColor = BondThemes.getPrimaryColor(tag.bondType, currentLevel))
             .clip(RoundedCornerShape(16.dp))
             .background(gradient)
-            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+            .border(1.5.dp, BondThemes.getPrimaryColor(tag.bondType, currentLevel).copy(alpha = 0.82f), RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
+            .padding(5.dp),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+        // Large inset rounded-square panel inspired by the reference level cards.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(13.dp))
+                .background(Color.White.copy(alpha = 0.075f))
+                .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(13.dp))
+                .padding(horizontal = 5.dp, vertical = 4.dp)
         ) {
-            // Top-Left Level Pill
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 4.dp),
-                horizontalArrangement = Arrangement.Start
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
+                // Centered level badge with bold italic sans-serif typography.
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(
-                            if (currentLevel >= 16) Color.Black.copy(alpha = 0.35f)
-                            else Color.White.copy(alpha = 0.22f)
-                        )
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
+                        .background(BondThemes.getPrimaryColor(tag.bondType, currentLevel).copy(alpha = 0.48f))
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         BondEmblemIcon(type = tag.bondType, size = 13.dp)
                         Text(
                             text = "LV$currentLevel",
                             color = Color.White,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Black
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontStyle = FontStyle.Italic,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
-            }
 
-            // Centered 3D Emblem Symbol
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .padding(vertical = 2.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                BondEmblemIcon(type = tag.bondType, size = 42.dp)
-            }
-
-            // Bottom Avatar & Username
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .shadow(2.dp, CircleShape)
-                        .border(2.dp, Color.White, CircleShape)
-                        .clip(CircleShape)
-                        .background(Color.White)
-                ) {
-                    AsyncImage(
-                        model = tag.avatarUrl,
-                        contentDescription = tag.name,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    if (tag.bondType == com.example.tagsspace.model.BondType.CP) {
+                        androidx.compose.foundation.Image(
+                            painter = painterResource(id = R.drawable.couple_card),
+                            contentDescription = "Couple emblem",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        BondEmblemIcon(type = tag.bondType, size = 44.dp)
+                    }
                 }
 
-                Spacer(modifier = Modifier.height(3.dp))
-
-                Text(
-                    text = tag.name,
-                    color = Color.White,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 2.dp)
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .shadow(2.dp, CircleShape)
+                            .border(2.dp, Color.White, CircleShape)
+                            .clip(CircleShape)
+                            .background(Color.White)
+                    ) {
+                        AsyncImage(
+                            model = tag.avatarUrl,
+                            contentDescription = tag.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = tag.name,
+                        color = Color.White,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp)
+                    )
+                }
             }
         }
     }
