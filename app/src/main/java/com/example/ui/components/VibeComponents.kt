@@ -464,7 +464,7 @@ fun VibeAvatar(
             avatarLoadFailed = false
         }
     }
-    val displayVipLevel = vipLevel.coerceIn(0L, 10L)
+    val displayVipLevel = vipLevel.coerceIn(0L, 9L)
     val isNeonCyanFrame = frameColorArgb == 0xFF22D3EEL
     val isAuroraFrame = frameColorArgb == 0xFF34D399L
     val isRoseGoldFrame = frameColorArgb == 0xFFF472B6L
@@ -1373,7 +1373,7 @@ fun VipShiningNameText(
     shimmerDurationMillis: Int = 1900
 ) {
     if (vipLevel > 0L) {
-        val displayVipLevel = vipLevel.coerceIn(1L, 10L)
+        val displayVipLevel = vipLevel.coerceIn(1L, 9L)
         val tier = VibeCatalogDefaults.vipTiers.firstOrNull { it.level == displayVipLevel.toInt() }
         val tierColor = tier?.let { Color(it.badgeColorHex) } ?: VibeViolet
         val shimmer = rememberInfiniteTransition(label = "vip_name_tier_shimmer")
@@ -1431,7 +1431,7 @@ fun VipShiningNameText(
 private val vipRoyalPalette = listOf(
     Color(0xFF3CCFCF), Color(0xFFE84D91), Color(0xFF43B581), Color(0xFFFF9A3C),
     Color(0xFFFFC247), Color(0xFF7955D9), Color(0xFFB64DE3), Color(0xFF4AA7E8),
-    Color(0xFFD64B58), Color(0xFF8A5AE8)
+    Color(0xFFD64B58)
 )
 
 private fun vipTierLabel(level: Long): String = "VIP $level"
@@ -1439,11 +1439,11 @@ private fun vipTierLabel(level: Long): String = "VIP $level"
 private fun vipTierColor(level: Long): Color =
     VibeCatalogDefaults.vipTiers.firstOrNull { it.level == level.toInt() }
         ?.let { Color(it.badgeColorHex) }
-        ?: vipRoyalPalette[(level.coerceIn(1L, 10L) - 1L).toInt()]
+        ?: vipRoyalPalette[(level.coerceIn(1L, 9L) - 1L).toInt()]
 
 @Composable
 fun VipBadgePill(vipLevel: Long, modifier: Modifier = Modifier, compact: Boolean = false) {
-    val level = vipLevel.coerceIn(0L, 10L)
+    val level = vipLevel.coerceIn(0L, 9L)
     if (level <= 0L) return
     val accent = vipTierColor(level)
     val deep = Color(0xFF211331)
@@ -1507,18 +1507,17 @@ fun Modifier.premiumShimmer(): Modifier {
 
 @Composable
 fun VipBadgeArtwork(vipLevel: Int, modifier: Modifier = Modifier) {
-    val level = vipLevel.coerceIn(1, 10)
+    val level = vipLevel.coerceIn(1, 9)
     val badgeRes = when (level) {
-        1 -> R.drawable.vip1mostnew
-        2 -> R.drawable.vip2mostnew
-        3 -> R.drawable.vip3mostnew
-        4 -> R.drawable.vip4mostnew
-        5 -> R.drawable.vip5mostnew
-        6 -> R.drawable.vip6mostnew
-        7 -> R.drawable.vip7mostnew
-        8 -> R.drawable.vip8mostnew
-        9 -> R.drawable.vip9mostnew
-        else -> R.drawable.vip10mostnew
+        1 -> R.drawable.vip_december1
+        2 -> R.drawable.vip_december2
+        3 -> R.drawable.vip_december3
+        4 -> R.drawable.vip_december4
+        5 -> R.drawable.vip_december5
+        6 -> R.drawable.vip_december6
+        7 -> R.drawable.vip_december7
+        8 -> R.drawable.vip_december8
+        else -> R.drawable.vip_december9
     }
     val context = LocalContext.current
     // The supplied VIP artwork is JPEG, so its black canvas is baked into the
@@ -1569,7 +1568,7 @@ fun VipBadgeArtwork(vipLevel: Int, modifier: Modifier = Modifier) {
 @Composable
 fun VipMiniBadge(vipLevel: Long, modifier: Modifier = Modifier) {
     VipBadgeArtwork(
-        vipLevel = vipLevel.coerceIn(1L, 10L).toInt(),
+        vipLevel = vipLevel.coerceIn(1L, 9L).toInt(),
         modifier = modifier.size(32.dp)
     )
 }
