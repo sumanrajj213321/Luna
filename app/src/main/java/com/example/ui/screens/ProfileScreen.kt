@@ -221,6 +221,8 @@ fun ProfileScreen(
     var showProfileOptions by remember { mutableStateOf(false) }
     var showVipSheet by remember { mutableStateOf(false) }
     var showGiftHistory by remember { mutableStateOf(false) }
+    var showFullGiftWall by remember { mutableStateOf(false) }
+    var giftWallTab by remember { mutableStateOf(0) }
     var giftRecordPrivate by remember(profile.userId) { mutableStateOf(false) }
     DisposableEffect(profile.userId) {
         val registration = FirebaseFirestore.getInstance()
@@ -995,8 +997,8 @@ fun ProfileScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Gift Wall", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-                    Text("${receivedGiftWall.size} gifts", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Gift Wall", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, modifier = Modifier.clickable { showFullGiftWall = true })
+                    Text("${receivedGiftWall.size} gifts  ›", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clickable { showFullGiftWall = true })
                 }
                 if (receivedGiftWall.isEmpty()) {
                     Surface(
@@ -1486,6 +1488,91 @@ fun ProfileScreen(
 
     if (showContributeSong && isOwnProfile) {
         ContributeSongSheet(onDismiss = { showContributeSong = false })
+    }
+
+    if (showFullGiftWall) {
+        val wallGifts = remember(giftHistory, profile.userId) {
+            val catalog = VibeCatalogDefaults.defaultGifts.filter { it.active }.associateBy { it.id }
+            giftHistory.asSequence()
+                .filter { it.recipientId == profile.userId && it.giftId in catalog.keys }
+                .groupBy { it.giftId }
+                .mapNotNull { (id, txs) -> catalog[id]?.let { it to txs.sumOf { tx -> tx.quantity.coerceAtLeast(1L) } } }
+                .sortedByDescending { it.second }
+        }
+        Dialog(
+            onDismissRequest = { showFullGiftWall = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            val starTransition = rememberInfiniteTransition(label = "gift_wall_stars")
+            val starShift by starTransition.animateFloat(
+                initialValue = 0f, targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(24000, easing = LinearEasing), RepeatMode.Restart),
+                label = "gift_wall_star_drift"
+            )
+            Box(
+                Modifier.fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(Color(0xFF100B29), Color(0xFF241344), Color(0xFF090817))))
+            ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    repeat(90) { i ->
+                        val x = ((i * 73f) % size.width)
+                        val y = ((i * 137f + starShift * size.height) % size.height)
+                        val r = if (i % 7 == 0) 1.8f else 0.8f
+                        drawCircle(Color(0xFFFFE7B0).copy(alpha = if (i % 4 == 0) 0.72f else 0.34f), r, androidx.compose.ui.geometry.Offset(x, y))
+                    }
+                }
+                Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 24.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("‹", color = Color.White, fontSize = 34.sp, modifier = Modifier.clickable { showFullGiftWall = false }.padding(horizontal = 10.dp))
+                        Text("Gift Wall", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text("✧", color = Color(0xFFFFD98A), fontSize = 25.sp)
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        listOf("Gift Wall", "Gift Badge", "Received").forEachIndexed { index, label ->
+                            Column(Modifier.weight(1f).clickable { giftWallTab = index }, horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(label, color = if (giftWallTab == index) Color(0xFFFFD98A) else Color(0xFFB9B1D0), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(7.dp))
+                                Box(Modifier.fillMaxWidth().height(if (giftWallTab == index) 2.dp else 1.dp).background(if (giftWallTab == index) Color(0xFFFFD98A) else Color(0xFF51466D)))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    if (giftWallTab == 1) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("No gift badges yet", color = Color(0xFFD8D0EA), fontSize = 14.sp)
+                        }
+                    } else {
+                        androidx.compose.foundation.lazy.LazyVerticalGrid(
+                            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(4),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = 24.dp),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            items(wallGifts.size) { index ->
+                                val (gift, quantity) = wallGifts[index]
+                                Column(
+                                    Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(Brush.verticalGradient(listOf(Color(0xFF55365E), Color(0xFF241A3B))))
+                                        .border(1.dp, Color(0xFFFFD98A).copy(alpha = 0.65f), RoundedCornerShape(9.dp))
+                                        .clickable { selectedGiftPrice = gift; showFullGiftWall = false }
+                                        .padding(6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Box(Modifier.fillMaxWidth().height(68.dp), contentAlignment = Alignment.Center) {
+                                        GiftCatalogArtwork(gift = gift, modifier = Modifier.size(62.dp))
+                                    }
+                                    Text(gift.name, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("×$quantity", color = Color(0xFFFFD98A), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     selectedGiftPrice?.let { gift ->
