@@ -144,6 +144,8 @@ import coil.compose.AsyncImage
 import com.example.R
 import androidx.compose.ui.draw.shadow
 import com.example.tagsspace.model.BondType
+import com.example.tagsspace.model.BondTag
+import com.example.tagsspace.ui.components.TagCard
 import com.example.tagsspace.ui.components.BondEmblemIcon
 import com.example.service.YunaMessagingService
 import com.example.data.model.FollowEdge
@@ -882,17 +884,14 @@ fun ProfileScreen(
                         fontSize = 13.sp
                     )
                 } else {
-                    val coupleSlots = relationshipSlots.filter { it.second["tagType"]?.equals("COUPLE", ignoreCase = true) == true }
-                    val otherSlots = relationshipSlots.filterNot { it.second["tagType"]?.equals("COUPLE", ignoreCase = true) == true }
-                    (coupleSlots.map { listOf(it) } + otherSlots.chunked(3)).forEach { rowSlots ->
+                    relationshipSlots.chunked(3).forEach { rowSlots ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
                             rowSlots.forEach { (tagIcon, activeTag) ->
-                                val isCoupleCard = activeTag["tagType"]?.equals("COUPLE", ignoreCase = true) == true
                                 RelationshipProfileTagCard(
-                                    modifier = if (isCoupleCard) Modifier.width(164.dp) else Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f),
                                     tagTitle = activeTag["tagType"],
                                     tagLevel = "LV" + com.example.tagsspace.theme.BondThemes.calculateLevelFromPoints(activeTag["familiarityPoints"]?.toLongOrNull() ?: 0L),
                                     partnerName = activeTag["partnerName"].orEmpty(),
@@ -901,9 +900,7 @@ fun ProfileScreen(
                                     onClick = onOpenRelationships
                                 )
                             }
-                            if (rowSlots.none { it.second["tagType"]?.equals("COUPLE", ignoreCase = true) == true }) {
-                                repeat(3 - rowSlots.size) { Spacer(Modifier.weight(1f)) }
-                            }
+                            repeat(3 - rowSlots.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
@@ -1782,109 +1779,22 @@ private fun RelationshipProfileTagCard(
         "CONFIDANT" -> BondType.CONFIDENT
         else -> BondType.LUCKY
     }
-    val isCoupleCard = bondType == BondType.CP
     val level = tagLevel.removePrefix("LV").toIntOrNull() ?: 1
-    val accent = if (isCoupleCard) Color(0xFFFF4FA3) else com.example.tagsspace.theme.BondThemes.getPrimaryColor(bondType, level)
-    val cardGradient = if (isCoupleCard) {
-        Brush.verticalGradient(listOf(Color(0xFFF47FC0), Color(0xFFEC5EAA), Color(0xFFF17AB9)))
-    } else {
-        com.example.tagsspace.theme.BondThemes.getCardGradient(bondType, level)
-    }
-    val borderColor = when (bondType) {
-        BondType.CP -> Color(0xFFFF4FA3)
-        BondType.BESTIE -> Color(0xFFFF78B5)
-        BondType.BRO -> Color(0xFF438CF5)
-        BondType.LUCKY, BondType.CONFIDENT -> Color(0xFF9B72F5)
-    }
-    Box(
-        modifier = modifier
-            .height(if (isCoupleCard) 184.dp else 148.dp)
-            .shadow(4.dp, RoundedCornerShape(if (isCoupleCard) 22.dp else 17.dp), spotColor = borderColor.copy(alpha = 0.45f))
-            .clip(RoundedCornerShape(if (isCoupleCard) 22.dp else 17.dp))
-            .background(cardGradient)
-            .border(if (isCoupleCard) 2.dp else 1.5.dp, borderColor.copy(alpha = 0.95f), RoundedCornerShape(if (isCoupleCard) 22.dp else 17.dp))
-            .clickable(onClick = onClick)
-            .padding(if (isCoupleCard) 6.dp else 5.dp)
-    ) {
-        // The Couple card follows the pink, double-framed BFF tag-card artwork.
-        if (isCoupleCard) {
-            Canvas(Modifier.fillMaxSize()) {
-                val triangle = Path().apply {
-                    moveTo(size.width * .5f, size.height * .22f)
-                    lineTo(size.width, size.height * .58f)
-                    lineTo(0f, size.height * .58f)
-                    close()
-                }
-                drawPath(triangle, Color(0xFFFFB0D8).copy(alpha = .28f))
-                drawCircle(Color.White.copy(alpha = .13f), radius = 5.dp.toPx(), center = Offset(size.width * .16f, size.height * .2f))
-                drawCircle(Color.White.copy(alpha = .12f), radius = 4.dp.toPx(), center = Offset(size.width * .82f, size.height * .78f))
-            }
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(RoundedCornerShape(if (isCoupleCard) 17.dp else 13.dp))
-                .background(if (isCoupleCard) Color.White.copy(alpha = 0.035f) else Color.White.copy(alpha = 0.075f))
-                .border(if (isCoupleCard) 1.2.dp else 1.dp, Color.White.copy(alpha = if (isCoupleCard) 0.58f else 0.22f), RoundedCornerShape(if (isCoupleCard) 17.dp else 13.dp))
-                .padding(horizontal = if (isCoupleCard) 7.dp else 5.dp, vertical = if (isCoupleCard) 5.dp else 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
-                    .background(if (isCoupleCard) Color(0xFFE94D9E).copy(alpha = 0.78f) else accent.copy(alpha = 0.48f))
-                    .padding(horizontal = if (isCoupleCard) 14.dp else 10.dp, vertical = 3.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    BondEmblemIcon(type = bondType, size = if (isCoupleCard) 15.dp else 13.dp)
-                    Text(
-                        tagLevel,
-                        color = Color.White,
-                        fontSize = if (isCoupleCard) 12.sp else 11.sp,
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Bold,
-                        fontStyle = FontStyle.Italic,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-
-            BondEmblemIcon(type = bondType, size = if (isCoupleCard) 60.dp else 48.dp)
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(if (isCoupleCard) 44.dp else 36.dp)
-                        .shadow(2.dp, CircleShape)
-                        .border(2.dp, Color.White, CircleShape)
-                        .clip(CircleShape)
-                        .background(Color.White),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (partnerAvatarUrl.isNotBlank()) {
-                        AsyncImage(
-                            model = partnerAvatarUrl,
-                            contentDescription = "$partnerName profile photo",
-                            modifier = Modifier.fillMaxSize().clip(CircleShape),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else {
-                        Icon(imageVector = icon ?: Icons.Filled.HelpOutline, contentDescription = null, tint = accent, modifier = Modifier.size(25.dp))
-                    }
-                }
-                Text(
-                    partnerName.ifBlank { "User" },
-                    color = Color.White,
-                    fontSize = if (isCoupleCard) 12.sp else 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
+    val points = com.example.tagsspace.theme.BondThemes.calculateLevelFromPoints(0L).toLong()
+    val profileTag = BondTag(
+        id = "profile-${tagTitle.orEmpty()}-$partnerName",
+        userId = "",
+        name = partnerName.ifBlank { "User" },
+        avatarUrl = partnerAvatarUrl,
+        bondType = bondType,
+        level = level,
+        intimacyPoints = points,
+        nextLevelPoints = 0L,
+        startedAt = "",
+        daysTogether = 0
+    )
+    // Reuse the exact BFF Space TagsGrid card component so both screens stay visually identical.
+    TagCard(tag = profileTag, modifier = modifier, onClick = onClick)
 }
 @Composable
 private fun ProfileQuickAction(
