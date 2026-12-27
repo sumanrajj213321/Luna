@@ -37,7 +37,10 @@ class BffSpaceRepository(
         }
 
         val tagSnapshot = try {
-            firestore.collection("relationship_public_tags").get().await()
+            firestore.collection("relationship_public_tags")
+                .whereArrayContains("userIds", currentUserId)
+                .limit(20)
+                .get().await()
         } catch (error: Exception) {
             val firestoreCode = (error as? FirebaseFirestoreException)?.code?.name ?: "UNKNOWN"
             throw IllegalStateException(
@@ -55,14 +58,23 @@ class BffSpaceRepository(
                 return@mapNotNull null
             }
             val partnerId = ids.firstOrNull { it != currentUserId } ?: return@mapNotNull null
-            // A stale tag must not blank the whole Relationship screen if the
-            // other account is no longer publicly readable (for example, suspended).
-            val partner = try {
-                val partnerSnapshot = firestore.collection("users").document(partnerId).get().await()
-                if (!partnerSnapshot.exists()) return@mapNotNull null
-                partnerSnapshot.toBondUser(partnerId)
-            } catch (_: Exception) {
-                return@mapNotNull null
+            // Prefer profile fields already stored on the public-tag projection.
+            // This avoids an extra users/{partnerId} read for each relationship.
+            val partnerIsA = partnerId == ids.minOrNull()
+            val projectedName = document.getString(if (partnerIsA) "userAName" else "userBName")
+                ?.takeIf { it.isNotBlank() }
+            val projectedAvatar = document.getString(if (partnerIsA) "userAAvatarUrl" else "userBAvatarUrl")
+            val partner = if (projectedName != null || projectedAvatar != null) {
+                BondUser(partnerId, projectedName ?: "Yuna user", projectedAvatar.orEmpty())
+            } else {
+                // Compatibility fallback for older projection documents.
+                try {
+                    val partnerSnapshot = firestore.collection("users").document(partnerId).get().await()
+                    if (!partnerSnapshot.exists()) return@mapNotNull null
+                    partnerSnapshot.toBondUser(partnerId)
+                } catch (_: Exception) {
+                    return@mapNotNull null
+                }
             }
             val type = when (document.getString("tagType")?.uppercase()) {
                 "BRO" -> BondType.BRO
