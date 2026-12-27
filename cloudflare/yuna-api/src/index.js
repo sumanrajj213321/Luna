@@ -94,8 +94,8 @@ async function createInvite(request, env, uid) {
       "INSERT INTO relationship_invites (invite_id, pair_id, inviter_id, invited_to, tag_type, ring_id, proposal_message, status, created_at, expires_at) SELECT ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ? WHERE EXISTS (SELECT 1 FROM relationship_pairs WHERE pair_id = ? AND pending_invite_id = ?)"
     ).bind(inviteId, pairId, uid, recipientId, tagType, tagType === "COUPLE" ? ringId : null, proposalMessage, now, expiresAt, pairId, inviteId),
     env.DB.prepare(
-      "INSERT INTO relationship_proposal_limits (inviter_id, invited_to, invite_id, sent_at) VALUES (?, ?, ?, ?) ON CONFLICT(inviter_id, invited_to) DO UPDATE SET invite_id = excluded.invite_id, sent_at = excluded.sent_at"
-    ).bind(uid, recipientId, inviteId, now),
+      "INSERT INTO relationship_proposal_limits (inviter_id, invited_to, invite_id, sent_at) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM relationship_pairs WHERE pair_id = ? AND pending_invite_id = ?) ON CONFLICT(inviter_id, invited_to) DO UPDATE SET invite_id = excluded.invite_id, sent_at = excluded.sent_at"
+    ).bind(uid, recipientId, inviteId, now, pairId, inviteId),
     env.DB.prepare(
       "INSERT INTO relationship_notification_outbox (notification_id, recipient_id, sender_id, notification_type, payload_json, created_at) SELECT ?, ?, ?, 'RELATIONSHIP_INVITE', ?, ? WHERE EXISTS (SELECT 1 FROM relationship_invites WHERE invite_id = ?)"
     ).bind(notificationId, recipientId, uid, JSON.stringify({ inviteId, tagType, proposalMessage }), now, inviteId)
