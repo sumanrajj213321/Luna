@@ -1016,6 +1016,24 @@ fun ProfileScreen(
                 ),
                 label = "profile_gift_wall_pulse"
             )
+            val starTwinkle by giftCycle.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(1250, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "profile_gift_wall_star_twinkle"
+            )
+            val starDrift by giftCycle.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(4200, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "profile_gift_wall_star_drift"
+            )
             val featuredGiftEntry = receivedGiftWall.getOrNull(
                 giftCyclePosition.toInt().coerceIn(0, receivedGiftWall.lastIndex.coerceAtLeast(0))
             )
@@ -1055,9 +1073,14 @@ fun ProfileScreen(
                             )
                             points.forEachIndexed { index, point ->
                                 val radius = if (index % 2 == 0) 2.4.dp.toPx() else 1.6.dp.toPx()
-                                drawCircle(gold.copy(alpha = .85f), radius, point)
-                                drawLine(gold.copy(alpha = .55f), Offset(point.x - radius * 2.2f, point.y), Offset(point.x + radius * 2.2f, point.y), strokeWidth = 1.dp.toPx())
-                                drawLine(gold.copy(alpha = .55f), Offset(point.x, point.y - radius * 2.2f), Offset(point.x, point.y + radius * 2.2f), strokeWidth = 1.dp.toPx())
+                                val phase = (starTwinkle + index * 0.19f) % 1f
+                                val alpha = 0.28f + phase * 0.72f
+                                val driftX = ((starDrift + index * 0.21f) % 1f - 0.5f) * 5.dp.toPx()
+                                val driftY = kotlin.math.sin((starDrift * 6.28318f) + index) * 2.dp.toPx()
+                                val animatedPoint = Offset(point.x + driftX, point.y + driftY)
+                                drawCircle(gold.copy(alpha = alpha), radius * (0.78f + phase * 0.32f), animatedPoint)
+                                drawLine(gold.copy(alpha = alpha * 0.75f), Offset(animatedPoint.x - radius * 2.2f, animatedPoint.y), Offset(animatedPoint.x + radius * 2.2f, animatedPoint.y), strokeWidth = 1.dp.toPx())
+                                drawLine(gold.copy(alpha = alpha * 0.75f), Offset(animatedPoint.x, animatedPoint.y - radius * 2.2f), Offset(animatedPoint.x, animatedPoint.y + radius * 2.2f), strokeWidth = 1.dp.toPx())
                             }
                         }
                         Row(
