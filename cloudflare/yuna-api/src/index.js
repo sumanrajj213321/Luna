@@ -108,11 +108,12 @@ async function createInvite(request, env, uid) {
 
 async function purchaseCoupleRing(env, uid) {
   const now = Math.floor(Date.now() / 1000);
+  const purchaseMarker = now * 1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 1000;
   const ringId = "butterfly_love";
   const result = await env.DB.batch([
     env.DB.prepare(
       "UPDATE user_wallets SET coin_balance = coin_balance - 10000, updated_at = ? WHERE user_id = ? AND coin_balance >= 10000 AND NOT EXISTS (SELECT 1 FROM user_relationship_rings WHERE user_id = ? AND ring_id = ?)"
-    ).bind(now, uid, uid, ringId),
+    ).bind(purchaseMarker, uid, uid, ringId),
     env.DB.prepare(
       "INSERT INTO user_relationship_rings (user_id, ring_id, purchased_at) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM user_wallets WHERE user_id = ? AND updated_at = ?) AND NOT EXISTS (SELECT 1 FROM user_relationship_rings WHERE user_id = ? AND ring_id = ?)"
     ).bind(uid, ringId, now, uid, purchaseMarker, uid, ringId)
