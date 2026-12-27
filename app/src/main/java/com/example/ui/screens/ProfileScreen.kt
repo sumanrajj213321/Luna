@@ -1020,7 +1020,7 @@ fun ProfileScreen(
                 initialValue = 0f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(1250, easing = LinearEasing),
+                    animation = tween(700, easing = LinearEasing),
                     repeatMode = RepeatMode.Reverse
                 ),
                 label = "profile_gift_wall_star_twinkle"
@@ -1029,7 +1029,7 @@ fun ProfileScreen(
                 initialValue = 0f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(4200, easing = LinearEasing),
+                    animation = tween(2600, easing = LinearEasing),
                     repeatMode = RepeatMode.Restart
                 ),
                 label = "profile_gift_wall_star_drift"
@@ -1065,22 +1065,30 @@ fun ProfileScreen(
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             val gold = Color(0xFFFFD987)
                             val points = listOf(
+                                Offset(size.width * .12f, size.height * .22f),
+                                Offset(size.width * .22f, size.height * .76f),
                                 Offset(size.width * .30f, size.height * .22f),
                                 Offset(size.width * .38f, size.height * .78f),
+                                Offset(size.width * .49f, size.height * .38f),
                                 Offset(size.width * .57f, size.height * .18f),
                                 Offset(size.width * .68f, size.height * .82f),
-                                Offset(size.width * .86f, size.height * .24f)
+                                Offset(size.width * .78f, size.height * .30f),
+                                Offset(size.width * .88f, size.height * .24f),
+                                Offset(size.width * .94f, size.height * .72f)
                             )
                             points.forEachIndexed { index, point ->
-                                val radius = if (index % 2 == 0) 2.4.dp.toPx() else 1.6.dp.toPx()
-                                val phase = (starTwinkle + index * 0.19f) % 1f
-                                val alpha = 0.28f + phase * 0.72f
-                                val driftX = ((starDrift + index * 0.21f) % 1f - 0.5f) * 5.dp.toPx()
-                                val driftY = kotlin.math.sin((starDrift * 6.28318f) + index) * 2.dp.toPx()
+                                val radius = if (index % 3 == 0) 3.5.dp.toPx() else 2.5.dp.toPx()
+                                val phase = (starTwinkle + index * 0.17f) % 1f
+                                val pulse = 0.5f + 0.5f * kotlin.math.sin(phase * 6.28318f)
+                                val alpha = 0.35f + pulse * 0.65f
+                                val driftX = kotlin.math.sin((starDrift * 6.28318f) + index * 1.7f) * 7.dp.toPx()
+                                val driftY = kotlin.math.cos((starDrift * 6.28318f) + index * 1.3f) * 4.dp.toPx()
                                 val animatedPoint = Offset(point.x + driftX, point.y + driftY)
-                                drawCircle(gold.copy(alpha = alpha), radius * (0.78f + phase * 0.32f), animatedPoint)
-                                drawLine(gold.copy(alpha = alpha * 0.75f), Offset(animatedPoint.x - radius * 2.2f, animatedPoint.y), Offset(animatedPoint.x + radius * 2.2f, animatedPoint.y), strokeWidth = 1.dp.toPx())
-                                drawLine(gold.copy(alpha = alpha * 0.75f), Offset(animatedPoint.x, animatedPoint.y - radius * 2.2f), Offset(animatedPoint.x, animatedPoint.y + radius * 2.2f), strokeWidth = 1.dp.toPx())
+                                val animatedRadius = radius * (0.75f + pulse * 0.65f)
+                                drawCircle(gold.copy(alpha = alpha * 0.22f), animatedRadius * 2.2f, animatedPoint)
+                                drawCircle(gold.copy(alpha = alpha), animatedRadius, animatedPoint)
+                                drawLine(gold.copy(alpha = alpha * 0.9f), Offset(animatedPoint.x - animatedRadius * 2.8f, animatedPoint.y), Offset(animatedPoint.x + animatedRadius * 2.8f, animatedPoint.y), strokeWidth = 1.2.dp.toPx())
+                                drawLine(gold.copy(alpha = alpha * 0.9f), Offset(animatedPoint.x, animatedPoint.y - animatedRadius * 2.8f), Offset(animatedPoint.x, animatedPoint.y + animatedRadius * 2.8f), strokeWidth = 1.2.dp.toPx())
                             }
                         }
                         Row(
