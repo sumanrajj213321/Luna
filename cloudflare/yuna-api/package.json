@@ -1,0 +1,17 @@
+{
+  "name": "yuna-api",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "migrate:local": "wrangler d1 migrations apply yuna-app --local",
+    "migrate:remote": "wrangler d1 migrations apply yuna-app --remote"
+  },
+  "dependencies": {
+    "jose": "^6.1.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.45.0"
+  }
+}

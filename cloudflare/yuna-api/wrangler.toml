@@ -1,0 +1,13 @@
+name = "yuna-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "vibeplay-anshu"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "yuna-app"
+database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
+migrations_dir = "migrations"
