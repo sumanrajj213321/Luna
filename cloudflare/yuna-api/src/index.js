@@ -230,7 +230,8 @@ export default {
       const uid = await authenticate(request, env.FIREBASE_PROJECT_ID || PROJECT_ID);
       if (request.method === "POST" && url.pathname === "/v1/bff/rings/purchase") {
         return await purchaseCoupleRing(env, uid);
-      }\n      if (request.method === "GET" && url.pathname === "/v1/bff/invites") {
+      }
+      if (request.method === "GET" && url.pathname === "/v1/bff/invites") {
         return await listInvites(env, uid);
       }
       if (request.method === "POST" && url.pathname === "/v1/bff/invites") {
