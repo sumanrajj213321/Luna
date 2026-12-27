@@ -1,0 +1,49 @@
+name: Deploy Yuna D1 API
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply_migrations:
+        description: "Apply pending D1 migrations before deploying"
+        required: true
+        type: boolean
+        default: true
+  push:
+    branches: [work/yuna-isolated-features]
+    paths:
+      - "cloudflare/yuna-api/**"
+      - ".github/workflows/deploy-yuna-api.yml"
+
+concurrency:
+  group: deploy-yuna-api
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloudflare/yuna-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate Worker JavaScript
+        run: node --check src/index.js
+      - name: Apply D1 migrations
+        if: github.event_name == 'push' || inputs.apply_migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler d1 migrations apply yuna-app-data --remote
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
