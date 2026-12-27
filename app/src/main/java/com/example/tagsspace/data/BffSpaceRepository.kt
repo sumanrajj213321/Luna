@@ -1,94 +1,98 @@
 package com.example.tagsspace.data
 
+import com.example.BuildConfig
 import com.example.tagsspace.model.BffSpaceData
 import com.example.tagsspace.model.BondTag
 import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.BondUser
 import com.example.tagsspace.theme.BondThemes
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 /**
- * Loads the signed-in user's relationship cards from the authenticated public-tag
- * projection. Firestore rules explicitly allow signed-in reads of this projection.
+ * Loads the signed-in user's BFF profile and relationship cards from the
+ * authenticated Yuna D1 API. Firestore is deliberately not used for these reads.
  */
-class BffSpaceRepository(
-    private val firestore: FirebaseFirestore
-) {
+class BffSpaceRepository {
+    private val client = OkHttpClient.Builder()
+        .callTimeout(20, TimeUnit.SECONDS)
+        .build()
+
     suspend fun load(currentUserId: String): BffSpaceData {
         require(currentUserId.isNotBlank()) { "Sign in to view BFF Space." }
-        val authenticatedUid = FirebaseAuth.getInstance().currentUser?.uid
-        check(authenticatedUid == currentUserId) {
-            "BFF Space identity mismatch. Please sign out and sign in again."
+        val user = FirebaseAuth.getInstance().currentUser
+            ?: error("Your session expired. Please sign in again.")
+        check(user.uid == currentUserId) { "BFF Space identity mismatch. Please sign in again." }
+        val token = user.getIdToken(false).await().token
+            ?: error("Could not verify your session. Please sign in again.")
+        val baseUrl = BuildConfig.YUNA_API_BASE_URL.trimEnd('/')
+        check(baseUrl.startsWith("https://")) { "Yuna API URL is not configured securely." }
+
+        val request = Request.Builder()
+            .url("$baseUrl/v1/bff-space")
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .get()
+            .build()
+
+        val payload = withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val message = runCatching { JSONObject(body).optString("error") }.getOrNull()
+                    throw IllegalStateException(message?.takeIf { it.isNotBlank() }
+                        ?: "BFF Space service unavailable (HTTP ${response.code}).")
+                }
+                JSONObject(body)
+            }
         }
 
-        val currentUser = try {
-            firestore.collection("users")
-                .document(currentUserId).get().await().toBondUser(currentUserId)
-        } catch (error: Exception) {
-            throw IllegalStateException(
-                "BFF Space could not read your profile: ${error.localizedMessage ?: "permission denied"}",
-                error
-            )
-        }
-
-        val tagSnapshot = try {
-            firestore.collection("relationship_public_tags").get().await()
-        } catch (error: Exception) {
-            val firestoreCode = (error as? FirebaseFirestoreException)?.code?.name ?: "UNKNOWN"
-            throw IllegalStateException(
-                "BFF Space could not read your relationship tags [$firestoreCode]. " +
-                    "Signed-in account check passed. ${error.localizedMessage ?: "Permission denied."}",
-                error
-            )
-        }
-
-        val tags = tagSnapshot.documents.mapNotNull { document ->
-            val ids = (document.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
-            val status = document.getString("status")?.uppercase()
-            if (ids.size != 2 || currentUserId !in ids ||
-                (status != null && status !in setOf("ACTIVE", "ACCEPTED"))) {
-                return@mapNotNull null
+        val userJson = payload.optJSONObject("user")
+            ?: error("BFF profile is not available in D1 yet.")
+        val currentUser = BondUser(
+            id = userJson.optString("id", currentUserId),
+            name = userJson.optString("name").ifBlank { "Yuna user" },
+            avatarUrl = userJson.optString("avatarUrl")
+        )
+        val rows = payload.optJSONArray("tags")
+        val tags = buildList {
+            if (rows != null) for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                val type = when (row.optString("tag_type").uppercase()) {
+                    "BRO" -> BondType.BRO
+                    "BESTIE" -> BondType.BESTIE
+                    "CONFIDANT" -> BondType.CONFIDENT
+                    "COUPLE" -> BondType.CP
+                    else -> continue
+                }
+                val points = row.optLong("intimacy_points", 0L).coerceAtLeast(0L)
+                val startedEpoch = row.optLong("started_at", 0L)
+                val started = if (startedEpoch > 0L) Date(startedEpoch * 1000L) else null
+                add(BondTag(
+                    id = row.optString("tag_id"),
+                    userId = row.optString("partner_id"),
+                    name = row.optString("partner_name").ifBlank { "Yuna user" },
+                    avatarUrl = row.optString("partner_avatar_url"),
+                    bondType = type,
+                    level = BondThemes.calculateLevelFromPoints(points),
+                    intimacyPoints = points,
+                    nextLevelPoints = points,
+                    startedAt = started?.let { dateFormat.format(it) } ?: "Recently",
+                    daysTogether = started?.let {
+                        ((System.currentTimeMillis() - it.time).coerceAtLeast(0L) / 86_400_000L).toInt()
+                    } ?: 0,
+                    isTopLevel = points >= BondThemes.LEVEL_THRESHOLDS.last().minPoints
+                ))
             }
-            val partnerId = ids.firstOrNull { it != currentUserId } ?: return@mapNotNull null
-            // A stale tag must not blank the whole Relationship screen if the
-            // other account is no longer publicly readable (for example, suspended).
-            val partner = try {
-                val partnerSnapshot = firestore.collection("users").document(partnerId).get().await()
-                if (!partnerSnapshot.exists()) return@mapNotNull null
-                partnerSnapshot.toBondUser(partnerId)
-            } catch (_: Exception) {
-                return@mapNotNull null
-            }
-            val type = when (document.getString("tagType")?.uppercase()) {
-                "BRO" -> BondType.BRO
-                "BESTIE" -> BondType.BESTIE
-                "CONFIDANT" -> BondType.CONFIDENT
-                "COUPLE" -> BondType.CP
-                else -> return@mapNotNull null
-            }
-            val points = (document.getLong("intimacyPoints")
-                ?: document.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
-            val started = (document.getTimestamp("tagStartedAt") ?: document.getTimestamp("createdAt"))?.toDate()
-            BondTag(
-                id = document.id,
-                userId = partner.id,
-                name = partner.name,
-                avatarUrl = partner.avatarUrl,
-                bondType = type,
-                level = BondThemes.calculateLevelFromPoints(points),
-                intimacyPoints = points,
-                nextLevelPoints = points,
-                startedAt = started?.let { dateFormat.format(it) } ?: "Recently",
-                daysTogether = started?.let {
-                    ((System.currentTimeMillis() - it.time).coerceAtLeast(0L) / 86_400_000L).toInt()
-                } ?: 0,
-                isTopLevel = false
-            )
         }.sortedWith(
             compareByDescending<BondTag> { it.bondType == BondType.CP }
                 .thenByDescending { it.intimacyPoints }
@@ -103,13 +107,6 @@ class BffSpaceRepository(
             tags = tags
         )
     }
-
-    private fun com.google.firebase.firestore.DocumentSnapshot.toBondUser(id: String) =
-        BondUser(
-            id = id,
-            name = getString("username")?.takeIf { it.isNotBlank() } ?: "Yuna user",
-            avatarUrl = getString("avatarUrl").orEmpty()
-        )
 
     private companion object {
         val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
