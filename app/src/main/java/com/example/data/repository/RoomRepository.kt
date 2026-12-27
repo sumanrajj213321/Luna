@@ -409,13 +409,13 @@ class RoomRepository(
             .map { snapshot ->
                 snapshot.toObjects(VoiceSeat::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
             }
-        val sessionsFlow = observeActiveRoomSessionIds(roomId)
-        // Subscribe only to profiles currently occupying one of this room's seats.
-        // A collection-wide ACTIVE-users listener causes every open room to reread
-        // the entire user collection and can exhaust Firestore quota.
-        return combine(seatsFlow, sessionsFlow, observeRoom(roomId)) { seats, sessionIds, room ->
-            Triple(seats, sessionIds, room)
-        }.flatMapLatest { (seats, sessionIds, room) ->
+        // observeRoom already owns the room-session listener. Reuse its active
+        // member IDs instead of attaching a second identical room_sessions listener.
+        // This avoids duplicate realtime reads for every open voice room.
+        return combine(seatsFlow, observeRoom(roomId)) { seats, room ->
+            seats to room
+        }.flatMapLatest { (seats, room) ->
+            val sessionIds = room?.activeMemberIds?.toSet().orEmpty()
             val activeOccupantIds = seats.asSequence()
                 .map { it.occupantId }
                 .filter { it.isNotBlank() && it in sessionIds }
