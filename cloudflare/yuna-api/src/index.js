@@ -115,7 +115,7 @@ async function purchaseCoupleRing(env, uid) {
     ).bind(now, uid, uid, ringId),
     env.DB.prepare(
       "INSERT INTO user_relationship_rings (user_id, ring_id, purchased_at) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM user_wallets WHERE user_id = ? AND updated_at = ?) AND NOT EXISTS (SELECT 1 FROM user_relationship_rings WHERE user_id = ? AND ring_id = ?)"
-    ).bind(uid, ringId, now, uid, now, uid, ringId)
+    ).bind(uid, ringId, now, uid, purchaseMarker, uid, ringId)
   ]);
   if (!result[0]?.meta?.changes) {
     const owned = await env.DB.prepare("SELECT 1 AS ok FROM user_relationship_rings WHERE user_id = ? AND ring_id = ?").bind(uid, ringId).first();
