@@ -105,6 +105,21 @@ async function createInvite(request, env, uid) {
 }
 
 
+async function listInvites(env, uid) {
+  const rows = await env.DB.prepare(
+    `SELECT i.invite_id, i.pair_id, i.inviter_id, i.invited_to, i.tag_type,
+            i.ring_id, i.proposal_message, i.status, i.created_at, i.expires_at,
+            p.familiarity_points,
+            sender.username AS inviter_name, sender.avatar_url AS inviter_avatar_url
+     FROM relationship_invites i
+     JOIN relationship_pairs p ON p.pair_id = i.pair_id
+     LEFT JOIN public_profiles sender ON sender.user_id = i.inviter_id
+     WHERE i.invited_to = ? AND i.status = 'PENDING' AND i.expires_at > ?
+     ORDER BY i.created_at DESC LIMIT 50`
+  ).bind(uid, Math.floor(Date.now() / 1000)).all();
+  return json({ invites: rows.results || [] });
+}
+
 async function respondInvite(request, env, uid) {
   let body;
   try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
@@ -189,6 +204,9 @@ export default {
     if (!env.DB) return json({ error: "D1 binding is not configured" }, 503);
     try {
       const uid = await authenticate(request, env.FIREBASE_PROJECT_ID || PROJECT_ID);
+      if (request.method === "GET" && url.pathname === "/v1/bff/invites") {
+        return await listInvites(env, uid);
+      }
       if (request.method === "POST" && url.pathname === "/v1/bff/invites") {
         return await createInvite(request, env, uid);
       }
