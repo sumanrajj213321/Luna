@@ -274,7 +274,12 @@ fun RelationshipScreen(
     }
 
     DisposableEffect(currentUserId) {
+        // Scope the live relationship listener to this user's tags. The previous
+        // collection-wide listener downloaded every user's public relationship tags
+        // on every BFF Space open, multiplying reads across the app.
         val tagsRegistration = firestore.collection("relationship_public_tags")
+            .whereArrayContains("userIds", currentUserId)
+            .limit(20)
             .addSnapshotListener { tagsSnapshot, tagsError ->
                 if (tagsError != null) {
                     activeRelationships = emptyList()
