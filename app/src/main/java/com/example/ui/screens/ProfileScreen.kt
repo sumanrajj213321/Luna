@@ -969,7 +969,7 @@ fun ProfileScreen(
             }
         }
 
-        // Gift Wall: one premium banner, matching the supplied profile reference.
+        // Gift Wall: rotate through received gifts with a gentle pulse and per-gift quantity.
         item {
             val receivedGiftWall = remember(giftHistory, profile.userId) {
                 val roomGiftCatalog = VibeCatalogDefaults.defaultGifts
@@ -994,6 +994,31 @@ fun ProfileScreen(
                     .filter { it.recipientId == profile.userId && it.giftId.isNotBlank() }
                     .sumOf { it.quantity.coerceAtLeast(1L) }
             }
+            val giftCycle = rememberInfiniteTransition(label = "profile_gift_wall_cycle")
+            val giftCyclePosition by giftCycle.animateFloat(
+                initialValue = 0f,
+                targetValue = receivedGiftWall.size.coerceAtLeast(1).toFloat(),
+                animationSpec = infiniteRepeatable(
+                    animation = tween(
+                        durationMillis = (receivedGiftWall.size.coerceAtLeast(1) * 2200).coerceAtLeast(2200),
+                        easing = LinearEasing
+                    ),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "profile_gift_wall_rotation"
+            )
+            val giftPulse by giftCycle.animateFloat(
+                initialValue = 0.94f,
+                targetValue = 1.04f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(850, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "profile_gift_wall_pulse"
+            )
+            val featuredGiftEntry = receivedGiftWall.getOrNull(
+                giftCyclePosition.toInt().coerceIn(0, receivedGiftWall.lastIndex.coerceAtLeast(0))
+            )
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -1047,9 +1072,30 @@ fun ProfileScreen(
                                     .border(1.dp, Color(0xFFFFD88C), RoundedCornerShape(13.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                val featuredGift = receivedGiftWall.firstOrNull()?.first
-                                if (featuredGift != null) {
-                                    GiftCatalogArtwork(gift = featuredGift, modifier = Modifier.size(58.dp))
+                                if (featuredGiftEntry != null) {
+                                    key(featuredGiftEntry.first.id) {
+                                        GiftCatalogArtwork(
+                                            gift = featuredGiftEntry.first,
+                                            modifier = Modifier.size(58.dp).graphicsLayer {
+                                                scaleX = giftPulse
+                                                scaleY = giftPulse
+                                            }
+                                        )
+                                    }
+                                    Surface(
+                                        modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp),
+                                        shape = CircleShape,
+                                        color = Color(0xFF351021),
+                                        border = BorderStroke(1.dp, Color(0xFFFFD88C))
+                                    ) {
+                                        Text(
+                                            "×${formatGiftCount(featuredGiftEntry.second)}",
+                                            color = Color(0xFFFFE8B5),
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                        )
+                                    }
                                 } else {
                                     Icon(Icons.Filled.CardGiftcard, contentDescription = null, tint = Color(0xFF8B3156), modifier = Modifier.size(35.dp))
                                 }
