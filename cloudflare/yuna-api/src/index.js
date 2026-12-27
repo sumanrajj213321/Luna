@@ -45,11 +45,13 @@ export default {
       return json({ ok: true, service: "yuna-api", d1Configured: Boolean(env.DB) });
     }
     if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
-    if (url.pathname !== "/v1/relationship-tags") return json({ error: "Not found" }, 404);
+    if (url.pathname !== "/v1/bff-space") return json({ error: "Not found" }, 404);
     if (!env.DB) return json({ error: "D1 binding is not configured" }, 503);
 
     try {
       const uid = await authenticate(request, env.FIREBASE_PROJECT_ID || PROJECT_ID);
+      const profile = await env.DB.prepare("SELECT user_id, username, avatar_url FROM public_profiles WHERE user_id = ? AND account_status = 'ACTIVE' LIMIT 1").bind(uid).first();
+      if (!profile) return json({ error: "BFF profile is not available in D1 yet" }, 404);
       const rows = await env.DB.prepare(
         `SELECT t.tag_id, t.tag_type, t.status, t.intimacy_points, t.started_at,
                 CASE WHEN t.user_a = ? THEN t.user_b ELSE t.user_a END AS partner_id,
@@ -64,7 +66,7 @@ export default {
                   t.intimacy_points DESC
          LIMIT 20`
       ).bind(uid, uid, uid, uid).all();
-      return json({ tags: rows.results || [] });
+      return json({ user: { id: profile.user_id, name: profile.username || "Yuna user", avatarUrl: profile.avatar_url || "" }, tags: rows.results || [] });
     } catch (error) {
       if (error instanceof Response) return error;
       return json({ error: "Relationship data is temporarily unavailable" }, 503);
