@@ -104,6 +104,81 @@ async function createInvite(request, env, uid) {
   return json({ ok: true, inviteId, expiresAt });
 }
 
+
+async function respondInvite(request, env, uid) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
+  const inviteId = typeof body.inviteId === "string" ? body.inviteId.trim() : "";
+  const decision = typeof body.decision === "string" ? body.decision.trim().toUpperCase() : "";
+  if (!inviteId || inviteId.length > 128 || !["ACCEPT", "REJECT"].includes(decision)) {
+    return json({ error: "A valid inviteId and ACCEPT/REJECT decision are required." }, 400);
+  }
+  const invite = await env.DB.prepare(
+    "SELECT i.*, p.familiarity_points, p.tag_status, p.pending_invite_id, p.user_a, p.user_b FROM relationship_invites i JOIN relationship_pairs p ON p.pair_id = i.pair_id WHERE i.invite_id = ? LIMIT 1"
+  ).bind(inviteId).first();
+  if (!invite) return json({ error: "Invitation not found." }, 404);
+  if (invite.invited_to !== uid) return json({ error: "Only the invited user can respond." }, 403);
+  const now = Math.floor(Date.now() / 1000);
+  if (invite.status !== "PENDING" || invite.pending_invite_id !== inviteId) {
+    return json({ error: "This invitation is no longer pending." }, 409);
+  }
+  if (invite.expires_at <= now) {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE relationship_invites SET status = 'EXPIRED', responded_at = ? WHERE invite_id = ? AND status = 'PENDING'").bind(now, inviteId),
+      env.DB.prepare("UPDATE relationship_pairs SET tag_status = 'NONE', pending_invite_id = NULL, pending_inviter_id = NULL, pending_invited_to = NULL, accepted_tag_type = NULL, updated_at = ? WHERE pair_id = ? AND pending_invite_id = ?").bind(now, invite.pair_id, inviteId)
+    ]);
+    return json({ error: "This invitation has expired." }, 410);
+  }
+  if (decision === "REJECT") {
+    const result = await env.DB.batch([
+      env.DB.prepare("UPDATE relationship_invites SET status = 'REJECTED', responded_at = ? WHERE invite_id = ? AND status = 'PENDING'").bind(now, inviteId),
+      env.DB.prepare("UPDATE relationship_pairs SET tag_status = 'NONE', pending_invite_id = NULL, pending_inviter_id = NULL, pending_invited_to = NULL, accepted_tag_type = NULL, ring_id = NULL, updated_at = ? WHERE pair_id = ? AND pending_invite_id = ?").bind(now, invite.pair_id, inviteId),
+      env.DB.prepare("INSERT INTO relationship_notification_outbox (notification_id, recipient_id, sender_id, notification_type, payload_json, created_at) VALUES (?, ?, ?, 'RELATIONSHIP_INVITE_REJECTED', ?, ?)").bind(crypto.randomUUID().replaceAll("-", ""), invite.inviter_id, uid, JSON.stringify({ inviteId }), now)
+    ]);
+    if (!result[0]?.meta?.changes) return json({ error: "Invitation was already answered." }, 409);
+    return json({ ok: true, status: "REJECTED" });
+  }
+
+  const threshold = invite.tag_type === "COUPLE" ? 10000 : 5000;
+  const activated = (invite.familiarity_points || 0) >= threshold;
+  if (invite.tag_type === "COUPLE") {
+    const [aLock, bLock] = await Promise.all([
+      env.DB.prepare("SELECT user_id FROM relationship_couple_locks WHERE user_id = ?").bind(invite.user_a).first(),
+      env.DB.prepare("SELECT user_id FROM relationship_couple_locks WHERE user_id = ?").bind(invite.user_b).first()
+    ]);
+    if (aLock || bLock) return json({ error: "One of these users already has a Couple relationship." }, 409);
+  }
+
+  const statements = [];
+  if (invite.tag_type === "COUPLE") {
+    statements.push(
+      env.DB.prepare("INSERT INTO relationship_couple_locks (user_id, partner_id, pair_id, created_at) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM relationship_invites WHERE invite_id = ? AND status = 'PENDING')").bind(invite.user_a, invite.user_b, invite.pair_id, now, inviteId),
+      env.DB.prepare("INSERT INTO relationship_couple_locks (user_id, partner_id, pair_id, created_at) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM relationship_invites WHERE invite_id = ? AND status = 'PENDING')").bind(invite.user_b, invite.user_a, invite.pair_id, now, inviteId)
+    );
+  }
+  statements.push(
+    env.DB.prepare("UPDATE relationship_invites SET status = 'ACCEPTED', responded_at = ? WHERE invite_id = ? AND status = 'PENDING'").bind(now, inviteId),
+    env.DB.prepare("UPDATE relationship_pairs SET tag_status = ?, active_tag_type = ?, accepted_tag_type = ?, pending_invite_id = NULL, pending_inviter_id = NULL, pending_invited_to = NULL, updated_at = ? WHERE pair_id = ? AND pending_invite_id = ?")
+      .bind(activated ? "ACTIVE" : "WAITING_FAMILIARITY", activated ? invite.tag_type : null, invite.tag_type, now, invite.pair_id, inviteId)
+  );
+  if (activated) {
+    statements.push(
+      env.DB.prepare("INSERT INTO relationship_links (user_id, partner_id, tag_type, ring_id, started_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET partner_id = excluded.partner_id, tag_type = excluded.tag_type, ring_id = excluded.ring_id, started_at = excluded.started_at, updated_at = excluded.updated_at")
+        .bind(invite.user_a, invite.user_b, invite.tag_type, invite.ring_id, now, now),
+      env.DB.prepare("INSERT INTO relationship_links (user_id, partner_id, tag_type, ring_id, started_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET partner_id = excluded.partner_id, tag_type = excluded.tag_type, ring_id = excluded.ring_id, started_at = excluded.started_at, updated_at = excluded.updated_at")
+        .bind(invite.user_b, invite.user_a, invite.tag_type, invite.ring_id, now, now)
+    );
+  }
+  statements.push(
+    env.DB.prepare("INSERT INTO relationship_notification_outbox (notification_id, recipient_id, sender_id, notification_type, payload_json, created_at) VALUES (?, ?, ?, 'RELATIONSHIP_INVITE_ACCEPTED', ?, ?)")
+      .bind(crypto.randomUUID().replaceAll("-", ""), invite.inviter_id, uid, JSON.stringify({ inviteId, activated }), now)
+  );
+  const result = await env.DB.batch(statements);
+  const inviteUpdateIndex = invite.tag_type === "COUPLE" ? 2 : 0;
+  if (!result[inviteUpdateIndex]?.meta?.changes) return json({ error: "Invitation was already answered." }, 409);
+  return json({ ok: true, status: activated ? "ACTIVE" : "WAITING_FAMILIARITY" });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -116,6 +191,9 @@ export default {
       const uid = await authenticate(request, env.FIREBASE_PROJECT_ID || PROJECT_ID);
       if (request.method === "POST" && url.pathname === "/v1/bff/invites") {
         return await createInvite(request, env, uid);
+      }
+      if (request.method === "POST" && url.pathname === "/v1/bff/invites/respond") {
+        return await respondInvite(request, env, uid);
       }
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       if (url.pathname !== "/v1/bff-space") return json({ error: "Not found" }, 404);
