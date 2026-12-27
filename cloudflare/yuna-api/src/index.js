@@ -228,6 +228,19 @@ export default {
     if (!env.DB) return json({ error: "D1 binding is not configured" }, 503);
     try {
       const uid = await authenticate(request, env.FIREBASE_PROJECT_ID || PROJECT_ID);
+      if (request.method === "POST" && url.pathname === "/v1/bff/profile/sync") {
+        let body;
+        try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
+        const username = typeof body.username === "string" ? body.username.trim().slice(0, 80) : "";
+        const avatarUrl = typeof body.avatarUrl === "string" ? body.avatarUrl.trim().slice(0, 2048) : "";
+        if (!username) return json({ error: "A valid profile name is required." }, 400);
+        if (avatarUrl && !/^https:\/\//i.test(avatarUrl)) return json({ error: "Avatar URL must use HTTPS." }, 400);
+        const now = Math.floor(Date.now() / 1000);
+        await env.DB.prepare(
+          "INSERT INTO public_profiles (user_id, username, avatar_url, account_status, updated_at) VALUES (?, ?, ?, 'ACTIVE', ?) ON CONFLICT(user_id) DO UPDATE SET username = excluded.username, avatar_url = excluded.avatar_url, updated_at = excluded.updated_at"
+        ).bind(uid, username, avatarUrl, now).run();
+        return json({ ok: true });
+      }
       if (request.method === "POST" && url.pathname === "/v1/bff/rings/purchase") {
         return await purchaseCoupleRing(env, uid);
       }
