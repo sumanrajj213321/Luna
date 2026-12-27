@@ -7,11 +7,14 @@ import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.BondUser
 import com.example.tagsspace.theme.BondThemes
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.MediaType.Companion.toMediaType
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -35,8 +38,42 @@ class BffSpaceRepository {
         val token = user.getIdToken(false).await().token
             ?: error("Could not verify your session. Please sign in again.")
         val baseUrl = BuildConfig.YUNA_API_BASE_URL.trimEnd('/')
+        val profileSnapshot = FirebaseFirestore.getInstance()
+            .collection("users").document(currentUserId).get().await()
+        val accountStatus = profileSnapshot.getString("accountStatus")
+        check(accountStatus.isNullOrBlank() || accountStatus.equals("ACTIVE", ignoreCase = true)) {
+            "This account is not active."
+        }
+        val profileName = profileSnapshot.getString("username")
+            ?.takeIf { it.isNotBlank() }
+            ?: profileSnapshot.getString("displayName")?.takeIf { it.isNotBlank() }
+            ?: user.displayName?.takeIf { it.isNotBlank() }
+            ?: "Yuna user"
+        val profileAvatar = profileSnapshot.getString("avatarUrl")
+            ?.takeIf { it.isNotBlank() }
+            ?: user.photoUrl?.toString().orEmpty()
         check(baseUrl.startsWith("https://")) { "Yuna API URL is not configured securely." }
 
+        val syncBody = JSONObject()
+            .put("username", profileName)
+            .put("avatarUrl", profileAvatar)
+            .toString()
+        val syncRequest = Request.Builder()
+            .url("$baseUrl/v1/bff/profile/sync")
+            .header("Authorization", "Bearer $token")
+            .header("Content-Type", "application/json")
+            .post(syncBody.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        withContext(Dispatchers.IO) {
+            client.newCall(syncRequest).execute().use { response ->
+                if (!response.isSuccessful) {
+                    val body = response.body?.string().orEmpty()
+                    val message = runCatching { JSONObject(body).optString("error") }.getOrNull()
+                    throw IllegalStateException(message?.takeIf { it.isNotBlank() }
+                        ?: "Could not sync your BFF profile (HTTP ${response.code}).")
+                }
+            }
+        }
         val request = Request.Builder()
             .url("$baseUrl/v1/bff-space")
             .header("Authorization", "Bearer $token")
