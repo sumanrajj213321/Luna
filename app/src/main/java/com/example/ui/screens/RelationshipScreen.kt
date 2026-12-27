@@ -59,12 +59,9 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.FollowEdge
 import com.example.ui.components.VibeAvatar
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.Timestamp
-import java.util.Date
-import java.security.MessageDigest
-import java.util.UUID
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.MediaType.Companion.toMediaType
 
 private data class RelationshipStyle(
     val title: String,
@@ -119,7 +116,6 @@ private fun relationshipHash(value: String): String =
         .joinToString("") { "%02x".format(it) }
 
 private fun sendRelationshipInviteFree(
-    firestore: FirebaseFirestore,
     senderId: String,
     recipientId: String,
     tagType: String,
@@ -136,95 +132,55 @@ private fun sendRelationshipInviteFree(
         onFailure("Couple invitations need the Couple service. Choose Bro, Bestie or Confidant for the free invite.")
         return
     }
-
-    val senderRef = firestore.collection("users").document(senderId)
-    val recipientRef = firestore.collection("users").document(recipientId)
-    val pairId = relationshipHash(listOf(senderId, recipientId).sorted().joinToString(":"))
-    val pairRef = firestore.collection("relationship_pairs").document(pairId)
-    val followingRef = senderRef.collection("following").document(recipientId)
-    val limitRef = firestore.collection("relationship_proposal_limits").document(senderId)
-    val inviteId = relationshipHash("$senderId:$recipientId:$tagType:${UUID.randomUUID()}")
-    val inviteRef = firestore.collection("relationship_invites").document(inviteId)
-    val notificationId = UUID.randomUUID().toString().replace("-", "")
-    val notificationRef = firestore.collection("notifications").document(notificationId)
-    val now = Date()
-    val expiresAt = Timestamp(Date(now.time + 48L * 60L * 60L * 1000L))
-    val cleanMessage = proposalMessage.trim().take(300)
-
-    firestore.runTransaction { transaction ->
-        val sender = transaction.get(senderRef)
-        val recipient = transaction.get(recipientRef)
-        val pair = transaction.get(pairRef)
-        val following = transaction.get(followingRef)
-        val limit = transaction.get(limitRef)
-        require(sender.exists() && recipient.exists()) { "The selected user is unavailable." }
-        require(sender.getString("accountStatus") == null || sender.getString("accountStatus") == "ACTIVE") {
-            "Your account is not active."
+    val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+    if (user == null || user.uid != senderId) {
+        onFailure("Your session expired. Please sign in again.")
+        return
+    }
+    user.getIdToken(false).addOnSuccessListener { tokenResult ->
+        val token = tokenResult.token
+        if (token.isNullOrBlank()) {
+            onFailure("Could not verify your session. Please sign in again.")
+            return@addOnSuccessListener
         }
-        require(recipient.getString("accountStatus") == null || recipient.getString("accountStatus") == "ACTIVE") {
-            "The selected user is unavailable."
-        }
-        require(following.exists()) { "You can invite only users you follow." }
-        require(pair.exists()) { "Build at least 5,000 familiarity with this friend first." }
-        val familiarity = pair.getLong("familiarityPoints") ?: 0L
-        require(familiarity >= 5_000L) { "You need 5,000 familiarity for this tag." }
-        require(pair.getString("tagStatus") != "ACTIVE") {
-            "You already have an active relationship tag with this user."
-        }
-        val pendingInviteId = pair.getString("pendingInviteId")
-        require(pendingInviteId.isNullOrBlank()) {
-            "A relationship invitation is already pending for this friend."
-        }
-        val lastSent = limit.getTimestamp("sentAt")
-        require(lastSent == null || lastSent.toDate().time <= now.time - 24L * 60L * 60L * 1000L) {
-            "You can send one relationship proposal every 24 hours."
-        }
-
-        val senderName = sender.getString("username").orEmpty().ifBlank { "VibeUser" }.take(60)
-        val recipientName = recipient.getString("username").orEmpty().ifBlank { "VibeUser" }.take(60)
-        val senderAvatar = sender.getString("avatarUrl").orEmpty().take(2048)
-        val recipientAvatar = recipient.getString("avatarUrl").orEmpty().take(2048)
-
-        transaction.set(inviteRef, hashMapOf<String, Any>(
-            "pairId" to pairId,
-            "inviterId" to senderId,
-            "invitedTo" to recipientId,
-            "inviterName" to senderName,
-            "invitedName" to recipientName,
-            "inviterAvatarUrl" to senderAvatar,
-            "invitedAvatarUrl" to recipientAvatar,
-            "tagType" to tagType,
-            "status" to "PENDING",
-            "notificationId" to notificationId,
-            "createdAt" to FieldValue.serverTimestamp(),
-            "expiresAt" to expiresAt,
-            "proposalMessage" to cleanMessage
-        ))
-        transaction.set(notificationRef, hashMapOf<String, Any>(
-            "recipientId" to recipientId,
-            "senderId" to senderId,
-            "senderName" to senderName,
-            "type" to "RELATIONSHIP_INVITE",
-            "title" to "Relationship invitation",
-            "body" to "$senderName invited you to become ${tagType.lowercase()}.",
-            "targetId" to inviteId,
-            "read" to false,
-            "createdAt" to FieldValue.serverTimestamp()
-        ))
-        transaction.set(limitRef, hashMapOf<String, Any>(
-            "senderId" to senderId,
-            "recipientId" to recipientId,
-            "tagType" to tagType,
-            "inviteId" to inviteId,
-            "sentAt" to FieldValue.serverTimestamp()
-        ))
-        true
-    }.addOnSuccessListener {
-        onSuccess()
+        val baseUrl = com.example.BuildConfig.YUNA_API_BASE_URL.trimEnd('/')
+        val body = org.json.JSONObject()
+            .put("recipientId", recipientId)
+            .put("tagType", tagType)
+            .put("ringId", ringId)
+            .put("proposalMessage", proposalMessage.trim().take(300))
+            .toString()
+        val request = okhttp3.Request.Builder()
+            .url("$baseUrl/v1/bff/invites")
+            .header("Authorization", "Bearer $token")
+            .header("Content-Type", "application/json")
+            .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        inviteClient.newCall(request).enqueue(object : okhttp3.Callback {
+            override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    onFailure(e.localizedMessage ?: "Invitation service is unavailable.")
+                }
+            }
+            override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                val responseBody = response.body?.string().orEmpty()
+                val error = if (response.isSuccessful) null else runCatching {
+                    org.json.JSONObject(responseBody).optString("error")
+                }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Invitation failed (HTTP ${response.code})."
+                response.close()
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    if (error == null) onSuccess() else onFailure(error)
+                }
+            }
+        })
     }.addOnFailureListener { error ->
-        onFailure(error.localizedMessage?.takeIf { it.isNotBlank() } ?: "Invitation could not be sent.")
+        onFailure(error.localizedMessage ?: "Could not verify your session.")
     }
 }
+
+private val inviteClient = okhttp3.OkHttpClient.Builder()
+    .callTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+    .build()
 
 private val relationshipStyles = listOf(
     RelationshipStyle("Confidant", "A trusted bond built on confidence.", Color(0xFF38D5AE), 2, "CONFIDANT"),
@@ -501,7 +457,6 @@ fun RelationshipScreen(
                     onClick = {
                         purchasingRing = true
                         purchaseCoupleRing(
-                            firestore = firestore,
                             userId = currentUserId,
                             onSuccess = {
                                 purchasingRing = false
