@@ -685,14 +685,19 @@ private fun RelationshipEligibleFriendRow(
     }
 
     DisposableEffect(person.peerId) {
-        val profileReg = db.collection("users").document(person.peerId)
-            .addSnapshotListener { snap, _ ->
-                peerName = snap?.getString("username").orEmpty().ifBlank { person.peerName }
-                peerAvatar = snap?.getString("avatarUrl").orEmpty().ifBlank { person.peerAvatarUrl }
-                vibeId = snap?.getString("vibeId").orEmpty()
+        // Friend picker rows only need a display snapshot; a live listener per
+        // followed friend creates needless ongoing reads while the dialog is open.
+        db.collection("users").document(person.peerId).get()
+            .addOnSuccessListener { snap ->
+                peerName = snap.getString("username").orEmpty().ifBlank { person.peerName }
+                peerAvatar = snap.getString("avatarUrl").orEmpty().ifBlank { person.peerAvatarUrl }
+                vibeId = snap.getString("vibeId").orEmpty()
+                onEligibilityChanged(true, true)
             }
-        onEligibilityChanged(true, true)
-        onDispose { profileReg.remove() }
+            .addOnFailureListener {
+                onEligibilityChanged(true, false)
+            }
+        onDispose { }
     }
 
     Surface(
