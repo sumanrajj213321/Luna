@@ -15,8 +15,6 @@ import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.CoupleHomeData
 import com.example.tagsspace.model.RingItem
 import com.example.tagsspace.ui.screens.CoupleHomeScreen
-import com.google.firebase.firestore.FirebaseFirestore
-import com.example.R
 
 @Composable
 fun YunaBffSpaceRoute(
@@ -25,18 +23,7 @@ fun YunaBffSpaceRoute(
     onOpenRelationshipInvites: () -> Unit,
     startOnTagsList: Boolean = false
 ) {
-    // Use the Firebase app's default Firestore database, matching firebase.json
-    // and the deployed (default) database rules.
-    val context = LocalContext.current
-    // Match RelationshipScreen and the deployed Firebase config: always use the
-    // explicitly configured (default) Firestore database rather than relying on
-    // the implicit singleton overload in this route.
-    val firestore = remember(context) {
-        FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
-        )
-    }
-    val repository = remember(firestore) { BffSpaceRepository(firestore) }
+    val repository = remember { BffSpaceRepository() }
     var data by remember(userId) { mutableStateOf<com.example.tagsspace.model.BffSpaceData?>(null) }
     var loading by remember(userId) { mutableStateOf(true) }
     var error by remember(userId) { mutableStateOf<String?>(null) }
