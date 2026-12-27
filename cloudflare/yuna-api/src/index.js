@@ -105,6 +105,29 @@ async function createInvite(request, env, uid) {
 }
 
 
+
+async function purchaseCoupleRing(env, uid) {
+  const now = Math.floor(Date.now() / 1000);
+  const ringId = "butterfly_love";
+  const result = await env.DB.batch([
+    env.DB.prepare(
+      "UPDATE user_wallets SET coin_balance = coin_balance - 10000, updated_at = ? WHERE user_id = ? AND coin_balance >= 10000 AND NOT EXISTS (SELECT 1 FROM user_relationship_rings WHERE user_id = ? AND ring_id = ?)"
+    ).bind(now, uid, uid, ringId),
+    env.DB.prepare(
+      "INSERT INTO user_relationship_rings (user_id, ring_id, purchased_at) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM user_wallets WHERE user_id = ? AND updated_at = ?) AND NOT EXISTS (SELECT 1 FROM user_relationship_rings WHERE user_id = ? AND ring_id = ?)"
+    ).bind(uid, ringId, now, uid, now, uid, ringId)
+  ]);
+  if (!result[0]?.meta?.changes) {
+    const owned = await env.DB.prepare("SELECT 1 AS ok FROM user_relationship_rings WHERE user_id = ? AND ring_id = ?").bind(uid, ringId).first();
+    if (owned) return json({ error: "You already own the Couple ring." }, 409);
+    const wallet = await env.DB.prepare("SELECT coin_balance FROM user_wallets WHERE user_id = ?").bind(uid).first();
+    if (!wallet) return json({ error: "Wallet is not available in D1 yet." }, 409);
+    return json({ error: "You need 10,000 coins to purchase this ring." }, 409);
+  }
+  const wallet = await env.DB.prepare("SELECT coin_balance FROM user_wallets WHERE user_id = ?").bind(uid).first();
+  return json({ ok: true, ringId, coinBalance: wallet?.coin_balance ?? null });
+}
+
 async function listInvites(env, uid) {
   const rows = await env.DB.prepare(
     `SELECT i.invite_id, i.pair_id, i.inviter_id, i.invited_to, i.tag_type,
@@ -204,7 +227,7 @@ export default {
     if (!env.DB) return json({ error: "D1 binding is not configured" }, 503);
     try {
       const uid = await authenticate(request, env.FIREBASE_PROJECT_ID || PROJECT_ID);
-      if (request.method === "GET" && url.pathname === "/v1/bff/invites") {
+      if (request.method === "POST" && url.pathname === "/v1/bff/rings/purchase") {\n        return await purchaseCoupleRing(env, uid);\n      }\n      if (request.method === "GET" && url.pathname === "/v1/bff/invites") {
         return await listInvites(env, uid);
       }
       if (request.method === "POST" && url.pathname === "/v1/bff/invites") {
