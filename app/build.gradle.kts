@@ -24,6 +24,8 @@ android {
     // GIPHY client key is supplied at build time; never store it in source control.
     val giphyApiKey = providers.gradleProperty("GIPHY_API_KEY").orElse(providers.environmentVariable("GIPHY_API_KEY")).orElse("").get()
     buildConfigField("String", "GIPHY_API_KEY", "\"${giphyApiKey}\"")
+    val yunaApiBaseUrl = providers.gradleProperty("YUNA_API_BASE_URL").orElse("https://yuna-api.sumanrajj213321.workers.dev").get()
+    buildConfigField("String", "YUNA_API_BASE_URL", "\"${yunaApiBaseUrl}\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     buildConfigField("String", "LIVEKIT_URL", "\"\"")
