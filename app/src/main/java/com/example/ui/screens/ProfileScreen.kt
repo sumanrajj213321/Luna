@@ -1105,20 +1105,6 @@ fun ProfileScreen(
                                             }
                                         )
                                     }
-                                    Surface(
-                                        modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp),
-                                        shape = CircleShape,
-                                        color = Color(0xFF351021),
-                                        border = BorderStroke(1.dp, Color(0xFFFFD88C))
-                                    ) {
-                                        Text(
-                                            "×${formatGiftCount(featuredGiftEntry.second)}",
-                                            color = Color(0xFFFFE8B5),
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
-                                        )
-                                    }
                                 } else {
                                     Icon(Icons.Filled.CardGiftcard, contentDescription = null, tint = Color(0xFF8B3156), modifier = Modifier.size(35.dp))
                                 }
@@ -1135,7 +1121,20 @@ fun ProfileScreen(
                                     fontWeight = FontWeight.Black,
                                     maxLines = 1
                                 )
-                                Text("Gift", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    Text("Gifts", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    if (featuredGiftEntry != null) {
+                                        Text(
+                                            "×${formatGiftCount(featuredGiftEntry.second)}",
+                                            color = Color(0xFFFFE8B5),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
