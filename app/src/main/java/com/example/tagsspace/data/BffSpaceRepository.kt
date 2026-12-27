@@ -98,11 +98,29 @@ class BffSpaceRepository {
                 .thenByDescending { it.intimacyPoints }
         )
 
+        val coupleBond = tags.firstOrNull { it.bondType == BondType.CP }?.let { tag ->
+            com.example.tagsspace.model.ExclusiveBond(
+                id = tag.id,
+                partnerA = currentUser,
+                partnerB = BondUser(
+                    id = tag.userId,
+                    name = tag.name,
+                    avatarUrl = tag.avatarUrl
+                ),
+                bannerImageUrl = "",
+                daysTogether = tag.daysTogether,
+                level = tag.level,
+                bondType = tag.bondType,
+                intimacyPoints = tag.intimacyPoints,
+                title = "Couple"
+            )
+        }
+
         return BffSpaceData(
             user = currentUser,
             totalBondsCount = tags.size,
             totalCpCount = tags.count { it.bondType == BondType.CP },
-            cpBond = null,
+            cpBond = coupleBond,
             exclusiveBond = null,
             tags = tags
         )
