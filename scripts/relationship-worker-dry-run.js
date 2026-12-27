@@ -79,7 +79,7 @@ async function processGift(db, giftDoc, dryRun, stats) {
     const oldCoins = Number.isSafeInteger(pair.totalGiftCoins) && pair.totalGiftCoins >= 0
       ? pair.totalGiftCoins : 0;
     const totalGiftCoins = oldCoins + gift.coinCost;
-    const familiarityPoints = Math.floor(totalGiftCoins / 5);
+    const familiarityPoints = Math.floor(totalGiftCoins / 10);
     const pairUpdate = {
       userIds: [senderId, recipientId].sort(),
       totalGiftCoins,
@@ -550,7 +550,7 @@ async function main() {
   const pairProjections = [];
   for (const pair of stats.pairs.values()) {
     const projectedCoins = pair.existingGiftCoins + pair.newGiftCoins;
-    const projectedFamiliarity = Math.floor(projectedCoins / 5);
+    const projectedFamiliarity = Math.floor(projectedCoins / 10);
     pairProjections.push({
       newGiftTransactions: pair.newGiftTransactions,
       newGiftCoins: pair.newGiftCoins,
