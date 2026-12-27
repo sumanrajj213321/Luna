@@ -232,9 +232,10 @@ export default {
         let body;
         try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
         const username = typeof body.username === "string" ? body.username.trim().slice(0, 80) : "";
-        const avatarUrl = typeof body.avatarUrl === "string" ? body.avatarUrl.trim().slice(0, 2048) : "";
+        const requestedAvatarUrl = typeof body.avatarUrl === "string" ? body.avatarUrl.trim().slice(0, 2048) : "";
         if (!username) return json({ error: "A valid profile name is required." }, 400);
-        if (avatarUrl && !/^https:\/\//i.test(avatarUrl)) return json({ error: "Avatar URL must use HTTPS." }, 400);
+        // Ignore legacy non-HTTPS avatar values without blocking the profile sync.
+        const avatarUrl = /^https:\/\//i.test(requestedAvatarUrl) ? requestedAvatarUrl : "";
         const now = Math.floor(Date.now() / 1000);
         await env.DB.prepare(
           "INSERT INTO public_profiles (user_id, username, avatar_url, account_status, updated_at) VALUES (?, ?, ?, 'ACTIVE', ?) ON CONFLICT(user_id) DO UPDATE SET username = excluded.username, avatar_url = excluded.avatar_url, updated_at = excluded.updated_at"
