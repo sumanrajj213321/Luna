@@ -8,6 +8,6 @@ FIREBASE_PROJECT_ID = "vibeplay-anshu"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "yuna-app"
-database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
+database_name = "yuna-app-data"
+database_id = "8d442ecd-11fd-4299-be0a-46a80b69098c"
 migrations_dir = "migrations"
