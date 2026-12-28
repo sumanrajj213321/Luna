@@ -497,8 +497,9 @@ async function deliverRelationshipEndedOutbox(env) {
   for (const row of rows) {
     const payload = JSON.parse(row.payload_json || "{}");
     const recipientId = String(row.recipient_id || "");
-    const botId = "VIBEPLAY_OFFICIAL_BOT";
-    const conversationId = "bot_" + recipientId;
+    const botId = String(env.OFFICIAL_BOT_USER_ID || "VIBEPLAY_OFFICIAL_BOT").slice(0, 128);
+    // Match InboxRepository.conversationIdFor(): lexicographically sort both UIDs.
+    const conversationId = [recipientId, botId].sort().join("_");
     const messageId = "relationship_ended_" + String(row.notification_id);
     const message = String(payload.message || "Your relationship tag has ended.").slice(0, 4000);
     if (!recipientId || String(row.sender_id) !== botId) throw new Error("Relationship outbox sender/recipient validation failed");
