@@ -139,6 +139,9 @@ class BffSpaceRepository {
                     else -> continue
                 }
                 val points = row.optLong("intimacy_points", 0L).coerceAtLeast(0L)
+                // CP EXP is tracked separately; when older API rows only expose gift coins,
+                // apply the agreed 10 coins = 5 CP EXP conversion.
+                val cpExp = row.optLong("cp_exp", -1L).takeIf { it >= 0L } ?: (points / 2L)
                 val startedEpoch = row.optLong("started_at", 0L)
                 val started = if (startedEpoch > 0L) Date(startedEpoch * 1000L) else null
                 add(BondTag(
@@ -147,7 +150,8 @@ class BffSpaceRepository {
                     name = row.optString("partner_name").ifBlank { "Yuna user" },
                     avatarUrl = row.optString("partner_avatar_url"),
                     bondType = type,
-                    level = BondThemes.calculateLevelFromPoints(points),
+                    level = if (type == BondType.CP) BondThemes.calculateCpLevelFromExp(cpExp)
+                        else BondThemes.calculateLevelFromPoints(points),
                     intimacyPoints = points,
                     nextLevelPoints = points,
                     startedAt = started?.let { dateFormat.format(it) } ?: "Recently",
@@ -163,7 +167,7 @@ class BffSpaceRepository {
                 .thenByDescending { it.intimacyPoints }
         )
 
-        val coupleBond = tags.firstOrNull { it.bondType == BondType.CP }?.let { tag ->
+        fun toBondCard(tag: BondTag, title: String) =
             com.example.tagsspace.model.ExclusiveBond(
                 id = tag.id,
                 partnerA = currentUser,
@@ -177,16 +181,28 @@ class BffSpaceRepository {
                 level = tag.level,
                 bondType = tag.bondType,
                 intimacyPoints = tag.intimacyPoints,
-                title = "Couple"
+                cpExp = if (tag.bondType == BondType.CP) {
+                    val source = rows?.let { array ->
+                        (0 until array.length()).asSequence()
+                            .mapNotNull { array.optJSONObject(it) }
+                            .firstOrNull { it.optString("tag_id") == tag.id }
+                    }
+                    source?.optLong("cp_exp", -1L)?.takeIf { it >= 0L } ?: (tag.intimacyPoints / 2L)
+                } else 0L,
+                title = title
             )
-        }
+
+        val coupleBond = tags.firstOrNull { it.bondType == BondType.CP }
+            ?.let { toBondCard(it, "Couple") }
+        val exclusiveBond = tags.firstOrNull { it.bondType != BondType.CP }
+            ?.let { toBondCard(it, it.bondType.label) }
 
         return BffSpaceData(
             user = currentUser,
             totalBondsCount = tags.size,
             totalCpCount = tags.count { it.bondType == BondType.CP },
             cpBond = coupleBond,
-            exclusiveBond = null,
+            exclusiveBond = exclusiveBond,
             tags = tags
         )
     }
