@@ -148,9 +148,8 @@ fun CpBannerCard(
                         .height(76.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    // Premium animated golden wings extend from both profile photos
-                    // and meet behind the app's original Butterfly Love ring artwork.
-                    AnimatedCoupleWings(modifier = Modifier.fillMaxSize())
+                    // Fine gold wirework curls frame the ring; no filled wings.
+                    CoupleRingWirework(modifier = Modifier.fillMaxSize())
                     Image(
                         painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
                         contentDescription = "Butterfly Love ring",
@@ -225,68 +224,35 @@ fun CpBannerCard(
 
 
 @Composable
-private fun AnimatedCoupleWings(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "couple_wings")
-    val shimmer = transition.animateFloat(
-        initialValue = 0.72f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "wing_shimmer"
-    )
+private fun CoupleRingWirework(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        val cy = h * 0.5f
-        val spread = shimmer.value
-        val gold = Brush.linearGradient(
-            colors = listOf(
-                Color(0xFF8A4B08).copy(alpha = 0.92f),
-                Color(0xFFFFD76A).copy(alpha = spread),
-                Color(0xFFFFF1B8).copy(alpha = 0.96f),
-                Color(0xFFC18422).copy(alpha = spread)
-            ),
-            start = androidx.compose.ui.geometry.Offset(0f, 0f),
-            end = androidx.compose.ui.geometry.Offset(w, h)
-        )
-        val wingWidth = w * 0.43f
-        val wingHeight = h * 0.42f
+        val cy = h * 0.52f
+        val gold = Color(0xFFFFD76A)
+        val paleGold = Color(0xFFFFF1B8)
+        val stroke = 1.35.dp.toPx()
+
+        // Slim, continuous ornamental wires sweep inward and curl around the ring.
         val left = Path().apply {
-            moveTo(w * 0.50f, cy)
-            cubicTo(w * 0.39f, cy - wingHeight * 0.95f, w * 0.16f, cy - wingHeight * 1.18f, w * 0.035f, cy - wingHeight * 0.42f)
-            cubicTo(w * 0.12f, cy - wingHeight * 0.08f, w * 0.28f, cy + wingHeight * 0.08f, w * 0.50f, cy)
-            close()
+            moveTo(w * 0.02f, cy + h * 0.10f)
+            cubicTo(w * 0.18f, cy - h * 0.20f, w * 0.29f, cy - h * 0.18f, w * 0.42f, cy + h * 0.02f)
+            cubicTo(w * 0.47f, cy + h * 0.10f, w * 0.44f, cy + h * 0.23f, w * 0.36f, cy + h * 0.20f)
+            cubicTo(w * 0.29f, cy + h * 0.17f, w * 0.31f, cy + h * 0.06f, w * 0.37f, cy + h * 0.08f)
         }
         val right = Path().apply {
-            moveTo(w * 0.50f, cy)
-            cubicTo(w * 0.61f, cy - wingHeight * 0.95f, w * 0.84f, cy - wingHeight * 1.18f, w * 0.965f, cy - wingHeight * 0.42f)
-            cubicTo(w * 0.88f, cy - wingHeight * 0.08f, w * 0.72f, cy + wingHeight * 0.08f, w * 0.50f, cy)
-            close()
+            moveTo(w * 0.98f, cy + h * 0.10f)
+            cubicTo(w * 0.82f, cy - h * 0.20f, w * 0.71f, cy - h * 0.18f, w * 0.58f, cy + h * 0.02f)
+            cubicTo(w * 0.53f, cy + h * 0.10f, w * 0.56f, cy + h * 0.23f, w * 0.64f, cy + h * 0.20f)
+            cubicTo(w * 0.71f, cy + h * 0.17f, w * 0.69f, cy + h * 0.06f, w * 0.63f, cy + h * 0.08f)
         }
-        drawPath(left, gold)
-        drawPath(right, gold)
-        drawPath(left, Color(0xFFFFF0B0).copy(alpha = 0.8f), style = Stroke(width = 1.1.dp.toPx()))
-        drawPath(right, Color(0xFFFFF0B0).copy(alpha = 0.8f), style = Stroke(width = 1.1.dp.toPx()))
+        drawPath(left, gold, style = Stroke(width = stroke))
+        drawPath(right, gold, style = Stroke(width = stroke))
+        drawPath(left, paleGold.copy(alpha = 0.8f), style = Stroke(width = stroke * 0.42f))
+        drawPath(right, paleGold.copy(alpha = 0.8f), style = Stroke(width = stroke * 0.42f))
 
-        // Delicate feather ribs with a soft animated metallic highlight.
-        for (i in 0..4) {
-            val t = i / 5f
-            val y = cy - wingHeight * (0.78f - t * 0.88f)
-            val endX = w * (0.10f + t * 0.24f)
-            drawLine(
-                color = Color(0xFFFFF7D6).copy(alpha = 0.48f * spread),
-                start = androidx.compose.ui.geometry.Offset(w * 0.48f, cy),
-                end = androidx.compose.ui.geometry.Offset(endX, y),
-                strokeWidth = 0.8.dp.toPx()
-            )
-            drawLine(
-                color = Color(0xFFFFF7D6).copy(alpha = 0.48f * spread),
-                start = androidx.compose.ui.geometry.Offset(w * 0.52f, cy),
-                end = androidx.compose.ui.geometry.Offset(w - endX, y),
-                strokeWidth = 0.8.dp.toPx()
-            )
-        }
+        // Short fine connector lines keep the ring visually linked to both sides.
+        drawLine(paleGold.copy(alpha = 0.9f), androidx.compose.ui.geometry.Offset(w * 0.04f, cy), androidx.compose.ui.geometry.Offset(w * 0.34f, cy), strokeWidth = stroke * 0.75f)
+        drawLine(paleGold.copy(alpha = 0.9f), androidx.compose.ui.geometry.Offset(w * 0.66f, cy), androidx.compose.ui.geometry.Offset(w * 0.96f, cy), strokeWidth = stroke * 0.75f)
     }
 }
