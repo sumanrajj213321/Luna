@@ -939,11 +939,6 @@ fun ProfileScreen(
                 } else {
                     TagsGrid(
                         tags = relationshipTags,
-                        owner = BondUser(
-                            id = profile.userId,
-                            name = profile.username,
-                            avatarUrl = profile.avatarUrl
-                        ),
                         onTagClick = { onOpenRelationships() }
                     )
                 }
