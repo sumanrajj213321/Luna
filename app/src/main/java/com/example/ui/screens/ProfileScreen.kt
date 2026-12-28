@@ -146,6 +146,8 @@ import androidx.compose.ui.draw.shadow
 import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.BondTag
 import com.example.tagsspace.ui.components.TagCard
+import com.example.tagsspace.ui.components.TagsGrid
+import com.example.tagsspace.model.BondUser
 import com.example.tagsspace.ui.components.BondEmblemIcon
 import com.example.service.YunaMessagingService
 import com.example.data.model.FollowEdge
@@ -375,6 +377,41 @@ fun ProfileScreen(
     var relationshipFeatureStatus by remember(profile.userId) { mutableStateOf("") }
 
     val currentFeaturedPartnerId by rememberUpdatedState(selectedFeaturedPartnerId)
+    // The own profile must use the same D1-authoritative relationship feed as BFF Space.
+    // The legacy Firestore public-tag listener below is retained only for other users' profiles.
+    LaunchedEffect(profile.userId, isOwnProfile) {
+        if (isOwnProfile) {
+            runCatching {
+                val data = com.example.tagsspace.data.BffSpaceRepository().load(profile.userId)
+                val mapped = data.tags.map { tag ->
+                    mapOf(
+                        "partnerId" to tag.userId,
+                        "partnerName" to tag.name,
+                        "partnerAvatarUrl" to tag.avatarUrl,
+                        "tagType" to when (tag.bondType) {
+                            BondType.CP -> "COUPLE"
+                            BondType.BRO -> "BRO"
+                            BondType.BESTIE -> "BESTIE"
+                            BondType.CONFIDENT -> "CONFIDANT"
+                        },
+                        "pairId" to tag.id,
+                        "tagPairId" to tag.id,
+                        "familiarityPoints" to tag.intimacyPoints.toString(),
+                        "daysTogether" to tag.daysTogether.toString()
+                    )
+                }
+                allRelationshipTags = mapped
+                val featured = mapped.firstOrNull { it["partnerId"] == selectedFeaturedPartnerId }
+                    ?: mapped.firstOrNull { it["tagType"] == "COUPLE" }
+                    ?: mapped.firstOrNull()
+                linkedPartnerId = featured?.get("partnerId").orEmpty()
+                linkedPartnerName = featured?.get("partnerName").orEmpty()
+                linkedPartnerAvatar = featured?.get("partnerAvatarUrl").orEmpty()
+                linkedTagType = featured?.get("tagType").orEmpty()
+            }
+        }
+    }
+
     DisposableEffect(profile.userId) {
         val relationshipDb = FirebaseFirestore.getInstance(
             profileContext.applicationContext.getString(R.string.firestore_database_id)
@@ -389,6 +426,7 @@ fun ProfileScreen(
         var familiarityByPair = emptyMap<String, Long>()
         val tagsRegistration = firestore.collection("relationship_public_tags")
             .addSnapshotListener { snapshot, _ ->
+                if (isOwnProfile) return@addSnapshotListener
                 val activeDocs = snapshot?.documents.orEmpty().filter { doc ->
                     val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
                     val status = doc.getString("status")?.uppercase()
@@ -441,6 +479,7 @@ fun ProfileScreen(
         val familiarityRegistration = firestore.collection("relationship_pairs")
             .whereArrayContains("userIds", profile.userId)
             .addSnapshotListener { snapshot, _ ->
+                if (isOwnProfile) return@addSnapshotListener
                 familiarityByPair = snapshot?.documents.orEmpty().associate {
                     it.id to (it.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
                 }
@@ -860,23 +899,37 @@ fun ProfileScreen(
                         )
                     }
                 }
-                // Profile preview shows only three tags; View all opens the complete tag list.
-                val relationshipSlots = allRelationshipTags
+                // Render the same full-size couple-style cards as BFF Space.
+                val relationshipTags = allRelationshipTags
                     .sortedWith(
                         compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
                             .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
                     )
                     .take(3)
-                    .map { activeTag ->
-                        val tagIcon = when (activeTag["tagType"]?.uppercase()) {
-                            "CONFIDANT" -> Icons.Filled.Verified
-                            "BESTIE" -> Icons.Filled.Star
-                            "BRO" -> Icons.Filled.HelpOutline
-                            else -> Icons.Filled.Favorite
-                        }
-                        tagIcon to activeTag
+                    .mapNotNull { activeTag ->
+                        val type = when (activeTag["tagType"]?.uppercase()) {
+                            "COUPLE" -> BondType.CP
+                            "BRO" -> BondType.BRO
+                            "BESTIE" -> BondType.BESTIE
+                            "CONFIDANT" -> BondType.CONFIDENT
+                            else -> null
+                        } ?: return@mapNotNull null
+                        val points = activeTag["familiarityPoints"]?.toLongOrNull() ?: 0L
+                        BondTag(
+                            id = activeTag["tagPairId"].orEmpty(),
+                            userId = activeTag["partnerId"].orEmpty(),
+                            name = activeTag["partnerName"].orEmpty(),
+                            avatarUrl = activeTag["partnerAvatarUrl"].orEmpty(),
+                            bondType = type,
+                            level = if (type == BondType.CP) com.example.tagsspace.theme.BondThemes.calculateCpLevelFromExp(points / 2L)
+                                else com.example.tagsspace.theme.BondThemes.calculateLevelFromPoints(points),
+                            intimacyPoints = points,
+                            nextLevelPoints = points,
+                            startedAt = "Recently",
+                            daysTogether = activeTag["daysTogether"]?.toIntOrNull() ?: 0
+                        )
                     }
-                if (relationshipSlots.isEmpty()) {
+                if (relationshipTags.isEmpty()) {
                     Text(
                         "No active tags yet. Open BFF Space to create a bond.",
                         modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenRelationships).padding(vertical = 12.dp),
@@ -884,25 +937,15 @@ fun ProfileScreen(
                         fontSize = 13.sp
                     )
                 } else {
-                    relationshipSlots.chunked(3).forEach { rowSlots ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(9.dp)
-                        ) {
-                            rowSlots.forEach { (tagIcon, activeTag) ->
-                                RelationshipProfileTagCard(
-                                    modifier = Modifier.weight(1f),
-                                    tagTitle = activeTag["tagType"],
-                                    tagLevel = "LV" + com.example.tagsspace.theme.BondThemes.calculateLevelFromPoints(activeTag["familiarityPoints"]?.toLongOrNull() ?: 0L),
-                                    partnerName = activeTag["partnerName"].orEmpty(),
-                                    partnerAvatarUrl = activeTag["partnerAvatarUrl"].orEmpty(),
-                                    icon = tagIcon,
-                                    onClick = onOpenRelationships
-                                )
-                            }
-                            repeat(3 - rowSlots.size) { Spacer(Modifier.weight(1f)) }
-                        }
-                    }
+                    TagsGrid(
+                        tags = relationshipTags,
+                        owner = BondUser(
+                            id = profile.userId,
+                            name = profile.username,
+                            avatarUrl = profile.avatarUrl
+                        ),
+                        onTagClick = { onOpenRelationships() }
+                    )
                 }
             }
         }
