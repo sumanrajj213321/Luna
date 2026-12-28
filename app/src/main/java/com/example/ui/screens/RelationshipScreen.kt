@@ -207,6 +207,7 @@ private fun respondToRelationshipInvite(
     userId: String,
     inviteId: String,
     decision: String,
+    inviterId: String = "",
     onSuccess: (String) -> Unit,
     onFailure: (String) -> Unit
 ) {
@@ -243,7 +244,13 @@ private fun respondToRelationshipInvite(
                 }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Invitation response failed (HTTP ${response.code})."
                 response.close()
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    if (error == null) onSuccess(parsed.orEmpty()) else onFailure(error)
+                    if (error == null) {
+                        BffSpaceRepository.invalidateSpaceCache(userId)
+                        BffSpaceRepository.invalidateSpaceCache(inviterId)
+                        onSuccess(parsed.orEmpty())
+                    } else {
+                        onFailure(error)
+                    }
                 }
             }
         })
@@ -521,7 +528,7 @@ fun RelationshipScreen(
                                 enabled = inviteActionId == null,
                                 onClick = {
                                     inviteActionId = invite.inviteId
-                                    respondToRelationshipInvite(currentUserId, invite.inviteId, "REJECT",
+                                    respondToRelationshipInvite(currentUserId, invite.inviteId, "REJECT", invite.inviterId,
                                         onSuccess = {
                                             incomingInvites = incomingInvites.filterNot { it.inviteId == invite.inviteId }
                                             inviteActionId = null
@@ -538,7 +545,7 @@ fun RelationshipScreen(
                                 enabled = inviteActionId == null,
                                 onClick = {
                                     inviteActionId = invite.inviteId
-                                    respondToRelationshipInvite(currentUserId, invite.inviteId, "ACCEPT",
+                                    respondToRelationshipInvite(currentUserId, invite.inviteId, "ACCEPT", invite.inviterId,
                                         onSuccess = { result ->
                                             incomingInvites = incomingInvites.filterNot { it.inviteId == invite.inviteId }
                                             inviteActionId = null
