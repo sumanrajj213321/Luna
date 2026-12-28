@@ -562,7 +562,8 @@ export default {
         await env.DB.prepare(
           "UPDATE relationship_gift_sync_state SET last_attempt_at = ?, last_error = NULL WHERE id = 'singleton'"
         ).bind(startedAt).run();
-        const synced = await pollRecentRelationshipGifts(env);\n        const relationshipMessages = await deliverRelationshipEndedOutbox(env);
+        const synced = await pollRecentRelationshipGifts(env);
+        const relationshipMessages = await deliverRelationshipEndedOutbox(env);
         await env.DB.prepare(
           "UPDATE relationship_gift_sync_state SET last_success_at = ?, last_synced_count = ?, last_error = NULL WHERE id = 'singleton'"
         ).bind(Math.floor(Date.now() / 1000), synced).run();
