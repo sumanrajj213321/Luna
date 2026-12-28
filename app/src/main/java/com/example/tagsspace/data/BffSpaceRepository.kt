@@ -449,4 +449,3 @@ class BffSpaceRepository {
         val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
     }
 }
-}
