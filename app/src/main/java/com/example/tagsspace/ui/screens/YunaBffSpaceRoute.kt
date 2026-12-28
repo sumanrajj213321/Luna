@@ -14,6 +14,7 @@ import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.CoupleHomeData
 import com.example.tagsspace.model.RingItem
 import com.example.tagsspace.model.RingTier
+import com.example.tagsspace.model.GiftItem
 import com.example.tagsspace.ui.screens.CoupleHomeScreen
 
 @Composable
@@ -29,6 +30,7 @@ fun YunaBffSpaceRoute(
     var error by remember(userId) { mutableStateOf<String?>(null) }
     var walletBalance by remember(userId) { mutableStateOf<Long?>(null) }
     var ownedRingIds by remember(userId) { mutableStateOf<Set<String>>(emptySet()) }
+    var recentCoupleGifts by remember(userId) { mutableStateOf<List<GiftItem>>(emptyList()) }
     var selectedTag by remember(userId) { mutableStateOf<BondTag?>(null) }
     var showTagsList by remember(userId, startOnTagsList) { mutableStateOf(startOnTagsList) }
     var showProfile by remember(userId) { mutableStateOf(false) }
@@ -41,6 +43,7 @@ fun YunaBffSpaceRoute(
             val wallet = repository.loadWallet(userId)
             walletBalance = wallet.coinBalance
             ownedRingIds = wallet.ownedRingIds
+            recentCoupleGifts = repository.loadRecentCoupleGifts(userId)
         } catch (e: Exception) {
             error = e.localizedMessage ?: "Unable to load BFF Space."
         } finally {
@@ -80,7 +83,7 @@ fun YunaBffSpaceRoute(
                         equipped = coupleTag.id.isNotBlank()
                     ) else null
                 },
-                recentGifts = emptyList(),
+                recentGifts = recentCoupleGifts,
                 equippedRing = ownedRingIds.firstOrNull { it == "butterfly_love" }?.let { ringId ->
                     RingItem(id = ringId, name = "Butterfly Love",
                         imageUrl = "android.resource://com.example/" + com.example.R.drawable.butterfly_love_ring,
