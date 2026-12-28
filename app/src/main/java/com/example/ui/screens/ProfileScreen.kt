@@ -1374,22 +1374,9 @@ fun ProfileScreen(
                             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-                                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    VibeCoinIcon(modifier = Modifier.size(30.dp))
-                                    Column {
-                                        Text("Coins Balance", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                        Text("${formatCoinBalance(profile.coinBalance)} coins", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                }
-                            }
                             ProfileSettingsRow(Icons.Filled.Edit, "Edit Profile", "Update photo, cover, signature and privacy", VibeViolet) {
                                 showProfileOptions = false
                                 showEditSheet = true
-                            }
-                            ProfileSettingsRow(Icons.Filled.AutoAwesome, "VibePlay Shop", "Frames, badges and profile items", VibeGold) {
-                                showProfileOptions = false
-                                onOpenShop()
                             }
                             ProfileSettingsRow(Icons.Filled.Block, "Block List", "View blocked users and unblock them", VibeViolet) {
                                 showProfileOptions = false
@@ -1914,7 +1901,7 @@ private fun ProfileSettingsRow(
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        color = MaterialTheme.colorScheme.surface,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     ) {
         Row(
@@ -1924,10 +1911,10 @@ private fun ProfileSettingsRow(
         ) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, color = if (destructive) VibeCoral else Color(0xFF21172B), fontWeight = FontWeight.SemiBold)
-                Text(subtitle, color = Color(0xFF817889), style = MaterialTheme.typography.bodySmall)
+                Text(title, color = if (destructive) VibeCoral else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Color(0xFFAAA1B2))
+            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
