@@ -2128,7 +2128,7 @@ private fun ChatDetailScreen(
             ) {
                 FamiliarityHeartIndicator(
                     value = pairFamiliarity,
-                    modifier = Modifier.size(width = 62.dp, height = 58.dp)
+                    modifier = Modifier.size(width = 76.dp, height = 72.dp)
                 )
             }
         }
@@ -4392,84 +4392,55 @@ private fun showYunaMessageNotification(context: Context, notificationId: Int, t
 
 @Composable
 private fun FamiliarityHeartIndicator(value: Long, modifier: Modifier = Modifier) {
-    val progress = (value.coerceIn(0L, 10_000L) / 10_000f)
+    val progress = value.coerceIn(0L, 10_000L) / 10_000f
     val complete = value >= 10_000L
-    val waveTransition = rememberInfiniteTransition(label = "familiarity-heart-water")
-    val wavePhase by waveTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * Math.PI.toFloat()),
-        animationSpec = infiniteRepeatable(tween(1900), RepeatMode.Restart),
-        label = "familiarity-heart-wave"
-    )
-    val glow by waveTransition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 0.95f,
-        animationSpec = infiniteRepeatable(tween(1250), RepeatMode.Reverse),
-        label = "familiarity-heart-glow"
-    )
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val heart = Path().apply {
-                moveTo(w * 0.5f, h * 0.91f)
-                cubicTo(w * 0.43f, h * 0.83f, w * 0.07f, h * 0.57f, w * 0.07f, h * 0.32f)
-                cubicTo(w * 0.07f, h * 0.10f, w * 0.34f, h * 0.04f, w * 0.5f, h * 0.25f)
-                cubicTo(w * 0.66f, h * 0.04f, w * 0.93f, h * 0.10f, w * 0.93f, h * 0.32f)
-                cubicTo(w * 0.93f, h * 0.57f, w * 0.57f, h * 0.83f, w * 0.5f, h * 0.91f)
-                close()
-            }
-            drawPath(heart, Brush.linearGradient(listOf(Color(0xFF38205D), Color(0xFF151E43))))
-            clipPath(heart) {
-                val waterTop = h * (0.87f - progress * 0.77f)
-                val wave = Path().apply {
-                    moveTo(0f, waterTop)
-                    for (step in 0..24) {
-                        val x = w * step / 24f
-                        val y = waterTop + kotlin.math.sin(step / 24f * 2f * Math.PI.toFloat() + wavePhase) * (if (complete) 0f else 2.2f)
-                        lineTo(x, y)
-                    }
-                    lineTo(w, h)
-                    lineTo(0f, h)
+    val transition = rememberInfiniteTransition(label = "familiarity-heart")
+    val wavePhase by transition.animateFloat(0f, 2f * Math.PI.toFloat(), infiniteRepeatable(tween(1900), RepeatMode.Restart), label = "heart-wave")
+    val glow by transition.animateFloat(0.45f, 0.95f, infiniteRepeatable(tween(1250), RepeatMode.Reverse), label = "heart-glow")
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(15.dp),
+        color = Color(0xFF17152F),
+        border = BorderStroke(1.4.dp, Brush.linearGradient(listOf(Color(0xFFFFE7A3), Color(0xFFB978D6), Color(0xFF79E8F5)))),
+        shadowElevation = 5.dp
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 3.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Canvas(Modifier.size(width = 42.dp, height = 38.dp)) {
+                val w = size.width
+                val h = size.height
+                val heart = Path().apply {
+                    moveTo(w * 0.5f, h * 0.91f)
+                    cubicTo(w * 0.43f, h * 0.83f, w * 0.07f, h * 0.57f, w * 0.07f, h * 0.32f)
+                    cubicTo(w * 0.07f, h * 0.10f, w * 0.34f, h * 0.04f, w * 0.5f, h * 0.25f)
+                    cubicTo(w * 0.66f, h * 0.04f, w * 0.93f, h * 0.10f, w * 0.93f, h * 0.32f)
+                    cubicTo(w * 0.93f, h * 0.57f, w * 0.57f, h * 0.83f, w * 0.5f, h * 0.91f)
                     close()
                 }
-                drawPath(wave, Brush.verticalGradient(listOf(Color(0xFF8DEBFF), Color(0xFF42A8D8), Color(0xFF7160C9))))
-                if (complete) {
-                    val points = listOf(0.22f to 0.30f, 0.76f to 0.25f, 0.82f to 0.55f, 0.27f to 0.62f)
-                    points.forEach { (x, y) ->
-                        val px = w * x
-                        val py = h * y
-                        drawCircle(Color.White.copy(alpha = glow), radius = 2.2.dp.toPx(), center = androidx.compose.ui.geometry.Offset(px, py))
-                        drawLine(Color.White.copy(alpha = glow), androidx.compose.ui.geometry.Offset(px - 4.dp.toPx(), py), androidx.compose.ui.geometry.Offset(px + 4.dp.toPx(), py), strokeWidth = 1.dp.toPx())
-                        drawLine(Color.White.copy(alpha = glow), androidx.compose.ui.geometry.Offset(px, py - 4.dp.toPx()), androidx.compose.ui.geometry.Offset(px, py + 4.dp.toPx()), strokeWidth = 1.dp.toPx())
+                drawPath(heart, Brush.linearGradient(listOf(Color(0xFF38205D), Color(0xFF151E43))))
+                clipPath(heart) {
+                    val waterTop = h * (0.87f - progress * 0.77f)
+                    val wave = Path().apply {
+                        moveTo(0f, waterTop)
+                        for (step in 0..24) {
+                            val x = w * step / 24f
+                            val y = waterTop + kotlin.math.sin(step / 24f * 2f * Math.PI.toFloat() + wavePhase) * (if (complete) 0f else 1.5f)
+                            lineTo(x, y)
+                        }
+                        lineTo(w, h); lineTo(0f, h); close()
+                    }
+                    drawPath(wave, Brush.verticalGradient(listOf(Color(0xFF8DEBFF), Color(0xFF42A8D8), Color(0xFF7160C9))))
+                    if (complete) listOf(0.22f to 0.30f, 0.76f to 0.25f, 0.82f to 0.55f).forEach { (x, y) ->
+                        drawCircle(Color.White.copy(alpha = glow), 1.4.dp.toPx(), androidx.compose.ui.geometry.Offset(w * x, h * y))
                     }
                 }
+                drawPath(heart, Brush.linearGradient(listOf(Color(0xFFFFE7A3), Color(0xFFD79A42), Color(0xFFFFF1C7), Color(0xFFB978D6))), style = Stroke(width = 2.1.dp.toPx()))
+                drawPath(heart, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.9f), Color(0xFFB9F4FF).copy(alpha = 0.7f))), style = Stroke(width = 0.8.dp.toPx()))
             }
-            // Premium metallic-gold outer rim with a fine pearl highlight.
-            drawPath(
-                heart,
-                Brush.linearGradient(listOf(Color(0xFFFFE7A3), Color(0xFFD79A42), Color(0xFFFFF1C7), Color(0xFFB978D6))),
-                style = Stroke(width = 3.1.dp.toPx())
-            )
-            drawPath(
-                heart,
-                Brush.linearGradient(listOf(Color.White.copy(alpha = 0.92f), Color(0xFFB9F4FF).copy(alpha = 0.78f), Color.White.copy(alpha = 0.45f))),
-                style = Stroke(width = 1.05.dp.toPx())
-            )
-            // Small jewel-like glints stay near the upper lobes, clear of the value.
-            listOf(0.22f to 0.27f, 0.78f to 0.27f).forEach { (x, y) ->
-                drawCircle(Color(0xFFFFE7A3).copy(alpha = 0.95f), radius = 1.5.dp.toPx(),
-                    center = androidx.compose.ui.geometry.Offset(w * x, h * y))
-            }
+            Text("%,d".format(Locale.US, value.coerceAtLeast(0L)), color = Color(0xFFFFF1C7), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
         }
-        Text(
-            text = "%,d".format(Locale.US, value.coerceAtLeast(0L)),
-            color = Color.White,
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            modifier = Modifier.padding(top = 2.dp, horizontal = 3.dp)
-        )
     }
 }
