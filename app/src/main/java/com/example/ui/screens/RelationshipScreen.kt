@@ -232,51 +232,64 @@ fun RelationshipScreen(
     }
 
     DisposableEffect(currentUserId) {
-        // Scope the live relationship listener to this user's tags. The previous
-        // collection-wide listener downloaded every user's public relationship tags
-        // on every BFF Space open, multiplying reads across the app.
-        val tagsRegistration = firestore.collection("relationship_public_tags")
-            .whereArrayContains("userIds", currentUserId)
-            .limit(20)
-            .addSnapshotListener { tagsSnapshot, tagsError ->
-                if (tagsError != null) {
-                    activeRelationships = emptyList()
-                } else {
-                    val tags = tagsSnapshot?.documents.orEmpty().filter { tag ->
-                        val ids = (tag.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
-                        ids.size == 2 && currentUserId in ids &&
-                            (tag.getString("status") == null || tag.getString("status") == "ACTIVE") &&
-                            tag.getString("tagType") in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")
+        val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        var cancelled = false
+        if (authUser == null || authUser.uid != currentUserId) {
+            activeRelationships = emptyList()
+            statusMessage = "Please sign in again to load relationship tags."
+        } else {
+            authUser.getIdToken(false).addOnSuccessListener { tokenResult ->
+                val token = tokenResult.token
+                if (token.isNullOrBlank() || cancelled) return@addOnSuccessListener
+                val request = okhttp3.Request.Builder()
+                    .url(com.example.BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff-space")
+                    .header("Authorization", "Bearer $token")
+                    .header("Accept", "application/json")
+                    .get()
+                    .build()
+                inviteClient.newCall(request).enqueue(object : okhttp3.Callback {
+                    override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            if (!cancelled) statusMessage = "Could not load relationship tags from D1: ${e.localizedMessage ?: "network error"}"
+                        }
                     }
-                    // Avoid a second relationship_pairs collection query during page load.
-                    // The active tag document stores the activation familiarity itself.
-                    activeRelationships = emptyList()
-                    tags.forEach { tag ->
-                        val ids = (tag.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
-                        val partnerId = ids.firstOrNull { it != currentUserId } ?: return@forEach
-                        firestore.collection("users").document(partnerId).get()
-                            .addOnSuccessListener { partner ->
-                                if (partner.exists()) {
-                                    val info = ActiveRelationshipInfo(
-                                        partnerId,
-                                        partner.getString("username").orEmpty().ifBlank { "VibePlay user" },
-                                        partner.getString("avatarUrl").orEmpty(),
-                                        tag.getString("tagType").orEmpty(),
-                                        tag.getString("ringName").orEmpty(),
-                                        tag.getLong("activatedAtFamiliarity") ?: 0L
-                                    )
-                                    activeRelationships = (activeRelationships.filterNot {
-                                        it.partnerId == partnerId && it.tagType == info.tagType
-                                    } + info).sortedBy { if (it.tagType == "COUPLE") 0 else 1 }
+                    override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                        val body = response.body?.string().orEmpty()
+                        val parsed = if (response.isSuccessful) runCatching {
+                            val rows = org.json.JSONObject(body).optJSONArray("tags")
+                            buildList {
+                                if (rows != null) for (index in 0 until rows.length()) {
+                                    val row = rows.optJSONObject(index) ?: continue
+                                    val partnerId = row.optString("partner_id")
+                                    if (partnerId.isBlank()) continue
+                                    add(ActiveRelationshipInfo(
+                                        partnerId = partnerId,
+                                        partnerName = row.optString("partner_name").ifBlank { "Yuna user" },
+                                        partnerAvatarUrl = row.optString("partner_avatar_url"),
+                                        tagType = row.optString("tag_type").uppercase(),
+                                        ringName = row.optString("ring_name").ifBlank { "Butterfly Love" },
+                                        familiarityPoints = row.optLong("intimacy_points", 0L)
+                                    ))
                                 }
+                            }.sortedBy { if (it.tagType == "COUPLE") 0 else 1 }
+                        }.getOrNull() else null
+                        val errorMessage = if (response.isSuccessful) null else runCatching {
+                            org.json.JSONObject(body).optString("error")
+                        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "D1 relationship request failed (HTTP ${response.code})."
+                        response.close()
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            if (!cancelled) {
+                                if (parsed != null) { activeRelationships = parsed; statusMessage = "" }
+                                else statusMessage = errorMessage ?: "Could not parse D1 relationship tags."
                             }
-                            .addOnFailureListener {
-                                // Stale or unavailable partner profiles must not block this screen.
-                            }
+                        }
                     }
-                }
+                })
+            }.addOnFailureListener { error ->
+                if (!cancelled) statusMessage = error.localizedMessage ?: "Could not verify your session."
             }
-        onDispose { tagsRegistration.remove() }
+        }
+        onDispose { cancelled = true }
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
