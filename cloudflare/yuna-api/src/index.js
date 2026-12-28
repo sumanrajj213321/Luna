@@ -575,17 +575,24 @@ export default {
       const profile = await env.DB.prepare("SELECT user_id, username, avatar_url FROM public_profiles WHERE user_id = ? AND account_status = 'ACTIVE' LIMIT 1").bind(uid).first();
       if (!profile) return json({ error: "BFF profile is not available in D1 yet" }, 404);
       const rows = await env.DB.prepare(
-        `SELECT t.tag_id, t.tag_type, t.status, t.intimacy_points, t.started_at,
-                CASE WHEN t.user_a = ? THEN t.user_b ELSE t.user_a END AS partner_id,
+        `SELECT r.pair_id AS tag_id,
+                COALESCE(NULLIF(r.active_tag_type, ''), t.tag_type) AS tag_type,
+                'ACTIVE' AS status,
+                COALESCE(t.intimacy_points, r.familiarity_points, 0) AS intimacy_points,
+                COALESCE(t.started_at, r.updated_at) AS started_at,
+                CASE WHEN r.user_a = ? THEN r.user_b ELSE r.user_a END AS partner_id,
                 p.username AS partner_name, p.avatar_url AS partner_avatar_url
-         FROM relationship_public_tags t
+         FROM relationship_pairs r
+         LEFT JOIN relationship_public_tags t
+           ON t.tag_id = r.pair_id AND t.status = 'ACTIVE'
          LEFT JOIN public_profiles p
-           ON p.user_id = CASE WHEN t.user_a = ? THEN t.user_b ELSE t.user_a END
+           ON p.user_id = CASE WHEN r.user_a = ? THEN r.user_b ELSE r.user_a END
           AND p.account_status = 'ACTIVE'
-         WHERE (t.user_a = ? OR t.user_b = ?)
-           AND t.status = 'ACTIVE'
-         ORDER BY CASE WHEN t.tag_type = 'COUPLE' THEN 0 ELSE 1 END,
-                  t.intimacy_points DESC
+         WHERE (r.user_a = ? OR r.user_b = ?)
+           AND r.tag_status = 'ACTIVE'
+           AND COALESCE(NULLIF(r.active_tag_type, ''), t.tag_type) IN ('COUPLE','BRO','BESTIE','CONFIDANT')
+         ORDER BY CASE WHEN COALESCE(NULLIF(r.active_tag_type, ''), t.tag_type) = 'COUPLE' THEN 0 ELSE 1 END,
+                  COALESCE(t.intimacy_points, r.familiarity_points, 0) DESC
          LIMIT 20`
       ).bind(uid, uid, uid, uid).all();
       return json({ user: { id: profile.user_id, name: profile.username || "Yuna user", avatarUrl: profile.avatar_url || "" }, tags: rows.results || [] });
