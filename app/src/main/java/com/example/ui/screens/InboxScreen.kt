@@ -4445,20 +4445,31 @@ private fun FamiliarityHeartIndicator(value: Long, modifier: Modifier = Modifier
                     }
                 }
             }
+            // Premium metallic-gold outer rim with a fine pearl highlight.
             drawPath(
                 heart,
-                Brush.linearGradient(listOf(Color(0xFFFFD6F0), Color(0xFF8DEBFF), Color(0xFFB18BFF))),
-                style = Stroke(width = 2.2.dp.toPx())
+                Brush.linearGradient(listOf(Color(0xFFFFE7A3), Color(0xFFD79A42), Color(0xFFFFF1C7), Color(0xFFB978D6))),
+                style = Stroke(width = 3.1.dp.toPx())
             )
+            drawPath(
+                heart,
+                Brush.linearGradient(listOf(Color.White.copy(alpha = 0.92f), Color(0xFFB9F4FF).copy(alpha = 0.78f), Color.White.copy(alpha = 0.45f))),
+                style = Stroke(width = 1.05.dp.toPx())
+            )
+            // Small jewel-like glints stay near the upper lobes, clear of the value.
+            listOf(0.22f to 0.27f, 0.78f to 0.27f).forEach { (x, y) ->
+                drawCircle(Color(0xFFFFE7A3).copy(alpha = 0.95f), radius = 1.5.dp.toPx(),
+                    center = androidx.compose.ui.geometry.Offset(w * x, h * y))
+            }
         }
         Text(
             text = "%,d".format(Locale.US, value.coerceAtLeast(0L)),
             color = Color.White,
-            fontSize = 11.sp,
+            fontSize = 10.5.sp,
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            modifier = Modifier.padding(top = 3.dp)
+            modifier = Modifier.padding(top = 2.dp, horizontal = 3.dp)
         )
     }
 }
