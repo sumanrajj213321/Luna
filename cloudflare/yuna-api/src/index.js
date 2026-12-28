@@ -498,6 +498,28 @@ export default {
           }
         });
       }
+      if (url.pathname === "/v1/bff/couple-cover") {
+        const pair = await env.DB.prepare(
+          "SELECT pair_id FROM relationship_pairs WHERE (user_a = ? OR user_b = ?) AND tag_status = 'ACTIVE' AND active_tag_type = 'COUPLE' LIMIT 1"
+        ).bind(uid, uid).first();
+        if (!pair) return json({ error: "Active couple relationship not found." }, 404);
+        if (request.method === "GET") {
+          const settings = await env.DB.prepare(
+            "SELECT cover_image_url FROM couple_home_settings WHERE pair_id = ? LIMIT 1"
+          ).bind(pair.pair_id).first();
+          return json({ coverImageUrl: settings?.cover_image_url || "" });
+        }
+        if (request.method === "PUT") {
+          let body;
+          try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+          const coverImageUrl = typeof body.coverImageUrl === "string" ? body.coverImageUrl.trim().slice(0, 2048) : "";
+          if (coverImageUrl && !/^https:\/\//i.test(coverImageUrl)) return json({ error: "Cover URL must use HTTPS." }, 400);
+          await env.DB.prepare(
+            "INSERT INTO couple_home_settings (pair_id, cover_image_url, updated_by, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(pair_id) DO UPDATE SET cover_image_url = excluded.cover_image_url, updated_by = excluded.updated_by, updated_at = excluded.updated_at"
+          ).bind(pair.pair_id, coverImageUrl, uid, Math.floor(Date.now() / 1000)).run();
+          return json({ ok: true, coverImageUrl });
+        }
+      }
       if (request.method === "GET" && url.pathname === "/v1/bff/couple-gifts") {
         const pair = await env.DB.prepare(
           "SELECT pair_id FROM relationship_pairs WHERE (user_a = ? OR user_b = ?) AND tag_status = 'ACTIVE' AND active_tag_type = 'COUPLE' LIMIT 1"
