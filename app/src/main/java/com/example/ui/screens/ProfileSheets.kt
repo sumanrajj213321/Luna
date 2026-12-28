@@ -1947,16 +1947,16 @@ fun PublicProfileSheet(
                 }
             }
 
-            val publicBffTags = remember(targetUser.userId, publicRelationshipTags) {
+            val publicBffTags = remember(publicRelationshipTags) {
                 publicRelationshipTags.mapNotNull { tag ->
                     val type = when (tag["tagType"]?.uppercase()) {
-                        "COUPLE" -> com.example.tagsspace.model.BondType.CP
-                        "BRO" -> com.example.tagsspace.model.BondType.BRO
-                        "BESTIE" -> com.example.tagsspace.model.BondType.BESTIE
-                        "CONFIDANT" -> com.example.tagsspace.model.BondType.CONFIDENT
+                        "COUPLE" -> BondType.CP
+                        "BRO" -> BondType.BRO
+                        "BESTIE" -> BondType.BESTIE
+                        "CONFIDANT" -> BondType.CONFIDENT
                         else -> null
                     } ?: return@mapNotNull null
-                    com.example.tagsspace.model.BondTag(
+                    BondTag(
                         id = "${targetUser.userId}_${tag["partnerId"].orEmpty()}",
                         userId = tag["partnerId"].orEmpty(),
                         name = tag["partnerName"].orEmpty(),
