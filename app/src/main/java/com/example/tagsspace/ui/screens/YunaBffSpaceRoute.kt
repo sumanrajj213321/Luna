@@ -51,7 +51,7 @@ fun YunaBffSpaceRoute(
             val coupleGiftHistory = repository.loadRecentCoupleGifts(userId)
             recentCoupleGifts = coupleGiftHistory.gifts
             coupleBlessingTotal = coupleGiftHistory.blessingTotal
-            coupleCoverUrl = repository.loadCoupleCover(userId)
+            coupleCoverUrl = if (data?.tags?.any { it.bondType == BondType.CP } == true) repository.loadCoupleCover(userId) else ""
         } catch (e: Exception) {
             error = e.localizedMessage ?: "Unable to load BFF Space."
         } finally {
