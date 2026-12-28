@@ -216,9 +216,6 @@ fun RelationshipScreen(
     var loadedFriends by remember { mutableStateOf<Set<String>>(emptySet()) }
     var eligibleFriends by remember { mutableStateOf<Set<String>>(emptySet()) }
     var activeRelationships by remember(currentUserId) { mutableStateOf<List<ActiveRelationshipInfo>>(emptyList()) }
-    val firestore = remember(context) {
-        FirebaseFirestore.getInstance(context.applicationContext.getString(R.string.firestore_database_id))
-    }
     val candidateFriends = remember(followingList, currentUserId) {
         followingList.map { edge ->
             edge.copy(peerId = edge.id.ifBlank { edge.peerId })
@@ -658,30 +655,73 @@ private fun RelationshipEligibleFriendRow(
 ) {
     var peerName by remember(person.peerId) { mutableStateOf(person.peerName) }
     var peerAvatar by remember(person.peerId) { mutableStateOf(person.peerAvatarUrl) }
-    var vibeId by remember(person.peerId) { mutableStateOf("") }
+    var familiarity by remember(person.peerId) { mutableStateOf(0L) }
+    var loaded by remember(person.peerId) { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
-    val db = remember(context) {
-        FirebaseFirestore.getInstance(
-            context.applicationContext.getString(com.example.R.string.firestore_database_id)
-        )
+
+    DisposableEffect(person.peerId, currentUserId, requiredPoints) {
+        var cancelled = false
+        val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        if (authUser == null || authUser.uid != currentUserId) {
+            loaded = true
+            onEligibilityChanged(true, false)
+        } else {
+            authUser.getIdToken(false).addOnSuccessListener { tokenResult ->
+                val token = tokenResult.token
+                if (token.isNullOrBlank() || cancelled) return@addOnSuccessListener
+                val url = com.example.BuildConfig.YUNA_API_BASE_URL.trimEnd('/') +
+                    "/v1/bff/friend?peerId=" + java.net.URLEncoder.encode(person.peerId, "UTF-8")
+                val request = okhttp3.Request.Builder()
+                    .url(url)
+                    .header("Authorization", "Bearer $token")
+                    .get()
+                    .build()
+                inviteClient.newCall(request).enqueue(object : okhttp3.Callback {
+                    override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            if (!cancelled) {
+                                loaded = true
+                                onEligibilityChanged(true, false)
+                            }
+                        }
+                    }
+                    override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                        val body = response.body?.string().orEmpty()
+                        val parsed = if (response.isSuccessful) runCatching {
+                            val friend = org.json.JSONObject(body).getJSONObject("friend")
+                            Triple(
+                                friend.optString("name").ifBlank { person.peerName },
+                                friend.optString("avatarUrl").ifBlank { person.peerAvatarUrl },
+                                friend.optLong("familiarityPoints", 0L)
+                            )
+                        }.getOrNull() else null
+                        response.close()
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            if (!cancelled) {
+                                loaded = true
+                                if (parsed != null) {
+                                    peerName = parsed.first
+                                    peerAvatar = parsed.second
+                                    familiarity = parsed.third
+                                    onEligibilityChanged(true, familiarity >= requiredPoints)
+                                } else {
+                                    onEligibilityChanged(true, false)
+                                }
+                            }
+                        }
+                    }
+                })
+            }.addOnFailureListener {
+                if (!cancelled) {
+                    loaded = true
+                    onEligibilityChanged(true, false)
+                }
+            }
+        }
+        onDispose { cancelled = true }
     }
 
-    DisposableEffect(person.peerId) {
-        // Friend picker rows only need a display snapshot; a live listener per
-        // followed friend creates needless ongoing reads while the dialog is open.
-        db.collection("users").document(person.peerId).get()
-            .addOnSuccessListener { snap ->
-                peerName = snap.getString("username").orEmpty().ifBlank { person.peerName }
-                peerAvatar = snap.getString("avatarUrl").orEmpty().ifBlank { person.peerAvatarUrl }
-                vibeId = snap.getString("vibeId").orEmpty()
-                onEligibilityChanged(true, true)
-            }
-            .addOnFailureListener {
-                onEligibilityChanged(true, false)
-            }
-        onDispose { }
-    }
-
+    val eligible = loaded && familiarity >= requiredPoints
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -700,13 +740,14 @@ private fun RelationshipEligibleFriendRow(
             Column(Modifier.weight(1f)) {
                 Text(peerName.ifBlank { "Friend" }, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text(
-                    if (vibeId.isNotBlank()) "ID: $vibeId" else "ID unavailable",
+                    if (!loaded) "Checking D1 familiarity…"
+                    else "Familiarity: $familiarity / $requiredPoints",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Button(onClick = onSend, enabled = !sending) {
-                Text(if (sending) "Sending…" else "Choose")
+            Button(onClick = onSend, enabled = eligible && !sending) {
+                Text(if (sending) "Sending…" else if (eligible) "Choose" else "Locked")
             }
         }
     }
