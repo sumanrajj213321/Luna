@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.tagsspace.data.BffSpaceRepository
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -185,7 +187,13 @@ private fun sendRelationshipInviteFree(
                 }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Invitation failed (HTTP ${response.code})."
                 response.close()
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    if (error == null) onSuccess() else onFailure(error)
+                    if (error == null) {
+                        BffSpaceRepository.invalidateSpaceCache(senderId)
+                        BffSpaceRepository.invalidateSpaceCache(recipientId)
+                        onSuccess()
+                    } else {
+                        onFailure(error)
+                    }
                 }
             }
         })
