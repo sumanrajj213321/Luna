@@ -248,6 +248,7 @@ fun BffSpaceScreen(
 
                     TagsGrid(
                         tags = data.tags,
+                        owner = data.user,
                         onTagClick = onNavigateToTagSpace
                     )
                 }
