@@ -71,8 +71,8 @@ fun YunaBffSpaceRoute(
                 anniversaryDate = coupleTag.startedAt,
                 daysTogether = coupleTag.daysTogether,
                 loveLevel = coupleTag.level,
-                lovePoints = coupleTag.intimacyPoints,
-                blessingPoints = coupleTag.intimacyPoints,
+                lovePoints = coupleTag.intimacyPoints * 5L,
+                blessingPoints = recentCoupleGifts.sumOf { it.giftValue },
                 rings = ownedRingIds.mapNotNull { ringId ->
                     if (ringId == "butterfly_love") RingItem(
                         id = ringId,
