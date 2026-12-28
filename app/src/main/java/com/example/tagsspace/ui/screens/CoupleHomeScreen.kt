@@ -136,13 +136,6 @@ fun CoupleHomeScreen(
                         }
                     }
             )
-            TextButton(
-                onClick = { coverPicker.launch("image/*") },
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 12.dp)
-            ) {
-                Text("Change cover", color = Color.White, fontWeight = FontWeight.Bold)
-            }
-
             // Night sky gradient scrim
             Box(
                 modifier = Modifier
@@ -157,6 +150,13 @@ fun CoupleHomeScreen(
                         )
                     )
             )
+
+            TextButton(
+                onClick = { coverPicker.launch("image/*") },
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 12.dp)
+            ) {
+                Text("Change cover", color = Color.White, fontWeight = FontWeight.Bold)
+            }
 
             Column(modifier = Modifier.fillMaxSize()) {
                 // Couple Top Overview Header
