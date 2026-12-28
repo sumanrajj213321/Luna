@@ -136,8 +136,24 @@ async function syncRelationshipGift(request, env) {
       ).bind(pairId, userA, userB, activeType, familiarityPoints, now, now)
     );
   }
+  // Blessing is based on every gift received by either member of an active
+  // couple, including gifts sent by visitors. It is kept separate from CP EXP.
+  const recipientCouple = await env.DB.prepare(
+    "SELECT pair_id FROM relationship_couple_locks WHERE user_id = ? LIMIT 1"
+  ).bind(recipientId).first();
+  const senderCouple = await env.DB.prepare(
+    "SELECT pair_id FROM relationship_couple_locks WHERE user_id = ? LIMIT 1"
+  ).bind(senderId).first();
+  const couplePairId = recipientCouple?.pair_id || senderCouple?.pair_id || null;
   await env.DB.batch(statements);
-  return json({ ok: true, pairId, giftId });
+  if (couplePairId) {
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO couple_blessing_events
+       (gift_id, pair_id, sender_id, recipient_id, coin_cost, gift_name, gift_image_url, processed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(giftId, couplePairId, senderId, recipientId, coinCost, giftName, giftImageUrl, now).run();
+  }
+  return json({ ok: true, pairId, giftId, couplePairId });
 }
 
 async function createInvite(request, env, uid) {
@@ -487,15 +503,20 @@ export default {
           "SELECT pair_id FROM relationship_pairs WHERE (user_a = ? OR user_b = ?) AND tag_status = 'ACTIVE' AND active_tag_type = 'COUPLE' LIMIT 1"
         ).bind(uid, uid).first();
         if (!pair) return json({ gifts: [] });
-        const gifts = await env.DB.prepare(
-          `SELECT e.gift_id, e.sender_id, e.coin_cost, e.gift_name, e.gift_image_url, e.processed_at,
-                  p.username AS sender_name, p.avatar_url AS sender_avatar_url
-           FROM relationship_gift_events e
-           LEFT JOIN public_profiles p ON p.user_id = e.sender_id
-           WHERE e.pair_id = ?
-           ORDER BY e.processed_at DESC LIMIT 20`
-        ).bind(pair.pair_id).all();
-        return json({ gifts: gifts.results || [] });
+        const [gifts, totals] = await Promise.all([
+          env.DB.prepare(
+            `SELECT e.gift_id, e.sender_id, e.recipient_id, e.coin_cost, e.gift_name, e.gift_image_url, e.processed_at,
+                    p.username AS sender_name, p.avatar_url AS sender_avatar_url
+             FROM couple_blessing_events e
+             LEFT JOIN public_profiles p ON p.user_id = e.sender_id
+             WHERE e.pair_id = ?
+             ORDER BY e.processed_at DESC LIMIT 50`
+          ).bind(pair.pair_id).all(),
+          env.DB.prepare(
+            "SELECT COALESCE(SUM(coin_cost), 0) AS blessing_total, COUNT(*) AS gift_count FROM couple_blessing_events WHERE pair_id = ?"
+          ).bind(pair.pair_id).first()
+        ]);
+        return json({ gifts: gifts.results || [], blessingTotal: totals?.blessing_total || 0, blessingGiftCount: totals?.gift_count || 0 });
       }
       if (request.method === "GET" && url.pathname === "/v1/bff/wallet") {
         const [wallet, rings] = await Promise.all([
