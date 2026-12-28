@@ -60,6 +60,7 @@ fun IntimateSpaceScreen(
     userCoinBalance: Long = 650000L,
     onSendGift: ((CoinGift) -> Unit)? = null,
     onTopUpCoins: (() -> Unit)? = null,
+    onBreakRelationship: (() -> Unit)? = null,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -294,6 +295,19 @@ fun IntimateSpaceScreen(
                                         fontWeight = FontWeight.SemiBold,
                                         color = Color(0xFF64748B)
                                     )
+                                }
+
+                                if (onBreakRelationship != null) {
+                                    Spacer(modifier = Modifier.height(18.dp))
+                                    OutlinedButton(
+                                        onClick = onBreakRelationship,
+                                        modifier = Modifier.fillMaxWidth().height(44.dp),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFB42318)),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFDC6B65)),
+                                        shape = RoundedCornerShape(22.dp)
+                                    ) {
+                                        Text("Break Relationship", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
 
                                 // Interactive Send Gift Button
