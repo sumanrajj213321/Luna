@@ -334,6 +334,11 @@ fun ProfileScreen(
                     // Reuse the exact responsive grid used by BFF Space.
                     TagsGrid(
                         tags = tags.take(3),
+                        owner = com.example.tagsspace.model.BondUser(
+                            id = userId,
+                            name = userName,
+                            avatarUrl = userAvatarUrl
+                        ),
                         onTagClick = onTagClick
                     )
                 }
