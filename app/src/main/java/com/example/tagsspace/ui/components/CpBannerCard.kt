@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
@@ -187,12 +188,15 @@ fun CpBannerCard(
                     Text(
                         text = bond.partnerB.name,
                         color = Color(0xFFE11D48),
-                        fontSize = 13.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         fontStyle = FontStyle.Italic,
                         fontFamily = FontFamily.Serif,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 14.sp
                     )
                 }
             }
