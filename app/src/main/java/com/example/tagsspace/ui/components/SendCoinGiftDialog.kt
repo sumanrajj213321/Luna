@@ -96,18 +96,7 @@ fun SendCoinGiftDialog(
                         }
                     }
 
-                    // Top-up button
-                    Text(
-                        text = "Top up coins",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
-                        color = Color.White,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20))
-                            .background(Color(0xFFF59E0B))
-                            .clickable(onClick = onTopUpCoins)
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
+
                 }
             }
         },
