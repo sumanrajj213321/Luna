@@ -5,6 +5,7 @@ import com.example.tagsspace.model.BffSpaceData
 import com.example.tagsspace.model.BondTag
 import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.BondUser
+import com.example.tagsspace.model.GiftItem
 import com.example.tagsspace.theme.BondThemes
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -193,6 +194,48 @@ class BffSpaceRepository {
         val ringArray = payload.optJSONArray("rings")
         val ringIds = buildSet { if (ringArray != null) for (i in 0 until ringArray.length()) ringArray.optString(i).takeIf { it.isNotBlank() }?.let(::add) }
         return BffWallet(balance, ringIds)
+    }
+
+    suspend fun loadRecentCoupleGifts(currentUserId: String): List<GiftItem> {
+        val user = FirebaseAuth.getInstance().currentUser
+            ?: error("Your session expired. Please sign in again.")
+        check(user.uid == currentUserId) { "BFF gift identity mismatch." }
+        val token = user.getIdToken(false).await().token
+            ?: error("Could not verify your session.")
+        val request = Request.Builder()
+            .url(BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/couple-gifts")
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .get().build()
+        val payload = withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val message = runCatching { JSONObject(body).optString("error") }.getOrNull()
+                    throw IllegalStateException(message?.takeIf { it.isNotBlank() }
+                        ?: "Couple gifts unavailable (HTTP ${response.code}).")
+                }
+                JSONObject(body)
+            }
+        }
+        val rows = payload.optJSONArray("gifts")
+        return buildList {
+            if (rows != null) for (i in 0 until rows.length()) {
+                val row = rows.optJSONObject(i) ?: continue
+                val coins = row.optLong("coin_cost", 0L).coerceAtLeast(0L)
+                val epoch = row.optLong("processed_at", 0L)
+                val sentAt = if (epoch > 0L) dateFormat.format(Date(epoch * 1000L)) else "Recently"
+                add(GiftItem(
+                    id = row.optString("gift_id"),
+                    senderName = row.optString("sender_name").ifBlank { "Yuna user" },
+                    senderAvatar = row.optString("sender_avatar_url"),
+                    giftName = "Gift",
+                    giftImageUrl = "",
+                    sentAt = sentAt,
+                    giftValue = coins
+                ))
+            }
+        }
     }
 
     private companion object {
