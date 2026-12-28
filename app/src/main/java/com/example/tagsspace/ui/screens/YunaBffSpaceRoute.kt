@@ -26,6 +26,7 @@ fun YunaBffSpaceRoute(
     var data by remember(userId) { mutableStateOf<com.example.tagsspace.model.BffSpaceData?>(null) }
     var loading by remember(userId) { mutableStateOf(true) }
     var error by remember(userId) { mutableStateOf<String?>(null) }
+    var walletBalance by remember(userId) { mutableStateOf<Long?>(null) }
     var selectedTag by remember(userId) { mutableStateOf<BondTag?>(null) }
     var showTagsList by remember(userId, startOnTagsList) { mutableStateOf(startOnTagsList) }
     var showProfile by remember(userId) { mutableStateOf(false) }
@@ -35,6 +36,7 @@ fun YunaBffSpaceRoute(
         error = null
         try {
             data = repository.load(userId)
+            walletBalance = repository.loadWallet(userId).coinBalance
         } catch (e: Exception) {
             error = e.localizedMessage ?: "Unable to load BFF Space."
         } finally {
@@ -70,7 +72,7 @@ fun YunaBffSpaceRoute(
             )
             CoupleHomeScreen(
                 data = homeData,
-                userCoinBalance = 0L,
+                userCoinBalance = walletBalance ?: 0L,
                 onSendGift = { },
                 onTopUpCoins = { },
                 onBack = { showCoupleHome = false }
