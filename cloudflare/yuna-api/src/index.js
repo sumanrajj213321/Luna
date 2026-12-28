@@ -343,6 +343,58 @@ async function respondInvite(request, env, uid) {
 }
 
 
+async function breakRelationship(request, env, uid) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+  const partnerId = typeof body.partnerId === "string" ? body.partnerId.trim() : "";
+  if (!partnerId || partnerId === uid || partnerId.length > 128) {
+    return json({ error: "A valid relationship partner is required." }, 400);
+  }
+  const pairId = await pairIdFor(uid, partnerId);
+  const pair = await env.DB.prepare(
+    "SELECT pair_id, user_a, user_b, active_tag_type, tag_status FROM relationship_pairs WHERE pair_id = ? LIMIT 1"
+  ).bind(pairId).first();
+  if (!pair || pair.tag_status !== "ACTIVE" || ![pair.user_a, pair.user_b].includes(uid) ||
+      ![pair.user_a, pair.user_b].includes(partnerId)) {
+    return json({ error: "No active relationship with this user was found." }, 404);
+  }
+  const tagType = String(pair.active_tag_type || "CONFIDANT").toUpperCase();
+  if (!["COUPLE", "BRO", "BESTIE", "CONFIDANT"].includes(tagType)) {
+    return json({ error: "Unsupported relationship type." }, 409);
+  }
+  const [actor, partner] = await Promise.all([
+    env.DB.prepare("SELECT username FROM public_profiles WHERE user_id = ? LIMIT 1").bind(uid).first(),
+    env.DB.prepare("SELECT username FROM public_profiles WHERE user_id = ? LIMIT 1").bind(partnerId).first()
+  ]);
+  const actorName = String(actor?.username || "A participant").slice(0, 60);
+  const partnerName = String(partner?.username || "your partner").slice(0, 60);
+  const tagLabel = tagType === "COUPLE" ? "Couple" : tagType[0] + tagType.slice(1).toLowerCase();
+  const message = tagType === "COUPLE"
+    ? "Every connection has its own journey. Your Couple relationship with " + actorName +
+      " has now come to an end. This tag was ended by " + actorName +
+      ". The relationship tag and its associated profile card have been removed. We wish you both happiness and peace. 💜"
+    : "A relationship update: Your " + tagLabel + " relationship with " + actorName +
+      " has been ended by " + actorName +
+      ". This relationship tag is no longer active, and its card has been removed from both profiles. Thank you for the memories. We wish you both the best ahead. 💜";
+  const now = Math.floor(Date.now() / 1000);
+  const officialBotId = String(env.OFFICIAL_BOT_USER_ID || "vibeplay_official").slice(0, 128);
+  const statements = [
+    env.DB.prepare(
+      "UPDATE relationship_pairs SET tag_status = 'ENDED', active_tag_type = NULL, accepted_tag_type = NULL, ring_id = NULL, pending_invite_id = NULL, pending_inviter_id = NULL, pending_invited_to = NULL, updated_at = ? WHERE pair_id = ? AND tag_status = 'ACTIVE'"
+    ).bind(now, pairId),
+    env.DB.prepare("DELETE FROM relationship_links WHERE (user_id = ? AND partner_id = ?) OR (user_id = ? AND partner_id = ?)").bind(uid, partnerId, partnerId, uid),
+    env.DB.prepare("UPDATE relationship_public_tags SET status = 'ENDED', updated_at = ? WHERE tag_id = ? AND status = 'ACTIVE'").bind(now, pairId),
+    env.DB.prepare("DELETE FROM relationship_couple_locks WHERE pair_id = ?").bind(pairId),
+    env.DB.prepare(
+      "INSERT INTO relationship_notification_outbox (notification_id, recipient_id, sender_id, notification_type, payload_json, created_at) VALUES (?, ?, ?, 'RELATIONSHIP_ENDED', ?, ?)"
+    ).bind(crypto.randomUUID().replaceAll("-", ""), partnerId, officialBotId,
+      JSON.stringify({ tagType, partnerName: actorName, endedBy: actorName, message }), now)
+  ];
+  const result = await env.DB.batch(statements);
+  if (!result[0]?.meta?.changes) return json({ error: "This relationship has already ended. Refresh BFF Space." }, 409);
+  return json({ ok: true, tagType, endedBy: actorName, notifiedUserId: partnerId });
+}
+
 async function firestoreServiceToken(env) {
   const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON || "{}");
   if (!account.client_email || !account.private_key) throw new Error("Firebase service account secret missing");
@@ -530,6 +582,9 @@ export default {
           ).bind(pair.pair_id, coverImageUrl, uid, Math.floor(Date.now() / 1000)).run();
           return json({ ok: true, coverImageUrl });
         }
+      }
+      if (request.method === "POST" && url.pathname === "/v1/bff/relationship/break") {
+        return await breakRelationship(request, env, uid);
       }
       if (request.method === "GET" && url.pathname === "/v1/bff/couple-gifts") {
         const pair = await env.DB.prepare(
