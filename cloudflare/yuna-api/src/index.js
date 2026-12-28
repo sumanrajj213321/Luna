@@ -313,7 +313,90 @@ async function respondInvite(request, env, uid) {
   return json({ ok: true, status: activated ? "ACTIVE" : "WAITING_FAMILIARITY" });
 }
 
+
+async function firestoreServiceToken(env) {
+  const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON || "{}");
+  if (!account.client_email || !account.private_key) throw new Error("Firebase service account secret missing");
+  const enc = value => btoa(String.fromCharCode(...new TextEncoder().encode(value))).split("+").join("-").split("/").join("_").split("=").join("");
+  const now = Math.floor(Date.now()/1000);
+  const unsigned = enc(JSON.stringify({alg:"RS256",typ:"JWT"}))+"."+enc(JSON.stringify({
+    iss:account.client_email,scope:"https://www.googleapis.com/auth/datastore",
+    aud:account.token_uri || "https://oauth2.googleapis.com/token",iat:now,exp:now+3600
+  }));
+  const pem = account.private_key.split("-----BEGIN PRIVATE KEY-----").join("").split("-----END PRIVATE KEY-----").join("").split(String.fromCharCode(10)).join("").split(String.fromCharCode(13)).join("");
+  const keyData = Uint8Array.from(atob(pem),c=>c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8",keyData,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,new TextEncoder().encode(unsigned));
+  const assertion = unsigned+"."+enc(String.fromCharCode(...new Uint8Array(sig)));
+  const tokenResponse = await fetch(account.token_uri || "https://oauth2.googleapis.com/token",{
+    method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},
+    body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion})
+  });
+  if(!tokenResponse.ok) throw new Error("Google OAuth token exchange failed: "+tokenResponse.status);
+  return (await tokenResponse.json()).access_token;
+}
+
+function firestoreValue(fields,key) {
+  const value=fields && fields[key];
+  if(!value) return null;
+  if(value.stringValue !== undefined) return value.stringValue;
+  if(value.integerValue !== undefined) return Number(value.integerValue);
+  return null;
+}
+
+async function pollRecentRelationshipGifts(env) {
+  const token=await firestoreServiceToken(env);
+  const cutoff=new Date(Date.now()-3600000).toISOString();
+  const response=await fetch("https://firestore.googleapis.com/v1/projects/"+(env.FIREBASE_PROJECT_ID || PROJECT_ID)+"/databases/(default)/documents:runQuery",{
+    method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},
+    body:JSON.stringify({structuredQuery:{
+      from:[{collectionId:"gift_transactions"}],
+      where:{fieldFilter:{field:{fieldPath:"createdAt"},op:"GREATER_THAN_OR_EQUAL",value:{timestampValue:cutoff}}},
+      orderBy:[{field:{fieldPath:"createdAt"},direction:"ASCENDING"}],limit:1000
+    }})
+  });
+  if(!response.ok) throw new Error("Firestore query failed: "+response.status);
+  const rows=await response.json();
+  let synced=0;
+  for(const row of rows){
+    const doc=row.document;
+    if(!doc || !doc.name || !doc.fields) continue;
+    const giftId=doc.name.split("/").pop();
+    const senderId=firestoreValue(doc.fields,"senderId");
+    const recipientId=firestoreValue(doc.fields,"recipientId");
+    const coinCost=firestoreValue(doc.fields,"coinCost");
+    if(!giftId || !senderId || !recipientId || senderId===recipientId || !Number.isSafeInteger(coinCost) || coinCost<=0) continue;
+    const done=await env.DB.prepare("SELECT 1 AS ok FROM relationship_gift_events WHERE gift_id=? LIMIT 1").bind(giftId).first();
+    if(done) continue;
+    const pairId=await pairIdFor(senderId,recipientId);
+    const pair=await env.DB.prepare("SELECT * FROM relationship_pairs WHERE pair_id=?").bind(pairId).first();
+    const totalGiftCoins=Number(pair && pair.total_gift_coins || 0)+coinCost;
+    const familiarityPoints=Math.floor(totalGiftCoins/10);
+    const accepted=String(pair && pair.accepted_tag_type || "").toUpperCase();
+    const threshold=accepted==="COUPLE"?10000:5000;
+    const activate=String(pair && pair.tag_status || "NONE")==="WAITING_FAMILIARITY" &&
+      ["COUPLE","BRO","BESTIE","CONFIDANT"].includes(accepted) && familiarityPoints>=threshold;
+    const level=[10000,30000,60000,100000,150000,220000,300000,400000,550000,750000].filter(n=>familiarityPoints>=n).length;
+    const payload={giftId,senderId,recipientId,coinCost,totalGiftCoins,familiarityPoints,level,
+      tagStatus:activate?"ACTIVE":String(pair && pair.tag_status || "NONE"),
+      tagType:activate?accepted:String(pair && pair.active_tag_type || ""),
+      acceptedTagType:activate?"":accepted,ringId:String(pair && pair.ring_id || ""),
+      cooldownUntil:pair && pair.cooldown_until || null};
+    const internalRequest=new Request("https://internal.yuna/relationship-gifts/sync",{
+      method:"POST",headers:{"content-type":"application/json","x-yuna-sync-secret":env.BFF_D1_SYNC_SECRET},
+      body:JSON.stringify(payload)
+    });
+    const result=await syncRelationshipGift(internalRequest,env);
+    if(!result.ok) throw new Error("D1 gift sync failed: "+result.status);
+    synced++;
+  }
+  return synced;
+}
+
 export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(pollRecentRelationshipGifts(env).catch(error => console.error("Scheduled D1 gift sync failed:",error.message)));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return json({ ok: true });
