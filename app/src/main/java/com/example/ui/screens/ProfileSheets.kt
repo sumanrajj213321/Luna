@@ -302,8 +302,8 @@ fun EditProfileSheet(
                     modifier = Modifier
                         .weight(1f, fill = true)
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState(), enabled = true)
                         .imePadding()
+                        .verticalScroll(rememberScrollState(), enabled = true)
                         .padding(horizontal = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -376,43 +376,43 @@ fun EditProfileSheet(
                 }
             }
 
-            Column(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        VibeAvatar(
-                            avatarUrl = avatarUrl,
-                            username = username,
-                            size = 76.dp,
-                            vipLevel = if (profile.isVipActive) profile.vipLevel else 0L
-                        )
-                        Text("Profile DP", style = MaterialTheme.typography.labelSmall)
-                    }
-                    Text("Cover Preview", style = MaterialTheme.typography.labelSmall)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    VibeAvatar(
+                        avatarUrl = avatarUrl,
+                        username = username,
+                        size = 76.dp,
+                        vipLevel = if (profile.isVipActive) profile.vipLevel else 0L
+                    )
+                    Text("Profile DP", style = MaterialTheme.typography.labelSmall)
                 }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(112.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    if (coverUrl.isNotBlank()) {
-                        AsyncImage(
-                            model = coverUrl,
-                            contentDescription = "Selected cover photo preview",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("No cover selected", style = MaterialTheme.typography.labelSmall)
+                    Text("Cover Preview", style = MaterialTheme.typography.labelSmall)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(76.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                    ) {
+                        if (coverUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = coverUrl,
+                                contentDescription = "Selected cover photo preview",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text("No cover selected", style = MaterialTheme.typography.labelSmall)
+                            }
                         }
                     }
                 }
