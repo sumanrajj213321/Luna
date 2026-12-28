@@ -250,7 +250,7 @@ export default {
         ).bind(uid, peerId).first();
         if (!follows) return json({ error: "This user is not in your following list." }, 403);
         const [profile, pair] = await Promise.all([
-          env.DB.prepare("SELECT user_id, username, avatar_url, vibe_id FROM public_profiles WHERE user_id = ? AND account_status = 'ACTIVE' LIMIT 1").bind(peerId).first(),
+          env.DB.prepare("SELECT user_id, username, avatar_url FROM public_profiles WHERE user_id = ? AND account_status = 'ACTIVE' LIMIT 1").bind(peerId).first(),
           env.DB.prepare("SELECT familiarity_points FROM relationship_pairs WHERE (user_a = ? AND user_b = ?) OR (user_a = ? AND user_b = ?) LIMIT 1").bind(uid, peerId, peerId, uid).first()
         ]);
         if (!profile) return json({ error: "Friend profile is not available in D1 yet." }, 404);
@@ -259,7 +259,7 @@ export default {
             id: profile.user_id,
             name: profile.username || "Yuna user",
             avatarUrl: profile.avatar_url || "",
-            vibeId: profile.vibe_id || "",
+            
             familiarityPoints: pair?.familiarity_points || 0
           }
         });
