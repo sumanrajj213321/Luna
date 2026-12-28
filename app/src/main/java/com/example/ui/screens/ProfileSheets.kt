@@ -1721,7 +1721,6 @@ fun PublicProfileSheet(
                             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
                             maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
-                        BiologicalGenderBadge(gender = targetUser.gender, showGender = targetUser.showGender, compact = true)
                         if (targetUser.isVipActive) VipMiniBadge(targetUser.vipLevel)
                     }
                     Text(
@@ -1736,6 +1735,7 @@ fun PublicProfileSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        BiologicalGenderBadge(gender = targetUser.gender, showGender = targetUser.showGender, compact = true)
                         LevelBadge(level = LevelProgression.levelForXp(targetUser.xp))
                         val publicCharms = com.example.data.model.CharmProgression.fromReceivedGiftCoins(targetUser.totalGiftCoinsReceived)
                         val publicCharmLevel = com.example.data.model.CharmProgression.levelFor(publicCharms)
@@ -1745,13 +1745,33 @@ fun PublicProfileSheet(
                     }
                     if (targetUser.profileTags.isNotEmpty()) {
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                             targetUser.profileTags.take(5).forEach { tag ->
+                                val titleStyle = when (tag.trim().lowercase()) {
+                                    "vip member" -> Triple("♛", Color(0xFFE8E2D6), Color(0xFF66563B))
+                                    "top gifters", "top gifter" -> Triple("✧", Color(0xFFE9E5F1), Color(0xFF55496D))
+                                    "voice king" -> Triple("◖", Color(0xFFDDEAF0), Color(0xFF35586B))
+                                    "explorer" -> Triple("✦", Color(0xFFE5EAF2), Color(0xFF465A78))
+                                    "meowians" -> Triple("⌁", Color(0xFFEAE5F1), Color(0xFF5B4D73))
+                                    else -> Triple("✧", Color(0xFFE7EAF0), Color(0xFF465366))
+                                }
+                                val darkTheme = MaterialTheme.colorScheme.background == Color(0xFF080F25)
                                 Surface(shape = RoundedCornerShape(13.dp),
-                                    color = Color(0xFF1B2948),
-                                    border = BorderStroke(1.dp, Color(0xFF34496F))) {
-                                    Text(tag, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                        color = Color(0xFFE6EEFF), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    color = if (darkTheme) Color(0xFF1B2948) else titleStyle.second,
+                                    border = BorderStroke(1.dp, if (darkTheme) Color(0xFF34496F) else Color.White.copy(alpha = 0.96f)),
+                                    shadowElevation = 1.dp) {
+                                    Row(Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Box(Modifier.size(20.dp).clip(CircleShape)
+                                            .background(if (darkTheme) Color(0xFF293B60) else Color.White.copy(alpha = 0.82f)),
+                                            contentAlignment = Alignment.Center) {
+                                            Text(titleStyle.first, fontSize = 12.sp, color = titleStyle.third, fontWeight = FontWeight.Bold)
+                                        }
+                                        Text(tag, style = MaterialTheme.typography.labelSmall,
+                                            color = if (darkTheme) Color(0xFFE6EEFF) else titleStyle.third,
+                                            fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    }
                                 }
                             }
                         }
@@ -1926,53 +1946,40 @@ fun PublicProfileSheet(
                 }
             }
 
-            if (publicRelationshipTags.isNotEmpty() && !isSelf) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = VibeGold.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, VibeGold.copy(alpha = 0.48f))
-                ) {
-                    Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("Relationship Tags", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                            Text(
-                                if (showPublicRelationship) "Hide" else "Show",
-                                modifier = Modifier.clickable { showPublicRelationship = !showPublicRelationship }.padding(5.dp),
-                                color = VibeCyan,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        if (showPublicRelationship) {
-                            publicRelationshipTags.forEach { tag ->
-                                val partnerName = tag["partnerName"].orEmpty()
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    VibeAvatar(avatarUrl = targetUser.avatarUrl, username = targetUser.username, size = 48.dp)
-                                    Text("✦", modifier = Modifier.padding(horizontal = 10.dp), color = VibeGold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-                                    VibeAvatar(avatarUrl = tag["partnerAvatarUrl"].orEmpty(), username = partnerName, size = 48.dp)
-                                }
-                                Text(
-                                    "$partnerName · ${tag["tagType"].orEmpty().lowercase().replaceFirstChar { it.uppercase() }}",
-                                    modifier = Modifier.fillMaxWidth(),
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                    color = VibeGold,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
+            val publicBffTags = remember(targetUser.userId, publicRelationshipTags) {
+                publicRelationshipTags.mapNotNull { tag ->
+                    val type = when (tag["tagType"]?.uppercase()) {
+                        "COUPLE" -> com.example.tagsspace.model.BondType.CP
+                        "BRO" -> com.example.tagsspace.model.BondType.BRO
+                        "BESTIE" -> com.example.tagsspace.model.BondType.BESTIE
+                        "CONFIDANT" -> com.example.tagsspace.model.BondType.CONFIDENT
+                        else -> null
+                    } ?: return@mapNotNull null
+                    com.example.tagsspace.model.BondTag(
+                        id = "${targetUser.userId}_${tag["partnerId"].orEmpty()}",
+                        userId = tag["partnerId"].orEmpty(),
+                        name = tag["partnerName"].orEmpty(),
+                        avatarUrl = tag["partnerAvatarUrl"].orEmpty(),
+                        bondType = type,
+                        level = 1,
+                        intimacyPoints = 0L,
+                        nextLevelPoints = 0L,
+                        startedAt = "Recently",
+                        daysTogether = 0
+                    )
                 }
             }
-
+            if (publicBffTags.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("BFF Space", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                        Text("View all", color = Color(0xFF8170B9), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    TagsGrid(tags = publicBffTags, onTagClick = { })
+                }
+            }
             val ownedRooms = (ownerRoomsByOwnerId + ownerRoomsByHostId + liveRooms.filter {
                 it.effectiveOwnerId == targetUser.userId || it.hostId == targetUser.userId
             }).distinctBy { it.id }
