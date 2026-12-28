@@ -523,7 +523,7 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth().height(profileHeaderHeight).padding(horizontal = 14.dp)
             ) {
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(142.dp).background(Color.White)
+                    modifier = Modifier.fillMaxWidth().height(142.dp).graphicsLayer { scaleX = 1.085f }.background(Color.White)
                 ) {
                     if (profile.coverUrl.isNotBlank()) {
                         if (isFirestoreCover) {
