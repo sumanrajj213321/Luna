@@ -346,7 +346,9 @@ function firestoreValue(fields,key) {
 
 async function pollRecentRelationshipGifts(env) {
   const token=await firestoreServiceToken(env);
-  const cutoff=new Date(Date.now()-3600000).toISOString();
+  // A wider overlap protects against brief cron/network outages; D1 event IDs
+  // make already-processed transactions idempotent.
+  const cutoff=new Date(Date.now()-24*3600000).toISOString();
   const response=await fetch("https://firestore.googleapis.com/v1/projects/"+(env.FIREBASE_PROJECT_ID || PROJECT_ID)+"/databases/(default)/documents:runQuery",{
     method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},
     body:JSON.stringify({structuredQuery:{
@@ -395,13 +397,43 @@ async function pollRecentRelationshipGifts(env) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(pollRecentRelationshipGifts(env).catch(error => console.error("Scheduled D1 gift sync failed:",error.message)));
+    ctx.waitUntil((async () => {
+      const startedAt = Math.floor(Date.now() / 1000);
+      try {
+        await env.DB.prepare(
+          "UPDATE relationship_gift_sync_state SET last_attempt_at = ?, last_error = NULL WHERE id = 'singleton'"
+        ).bind(startedAt).run();
+        const synced = await pollRecentRelationshipGifts(env);
+        await env.DB.prepare(
+          "UPDATE relationship_gift_sync_state SET last_success_at = ?, last_synced_count = ?, last_error = NULL WHERE id = 'singleton'"
+        ).bind(Math.floor(Date.now() / 1000), synced).run();
+        console.log("Scheduled D1 gift sync completed:", synced);
+      } catch (error) {
+        const message = String(error?.message || "Unknown sync error").slice(0, 240);
+        try {
+          await env.DB.prepare(
+            "UPDATE relationship_gift_sync_state SET last_error = ? WHERE id = 'singleton'"
+          ).bind(message).run();
+        } catch (stateError) {
+          console.error("Could not persist D1 gift sync status:", stateError?.message || stateError);
+        }
+        console.error("Scheduled D1 gift sync failed:", message);
+      }
+    })());
   },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return json({ ok: true });
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, service: "yuna-api", d1Configured: Boolean(env.DB) });
+      let giftSync = null;
+      if (env.DB) {
+        try {
+          giftSync = await env.DB.prepare(
+            "SELECT last_attempt_at, last_success_at, last_synced_count, last_error FROM relationship_gift_sync_state WHERE id = 'singleton'"
+          ).first();
+        } catch { giftSync = { status: "not_initialized" }; }
+      }
+      return json({ ok: true, service: "yuna-api", d1Configured: Boolean(env.DB), giftSync });
     }
     if (!env.DB) return json({ error: "D1 binding is not configured" }, 503);
     if (request.method === "POST" && url.pathname === "/internal/v1/relationship-gifts/sync") {
