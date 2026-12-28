@@ -1836,39 +1836,6 @@ private fun ChatDetailScreen(
                             .combinedClickable(onClick = {}, onLongClick = { if (!isOfficialBotMessage) selectedActionMessage = msg })
                     ) {
                         Column(modifier = Modifier.padding(if (isGifMessage || hasEquippedChatBubble) 0.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            if (msg.senderId.isNotBlank() && !isMine) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier
-                                        .then(if (isOfficialBotMessage) Modifier else Modifier.clickable { onInspectPeer(msg.senderId) })
-                                        .testTag("dm_sender_name_${msg.id}")
-                                ) {
-                                    val senderVipLevel = senderProfile?.let { if (it.isVipActive) it.vipLevel else 0L }
-                                        ?: if (isMine && currentUser.isVipActive) currentUser.vipLevel else 0L
-                                    if (senderVipLevel > 0L) {
-                                        Text(
-                                            text = senderName,
-                                            color = Color(0xFFFF8A00),
-                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                                        )
-                                    } else {
-                                        VipShiningNameText(
-                                            text = senderName,
-                                            vipLevel = 0L,
-                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                                        )
-                                    }
-                                    if (isOfficialBotMessage) {
-                                        Text(
-                                            text = "🛡️",
-                                            color = Color(0xFF299CFF),
-                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                            modifier = Modifier.testTag("official_bot_shield_" + msg.id)
-                                        )
-                                    }
-                                }
-                            }
                             if (msg.replyToId.isNotBlank()) {
                                 Surface(color = if (isMine) Color.White.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
                                     shape = RoundedCornerShape(9.dp), modifier = Modifier.fillMaxWidth()) {
@@ -2161,7 +2128,7 @@ private fun ChatDetailScreen(
             ) {
                 FamiliarityHeartIndicator(
                     value = pairFamiliarity,
-                    modifier = Modifier.size(width = 76.dp, height = 70.dp)
+                    modifier = Modifier.size(width = 62.dp, height = 58.dp)
                 )
             }
         }
