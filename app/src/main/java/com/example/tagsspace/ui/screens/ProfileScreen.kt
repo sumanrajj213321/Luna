@@ -335,7 +335,7 @@ fun ProfileScreen(
                     TagsGrid(
                         tags = tags.take(3),
                         owner = com.example.tagsspace.model.BondUser(
-                            id = userId,
+                            id = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty(),
                             name = userName,
                             avatarUrl = userAvatarUrl
                         ),
