@@ -52,12 +52,26 @@ data class BffIncomingInvite(
 )
 
 class BffSpaceRepository {
+    companion object {
+        private data class CachedBffSpace(val data: BffSpaceData, val savedAt: Long)
+        private val spaceCache = java.util.concurrent.ConcurrentHashMap<String, CachedBffSpace>()
+        private const val SPACE_CACHE_TTL_MS = 12_000L
+
+        fun invalidateSpaceCache(userId: String) {
+            if (userId.isNotBlank()) spaceCache.remove(userId)
+        }
+    }
+
     private val client = OkHttpClient.Builder()
         .callTimeout(20, TimeUnit.SECONDS)
         .build()
 
     suspend fun load(currentUserId: String): BffSpaceData {
         require(currentUserId.isNotBlank()) { "Sign in to view BFF Space." }
+        spaceCache[currentUserId]?.let { cached ->
+            if (System.currentTimeMillis() - cached.savedAt <= SPACE_CACHE_TTL_MS) return cached.data
+            spaceCache.remove(currentUserId, cached)
+        }
         val user = FirebaseAuth.getInstance().currentUser
             ?: error("Your session expired. Please sign in again.")
         check(user.uid == currentUserId) { "BFF Space identity mismatch. Please sign in again." }
@@ -204,7 +218,7 @@ class BffSpaceRepository {
             cpBond = coupleBond,
             exclusiveBond = exclusiveBond,
             tags = tags
-        )
+        ).also { loaded -> spaceCache[currentUserId] = CachedBffSpace(loaded, System.currentTimeMillis()) }
     }
 
 
@@ -250,6 +264,7 @@ class BffSpaceRepository {
     }
 
     suspend fun respondToIncomingInvite(currentUserId: String, inviteId: String, accept: Boolean) {
+        invalidateSpaceCache(currentUserId)
         val user = FirebaseAuth.getInstance().currentUser
             ?: error("Your session expired. Please sign in again.")
         check(user.uid == currentUserId) { "Invitation identity mismatch." }
@@ -304,6 +319,7 @@ class BffSpaceRepository {
     }
 
     suspend fun breakRelationship(currentUserId: String, partnerId: String): String {
+        invalidateSpaceCache(currentUserId)
         val user = FirebaseAuth.getInstance().currentUser ?: error("Please sign in again.")
         check(user.uid == currentUserId && partnerId.isNotBlank() && partnerId != currentUserId) {
             "Invalid relationship participant."
@@ -330,6 +346,7 @@ class BffSpaceRepository {
     }
 
     suspend fun sendCoupleGift(currentUserId: String, partnerId: String, partnerName: String, gift: CoinGift) {
+        invalidateSpaceCache(currentUserId)
         val user = FirebaseAuth.getInstance().currentUser ?: error("Please sign in again.")
         check(user.uid == currentUserId && partnerId.isNotBlank() && partnerId != currentUserId) {
             "Invalid couple gift recipient."
