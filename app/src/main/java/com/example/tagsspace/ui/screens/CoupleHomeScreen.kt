@@ -215,9 +215,9 @@ fun CoupleHomeScreen(
                                     Text(text = "❤️", fontSize = 10.sp)
                                 }
                                 Column(horizontalAlignment = Alignment.Start) {
-                                    val currentLoveLevel = BondThemes.calculateLevelFromPoints(data.lovePoints)
+                                    val currentLoveLevel = BondThemes.calculateCpLevelFromExp(data.lovePoints)
                                     Text(
-                                        text = "LOVE LV $currentLoveLevel",
+                                        text = "CP LV $currentLoveLevel",
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFFFDA4AF)
