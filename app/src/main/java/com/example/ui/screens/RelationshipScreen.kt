@@ -63,6 +63,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FieldValue
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.MediaType.Companion.toMediaType
+import java.security.MessageDigest
 
 private data class RelationshipStyle(
     val title: String,
@@ -454,6 +455,7 @@ fun RelationshipScreen(
                     onClick = {
                         purchasingRing = true
                         purchaseCoupleRing(
+                            firestore = firestore,
                             userId = currentUserId,
                             onSuccess = {
                                 purchasingRing = false
@@ -587,7 +589,6 @@ fun RelationshipScreen(
                         val friendId = selectedFriend?.peerId ?: return@Button
                         sendingTo = friendId
                         sendRelationshipInviteFree(
-                            firestore = firestore,
                             senderId = currentUserId,
                             recipientId = friendId,
                             tagType = selectedTagType,
