@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -245,38 +244,12 @@ fun TagCard(
                 }
 
                 if (tag.bondType == com.example.tagsspace.model.BondType.CP) {
-                    // Use the same equipped Couple ring asset shown in Couple Home.
-                    // Gentle floating/tilting animation keeps the ring lively without spinning it aggressively.
-                    val ringTransition = rememberInfiniteTransition(label = "couple_ring_motion")
-                    val ringScale by ringTransition.animateFloat(
-                        initialValue = 0.94f,
-                        targetValue = 1.04f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(durationMillis = 5200),
-                            repeatMode = RepeatMode.Reverse
-                        ),
-                        label = "couple_ring_scale"
-                    )
-                    val ringTilt by ringTransition.animateFloat(
-                        initialValue = -4f,
-                        targetValue = 4f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(durationMillis = 7000),
-                            repeatMode = RepeatMode.Reverse
-                        ),
-                        label = "couple_ring_tilt"
-                    )
+                    // Keep the equipped Couple ring static: no zoom, tilt, or pulse.
                     Image(
                         painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
                         contentDescription = "Equipped Couple ring",
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .size(54.dp)
-                            .graphicsLayer {
-                                scaleX = ringScale
-                                scaleY = ringScale
-                                rotationZ = ringTilt
-                            }
+                        modifier = Modifier.size(54.dp)
                     )
                 } else {
                     BondEmblemIcon(type = tag.bondType, size = 48.dp)
