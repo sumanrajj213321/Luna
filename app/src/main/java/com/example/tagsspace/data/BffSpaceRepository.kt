@@ -7,6 +7,7 @@ import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.BondUser
 import com.example.tagsspace.model.GiftItem
 import com.example.tagsspace.model.CoinGift
+import com.example.data.model.LevelProgression
 import com.google.firebase.firestore.FieldValue
 import com.example.tagsspace.theme.BondThemes
 import com.google.firebase.auth.FirebaseAuth
@@ -399,12 +400,17 @@ class BffSpaceRepository {
 }{gift.name}." }
             val senderName = (sender.getString("username") ?: sender.getString("displayName") ?: user.displayName ?: "Yuna user").take(60)
             val safePartnerName = (recipient.getString("username") ?: recipient.getString("displayName") ?: partnerName).take(60)
+            val senderXp = sender.getLong("xp") ?: 0L
+            val recipientXp = recipient.getLong("xp") ?: 0L
+            val giftXp = gift.coinCost - (gift.coinCost % 5L)
+            val newSenderXp = senderXp + giftXp / 5L
+            val newRecipientXp = recipientXp + giftXp / 5L
             val sentCount = sender.getLong("totalGiftsSent") ?: 0L
             val sentCoins = sender.getLong("totalGiftCoinsSent") ?: 0L
             val receivedCount = recipient.getLong("totalGiftsReceived") ?: 0L
             val receivedCoins = recipient.getLong("totalGiftCoinsReceived") ?: 0L
-            tx.update(senderRef, mapOf("coinBalance" to (balance - gift.coinCost), "totalGiftsSent" to (sentCount + 1L), "totalGiftCoinsSent" to (sentCoins + gift.coinCost), "lastGiftTransactionId" to giftRef.id, "updatedAt" to FieldValue.serverTimestamp()))
-            tx.update(recipientRef, mapOf("totalGiftsReceived" to (receivedCount + 1L), "totalGiftCoinsReceived" to (receivedCoins + gift.coinCost), "lastGiftTransactionId" to giftRef.id, "updatedAt" to FieldValue.serverTimestamp()))
+            tx.update(senderRef, mapOf("coinBalance" to (balance - gift.coinCost), "totalGiftsSent" to (sentCount + 1L), "totalGiftCoinsSent" to (sentCoins + gift.coinCost), "lastGiftTransactionId" to giftRef.id, "xp" to newSenderXp, "level" to LevelProgression.levelForXp(newSenderXp), "updatedAt" to FieldValue.serverTimestamp()))
+            tx.update(recipientRef, mapOf("totalGiftsReceived" to (receivedCount + 1L), "totalGiftCoinsReceived" to (receivedCoins + gift.coinCost), "lastGiftTransactionId" to giftRef.id, "xp" to newRecipientXp, "level" to LevelProgression.levelForXp(newRecipientXp), "updatedAt" to FieldValue.serverTimestamp()))
             tx.set(giftRef, mapOf("senderId" to currentUserId, "senderName" to senderName, "recipientId" to partnerId, "recipientName" to safePartnerName, "giftId" to gift.id, "giftName" to gift.name.take(60), "coinCost" to gift.coinCost, "quantity" to 1L, "participantIds" to listOf(currentUserId, partnerId), "createdAt" to FieldValue.serverTimestamp()))
             null
         }.await()
