@@ -111,6 +111,16 @@ private fun purchaseCoupleRing(
     }.addOnFailureListener { onFailure(it.localizedMessage ?: "Could not verify your session.") }
 }
 
+private data class IncomingRelationshipInvite(
+    val inviteId: String,
+    val tagType: String,
+    val inviterName: String,
+    val inviterAvatarUrl: String,
+    val proposalMessage: String,
+    val familiarityPoints: Long,
+    val expiresAt: Long
+)
+
 private fun relationshipHash(value: String): String =
     MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray(Charsets.UTF_8))
@@ -183,6 +193,54 @@ private fun sendRelationshipInviteFree(
     }
 }
 
+
+private fun respondToRelationshipInvite(
+    userId: String,
+    inviteId: String,
+    decision: String,
+    onSuccess: (String) -> Unit,
+    onFailure: (String) -> Unit
+) {
+    val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+    if (user == null || user.uid != userId) {
+        onFailure("Your session expired. Please sign in again.")
+        return
+    }
+    user.getIdToken(false).addOnSuccessListener { tokenResult ->
+        val token = tokenResult.token
+        if (token.isNullOrBlank()) {
+            onFailure("Could not verify your session.")
+            return@addOnSuccessListener
+        }
+        val body = org.json.JSONObject().put("inviteId", inviteId).put("decision", decision).toString()
+        val request = okhttp3.Request.Builder()
+            .url(com.example.BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/invites/respond")
+            .header("Authorization", "Bearer $token")
+            .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        inviteClient.newCall(request).enqueue(object : okhttp3.Callback {
+            override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    onFailure(e.localizedMessage ?: "Invitation response failed.")
+                }
+            }
+            override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                val responseBody = response.body?.string().orEmpty()
+                val parsed = if (response.isSuccessful) runCatching {
+                    org.json.JSONObject(responseBody).optString("status")
+                }.getOrNull() else null
+                val error = if (response.isSuccessful) null else runCatching {
+                    org.json.JSONObject(responseBody).optString("error")
+                }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Invitation response failed (HTTP ${response.code})."
+                response.close()
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    if (error == null) onSuccess(parsed.orEmpty()) else onFailure(error)
+                }
+            }
+        })
+    }.addOnFailureListener { onFailure(it.localizedMessage ?: "Could not verify your session.") }
+}
+
 private val inviteClient = okhttp3.OkHttpClient.Builder()
     .callTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
     .build()
@@ -216,6 +274,8 @@ fun RelationshipScreen(
     var loadedFriends by remember { mutableStateOf<Set<String>>(emptySet()) }
     var eligibleFriends by remember { mutableStateOf<Set<String>>(emptySet()) }
     var activeRelationships by remember(currentUserId) { mutableStateOf<List<ActiveRelationshipInfo>>(emptyList()) }
+    var incomingInvites by remember(currentUserId) { mutableStateOf<List<IncomingRelationshipInvite>>(emptyList()) }
+    var inviteActionId by remember { mutableStateOf<String?>(null) }
     val candidateFriends = remember(followingList, currentUserId) {
         followingList.map { edge ->
             edge.copy(peerId = edge.id.ifBlank { edge.peerId })
@@ -241,6 +301,64 @@ fun RelationshipScreen(
                     }
                 })
             }
+        }
+        onDispose { cancelled = true }
+    }
+
+    DisposableEffect(currentUserId) {
+        val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        var cancelled = false
+        if (authUser != null && authUser.uid == currentUserId) {
+            authUser.getIdToken(false).addOnSuccessListener { tokenResult ->
+                val token = tokenResult.token ?: return@addOnSuccessListener
+                val request = okhttp3.Request.Builder()
+                    .url(com.example.BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/invites")
+                    .header("Authorization", "Bearer $token")
+                    .get().build()
+                inviteClient.newCall(request).enqueue(object : okhttp3.Callback {
+                    override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            if (!cancelled) statusMessage = "Could not load incoming invitations: ${e.localizedMessage ?: "network error"}"
+                        }
+                    }
+                    override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                        val body = response.body?.string().orEmpty()
+                        val parsed = if (response.isSuccessful) runCatching {
+                            val rows = org.json.JSONObject(body).optJSONArray("invites")
+                            buildList {
+                                if (rows != null) for (i in 0 until rows.length()) {
+                                    val row = rows.optJSONObject(i) ?: continue
+                                    val inviteId = row.optString("invite_id")
+                                    if (inviteId.isBlank()) continue
+                                    add(IncomingRelationshipInvite(
+                                        inviteId = inviteId,
+                                        tagType = row.optString("tag_type").uppercase(),
+                                        inviterName = row.optString("inviter_name").ifBlank { "Yuna user" },
+                                        inviterAvatarUrl = row.optString("inviter_avatar_url"),
+                                        proposalMessage = row.optString("proposal_message"),
+                                        familiarityPoints = row.optLong("familiarity_points", 0L),
+                                        expiresAt = row.optLong("expires_at", 0L)
+                                    ))
+                                }
+                            }
+                        }.getOrNull() else null
+                        val error = if (response.isSuccessful) null else runCatching {
+                            org.json.JSONObject(body).optString("error")
+                        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Could not load invitations (HTTP ${response.code})."
+                        response.close()
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            if (!cancelled) {
+                                if (parsed != null) incomingInvites = parsed
+                                else statusMessage = error ?: "Could not read incoming invitations."
+                            }
+                        }
+                    }
+                })
+            }.addOnFailureListener { error ->
+                if (!cancelled) statusMessage = error.localizedMessage ?: "Could not verify your session."
+            }
+        } else {
+            incomingInvites = emptyList()
         }
         onDispose { cancelled = true }
     }
@@ -347,6 +465,82 @@ fun RelationshipScreen(
                                 Text(style.title, color = Color(0xFF49364E),
                                     style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                             }
+                        }
+                    }
+                }
+            }
+        }
+        if (incomingInvites.isNotEmpty()) {
+            Spacer(Modifier.height(18.dp))
+            Text("Incoming Invitations", style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold, color = Color(0xFF2D2438))
+            Spacer(Modifier.height(10.dp))
+            incomingInvites.forEach { invite ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 9.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color(0xFFFFF5FA),
+                    border = BorderStroke(1.dp, Color(0xFFE9B9D8))
+                ) {
+                    Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            VibeAvatar(
+                                avatarUrl = invite.inviterAvatarUrl.ifBlank { "firestore-avatar://${invite.inviteId}" },
+                                username = invite.inviterName,
+                                size = 48.dp
+                            )
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(invite.inviterName, fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF2D2438))
+                                Text("${invite.tagType.lowercase().replaceFirstChar { it.uppercase() }} invitation",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color(0xFFC95B8A), fontWeight = FontWeight.Bold)
+                            }
+                            Text("${invite.familiarityPoints} pts",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFF6E657A))
+                        }
+                        if (invite.proposalMessage.isNotBlank()) {
+                            Text(invite.proposalMessage, style = MaterialTheme.typography.bodyMedium,
+                                color = Color(0xFF49364E))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                modifier = Modifier.weight(1f),
+                                enabled = inviteActionId == null,
+                                onClick = {
+                                    inviteActionId = invite.inviteId
+                                    respondToRelationshipInvite(currentUserId, invite.inviteId, "REJECT",
+                                        onSuccess = {
+                                            incomingInvites = incomingInvites.filterNot { it.inviteId == invite.inviteId }
+                                            inviteActionId = null
+                                            statusMessage = "Invitation declined."
+                                        },
+                                        onFailure = { message ->
+                                            inviteActionId = null
+                                            statusMessage = message
+                                        })
+                                }
+                            ) { Text(if (inviteActionId == invite.inviteId) "Please wait…" else "Reject") }
+                            Button(
+                                modifier = Modifier.weight(1f),
+                                enabled = inviteActionId == null,
+                                onClick = {
+                                    inviteActionId = invite.inviteId
+                                    respondToRelationshipInvite(currentUserId, invite.inviteId, "ACCEPT",
+                                        onSuccess = { result ->
+                                            incomingInvites = incomingInvites.filterNot { it.inviteId == invite.inviteId }
+                                            inviteActionId = null
+                                            statusMessage = if (result == "ACTIVE") "Invitation accepted. Your tag is active."
+                                                else "Invitation accepted. Keep building familiarity to activate the tag."
+                                        },
+                                        onFailure = { message ->
+                                            inviteActionId = null
+                                            statusMessage = message
+                                        })
+                                }
+                            ) { Text(if (inviteActionId == invite.inviteId) "Please wait…" else "Accept") }
                         }
                     }
                 }
