@@ -74,7 +74,7 @@ fun TagCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val currentLevel = BondThemes.calculateLevelFromPoints(tag.intimacyPoints).coerceAtLeast(tag.level)
+    val currentLevel = BondThemes.calculateLevelFromPoints(tag.intimacyPoints)
     val gradient = BondThemes.getCardGradient(tag.bondType, currentLevel)
     val showerTransition = rememberInfiniteTransition(label = "crystal_shower")
     val showerProgress by showerTransition.animateFloat(
