@@ -136,6 +136,9 @@ import kotlin.math.max
 import kotlin.math.min
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.tagsspace.model.BondTag
+import com.example.tagsspace.model.BondType
+import com.example.tagsspace.ui.components.TagsGrid
 import com.example.data.model.FollowEdge
 import com.example.data.model.GiftTransaction
 import com.example.data.model.GiftCatalogItem
