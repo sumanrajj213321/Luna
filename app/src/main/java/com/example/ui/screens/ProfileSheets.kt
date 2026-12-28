@@ -1644,100 +1644,102 @@ fun PublicProfileSheet(
                     }
                 }
             }
-            Box(modifier = Modifier.fillMaxWidth().height(120.dp)) {
-                if (usesFirestoreCover && firestoreCoverBitmap != null) {
-                    AsyncImage(
-                        model = firestoreCoverBitmap,
-                        contentDescription = "Profile cover",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else if (!usesFirestoreCover && targetUser.coverUrl.isNotBlank()) {
-                    AsyncImage(
-                        model = targetUser.coverUrl,
-                        contentDescription = "Profile cover",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_hero_party_stage),
-                        contentDescription = "Default profile cover",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
+            // Public profile header mirrors the signed-in ProfileScreen geometry:
+            // cover, overlapping avatar, country, identity and current progression row.
+            Box(modifier = Modifier.fillMaxWidth().height(270.dp)) {
+                Box(Modifier.fillMaxWidth().height(142.dp)) {
+                    when {
+                        usesFirestoreCover && firestoreCoverBitmap != null -> AsyncImage(
+                            model = firestoreCoverBitmap, contentDescription = "Profile cover",
+                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop
+                        )
+                        !usesFirestoreCover && targetUser.coverUrl.isNotBlank() -> AsyncImage(
+                            model = targetUser.coverUrl, contentDescription = "Profile cover",
+                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop
+                        )
+                        else -> Image(
+                            painter = painterResource(id = R.drawable.img_hero_party_stage),
+                            contentDescription = "Default profile cover",
+                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop
+                        )
+                    }
                 }
-            }
-            val countryName = publicCountry.trim()
-            val countryFlag = countryOptionForName(countryName)?.flag ?: countryFlagEmoji(countryName)
-            if (countryName.isNotBlank()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(countryFlag, fontSize = 20.sp)
-                    Text(countryOptionForName(countryName)?.name ?: countryName, color = Color(0xFF9296A8), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                VibeAvatar(
-                    avatarUrl = targetUser.avatarUrl,
-                    username = targetUser.username,
-                    size = 100.dp,
-                    vipLevel = if (targetUser.isVipActive) targetUser.vipLevel else 0L,
-                    online = targetUser.online && targetUser.showOnlineStatus,
-                    frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == targetUser.activeFrameId && targetUser.isFrameActive(it.id) }?.colorArgb,
-                    userId = targetUser.userId
-                )
-                // Keep the username clear of oversized equipped VIP frame artwork.
-                Spacer(Modifier.height(0.dp))
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val countryName = publicCountry.trim()
+                val countryFlag = countryOptionForName(countryName)?.flag ?: countryFlagEmoji(countryName)
+                if (countryName.isNotBlank()) {
                     Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier.align(Alignment.TopEnd).padding(top = 145.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Text(countryFlag, fontSize = 20.sp)
+                        Text(countryOptionForName(countryName)?.name ?: countryName,
+                            color = Color(0xFF9296A8), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                VibeAvatar(
+                    avatarUrl = targetUser.avatarUrl, username = targetUser.username,
+                    size = 82.dp, vipLevel = 0L,
+                    online = targetUser.online && targetUser.showOnlineStatus,
+                    frameColorArgb = null,
+                    newcomerFrame = targetUser.activeFrameId == "newcomer_frame" && targetUser.isFrameActive("newcomer_frame"),
+                    frameArtworkId = targetUser.activeFrameId.takeIf {
+                        it.matches(Regex("uploaded_frame_[0-9]{2}")) && targetUser.isFrameActive(it)
+                    },
+                    userId = targetUser.userId,
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 15.dp, top = 96.dp)
+                )
+                Column(
+                    modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
+                        .padding(start = 8.dp, end = 8.dp, top = 204.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         VipShiningNameText(
                             text = targetUser.username,
                             vipLevel = if (targetUser.isVipActive) targetUser.vipLevel else 0L,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                         BiologicalGenderBadge(gender = targetUser.gender, showGender = targetUser.showGender, compact = true)
                         if (targetUser.isVipActive) VipMiniBadge(targetUser.vipLevel)
                     }
+                    Text(
+                        "ID: ${targetUser.vibeId.removePrefix("VP-")}",
+                        Modifier.testTag("public_profile_id"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        LevelBadge(level = LevelProgression.levelForXp(targetUser.xp))
+                        val publicCharms = com.example.data.model.CharmProgression.fromReceivedGiftCoins(targetUser.totalGiftCoinsReceived)
+                        val publicCharmLevel = com.example.data.model.CharmProgression.levelFor(publicCharms)
+                        if (publicCharmLevel > 0) {
+                            CharmProfileBanner(level = publicCharmLevel, totalCharms = publicCharms)
+                        }
+                    }
                     if (targetUser.profileTags.isNotEmpty()) {
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            targetUser.profileTags.take(4).forEach { tag ->
-                                Surface(shape = RoundedCornerShape(50), color = Color(0xFFFCE7F3), border = BorderStroke(1.dp, Color(0xFFE56AAE))) {
-                                    Text(tag, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp), color = Color(0xFF7C2D54), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            targetUser.profileTags.take(5).forEach { tag ->
+                                Surface(shape = RoundedCornerShape(13.dp),
+                                    color = Color(0xFF1B2948),
+                                    border = BorderStroke(1.dp, Color(0xFF34496F))) {
+                                    Text(tag, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        color = Color(0xFFE6EEFF), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            "ID: ${targetUser.vibeId.removePrefix("VP-")}",
-                            Modifier.weight(1f).testTag("public_profile_id"),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = Color(0xFF171717),
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        LevelBadge(level = LevelProgression.levelForXp(targetUser.xp))
                     }
                     if (targetUser.userId == "1fLIHgOyAJV6LNbHBXNeVg9JR6v1" ||
                         targetUser.vibeId.trim().uppercase().removePrefix("VP-") == "102033") {
                         VerifiedSingerTag()
                     }
-
                 }
             }
 
@@ -1769,30 +1771,24 @@ fun PublicProfileSheet(
                 }
             }
 
-            val charms = com.example.data.model.CharmProgression.fromReceivedGiftCoins(targetUser.totalGiftCoinsReceived)
-            val charmLevel = com.example.data.model.CharmProgression.levelFor(charms).coerceAtLeast(1)
-            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = Color(0xFFFFFCFE),
-                border = BorderStroke(1.5.dp, Brush.horizontalGradient(listOf(Color(0xFF28DCD3), Color(0xFFE66AB4)))), shadowElevation = 2.dp) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1.25f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text("CHARMS", color = Color(0xFF8C4BA8), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .6.sp)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                            CharmEmblem(level = charmLevel.toInt(), size = 31.dp)
-                            Spacer(Modifier.width(5.dp))
-                            Text(charms.toString(), style = MaterialTheme.typography.titleLarge, color = Color(0xFF25212A), fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
-                        }
-                        Text("Lv.$charmLevel · ${com.example.data.model.CharmProgression.nameForLevel(charmLevel)}", color = Color(0xFF85808A), fontSize = 9.sp, maxLines = 1)
-                    }
-                    Box(Modifier.width(1.dp).height(48.dp).background(Color(0xFFE8B9D4)))
-                    Column(Modifier.weight(1f).clickable(enabled = isSelf) { followSheetTab = 0 }.padding(horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(targetUser.followersCount.toString(), style = MaterialTheme.typography.titleLarge, color = Color(0xFF25212A), fontWeight = FontWeight.Black)
-                        Text("Followers", color = Color(0xFF85808A), fontSize = 11.sp)
-                    }
-                    Box(Modifier.width(1.dp).height(48.dp).background(Color(0xFFE8B9D4)))
-                    Column(Modifier.weight(1f).clickable(enabled = isSelf) { followSheetTab = 1 }.padding(horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(targetUser.followingCount.toString(), style = MaterialTheme.typography.titleLarge, color = Color(0xFF25212A), fontWeight = FontWeight.Black)
-                        Text("Following", color = Color(0xFF85808A), fontSize = 11.sp)
-                    }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = Color(0xFF21152F),
+                border = BorderStroke(1.5.dp, Brush.linearGradient(
+                    listOf(Color(0xFF35DCD2), Color(0xFF9B82E8), Color(0xFFEF91C4))
+                ))
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    ProfileStat(value = formatGiftCount(targetUser.totalGiftCoinsReceived.coerceAtLeast(0L)),
+                        label = "Total Gifts", modifier = Modifier.weight(1f))
+                    Box(Modifier.width(1.dp).height(38.dp).background(Color(0xFFB45CFF)))
+                    ProfileStat(value = formatGiftCount(targetUser.followersCount.coerceAtLeast(0L)),
+                        label = "Followers", modifier = Modifier.weight(1f))
+                    Box(Modifier.width(1.dp).height(38.dp).background(Color(0xFFB45CFF)))
+                    ProfileStat(value = formatGiftCount(targetUser.followingCount.coerceAtLeast(0L)),
+                        label = "Following", modifier = Modifier.weight(1f))
                 }
             }
             if (targetUser.bio.isNotBlank()) {
