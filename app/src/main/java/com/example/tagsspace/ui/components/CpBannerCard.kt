@@ -134,13 +134,14 @@ fun CpBannerCard(
                     Text(
                         text = bond.partnerA.name,
                         color = Color(0xFFE11D48),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         fontStyle = FontStyle.Italic,
                         fontFamily = FontFamily.Serif,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                        softWrap = true,
+                        overflow = TextOverflow.Clip,
                         textAlign = TextAlign.Center,
                         lineHeight = 14.sp
                     )
@@ -155,7 +156,7 @@ fun CpBannerCard(
                     Image(
                         painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
                         contentDescription = "Butterfly Love ring",
-                        modifier = Modifier.size(62.dp),
+                        modifier = Modifier.size(62.dp).then(Modifier),
                         contentScale = ContentScale.Fit
                     )
                     CoupleRingSparkles(modifier = Modifier.size(62.dp))
@@ -230,70 +231,41 @@ fun CpBannerCard(
 
 @Composable
 private fun CoupleRingSparkles(modifier: Modifier = Modifier) {
-    // Each glint starts on the ring artwork, travels a few dp outward, then fades.
-    // The ring image itself is never scaled, translated, or animated.
-    val transition = rememberInfiniteTransition(label = "couple-ring-sparkles")
-    val sparkleOne by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1050, delayMillis = 0, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "ring-sparkle-emerge-one"
+    // Three small glints emerge from the ring surface. The ring image is a
+    // separate static PNG and is never scaled or animated.
+    val transition = rememberInfiniteTransition(label = "couple-ring-glints")
+    val one by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Restart),
+        label = "glint-one"
     )
-    val sparkleTwo by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1150, delayMillis = 380, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "ring-sparkle-emerge-two"
+    val two by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1000, delayMillis = 320, easing = FastOutSlowInEasing), RepeatMode.Restart),
+        label = "glint-two"
     )
-    val sparkleThree by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1250, delayMillis = 760, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "ring-sparkle-emerge-three"
+    val three by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1100, delayMillis = 650, easing = FastOutSlowInEasing), RepeatMode.Restart),
+        label = "glint-three"
     )
-
     Canvas(modifier = modifier) {
-        val radius = 1.55.dp.toPx()
-        val travel = 7.dp.toPx()
-        val origins = listOf(
-            androidx.compose.ui.geometry.Offset(size.width * 0.31f, size.height * 0.53f) to sparkleOne,
-            androidx.compose.ui.geometry.Offset(size.width * 0.68f, size.height * 0.43f) to sparkleTwo,
-            androidx.compose.ui.geometry.Offset(size.width * 0.52f, size.height * 0.76f) to sparkleThree
+        val radius = 1.25.dp.toPx()
+        val travel = 5.dp.toPx()
+        val glints = listOf(
+            Triple(androidx.compose.ui.geometry.Offset(size.width * .32f, size.height * .55f), one, androidx.compose.ui.geometry.Offset(-.55f, -.7f)),
+            Triple(androidx.compose.ui.geometry.Offset(size.width * .68f, size.height * .45f), two, androidx.compose.ui.geometry.Offset(.65f, -.6f)),
+            Triple(androidx.compose.ui.geometry.Offset(size.width * .52f, size.height * .72f), three, androidx.compose.ui.geometry.Offset(.1f, .8f))
         )
-        origins.forEachIndexed { index, (origin, progress) ->
-            val direction = when (index) {
-                0 -> androidx.compose.ui.geometry.Offset(-0.55f, -0.75f)
-                1 -> androidx.compose.ui.geometry.Offset(0.72f, -0.62f)
-                else -> androidx.compose.ui.geometry.Offset(0.12f, 1f)
-            }
+        glints.forEach { (origin, progress, direction) ->
             val center = androidx.compose.ui.geometry.Offset(
                 origin.x + direction.x * travel * progress,
                 origin.y + direction.y * travel * progress
             )
-            val alpha = (1f - progress) * 0.95f
-            val color = Color(0xFFFFF2B0).copy(alpha = alpha)
-            drawCircle(color, radius = radius, center = center)
-            drawLine(
-                color,
-                androidx.compose.ui.geometry.Offset(center.x - radius * 2.2f, center.y),
-                androidx.compose.ui.geometry.Offset(center.x + radius * 2.2f, center.y),
-                strokeWidth = 0.8.dp.toPx()
-            )
-            drawLine(
-                color,
-                androidx.compose.ui.geometry.Offset(center.x, center.y - radius * 2.2f),
-                androidx.compose.ui.geometry.Offset(center.x, center.y + radius * 2.2f),
-                strokeWidth = 0.8.dp.toPx()
-            )
+            val glintColor = Color(0xFFFFF1A8).copy(alpha = (1f - progress) * .9f)
+            drawCircle(glintColor, radius, center)
+            drawLine(glintColor, androidx.compose.ui.geometry.Offset(center.x - radius * 2f, center.y), androidx.compose.ui.geometry.Offset(center.x + radius * 2f, center.y), radius * .45f)
+            drawLine(glintColor, androidx.compose.ui.geometry.Offset(center.x, center.y - radius * 2f), androidx.compose.ui.geometry.Offset(center.x, center.y + radius * 2f), radius * .45f)
         }
     }
 }
