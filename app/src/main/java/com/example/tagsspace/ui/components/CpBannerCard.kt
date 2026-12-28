@@ -83,7 +83,7 @@ fun CpBannerCard(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    val currentCpLevel = BondThemes.calculateLevelFromPoints(bond.intimacyPoints).coerceAtLeast(bond.level)
+                    val currentCpLevel = BondThemes.calculateLevelFromPoints(bond.intimacyPoints)
                     Text(
                         text = "CP LV$currentCpLevel",
                         color = Color.White,
