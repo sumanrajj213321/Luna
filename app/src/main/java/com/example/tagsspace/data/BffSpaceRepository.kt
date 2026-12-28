@@ -56,6 +56,7 @@ class BffSpaceRepository {
         private data class CachedBffSpace(val data: BffSpaceData, val savedAt: Long)
         private val spaceCache = java.util.concurrent.ConcurrentHashMap<String, CachedBffSpace>()
         private const val SPACE_CACHE_TTL_MS = 12_000L
+        val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
 
         fun invalidateSpaceCache(userId: String) {
             if (userId.isNotBlank()) spaceCache.remove(userId)
@@ -504,7 +505,4 @@ class BffSpaceRepository {
         return downloadUrl
     }
 
-    private companion object {
-        val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
-    }
 }
