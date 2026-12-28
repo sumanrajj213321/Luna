@@ -377,7 +377,7 @@ async function breakRelationship(request, env, uid) {
       " has been ended by " + actorName +
       ". This relationship tag is no longer active, and its card has been removed from both profiles. Thank you for the memories. We wish you both the best ahead. 💜";
   const now = Math.floor(Date.now() / 1000);
-  const officialBotId = String(env.OFFICIAL_BOT_USER_ID || "vibeplay_official").slice(0, 128);
+  const officialBotId = String(env.OFFICIAL_BOT_USER_ID || "VIBEPLAY_OFFICIAL_BOT").slice(0, 128);
   const statements = [
     env.DB.prepare(
       "UPDATE relationship_pairs SET tag_status = 'ENDED', active_tag_type = NULL, accepted_tag_type = NULL, ring_id = NULL, pending_invite_id = NULL, pending_inviter_id = NULL, pending_invited_to = NULL, updated_at = ? WHERE pair_id = ? AND tag_status = 'ACTIVE'"
@@ -478,6 +478,82 @@ async function pollRecentRelationshipGifts(env) {
   return synced;
 }
 
+
+async function deliverRelationshipEndedOutbox(env) {
+  const pending = await env.DB.prepare(
+    "SELECT notification_id, recipient_id, sender_id, payload_json, created_at FROM relationship_notification_outbox WHERE notification_type = 'RELATIONSHIP_ENDED' AND delivered_at IS NULL ORDER BY created_at ASC LIMIT 50"
+  ).all();
+  const rows = pending.results || [];
+  if (!rows.length) return 0;
+  const token = await firestoreServiceToken(env);
+  const project = env.FIREBASE_PROJECT_ID || PROJECT_ID;
+  const base = "https://firestore.googleapis.com/v1/projects/" + project + "/databases/(default)/documents";
+  const headers = { authorization: "Bearer " + token, "content-type": "application/json" };
+  const str = value => ({ stringValue: String(value ?? "") });
+  const bool = value => ({ booleanValue: Boolean(value) });
+  const arr = values => ({ arrayValue: { values: values.map(str) } });
+  const map = values => ({ mapValue: { fields: Object.fromEntries(Object.entries(values).map(([k,v]) => [k,str(v)])) } });
+  let delivered = 0;
+  for (const row of rows) {
+    const payload = JSON.parse(row.payload_json || "{}");
+    const recipientId = String(row.recipient_id || "");
+    const botId = "VIBEPLAY_OFFICIAL_BOT";
+    const conversationId = "bot_" + recipientId;
+    const messageId = "relationship_ended_" + String(row.notification_id);
+    const message = String(payload.message || "Your relationship tag has ended.").slice(0, 4000);
+    if (!recipientId || String(row.sender_id) !== botId) throw new Error("Relationship outbox sender/recipient validation failed");
+    const now = new Date().toISOString();
+    const conversationUrl = base + "/conversations/" + encodeURIComponent(conversationId);
+    const conversationGet = await fetch(conversationUrl, { headers });
+    if (!conversationGet.ok && conversationGet.status !== 404) throw new Error("Firestore conversation lookup failed: " + conversationGet.status);
+    const conversationFields = {
+      conversationType: str("DIRECT"), groupName: str(""), groupAvatarUrl: str(""),
+      ownerId: str(""), adminIds: { arrayValue: { values: [] } },
+      participantIds: arr([recipientId, botId]),
+      participantNames: map({ [recipientId]: "Yuna user", [botId]: "VibePlay Official" }),
+      participantAvatars: map({ [recipientId]: "", [botId]: "" }),
+      lastMessage: str(message), lastSenderId: str(botId), unreadBy: arr([recipientId]),
+      updatedAt: { timestampValue: now }
+    };
+    if (conversationGet.status === 404) {
+      conversationFields.createdAt = { timestampValue: now };
+      const create = await fetch(base + "/conversations?documentId=" + encodeURIComponent(conversationId), {
+        method: "POST", headers, body: JSON.stringify({ fields: conversationFields })
+      });
+      if (!create.ok && create.status !== 409) throw new Error("Firestore conversation create failed: " + create.status);
+    } else {
+      const patch = await fetch(conversationUrl + "?updateMask.fieldPaths=conversationType&updateMask.fieldPaths=participantIds&updateMask.fieldPaths=participantNames&updateMask.fieldPaths=participantAvatars&updateMask.fieldPaths=lastMessage&updateMask.fieldPaths=lastSenderId&updateMask.fieldPaths=unreadBy&updateMask.fieldPaths=updatedAt", {
+        method: "PATCH", headers, body: JSON.stringify({ fields: conversationFields })
+      });
+      if (!patch.ok) throw new Error("Firestore conversation update failed: " + patch.status);
+    }
+    const messageFields = {
+      participantIds: arr([recipientId, botId]), senderId: str(botId),
+      senderName: str("VibePlay Official"), senderAvatarUrl: str(""),
+      senderGender: str("UNSPECIFIED"), type: str("SYSTEM"), text: str(message),
+      recipientId: str(recipientId), read: bool(false), deletedFor: arr([]),
+      recalled: bool(false), createdAt: { timestampValue: now }
+    };
+    const messageUrl = conversationUrl + "/messages/" + encodeURIComponent(messageId);
+    const messageWrite = await fetch(messageUrl, { method: "PATCH", headers, body: JSON.stringify({ fields: messageFields }) });
+    if (!messageWrite.ok) throw new Error("Firestore relationship DM write failed: " + messageWrite.status);
+    const notificationFields = {
+      recipientId: str(recipientId), senderId: str(botId), senderName: str("VibePlay Official"),
+      senderAvatarUrl: str(""), type: str("MESSAGE"), title: str("Relationship update"),
+      body: str(message.slice(0, 240)), targetId: str(conversationId), read: bool(false),
+      createdAt: { timestampValue: now }
+    };
+    const notificationWrite = await fetch(base + "/notifications/" + encodeURIComponent(String(row.notification_id)), {
+      method: "PATCH", headers, body: JSON.stringify({ fields: notificationFields })
+    });
+    if (!notificationWrite.ok) throw new Error("Firestore relationship notification write failed: " + notificationWrite.status);
+    await env.DB.prepare("UPDATE relationship_notification_outbox SET delivered_at = ? WHERE notification_id = ? AND delivered_at IS NULL")
+      .bind(Math.floor(Date.now() / 1000), row.notification_id).run();
+    delivered++;
+  }
+  return delivered;
+}
+
 export default {
   async scheduled(controller, env, ctx) {
     ctx.waitUntil((async () => {
@@ -486,11 +562,11 @@ export default {
         await env.DB.prepare(
           "UPDATE relationship_gift_sync_state SET last_attempt_at = ?, last_error = NULL WHERE id = 'singleton'"
         ).bind(startedAt).run();
-        const synced = await pollRecentRelationshipGifts(env);
+        const synced = await pollRecentRelationshipGifts(env);\n        const relationshipMessages = await deliverRelationshipEndedOutbox(env);
         await env.DB.prepare(
           "UPDATE relationship_gift_sync_state SET last_success_at = ?, last_synced_count = ?, last_error = NULL WHERE id = 'singleton'"
         ).bind(Math.floor(Date.now() / 1000), synced).run();
-        console.log("Scheduled D1 gift sync completed:", synced);
+        console.log("Scheduled D1 gift sync completed:", synced, "relationship DMs delivered:", relationshipMessages);
       } catch (error) {
         const message = String(error?.message || "Unknown sync error").slice(0, 240);
         try {
