@@ -187,21 +187,33 @@ fun BffSpaceScreen(
                 }
             }
 
-            // Section 2: Exclusive Relationship Card
-            if (data.exclusiveBond != null) {
+            // Section 2: Show every accepted non-CP relationship as a full couple-style card.
+            val exclusiveTags = data.tags.filter { it.bondType != com.example.tagsspace.model.BondType.CP }
+            if (exclusiveTags.isNotEmpty()) {
                 item {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         SectionHeader(
-                            title = "Exclusive relationship",
-                            count = 1
+                            title = "Exclusive relationships",
+                            count = exclusiveTags.size
                         )
-
                         Spacer(modifier = Modifier.height(10.dp))
-
-                        ExclusiveRelationshipCard(
-                            bond = data.exclusiveBond,
-                            onClick = { onNavigateToExclusiveSpace(data.exclusiveBond) }
-                        )
+                        exclusiveTags.forEach { tag ->
+                            ExclusiveRelationshipCard(
+                                bond = com.example.tagsspace.model.ExclusiveBond(
+                                    id = tag.id,
+                                    partnerA = data.user,
+                                    partnerB = com.example.tagsspace.model.BondUser(tag.userId, tag.name, tag.avatarUrl),
+                                    bannerImageUrl = "",
+                                    daysTogether = tag.daysTogether,
+                                    level = tag.level,
+                                    bondType = tag.bondType,
+                                    intimacyPoints = tag.intimacyPoints,
+                                    title = tag.bondType.label
+                                ),
+                                modifier = Modifier.padding(bottom = 10.dp),
+                                onClick = { onNavigateToTagSpace(tag) }
+                            )
+                        }
                     }
                 }
             }
@@ -236,6 +248,7 @@ fun BffSpaceScreen(
 
                     TagsGrid(
                         tags = data.tags,
+                        owner = data.user,
                         onTagClick = onNavigateToTagSpace
                     )
                 }
