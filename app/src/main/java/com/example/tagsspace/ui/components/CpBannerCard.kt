@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -132,12 +133,15 @@ fun CpBannerCard(
                     Text(
                         text = bond.partnerA.name,
                         color = Color(0xFFE11D48),
-                        fontSize = 13.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         fontStyle = FontStyle.Italic,
                         fontFamily = FontFamily.Serif,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 14.sp
                     )
                 }
 
@@ -148,14 +152,15 @@ fun CpBannerCard(
                         .height(76.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    // Fine gold wirework curls frame the ring; no filled wings.
-                    CoupleRingWirework(modifier = Modifier.fillMaxSize())
+                    // Keep the ring fixed in place and at the same visual size as
+                    // the relationship emblems. Only tiny highlights sparkle on the ring.
                     Image(
                         painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
                         contentDescription = "Butterfly Love ring",
-                        modifier = Modifier.size(58.dp),
+                        modifier = Modifier.size(62.dp),
                         contentScale = ContentScale.Fit
                     )
+                    CoupleRingSparkles(modifier = Modifier.size(62.dp))
                 }
 
                 // Partner B (zaalim✈)
@@ -224,35 +229,40 @@ fun CpBannerCard(
 
 
 @Composable
-private fun CoupleRingWirework(modifier: Modifier = Modifier) {
+private fun CoupleRingSparkles(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "couple-ring-sparkles")
+    val firstAlpha by transition.animateFloat(
+        initialValue = 0.18f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "ring-sparkle-one"
+    )
+    val secondAlpha by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.22f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1250, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "ring-sparkle-two"
+    )
     Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val cy = h * 0.52f
-        val gold = Color(0xFFFFD76A)
-        val paleGold = Color(0xFFFFF1B8)
-        val stroke = 1.35.dp.toPx()
-
-        // Slim, continuous ornamental wires sweep inward and curl around the ring.
-        val left = Path().apply {
-            moveTo(w * 0.02f, cy + h * 0.10f)
-            cubicTo(w * 0.18f, cy - h * 0.20f, w * 0.29f, cy - h * 0.18f, w * 0.42f, cy + h * 0.02f)
-            cubicTo(w * 0.47f, cy + h * 0.10f, w * 0.44f, cy + h * 0.23f, w * 0.36f, cy + h * 0.20f)
-            cubicTo(w * 0.29f, cy + h * 0.17f, w * 0.31f, cy + h * 0.06f, w * 0.37f, cy + h * 0.08f)
+        val points = listOf(
+            androidx.compose.ui.geometry.Offset(size.width * 0.27f, size.height * 0.29f) to firstAlpha,
+            androidx.compose.ui.geometry.Offset(size.width * 0.73f, size.height * 0.35f) to secondAlpha,
+            androidx.compose.ui.geometry.Offset(size.width * 0.53f, size.height * 0.78f) to firstAlpha
+        )
+        points.forEach { (center, alpha) ->
+            val radius = 2.2.dp.toPx()
+            val color = Color(0xFFFFF2B0).copy(alpha = alpha)
+            drawCircle(color, radius = radius, center = center)
+            drawLine(color, androidx.compose.ui.geometry.Offset(center.x - radius * 1.8f, center.y),
+                androidx.compose.ui.geometry.Offset(center.x + radius * 1.8f, center.y), strokeWidth = 1.dp.toPx())
+            drawLine(color, androidx.compose.ui.geometry.Offset(center.x, center.y - radius * 1.8f),
+                androidx.compose.ui.geometry.Offset(center.x, center.y + radius * 1.8f), strokeWidth = 1.dp.toPx())
         }
-        val right = Path().apply {
-            moveTo(w * 0.98f, cy + h * 0.10f)
-            cubicTo(w * 0.82f, cy - h * 0.20f, w * 0.71f, cy - h * 0.18f, w * 0.58f, cy + h * 0.02f)
-            cubicTo(w * 0.53f, cy + h * 0.10f, w * 0.56f, cy + h * 0.23f, w * 0.64f, cy + h * 0.20f)
-            cubicTo(w * 0.71f, cy + h * 0.17f, w * 0.69f, cy + h * 0.06f, w * 0.63f, cy + h * 0.08f)
-        }
-        drawPath(left, gold, style = Stroke(width = stroke))
-        drawPath(right, gold, style = Stroke(width = stroke))
-        drawPath(left, paleGold.copy(alpha = 0.8f), style = Stroke(width = stroke * 0.42f))
-        drawPath(right, paleGold.copy(alpha = 0.8f), style = Stroke(width = stroke * 0.42f))
-
-        // Short fine connector lines keep the ring visually linked to both sides.
-        drawLine(paleGold.copy(alpha = 0.9f), androidx.compose.ui.geometry.Offset(w * 0.04f, cy), androidx.compose.ui.geometry.Offset(w * 0.34f, cy), strokeWidth = stroke * 0.75f)
-        drawLine(paleGold.copy(alpha = 0.9f), androidx.compose.ui.geometry.Offset(w * 0.66f, cy), androidx.compose.ui.geometry.Offset(w * 0.96f, cy), strokeWidth = stroke * 0.75f)
     }
 }
