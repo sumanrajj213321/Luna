@@ -9,6 +9,8 @@ import com.example.tagsspace.model.GiftItem
 import com.example.tagsspace.theme.BondThemes
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.storage.FirebaseStorage
+import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -326,6 +328,53 @@ class BffSpaceRepository {
             blessingTotal = payload.optLong("blessingTotal", 0L).coerceAtLeast(0L),
             blessingGiftCount = payload.optLong("blessingGiftCount", 0L).coerceAtLeast(0L)
         )
+    }
+
+    suspend fun loadCoupleCover(currentUserId: String): String {
+        val user = FirebaseAuth.getInstance().currentUser ?: error("Please sign in again.")
+        check(user.uid == currentUserId) { "Couple cover identity mismatch." }
+        val token = user.getIdToken(false).await().token ?: error("Could not verify your session.")
+        val request = Request.Builder()
+            .url(BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/couple-cover")
+            .header("Authorization", "Bearer $token").get().build()
+        return withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw IllegalStateException(
+                    runCatching { JSONObject(body).optString("error") }.getOrNull()
+                        ?.takeIf { it.isNotBlank() } ?: "Could not load Couple Home cover."
+                )
+                JSONObject(body).optString("coverImageUrl")
+            }
+        }
+    }
+
+    suspend fun uploadAndSaveCoupleCover(currentUserId: String, coupleId: String, imageUri: Uri): String {
+        val user = FirebaseAuth.getInstance().currentUser ?: error("Please sign in again.")
+        check(user.uid == currentUserId) { "Couple cover identity mismatch." }
+        val safePair = coupleId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        val fileRef = FirebaseStorage.getInstance().reference
+            .child("profile-covers/$currentUserId/couple_$safePair.jpg")
+        fileRef.putFile(imageUri).await()
+        val downloadUrl = fileRef.downloadUrl.await().toString()
+        val token = user.getIdToken(false).await().token ?: error("Could not verify your session.")
+        val body = JSONObject().put("coverImageUrl", downloadUrl).toString()
+        val request = Request.Builder()
+            .url(BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/couple-cover")
+            .header("Authorization", "Bearer $token")
+            .header("Content-Type", "application/json")
+            .put(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val responseBody = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw IllegalStateException(
+                    runCatching { JSONObject(responseBody).optString("error") }.getOrNull()
+                        ?.takeIf { it.isNotBlank() } ?: "Could not save Couple Home cover."
+                )
+            }
+        }
+        return downloadUrl
     }
 
     private companion object {
