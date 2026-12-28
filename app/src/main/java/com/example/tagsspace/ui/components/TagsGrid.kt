@@ -276,10 +276,10 @@ fun TagCard(
                     }
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
-                        text = tag.name,
-                        color = Color(0xFF334155),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = tag.name.trim().ifBlank { "Yuna user" },
+                        color = Color(0xFF18233B),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         softWrap = true,
