@@ -111,21 +111,7 @@ fun ExclusiveRelationshipCard(
                             modifier = Modifier.fillMaxSize()
                         )
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = bond.partnerA.name,
-                        color = Color(0xFF26324A),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontStyle = FontStyle.Italic,
-                        fontFamily = FontFamily.Serif,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp),
-                        maxLines = 2,
-                        softWrap = true,
-                        overflow = TextOverflow.Clip,
-                        textAlign = TextAlign.Center,
-                        lineHeight = 14.sp
-                    )
+
                 }
 
                 Box(
