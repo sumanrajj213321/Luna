@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -35,12 +36,18 @@ import com.example.tagsspace.model.GiftItem
 import com.example.tagsspace.model.RingItem
 import com.example.tagsspace.theme.BondThemes
 import com.example.tagsspace.ui.components.SendCoinGiftDialog
+import com.example.ui.components.VibeAvatar
 
 enum class CoupleHomeTab {
     RING_BOX, RECENT_GIFTS
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ringArtworkResource(): Int {
+    return com.example.R.drawable.butterfly_love_ring
+}
+
 @Composable
 fun CoupleHomeScreen(
     data: CoupleHomeData,
@@ -145,25 +152,21 @@ fun CoupleHomeScreen(
                                     .border(2.dp, Color(0xFFF59E0B), CircleShape)
                                     .clip(CircleShape)
                             ) {
-                                AsyncImage(
-                                    model = data.partnerA.avatarUrl,
-                                    contentDescription = data.partnerA.name,
-                                    contentScale = ContentScale.Crop,
+                                VibeAvatar(
+                                    avatarUrl = data.partnerA.avatarUrl,
+                                    username = data.partnerA.name,
+                                    size = 42.dp,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
 
-                            // Intersecting Ring
-                            Box(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFFEF08A))
-                                    .border(1.dp, Color(0xFFF59E0B), CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(text = "💍", fontSize = 12.sp)
-                            }
+                            // Existing Butterfly Love ring artwork; no emoji or circular badge.
+                            AsyncImage(
+                                model = ringArtworkResource(),
+                                contentDescription = "Butterfly Love ring",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(42.dp)
+                            )
 
                             Box(
                                 modifier = Modifier
@@ -171,10 +174,10 @@ fun CoupleHomeScreen(
                                     .border(2.dp, Color(0xFFF59E0B), CircleShape)
                                     .clip(CircleShape)
                             ) {
-                                AsyncImage(
-                                    model = data.partnerB.avatarUrl,
-                                    contentDescription = data.partnerB.name,
-                                    contentScale = ContentScale.Crop,
+                                VibeAvatar(
+                                    avatarUrl = data.partnerB.avatarUrl,
+                                    username = data.partnerB.name,
+                                    size = 42.dp,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -481,9 +484,11 @@ fun RingItemCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = "💍",
-                fontSize = 32.sp
+            AsyncImage(
+                model = ring.imageUrl,
+                contentDescription = ring.name,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(52.dp)
             )
             if (ring.equipped) {
                 Spacer(modifier = Modifier.height(2.dp))
@@ -520,10 +525,10 @@ fun GiftItemRow(gift: GiftItem) {
                     .clip(CircleShape)
                     .background(Color(0xFFE2E8F0))
             ) {
-                AsyncImage(
-                    model = gift.senderAvatar,
-                    contentDescription = gift.senderName,
-                    contentScale = ContentScale.Crop,
+                VibeAvatar(
+                    avatarUrl = gift.senderAvatar,
+                    username = gift.senderName,
+                    size = 44.dp,
                     modifier = Modifier.fillMaxSize()
                 )
             }
