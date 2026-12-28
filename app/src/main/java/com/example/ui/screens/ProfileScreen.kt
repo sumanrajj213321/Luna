@@ -392,7 +392,7 @@ fun ProfileScreen(
                             BondType.CP -> "COUPLE"
                             BondType.BRO -> "BRO"
                             BondType.BESTIE -> "BESTIE"
-                            BondType.CONFIDENT -> "CONFIDANT"
+                            BondType.CONFIDENT, BondType.LUCKY -> "CONFIDANT"
                         },
                         "pairId" to tag.id,
                         "tagPairId" to tag.id,
