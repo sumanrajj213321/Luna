@@ -11,26 +11,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 private val VibeDarkColorScheme = darkColorScheme(
-    primary = VibeVioletBright,
+    primary = Color(0xFFA9C8FF),
     onPrimary = Color.White,
-    primaryContainer = VibeVioletDeep,
+    primaryContainer = Color(0xFF243657),
     onPrimaryContainer = Color(0xFFEDE9FE),
-    secondary = VibeCyan,
+    secondary = Color(0xFF8FB8F5),
     onSecondary = Color(0xFF001F24),
     secondaryContainer = Color(0xFF0E3947),
     onSecondaryContainer = Color(0xFFA5F3FC),
-    tertiary = VibePink,
+    tertiary = Color(0xFFFF8FB8),
     onTertiary = Color.White,
     tertiaryContainer = Color(0xFF5A163B),
     onTertiaryContainer = Color(0xFFFCE7F3),
-    background = DarkBackground,
-    onBackground = DarkOnBackground,
-    surface = DarkSurface,
-    onSurface = DarkOnBackground,
-    surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = DarkOnSurfaceVariant,
-    surfaceContainerHigh = DarkSurfaceElevated,
-    outline = DarkOutline,
+    background = Color(0xFF080F25),
+    onBackground = Color(0xFFF1F4FF),
+    surface = Color(0xFF131F3D),
+    onSurface = Color(0xFFF1F4FF),
+    surfaceVariant = Color(0xFF1A2948),
+    onSurfaceVariant = Color(0xFFB7C5E3),
+    surfaceContainerHigh = Color(0xFF1C2B4B),
+    outline = Color(0xFF293B60),
     error = VibeCoral,
     onError = Color.White
 )
@@ -72,7 +72,7 @@ fun VibePlayTheme(
     darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = VibeLightColorScheme
+    val colorScheme = if (darkTheme) VibeDarkColorScheme else VibeLightColorScheme
     MaterialTheme(
         colorScheme = colorScheme,
         typography = VibePlayTypography,
