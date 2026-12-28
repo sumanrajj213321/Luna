@@ -34,7 +34,7 @@ fun ExclusiveRelationshipCard(
     val accent = BondThemes.getPrimaryColor(bond.bondType, bond.level)
     val secondary = when (bond.bondType) {
         BondType.BRO -> Color(0xFFB9DCFF)
-        BondType.BESTIE -> Color(0xFFFFC5DA)
+        BondType.BESTIE -> Color(0xFFE5D9FA)
         BondType.CONFIDENT -> Color(0xFFB8F0F5)
         BondType.LUCKY -> Color(0xFFC9F2DD)
         BondType.CP -> Color(0xFFFFE4EC)
