@@ -242,6 +242,21 @@ export default {
         ).bind(uid, username, avatarUrl, now).run();
         return json({ ok: true });
       }
+      if (request.method === "GET" && url.pathname === "/v1/bff/couple-gifts") {
+        const pair = await env.DB.prepare(
+          "SELECT pair_id FROM relationship_pairs WHERE (user_a = ? OR user_b = ?) AND tag_status = 'ACTIVE' AND active_tag_type = 'COUPLE' LIMIT 1"
+        ).bind(uid, uid).first();
+        if (!pair) return json({ gifts: [] });
+        const gifts = await env.DB.prepare(
+          `SELECT e.gift_id, e.sender_id, e.coin_cost, e.processed_at,
+                  p.username AS sender_name, p.avatar_url AS sender_avatar_url
+           FROM relationship_gift_events e
+           LEFT JOIN public_profiles p ON p.user_id = e.sender_id
+           WHERE e.pair_id = ?
+           ORDER BY e.processed_at DESC LIMIT 20`
+        ).bind(pair.pair_id).all();
+        return json({ gifts: gifts.results || [] });
+      }
       if (request.method === "GET" && url.pathname === "/v1/bff/wallet") {
         const [wallet, rings] = await Promise.all([
           env.DB.prepare("SELECT coin_balance FROM user_wallets WHERE user_id = ?").bind(uid).first(),
