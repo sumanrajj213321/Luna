@@ -810,8 +810,8 @@ fun ProfileScreen(
                                     }
                                     Surface(
                                         shape = RoundedCornerShape(13.dp),
-                                        color = titleStyle.second,
-                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.96f)),
+                                        color = if (darkTheme) Color(0xFF1B2948) else titleStyle.second,
+                                        border = BorderStroke(1.dp, if (darkTheme) Color(0xFF34496F) else Color.White.copy(alpha = 0.96f)),
                                         shadowElevation = 1.dp
                                     ) {
                                         Row(
@@ -821,7 +821,7 @@ fun ProfileScreen(
                                         ) {
                                             Box(
                                                 modifier = Modifier.size(20.dp).clip(CircleShape)
-                                                    .background(Color.White.copy(alpha = 0.82f)),
+                                                    .background(if (darkTheme) Color(0xFF293B60) else Color.White.copy(alpha = 0.82f)),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Text(titleStyle.first, fontSize = 12.sp, color = titleStyle.third, fontWeight = FontWeight.Bold)
@@ -829,7 +829,7 @@ fun ProfileScreen(
                                             Text(
                                                 tag,
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = titleStyle.third,
+                                                color = if (darkTheme) Color(0xFFE6EEFF) else titleStyle.third,
                                                 fontWeight = FontWeight.SemiBold,
                                                 maxLines = 1
                                             )
@@ -1354,7 +1354,7 @@ fun ProfileScreen(
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     shape = RoundedCornerShape(0.dp),
-                    color = Color(0xFFF8F4FA)
+                    color = MaterialTheme.colorScheme.background
                 ) {
                     Column(Modifier.fillMaxSize()) {
                         Row(
@@ -1378,8 +1378,8 @@ fun ProfileScreen(
                                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     VibeCoinIcon(modifier = Modifier.size(30.dp))
                                     Column {
-                                        Text("Coins Balance", fontWeight = FontWeight.Bold, color = Color(0xFF21172B))
-                                        Text("${formatCoinBalance(profile.coinBalance)} coins", style = MaterialTheme.typography.bodySmall, color = Color(0xFF817889))
+                                        Text("Coins Balance", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                        Text("${formatCoinBalance(profile.coinBalance)} coins", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             }
@@ -1446,8 +1446,8 @@ fun ProfileScreen(
                                 ) {
                                     Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VibePink)
                                     Column(Modifier.weight(1f)) {
-                                        Text("Stage gifts and VIP animations", fontWeight = FontWeight.SemiBold, color = Color(0xFF21172B))
-                                        Text("Show animated effects in voice rooms", style = MaterialTheme.typography.bodySmall, color = Color(0xFF817889))
+                                        Text("Stage gifts and VIP animations", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                        Text("Show animated effects in voice rooms", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Switch(checked = roomEffectsEnabled, onCheckedChange = onToggleRoomEffects)
                                 }
