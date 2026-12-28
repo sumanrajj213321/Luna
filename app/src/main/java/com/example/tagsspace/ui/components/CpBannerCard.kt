@@ -1,5 +1,13 @@
 package com.example.tagsspace.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,6 +16,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -134,30 +145,17 @@ fun CpBannerCard(
                 Box(
                     modifier = Modifier
                         .weight(1.2f)
-                        .height(60.dp),
+                        .height(76.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    // Big glowing pink heart with heartbeat icon
-                    Text(
-                        text = "💖",
-                        fontSize = 44.sp,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-
-                    // Floating blue hearts
-                    Text(
-                        text = "💙",
-                        fontSize = 12.sp,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(end = 4.dp)
-                    )
-                    Text(
-                        text = "💙",
-                        fontSize = 10.sp,
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(start = 6.dp)
+                    // Premium animated golden wings extend from both profile photos
+                    // and meet behind the app's original Butterfly Love ring artwork.
+                    AnimatedCoupleWings(modifier = Modifier.fillMaxSize())
+                    Image(
+                        painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
+                        contentDescription = "Butterfly Love ring",
+                        modifier = Modifier.size(58.dp),
+                        contentScale = ContentScale.Fit
                     )
                 }
 
@@ -221,6 +219,74 @@ fun CpBannerCard(
                     fontWeight = FontWeight.Bold
                 )
             }
+        }
+    }
+}
+
+
+@Composable
+private fun AnimatedCoupleWings(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "couple_wings")
+    val shimmer = transition.animateFloat(
+        initialValue = 0.72f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "wing_shimmer"
+    )
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val cy = h * 0.5f
+        val spread = shimmer.value
+        val gold = Brush.linearGradient(
+            colors = listOf(
+                Color(0xFF8A4B08).copy(alpha = 0.92f),
+                Color(0xFFFFD76A).copy(alpha = spread),
+                Color(0xFFFFF1B8).copy(alpha = 0.96f),
+                Color(0xFFC18422).copy(alpha = spread)
+            ),
+            start = androidx.compose.ui.geometry.Offset(0f, 0f),
+            end = androidx.compose.ui.geometry.Offset(w, h)
+        )
+        val wingWidth = w * 0.43f
+        val wingHeight = h * 0.42f
+        val left = Path().apply {
+            moveTo(w * 0.50f, cy)
+            cubicTo(w * 0.39f, cy - wingHeight * 0.95f, w * 0.16f, cy - wingHeight * 1.18f, w * 0.035f, cy - wingHeight * 0.42f)
+            cubicTo(w * 0.12f, cy - wingHeight * 0.08f, w * 0.28f, cy + wingHeight * 0.08f, w * 0.50f, cy)
+            close()
+        }
+        val right = Path().apply {
+            moveTo(w * 0.50f, cy)
+            cubicTo(w * 0.61f, cy - wingHeight * 0.95f, w * 0.84f, cy - wingHeight * 1.18f, w * 0.965f, cy - wingHeight * 0.42f)
+            cubicTo(w * 0.88f, cy - wingHeight * 0.08f, w * 0.72f, cy + wingHeight * 0.08f, w * 0.50f, cy)
+            close()
+        }
+        drawPath(left, gold)
+        drawPath(right, gold)
+        drawPath(left, Color(0xFFFFF0B0).copy(alpha = 0.8f), style = Stroke(width = 1.1.dp.toPx()))
+        drawPath(right, Color(0xFFFFF0B0).copy(alpha = 0.8f), style = Stroke(width = 1.1.dp.toPx()))
+
+        // Delicate feather ribs with a soft animated metallic highlight.
+        for (i in 0..4) {
+            val t = i / 5f
+            val y = cy - wingHeight * (0.78f - t * 0.88f)
+            val endX = w * (0.10f + t * 0.24f)
+            drawLine(
+                color = Color(0xFFFFF7D6).copy(alpha = 0.48f * spread),
+                start = androidx.compose.ui.geometry.Offset(w * 0.48f, cy),
+                end = androidx.compose.ui.geometry.Offset(endX, y),
+                strokeWidth = 0.8.dp.toPx()
+            )
+            drawLine(
+                color = Color(0xFFFFF7D6).copy(alpha = 0.48f * spread),
+                start = androidx.compose.ui.geometry.Offset(w * 0.52f, cy),
+                end = androidx.compose.ui.geometry.Offset(w - endX, y),
+                strokeWidth = 0.8.dp.toPx()
+            )
         }
     }
 }
