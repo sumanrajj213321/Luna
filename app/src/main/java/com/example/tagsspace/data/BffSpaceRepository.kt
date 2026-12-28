@@ -126,6 +126,7 @@ class BffSpaceRepository {
             name = userJson.optString("name").ifBlank { "Yuna user" },
             avatarUrl = userJson.optString("avatarUrl")
         )
+        val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
         val rows = payload.optJSONArray("tags")
         val d1Tags = buildList {
             if (rows != null) for (index in 0 until rows.length()) {
