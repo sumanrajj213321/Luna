@@ -4392,8 +4392,18 @@ private fun showYunaMessageNotification(context: Context, notificationId: Int, t
 
 @Composable
 private fun FamiliarityHeartIndicator(value: Long, modifier: Modifier = Modifier) {
-    val progress = value.coerceIn(0L, 10_000L) / 10_000f
-    val complete = value >= 10_000L
+    // 10,000 familiarity fills the heart to exactly 50%.
+    // Every additional 50,000 crore familiarity adds only 1% water.
+    // Full fill would require 25 lakh crore familiarity.
+    val halfAt = 10_000L
+    val familiarityPerPercent = 50_000L * 10_000_000L // 50,000 crore
+    val extra = (value.coerceAtLeast(0L) - halfAt).coerceAtLeast(0L)
+    val progress = when {
+        value <= 0L -> 0f
+        value < halfAt -> 0.5f * (value.toFloat() / halfAt.toFloat())
+        else -> (0.5 + 0.01 * (extra.toDouble() / familiarityPerPercent.toDouble())).coerceAtMost(1.0).toFloat()
+    }
+    val complete = progress >= 1f
     val transition = rememberInfiniteTransition(label = "familiarity-heart")
     val wavePhase by transition.animateFloat(0f, 2f * Math.PI.toFloat(), infiniteRepeatable(tween(1900), RepeatMode.Restart), label = "heart-wave")
     val glow by transition.animateFloat(0.45f, 0.95f, infiniteRepeatable(tween(1250), RepeatMode.Reverse), label = "heart-glow")
