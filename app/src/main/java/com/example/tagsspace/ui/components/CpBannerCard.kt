@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.tagsspace.model.ExclusiveBond
 import com.example.tagsspace.theme.BondThemes
+import com.example.ui.components.VibeAvatar
 
 @Composable
 fun CpBannerCard(
@@ -109,10 +110,10 @@ fun CpBannerCard(
                             .clip(CircleShape)
                             .background(Color(0xFFE2E8F0))
                     ) {
-                        AsyncImage(
-                            model = bond.partnerA.avatarUrl,
-                            contentDescription = bond.partnerA.name,
-                            contentScale = ContentScale.Crop,
+                        VibeAvatar(
+                            avatarUrl = bond.partnerA.avatarUrl,
+                            username = bond.partnerA.name,
+                            size = 52.dp,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -173,10 +174,10 @@ fun CpBannerCard(
                             .clip(CircleShape)
                             .background(Color(0xFFE2E8F0))
                     ) {
-                        AsyncImage(
-                            model = bond.partnerB.avatarUrl,
-                            contentDescription = bond.partnerB.name,
-                            contentScale = ContentScale.Crop,
+                        VibeAvatar(
+                            avatarUrl = bond.partnerB.avatarUrl,
+                            username = bond.partnerB.name,
+                            size = 52.dp,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
