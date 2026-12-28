@@ -242,6 +242,13 @@ export default {
         ).bind(uid, username, avatarUrl, now).run();
         return json({ ok: true });
       }
+      if (request.method === "GET" && url.pathname === "/v1/bff/wallet") {
+        const [wallet, rings] = await Promise.all([
+          env.DB.prepare("SELECT coin_balance FROM user_wallets WHERE user_id = ?").bind(uid).first(),
+          env.DB.prepare("SELECT ring_id FROM user_relationship_rings WHERE user_id = ? ORDER BY purchased_at DESC").bind(uid).all()
+        ]);
+        return json({ coinBalance: wallet?.coin_balance ?? null, rings: (rings.results || []).map(row => row.ring_id) });
+      }
       if (request.method === "POST" && url.pathname === "/v1/bff/rings/purchase") {
         return await purchaseCoupleRing(env, uid);
       }
