@@ -6,6 +6,8 @@ import com.example.tagsspace.model.BondTag
 import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.BondUser
 import com.example.tagsspace.model.GiftItem
+import com.example.tagsspace.model.CoinGift
+import com.google.firebase.firestore.FieldValue
 import com.example.tagsspace.theme.BondThemes
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -281,6 +283,131 @@ class BffSpaceRepository {
         val ringArray = payload.optJSONArray("rings")
         val ringIds = buildSet { if (ringArray != null) for (i in 0 until ringArray.length()) ringArray.optString(i).takeIf { it.isNotBlank() }?.let(::add) }
         return BffWallet(balance, ringIds)
+    }
+
+    suspend fun sendCoupleGift(currentUserId: String, partnerId: String, partnerName: String, gift: CoinGift) {
+        val user = FirebaseAuth.getInstance().currentUser ?: error("Please sign in again.")
+        check(user.uid == currentUserId && partnerId.isNotBlank() && partnerId != currentUserId) { "Invalid couple gift recipient." }
+        require(gift.id.startsWith("gift_") && gift.coinCost > 0L) { "Invalid gift selection." }
+        val db = FirebaseFirestore.getInstance()
+        val senderRef = db.collection("users").document(currentUserId)
+        val recipientRef = db.collection("users").document(partnerId)
+        val giftRef = db.collection("gift_transactions").document()
+        db.runTransaction { tx ->
+            val sender = tx.get(senderRef)
+            val recipient = tx.get(recipientRef)
+            require(sender.exists() && recipient.exists()) { "Couple profile not found." }
+            val balance = sender.getLong("coinBalance") ?: 0L
+            require(balance >= gift.coinCost) { "Not enough coins for ${'
+        val user = FirebaseAuth.getInstance().currentUser
+            ?: error("Your session expired. Please sign in again.")
+        check(user.uid == currentUserId) { "BFF gift identity mismatch." }
+        val token = user.getIdToken(false).await().token
+            ?: error("Could not verify your session.")
+        val request = Request.Builder()
+            .url(BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/couple-gifts")
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .get().build()
+        val payload = withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val message = runCatching { JSONObject(body).optString("error") }.getOrNull()
+                    throw IllegalStateException(message?.takeIf { it.isNotBlank() }
+                        ?: "Couple gifts unavailable (HTTP ${response.code}).")
+                }
+                JSONObject(body)
+            }
+        }
+        val rows = payload.optJSONArray("gifts")
+        val gifts = buildList {
+            if (rows != null) for (i in 0 until rows.length()) {
+                val row = rows.optJSONObject(i) ?: continue
+                val coins = row.optLong("coin_cost", 0L).coerceAtLeast(0L)
+                val epoch = row.optLong("processed_at", 0L)
+                val sentAt = if (epoch > 0L) dateFormat.format(Date(epoch * 1000L)) else "Recently"
+                add(GiftItem(
+                    id = row.optString("gift_id"),
+                    senderName = row.optString("sender_name").ifBlank { "Yuna user" },
+                    senderAvatar = row.optString("sender_avatar_url"),
+                    giftName = row.optString("gift_name").ifBlank { "Gift" },
+                    giftImageUrl = row.optString("gift_image_url"),
+                    sentAt = sentAt,
+                    giftValue = coins
+                ))
+            }
+        }
+        return CoupleGiftHistory(
+            gifts = gifts,
+            blessingTotal = payload.optLong("blessingTotal", 0L).coerceAtLeast(0L),
+            blessingGiftCount = payload.optLong("blessingGiftCount", 0L).coerceAtLeast(0L)
+        )
+    }
+
+    suspend fun loadCoupleCover(currentUserId: String): String {
+        val user = FirebaseAuth.getInstance().currentUser ?: error("Please sign in again.")
+        check(user.uid == currentUserId) { "Couple cover identity mismatch." }
+        val token = user.getIdToken(false).await().token ?: error("Could not verify your session.")
+        val request = Request.Builder()
+            .url(BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/couple-cover")
+            .header("Authorization", "Bearer $token").get().build()
+        return withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw IllegalStateException(
+                    runCatching { JSONObject(body).optString("error") }.getOrNull()
+                        ?.takeIf { it.isNotBlank() } ?: "Could not load Couple Home cover."
+                )
+                JSONObject(body).optString("coverImageUrl")
+            }
+        }
+    }
+
+    suspend fun uploadAndSaveCoupleCover(currentUserId: String, coupleId: String, imageUri: Uri): String {
+        val user = FirebaseAuth.getInstance().currentUser ?: error("Please sign in again.")
+        check(user.uid == currentUserId) { "Couple cover identity mismatch." }
+        val safePair = coupleId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        val fileRef = FirebaseStorage.getInstance().reference
+            .child("profile-covers/$currentUserId/couple_$safePair.jpg")
+        fileRef.putFile(imageUri).await()
+        val downloadUrl = fileRef.downloadUrl.await().toString()
+        val token = user.getIdToken(false).await().token ?: error("Could not verify your session.")
+        val body = JSONObject().put("coverImageUrl", downloadUrl).toString()
+        val request = Request.Builder()
+            .url(BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/couple-cover")
+            .header("Authorization", "Bearer $token")
+            .header("Content-Type", "application/json")
+            .put(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val responseBody = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw IllegalStateException(
+                    runCatching { JSONObject(responseBody).optString("error") }.getOrNull()
+                        ?.takeIf { it.isNotBlank() } ?: "Could not save Couple Home cover."
+                )
+            }
+        }
+        return downloadUrl
+    }
+
+    private companion object {
+        val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
+    }
+}
+}{gift.name}." }
+            val senderName = (sender.getString("username") ?: sender.getString("displayName") ?: user.displayName ?: "Yuna user").take(60)
+            val safePartnerName = (recipient.getString("username") ?: recipient.getString("displayName") ?: partnerName).take(60)
+            val sentCount = sender.getLong("totalGiftsSent") ?: 0L
+            val sentCoins = sender.getLong("totalGiftCoinsSent") ?: 0L
+            val receivedCount = recipient.getLong("totalGiftsReceived") ?: 0L
+            val receivedCoins = recipient.getLong("totalGiftCoinsReceived") ?: 0L
+            tx.update(senderRef, mapOf("coinBalance" to (balance - gift.coinCost), "totalGiftsSent" to (sentCount + 1L), "totalGiftCoinsSent" to (sentCoins + gift.coinCost), "lastGiftTransactionId" to giftRef.id, "updatedAt" to FieldValue.serverTimestamp()))
+            tx.update(recipientRef, mapOf("totalGiftsReceived" to (receivedCount + 1L), "totalGiftCoinsReceived" to (receivedCoins + gift.coinCost), "lastGiftTransactionId" to giftRef.id, "updatedAt" to FieldValue.serverTimestamp()))
+            tx.set(giftRef, mapOf("senderId" to currentUserId, "senderName" to senderName, "recipientId" to partnerId, "recipientName" to safePartnerName, "giftId" to gift.id, "giftName" to gift.name.take(60), "coinCost" to gift.coinCost, "quantity" to 1L, "participantIds" to listOf(currentUserId, partnerId), "createdAt" to FieldValue.serverTimestamp()))
+            null
+        }.await()
     }
 
     suspend fun loadRecentCoupleGifts(currentUserId: String): CoupleGiftHistory {
