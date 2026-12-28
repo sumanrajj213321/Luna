@@ -14,16 +14,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.components.VibeAvatar
 import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.ExclusiveBond
+import com.example.tagsspace.theme.BondThemes
+import com.example.ui.components.VibeAvatar
 
 @Composable
 fun ExclusiveRelationshipCard(
@@ -31,156 +31,145 @@ fun ExclusiveRelationshipCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val accent = BondThemes.getPrimaryColor(bond.bondType, bond.level)
+    val secondary = when (bond.bondType) {
+        BondType.BRO -> Color(0xFFB9DCFF)
+        BondType.BESTIE -> Color(0xFFFFC5DA)
+        BondType.CONFIDENT -> Color(0xFFB8F0F5)
+        BondType.LUCKY -> Color(0xFFC9F2DD)
+        BondType.CP -> Color(0xFFFFE4EC)
+    }
+    val cardBackground = Brush.linearGradient(
+        colors = listOf(secondary.copy(alpha = 0.82f), Color.White, secondary.copy(alpha = 0.52f))
+    )
+    val title = when (bond.bondType) {
+        BondType.BRO -> "BRO"
+        BondType.BESTIE -> "BESTIE"
+        BondType.CONFIDENT -> "CONFIDANT"
+        BondType.LUCKY -> "SIBLINGS"
+        BondType.CP -> "COUPLE"
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(130.dp)
-            .shadow(
-                elevation = 6.dp,
-                shape = RoundedCornerShape(20.dp),
-                spotColor = Color(0xFF9333EA)
-            )
+            .shadow(6.dp, RoundedCornerShape(20.dp), spotColor = accent.copy(alpha = 0.35f))
             .clip(RoundedCornerShape(20.dp))
+            .background(cardBackground)
+            .border(2.dp, accent.copy(alpha = 0.58f), RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        // Space / Nebula Background Image with dark purple fallback
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFF1E1035))
-        )
-
-        // Cosmic gradient overlay
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0x660F0722),
-                            Color(0xCC1E1035)
-                        )
-                    )
-                )
-        )
-
-        // Top-Right Label: "Exclusive relationship"
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 10.dp, end = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = bond.title.ifEmpty { "Exclusive relationship" },
-                color = Color.White.copy(alpha = 0.95f),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                fontStyle = FontStyle.Italic,
-                fontFamily = FontFamily.Serif
-            )
             Box(
                 modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFC084FC))
-            )
-        }
-
-        // Avatars linked by puzzle connector
-        Row(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 20.dp, top = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            // Partner A
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .size(50.dp)
-                        .shadow(4.dp, CircleShape)
-                        .border(2.dp, Color(0xFFC084FC), CircleShape)
-                        .clip(CircleShape)
-                        .background(Color(0xFF332050))
-                ) {
-                    VibeAvatar(
-                        avatarUrl = bond.partnerA.avatarUrl.ifBlank { "firestore-avatar://${bond.partnerA.id}" },
-                        username = bond.partnerA.name,
-                        size = 46.dp,
-                        modifier = Modifier.fillMaxSize()
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(accent, accent.copy(alpha = 0.72f), secondary)
+                        )
                     )
-                }
-                Spacer(modifier = Modifier.height(2.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.9f), RoundedCornerShape(50))
+                    .padding(horizontal = 17.dp, vertical = 3.dp)
+            ) {
                 Text(
-                    text = bond.partnerA.name,
+                    text = "←—— $title LV${bond.level.coerceAtLeast(1)} ——→",
                     color = Color.White,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 0.6.sp
                 )
             }
 
-            // Glowing Puzzle Connector
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+            Spacer(Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .shadow(6.dp, CircleShape, spotColor = Color(0xFFA855F7))
-                        .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                listOf(Color(0xFFA855F7), Color(0xFF7E22CE))
-                            )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .shadow(4.dp, CircleShape)
+                            .border(2.5.dp, accent, CircleShape)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE2E8F0))
+                    ) {
+                        VibeAvatar(
+                            avatarUrl = bond.partnerA.avatarUrl.ifBlank { "firestore-avatar://${bond.partnerA.id}" },
+                            username = bond.partnerA.name,
+                            size = 52.dp,
+                            modifier = Modifier.fillMaxSize()
                         )
-                        .border(1.5.dp, Color(0xFFE9D5FF), CircleShape),
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = bond.partnerA.name,
+                        color = accent,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontStyle = FontStyle.Italic,
+                        fontFamily = FontFamily.Serif,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Box(
+                    modifier = Modifier.weight(1.2f).height(76.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    BondEmblemIcon(type = bond.bondType, size = 22.dp)
+                    BondEmblemIcon(type = bond.bondType, size = 62.dp)
                 }
-                if (!bond.customQuote.isNullOrEmpty()) {
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .shadow(4.dp, CircleShape)
+                            .border(2.5.dp, accent, CircleShape)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE2E8F0))
+                    ) {
+                        VibeAvatar(
+                            avatarUrl = bond.partnerB.avatarUrl.ifBlank { "firestore-avatar://${bond.partnerB.id}" },
+                            username = bond.partnerB.name,
+                            size = 52.dp,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        text = bond.customQuote,
-                        color = Color(0xFFE9D5FF),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
+                        text = bond.partnerB.name,
+                        color = accent,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontStyle = FontStyle.Italic,
+                        fontFamily = FontFamily.Serif,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            // Partner B
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .size(50.dp)
-                        .shadow(4.dp, CircleShape)
-                        .border(2.dp, Color(0xFFF472B6), CircleShape)
-                        .clip(CircleShape)
-                        .background(Color(0xFF332050))
-                ) {
-                    VibeAvatar(
-                        avatarUrl = bond.partnerB.avatarUrl.ifBlank { "firestore-avatar://${bond.partnerB.id}" },
-                        username = bond.partnerB.name,
-                        size = 46.dp,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = bond.partnerB.name,
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Together ${bond.daysTogether} days ✨",
+                color = accent,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
