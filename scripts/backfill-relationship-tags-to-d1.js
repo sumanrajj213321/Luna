@@ -53,7 +53,9 @@ async function main() {
       profiles.set(doc.id, {
         username: safeText(p.username || p.displayName, "Yuna user").slice(0, 80) || "Yuna user",
         avatar: /^https:\/\//i.test(safeText(p.avatarUrl)) ? safeText(p.avatarUrl) : "",
-        updated: epoch(p.updatedAt) || Math.floor(Date.now() / 1000)
+        updated: epoch(p.updatedAt) || Math.floor(Date.now() / 1000),
+        coinBalance: Math.max(0, Number.isSafeInteger(p.coinBalance) ? p.coinBalance : 0),
+        rings: Array.isArray(p.ownedRelationshipRingIds) ? [...new Set(p.ownedRelationshipRingIds.filter(x => typeof x === "string" && x.trim()))] : []
       });
     }
     scannedProfiles += page.size;
@@ -89,12 +91,19 @@ async function main() {
       [uid, profile.username, profile.avatar, profile.updated]
     );
   }
+  // Seed only missing wallet rows; preserve any balance already managed in D1.
+  for (const [uid, profile] of profiles) {
+    await d1("INSERT OR IGNORE INTO user_wallets (user_id, coin_balance, updated_at) VALUES (?, ?, ?)", [uid, profile.coinBalance, profile.updated]);
+    for (const ringId of profile.rings) {
+      await d1("INSERT OR IGNORE INTO user_relationship_rings (user_id, ring_id, purchased_at) VALUES (?, ?, ?)", [uid, ringId, profile.updated]);
+    }
+  }
   for (const row of rows) {
     await d1(
       "INSERT INTO relationship_public_tags (tag_id, user_a, user_b, tag_type, status, intimacy_points, started_at, updated_at) VALUES (?, ?, ?, ?, 'ACTIVE', ?, ?, ?) ON CONFLICT(tag_id) DO UPDATE SET user_a=excluded.user_a, user_b=excluded.user_b, tag_type=excluded.tag_type, status='ACTIVE', intimacy_points=excluded.intimacy_points, started_at=excluded.started_at, updated_at=excluded.updated_at",
       [row.id, row.a, row.b, row.type, row.points, row.started, row.updated]
     );
   }
-  console.log(JSON.stringify({ completed: true, profilesUpserted: profiles.size, tagsUpserted: rows.length }));
+  console.log(JSON.stringify({ completed: true, profilesUpserted: profiles.size, walletsSeeded: profiles.size, ringsSeeded: [...profiles.values()].reduce((count, profile) => count + profile.rings.length, 0), tagsUpserted: rows.length }));
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
