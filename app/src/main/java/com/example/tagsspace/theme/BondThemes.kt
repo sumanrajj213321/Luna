@@ -37,7 +37,7 @@ object BondThemes {
     val CpPrimary = Color(0xFFDA7B93)
     val CpSecondary = Color(0xFFE9A8B8)
     val CpCardGradient = Brush.linearGradient(
-        colors = listOf(Color(0xFFDA7B93), Color(0xFFDA7B93))
+        colors = listOf(Color(0xFFF2B6C5), Color(0xFFDA7B93), Color(0xFFC96A85))
     )
     val CpRibbonGradient = Brush.horizontalGradient(
         colors = listOf(Color(0xFF8F5C9F), Color(0xFFB66E9A), Color(0xFFDA7B93))
@@ -52,6 +52,8 @@ object BondThemes {
     )
 
     fun getCardGradient(type: BondType, level: Int = 1): Brush {
+        // Couple keeps its signature rose-pink palette at every level.
+        if (type == BondType.CP) return CpCardGradient
         if (level >= 16) {
             return MythicTierGradient
         }
@@ -65,6 +67,8 @@ object BondThemes {
     }
 
     fun getPrimaryColor(type: BondType, level: Int = 1): Color {
+        // Do not replace Couple's rose border with the generic mythic tier color.
+        if (type == BondType.CP) return CpPrimary
         if (level >= 16) {
             return Color(0xFFEC4899)
         }
