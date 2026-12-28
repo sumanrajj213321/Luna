@@ -1302,6 +1302,26 @@ private fun QuickProfileAction(
     }
 }
 
+
+private fun publicProfileCount(value: Long): String = when {
+    value >= 1_000_000_000L -> String.format(java.util.Locale.US, "%.1fB", value / 1_000_000_000.0)
+    value >= 1_000_000L -> String.format(java.util.Locale.US, "%.1fM", value / 1_000_000.0)
+    value >= 1_000L -> String.format(java.util.Locale.US, "%.1fK", value / 1_000.0)
+    else -> value.coerceAtLeast(0L).toString()
+}
+
+@Composable
+private fun PublicProfileStat(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center) {
+        Text(value, style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Black,
+            maxLines = 1, softWrap = false)
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+}
+
 @Composable
 fun PublicProfileSheet(
     targetUser: UserProfile,
@@ -1781,14 +1801,11 @@ fun PublicProfileSheet(
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    ProfileStat(value = formatGiftCount(targetUser.totalGiftCoinsReceived.coerceAtLeast(0L)),
-                        label = "Total Gifts", modifier = Modifier.weight(1f))
+                    PublicProfileStat(value = publicProfileCount(targetUser.totalGiftCoinsReceived), label = "Total Gifts", modifier = Modifier.weight(1f))
                     Box(Modifier.width(1.dp).height(38.dp).background(Color(0xFFB45CFF)))
-                    ProfileStat(value = formatGiftCount(targetUser.followersCount.coerceAtLeast(0L)),
-                        label = "Followers", modifier = Modifier.weight(1f))
+                    PublicProfileStat(value = publicProfileCount(targetUser.followersCount), label = "Followers", modifier = Modifier.weight(1f))
                     Box(Modifier.width(1.dp).height(38.dp).background(Color(0xFFB45CFF)))
-                    ProfileStat(value = formatGiftCount(targetUser.followingCount.coerceAtLeast(0L)),
-                        label = "Following", modifier = Modifier.weight(1f))
+                    PublicProfileStat(value = publicProfileCount(targetUser.followingCount), label = "Following", modifier = Modifier.weight(1f))
                 }
             }
             if (targetUser.bio.isNotBlank()) {
