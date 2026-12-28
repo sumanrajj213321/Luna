@@ -25,6 +25,10 @@ import java.util.concurrent.TimeUnit
  * Loads the signed-in user's BFF profile and relationship cards from the
  * authenticated Yuna D1 API. Firestore is deliberately not used for these reads.
  */
+data class BffWallet(
+    val coinBalance: Long?,
+    val ownedRingIds: Set<String>
+)
 class BffSpaceRepository {
     private val client = OkHttpClient.Builder()
         .callTimeout(20, TimeUnit.SECONDS)
@@ -162,6 +166,33 @@ class BffSpaceRepository {
             exclusiveBond = null,
             tags = tags
         )
+    }
+
+    suspend fun loadWallet(currentUserId: String): BffWallet {
+        val user = FirebaseAuth.getInstance().currentUser
+            ?: error("Your session expired. Please sign in again.")
+        check(user.uid == currentUserId) { "BFF wallet identity mismatch." }
+        val token = user.getIdToken(false).await().token
+            ?: error("Could not verify your session.")
+        val request = Request.Builder()
+            .url(BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/wallet")
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .get().build()
+        val payload = withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val message = runCatching { JSONObject(body).optString("error") }.getOrNull()
+                    throw IllegalStateException(message?.takeIf { it.isNotBlank() } ?: "BFF wallet unavailable (HTTP ${response.code}).")
+                }
+                JSONObject(body)
+            }
+        }
+        val balance = if (payload.isNull("coinBalance")) null else payload.optLong("coinBalance").coerceAtLeast(0L)
+        val ringArray = payload.optJSONArray("rings")
+        val ringIds = buildSet { if (ringArray != null) for (i in 0 until ringArray.length()) ringArray.optString(i).takeIf { it.isNotBlank() }?.let(::add) }
+        return BffWallet(balance, ringIds)
     }
 
     private companion object {
