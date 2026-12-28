@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -244,7 +245,7 @@ fun CoupleHomeScreen(
                                         .background(Color(0xFFF43F5E)),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(text = "❤️", fontSize = 10.sp)
+                                    Icon(imageVector = Icons.Default.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
                                 }
                                 Column(horizontalAlignment = Alignment.Start) {
                                     val currentLoveLevel = BondThemes.calculateCpLevelFromExp(data.lovePoints)
@@ -283,7 +284,7 @@ fun CoupleHomeScreen(
                                         .background(Color(0xFFF59E0B)),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(text = "🎁", fontSize = 10.sp)
+                                    Icon(imageVector = Icons.Default.CardGiftcard, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
                                 }
                                 Column(horizontalAlignment = Alignment.Start) {
                                     Text(
