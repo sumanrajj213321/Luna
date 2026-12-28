@@ -1,9 +1,15 @@
 package com.example.tagsspace.ui.screens
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -49,6 +55,7 @@ fun CoupleHomeScreen(
     userCoinBalance: Long,
     onSendGift: (CoinGift) -> Unit,
     onTopUpCoins: () -> Unit,
+    onCoverSelected: (Uri) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -57,6 +64,12 @@ fun CoupleHomeScreen(
     var selectedTab by remember { mutableStateOf(CoupleHomeTab.RING_BOX) }
     var ringsList by remember { mutableStateOf(data.rings) }
     var showSendGiftDialog by remember { mutableStateOf(false) }
+    var coverScale by remember { mutableFloatStateOf(1f) }
+    var coverOffsetX by remember { mutableFloatStateOf(0f) }
+    var coverOffsetY by remember { mutableFloatStateOf(0f) }
+    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) { coverScale = 1f; coverOffsetX = 0f; coverOffsetY = 0f; onCoverSelected(uri) }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -103,13 +116,32 @@ fun CoupleHomeScreen(
         ) {
             // Cozy Night Romantic Window Background
             AsyncImage(
-                model = "https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=1200",
+                model = data.coverImageUrl.ifBlank { "https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=1200" },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(260.dp)
+                    .graphicsLayer {
+                        scaleX = coverScale
+                        scaleY = coverScale
+                        translationX = coverOffsetX
+                        translationY = coverOffsetY
+                    }
+                    .pointerInput(Unit) {
+                        detectTransformGestures { _, pan, zoom, _ ->
+                            coverScale = (coverScale * zoom).coerceIn(1f, 4f)
+                            coverOffsetX += pan.x
+                            coverOffsetY += pan.y
+                        }
+                    }
             )
+            TextButton(
+                onClick = { coverPicker.launch("image/*") },
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 12.dp)
+            ) {
+                Text("Change cover", color = Color.White, fontWeight = FontWeight.Bold)
+            }
 
             // Night sky gradient scrim
             Box(
