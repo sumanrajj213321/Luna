@@ -4392,11 +4392,11 @@ private fun showYunaMessageNotification(context: Context, notificationId: Int, t
 
 @Composable
 private fun FamiliarityHeartIndicator(value: Long, modifier: Modifier = Modifier) {
-    // 10,000 familiarity fills the heart to exactly 50%.
-    // Every additional 50,000 crore familiarity adds only 1% water.
-    // Full fill would require 25 lakh crore familiarity.
+    // 10,000 familiarity fills the heart to 50%.
+    // Each additional 50 lakh familiarity adds exactly 1%.
+    // It therefore takes 50 x 50 lakh familiarity beyond halfway to fill.
     val halfAt = 10_000L
-    val familiarityPerPercent = 50_000L * 10_000_000L // 50,000 crore
+    val familiarityPerPercent = 5_000_000L // 50 lakh
     val extra = (value.coerceAtLeast(0L) - halfAt).coerceAtLeast(0L)
     val progress = when {
         value <= 0L -> 0f
