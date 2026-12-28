@@ -74,7 +74,7 @@ fun TagCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val currentLevel = BondThemes.calculateLevelFromPoints(tag.intimacyPoints)
+    val currentLevel = tag.level.coerceAtLeast(1)
     val gradient = BondThemes.getCardGradient(tag.bondType, currentLevel)
     val showerTransition = rememberInfiniteTransition(label = "crystal_shower")
     val showerProgress by showerTransition.animateFloat(
@@ -229,7 +229,7 @@ fun TagCard(
                             .background(Color.White)
                     ) {
                         VibeAvatar(
-                            avatarUrl = tag.avatarUrl,
+                            avatarUrl = tag.avatarUrl.ifBlank { "firestore-avatar://${tag.userId}" },
                             username = tag.name,
                             size = 32.dp,
                             modifier = Modifier.fillMaxSize()
