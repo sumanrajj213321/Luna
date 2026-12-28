@@ -181,7 +181,7 @@ fun CoupleHomeScreen(
                                     .clip(CircleShape)
                             ) {
                                 VibeAvatar(
-                                    avatarUrl = data.partnerA.avatarUrl,
+                                    avatarUrl = data.partnerA.avatarUrl.ifBlank { "firestore-avatar://${data.partnerA.id}" },
                                     username = data.partnerA.name,
                                     size = 44.dp,
                                     modifier = Modifier.fillMaxSize()
@@ -203,7 +203,7 @@ fun CoupleHomeScreen(
                                     .clip(CircleShape)
                             ) {
                                 VibeAvatar(
-                                    avatarUrl = data.partnerB.avatarUrl,
+                                    avatarUrl = data.partnerB.avatarUrl.ifBlank { "firestore-avatar://${data.partnerB.id}" },
                                     username = data.partnerB.name,
                                     size = 44.dp,
                                     modifier = Modifier.fillMaxSize()
