@@ -95,11 +95,65 @@ async function main() {
       activeType: status === "ACTIVE" && ["COUPLE", "BRO", "BESTIE", "CONFIDANT"].includes(tagType) ? tagType : null,
       status,
       acceptedType: ["COUPLE", "BRO", "BESTIE", "CONFIDANT"].includes(acceptedType) ? acceptedType : null,
+      pendingInviteId: safeText(pair.pendingInviteId, "") || null,
+      pendingInviterId: safeText(pair.invitedBy, "") || null,
+      pendingInvitedTo: safeText(pair.invitedTo, "") || null,
       ringId: safeText(pair.ringId, "") || null,
       cooldown: epoch(pair.cooldownUntil),
       updated: epoch(pair.updatedAt) || Math.floor(Date.now() / 1000)
     });
   }
+  // Prepare the remaining BFF write-model collections in the same migration.
+  const inviteSnapshot = await db.collection("relationship_invites").get();
+  const inviteRows = inviteSnapshot.docs.map(doc => {
+    const x = doc.data();
+    const status = safeText(x.status, "PENDING").toUpperCase();
+    if (!profiles.has(safeText(x.inviterId)) || !profiles.has(safeText(x.invitedTo)) ||
+        !["PENDING", "ACCEPTED", "REJECTED", "EXPIRED", "CANCELLED"].includes(status)) return null;
+    const created = epoch(x.createdAt) || Math.floor(Date.now() / 1000);
+    return {
+      id: doc.id, pair: safeText(x.pairId), inviter: safeText(x.inviterId),
+      invited: safeText(x.invitedTo), type: safeText(x.tagType).toUpperCase(),
+      ring: safeText(x.ringId) || null, message: safeText(x.proposalMessage),
+      status, created, expires: epoch(x.expiresAt) || created + 48 * 60 * 60,
+      responded: epoch(x.respondedAt)
+    };
+  }).filter(x => x && x.pair && ["COUPLE", "BRO", "BESTIE", "CONFIDENT"].includes(x.type));
+
+  const linkSnapshot = await db.collection("relationship_links").get();
+  const linkRows = linkSnapshot.docs.map(doc => {
+    const x = doc.data();
+    if (!profiles.has(doc.id) || !profiles.has(safeText(x.partnerId)) ||
+        !["COUPLE", "BRO", "BESTIE", "CONFIDENT"].includes(safeText(x.tagType).toUpperCase())) return null;
+    const updated = epoch(x.updatedAt) || Math.floor(Date.now() / 1000);
+    return { user: doc.id, partner: safeText(x.partnerId), type: safeText(x.tagType).toUpperCase(),
+      ring: safeText(x.ringId) || null, started: epoch(x.startedAt) || updated, updated };
+  }).filter(Boolean);
+
+  const lockSnapshot = await db.collection("relationship_couple_locks").get();
+  const lockRows = lockSnapshot.docs.map(doc => {
+    const x = doc.data();
+    if (!profiles.has(doc.id) || !profiles.has(safeText(x.partnerId)) || !safeText(x.pairId)) return null;
+    return { user: doc.id, partner: safeText(x.partnerId), pair: safeText(x.pairId),
+      created: epoch(x.createdAt) || Math.floor(Date.now() / 1000) };
+  }).filter(Boolean);
+
+  const giftEventSnapshot = await db.collection("relationship_gift_events").get();
+  const giftEventRows = [];
+  for (const doc of giftEventSnapshot.docs) {
+    const event = doc.data();
+    const giftId = safeText(event.giftId, doc.id);
+    const giftSnap = await db.collection("gift_transactions").doc(giftId).get();
+    if (!giftSnap.exists) continue;
+    const gift = giftSnap.data();
+    const sender = safeText(gift.senderId), recipient = safeText(gift.recipientId);
+    const cost = Number(gift.coinCost);
+    if (!profiles.has(sender) || !profiles.has(recipient) || sender === recipient ||
+        !Number.isSafeInteger(cost) || cost <= 0) continue;
+    giftEventRows.push({ id: giftId, pair: safeText(event.pairId), sender, recipient,
+      cost, processed: epoch(event.processedAt) || Math.floor(Date.now() / 1000) });
+  }
+
   const tagSnapshot = await db.collection("relationship_public_tags").get();
   const rows = [];
   for (const doc of tagSnapshot.docs) {
@@ -117,7 +171,7 @@ async function main() {
     rows.push({ id: doc.id, a, b, type, points, started, updated: epoch(tag.updatedAt) || Math.floor(Date.now()/1000) });
   }
 
-  console.log(JSON.stringify({ mode: MODE, usersScanned: scannedProfiles, followEdgesPrepared: followRows.length, relationshipPairsPrepared: pairRows.length, activeTagsPrepared: rows.length }, null, 2));
+  console.log(JSON.stringify({ mode: MODE, usersScanned: scannedProfiles, followEdgesPrepared: followRows.length, relationshipPairsPrepared: pairRows.length, invitesPrepared: inviteRows.length, linksPrepared: linkRows.length, coupleLocksPrepared: lockRows.length, giftEventsPrepared: giftEventRows.length, activeTagsPrepared: rows.length }, null, 2));
   if (MODE === "dry-run") {
     console.log("Dry-run only; no D1 writes performed.");
     return;
@@ -144,8 +198,33 @@ async function main() {
   }
   for (const pair of pairRows) {
     await d1(
-      "INSERT OR IGNORE INTO relationship_pairs (pair_id, user_a, user_b, total_gift_coins, familiarity_points, intimacy_level, active_tag_type, tag_status, accepted_tag_type, ring_id, cooldown_until, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [pair.id, pair.a, pair.b, pair.total, pair.familiarity, pair.level, pair.activeType, pair.status, pair.acceptedType, pair.ringId, pair.cooldown, pair.updated]
+      "INSERT OR IGNORE INTO relationship_pairs (pair_id, user_a, user_b, total_gift_coins, familiarity_points, intimacy_level, active_tag_type, tag_status, accepted_tag_type, pending_invite_id, pending_inviter_id, pending_invited_to, ring_id, cooldown_until, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [pair.id, pair.a, pair.b, pair.total, pair.familiarity, pair.level, pair.activeType, pair.status, pair.acceptedType, pair.pendingInviteId, pair.pendingInviterId, pair.pendingInvitedTo, pair.ringId, pair.cooldown, pair.updated]
+    );
+  }
+  for (const invite of inviteRows) {
+    await d1(
+      "INSERT OR IGNORE INTO relationship_invites (invite_id, pair_id, inviter_id, invited_to, tag_type, ring_id, proposal_message, status, created_at, expires_at, responded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [invite.id, invite.pair, invite.inviter, invite.invited, invite.type, invite.ring, invite.message, invite.status, invite.created, invite.expires, invite.responded]
+    );
+  }
+  for (const link of linkRows) {
+    await d1(
+      "INSERT OR IGNORE INTO relationship_links (user_id, partner_id, tag_type, ring_id, started_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+      [link.user, link.partner, link.type, link.ring, link.started, link.updated]
+    );
+  }
+  for (const lock of lockRows) {
+    await d1(
+      "INSERT OR IGNORE INTO relationship_couple_locks (user_id, partner_id, pair_id, created_at) VALUES (?, ?, ?, ?)",
+      [lock.user, lock.partner, lock.pair, lock.created]
+    );
+  }
+  for (const gift of giftEventRows) {
+    if (!gift.pair) continue;
+    await d1(
+      "INSERT OR IGNORE INTO relationship_gift_events (gift_id, pair_id, sender_id, recipient_id, coin_cost, processed_at) VALUES (?, ?, ?, ?, ?, ?)",
+      [gift.id, gift.pair, gift.sender, gift.recipient, gift.cost, gift.processed]
     );
   }
   for (const row of rows) {
@@ -154,6 +233,6 @@ async function main() {
       [row.id, row.a, row.b, row.type, row.points, row.started, row.updated]
     );
   }
-  console.log(JSON.stringify({ completed: true, profilesUpserted: profiles.size, walletsSeeded: profiles.size, relationshipPairsSeeded: pairRows.length, followEdgesSeeded: followRows.length, ringsSeeded: [...profiles.values()].reduce((count, profile) => count + profile.rings.length, 0), tagsUpserted: rows.length }));
+  console.log(JSON.stringify({ completed: true, profilesUpserted: profiles.size, walletsSeeded: profiles.size, relationshipPairsSeeded: pairRows.length, followEdgesSeeded: followRows.length, invitesSeeded: inviteRows.length, linksSeeded: linkRows.length, coupleLocksSeeded: lockRows.length, giftEventsSeeded: giftEventRows.length, ringsSeeded: [...profiles.values()].reduce((count, profile) => count + profile.rings.length, 0), tagsUpserted: rows.length }));
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
