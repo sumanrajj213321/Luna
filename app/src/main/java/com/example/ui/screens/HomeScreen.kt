@@ -1156,8 +1156,8 @@ private fun HomeQuickActionTile(
             .clickable(onClick = onClick)
             .testTag("home_quick_action_${title.lowercase().replace(" ", "_")}"),
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFFF7F6FA),
-        border = BorderStroke(1.dp, Color(0xFFE6E3EB))
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 6.dp),
@@ -1177,7 +1177,7 @@ private fun HomeQuickActionTile(
                 title,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF403858),
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
