@@ -101,7 +101,7 @@ class BffSpaceRepository {
             avatarUrl = userJson.optString("avatarUrl")
         )
         val rows = payload.optJSONArray("tags")
-        val tags = buildList {
+        val d1Tags = buildList {
             if (rows != null) for (index in 0 until rows.length()) {
                 val row = rows.optJSONObject(index) ?: continue
                 val type = when (row.optString("tag_type").uppercase()) {
@@ -124,16 +124,46 @@ class BffSpaceRepository {
                     intimacyPoints = points,
                     nextLevelPoints = points,
                     startedAt = started?.let { dateFormat.format(it) } ?: "Recently",
-                    daysTogether = started?.let {
-                        ((System.currentTimeMillis() - it.time).coerceAtLeast(0L) / 86_400_000L).toInt()
-                    } ?: 0,
+                    daysTogether = started?.let { ((System.currentTimeMillis() - it.time).coerceAtLeast(0L) / 86_400_000L).toInt() } ?: 0,
                     isTopLevel = points >= BondThemes.LEVEL_THRESHOLDS.last().minPoints
                 ))
             }
-        }.sortedWith(
-            compareByDescending<BondTag> { it.bondType == BondType.CP }
-                .thenByDescending { it.intimacyPoints }
-        )
+        }
+        val tags = if (d1Tags.isNotEmpty()) d1Tags else {
+            // D1 backfill is pending; preserve existing active tags from the user's Firestore projection.
+            val firestore = FirebaseFirestore.getInstance()
+            val docs = firestore.collection("relationship_public_tags")
+                .whereArrayContains("userIds", currentUserId).limit(20).get().await()
+            buildList {
+                for (doc in docs.documents) {
+                    val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
+                    if (ids.size != 2 || currentUserId !in ids) continue
+                    if (doc.getString("status")?.uppercase()?.let { it != "ACTIVE" } == true) continue
+                    val type = when (doc.getString("tagType")?.uppercase()) {
+                        "BRO" -> BondType.BRO
+                        "BESTIE" -> BondType.BESTIE
+                        "CONFIDANT" -> BondType.CONFIDENT
+                        "COUPLE" -> BondType.CP
+                        else -> continue
+                    }
+                    val partnerId = ids.firstOrNull { it != currentUserId } ?: continue
+                    val partner = firestore.collection("users").document(partnerId).get().await()
+                    if (!partner.exists()) continue
+                    val points = (doc.getLong("intimacyPoints") ?: doc.getLong("activatedAtFamiliarity") ?: 0L).coerceAtLeast(0L)
+                    val started = doc.getTimestamp("startedAt")?.toDate()
+                    add(BondTag(
+                        id = doc.id, userId = partnerId,
+                        name = partner.getString("username").orEmpty().ifBlank { "Yuna user" },
+                        avatarUrl = partner.getString("avatarUrl").orEmpty(),
+                        bondType = type, level = BondThemes.calculateLevelFromPoints(points),
+                        intimacyPoints = points, nextLevelPoints = points,
+                        startedAt = started?.let { dateFormat.format(it) } ?: "Recently",
+                        daysTogether = started?.let { ((System.currentTimeMillis() - it.time).coerceAtLeast(0L) / 86_400_000L).toInt() } ?: 0,
+                        isTopLevel = points >= BondThemes.LEVEL_THRESHOLDS.last().minPoints
+                    ))
+                }
+            }
+        }.sortedWith(compareByDescending<BondTag> { it.bondType == BondType.CP }.thenByDescending { it.intimacyPoints })
 
         val coupleBond = tags.firstOrNull { it.bondType == BondType.CP }?.let { tag ->
             com.example.tagsspace.model.ExclusiveBond(
