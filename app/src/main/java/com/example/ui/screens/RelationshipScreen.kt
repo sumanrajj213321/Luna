@@ -83,33 +83,32 @@ private data class ActiveRelationshipInfo(
 )
 
 private fun purchaseCoupleRing(
-    firestore: FirebaseFirestore,
     userId: String,
     onSuccess: () -> Unit,
     onFailure: (String) -> Unit
 ) {
-    val userRef = firestore.collection("users").document(userId)
-    firestore.runTransaction { transaction ->
-        val snapshot = transaction.get(userRef)
-        val balance = snapshot.getLong("coinBalance") ?: 0L
-        val owned = (snapshot.get("ownedRelationshipRingIds") as? List<*>)
-            ?.filterIsInstance<String>().orEmpty()
-        require(balance >= 10_000L) { "Not enough coins to buy this ring." }
-        require("butterfly_love" !in owned) { "You already own this ring." }
-        transaction.update(
-            userRef,
-            mapOf(
-                "coinBalance" to balance - 10_000L,
-                "ownedRelationshipRingIds" to (owned + "butterfly_love"),
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-        )
-        true
-    }.addOnSuccessListener {
-        onSuccess()
-    }.addOnFailureListener { error ->
-        onFailure(error.localizedMessage ?: "Ring purchase failed.")
-    }
+    val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+    if (user == null || user.uid != userId) { onFailure("Please sign in again."); return }
+    user.getIdToken(false).addOnSuccessListener { tokenResult ->
+        val token = tokenResult.token
+        if (token.isNullOrBlank()) { onFailure("Could not verify your session."); return@addOnSuccessListener }
+        val request = okhttp3.Request.Builder()
+            .url(com.example.BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/rings/purchase")
+            .header("Authorization", "Bearer $token")
+            .post("{}".toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        inviteClient.newCall(request).enqueue(object : okhttp3.Callback {
+            override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post { onFailure(e.localizedMessage ?: "Ring purchase failed.") }
+            }
+            override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                val body = response.body?.string().orEmpty()
+                val error = if (response.isSuccessful) null else runCatching { org.json.JSONObject(body).optString("error") }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Ring purchase failed (HTTP ${response.code})."
+                response.close()
+                android.os.Handler(android.os.Looper.getMainLooper()).post { if (error == null) onSuccess() else onFailure(error) }
+            }
+        })
+    }.addOnFailureListener { onFailure(it.localizedMessage ?: "Could not verify your session.") }
 }
 
 private fun relationshipHash(value: String): String =
@@ -223,12 +222,26 @@ fun RelationshipScreen(
     }
 
     DisposableEffect(currentUserId) {
-        val registration = firestore.collection("users").document(currentUserId)
-            .addSnapshotListener { snapshot, _ ->
-                ownedRing = (snapshot?.get("ownedRelationshipRingIds") as? List<*>)
-                    ?.filterIsInstance<String>()?.contains("butterfly_love") == true
+        val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        var cancelled = false
+        if (authUser != null && authUser.uid == currentUserId) {
+            authUser.getIdToken(false).addOnSuccessListener { tokenResult ->
+                val token = tokenResult.token ?: return@addOnSuccessListener
+                val request = okhttp3.Request.Builder()
+                    .url(com.example.BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/wallet")
+                    .header("Authorization", "Bearer $token").get().build()
+                inviteClient.newCall(request).enqueue(object : okhttp3.Callback {
+                    override fun onFailure(call: okhttp3.Call, e: java.io.IOException) { }
+                    override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                        val body = response.body?.string().orEmpty()
+                        val hasRing = response.isSuccessful && runCatching { org.json.JSONObject(body).optJSONArray("rings")?.let { rings -> (0 until rings.length()).any { rings.optString(it) == "butterfly_love" } } == true }.getOrDefault(false)
+                        response.close()
+                        android.os.Handler(android.os.Looper.getMainLooper()).post { if (!cancelled) ownedRing = hasRing }
+                    }
+                })
             }
-        onDispose { registration.remove() }
+        }
+        onDispose { cancelled = true }
     }
 
     DisposableEffect(currentUserId) {
