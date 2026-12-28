@@ -628,7 +628,8 @@ private fun AuthenticatedVibePlayApp(
                     bottomBar = {
                         if (showTopLevelNav && !isVoiceRoomScreen && !useNavigationRail && !isImeVisible) {
                             NavigationBar(
-                                containerColor = Color.White,
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
                                 tonalElevation = 0.dp
                             ) {
                                 mainTabs.forEach { tab ->
@@ -647,11 +648,11 @@ private fun AuthenticatedVibePlayApp(
                                         },
                                         label = { Text(tab.label, maxLines = 1) },
                                         colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = Color(0xFF00BFA5),
-                                            selectedTextColor = Color(0xFF17191C),
-                                            indicatorColor = Color(0xFFDDF5F0),
-                                            unselectedIconColor = Color(0xFF9AA3A8),
-                                            unselectedTextColor = Color(0xFF737B80)
+                                            selectedIconColor = Color(0xFF00C6B2),
+                                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                            indicatorColor = if (darkTheme) Color(0xFF173D4B) else Color(0xFFDDF5F0),
+                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                         ),
                                         modifier = Modifier.testTag("nav_${tab.route}")
                                     )
