@@ -20,12 +20,12 @@ object BondThemes {
     )
     val BestieLightBg = Color(0xFFF4EFFF)
 
-    val ConfidentPrimary = Color(0xFF48BBD1)
-    val ConfidentSecondary = Color(0xFF9BE7F0)
+    val ConfidentPrimary = Color(0xFF438F70)
+    val ConfidentSecondary = Color(0xFFA9DEC4)
     val ConfidentCardGradient = Brush.verticalGradient(
-        colors = listOf(Color(0xFFB8F0F5), Color(0xFF79D6E4))
+        colors = listOf(Color(0xFFC9EBD9), Color(0xFF70B99A))
     )
-    val ConfidentLightBg = Color(0xFFF8F0FF)
+    val ConfidentLightBg = Color(0xFFEFF8F2)
 
     val LuckyPrimary = Color(0xFF54B88A)
     val LuckySecondary = Color(0xFFA8E8C8)
