@@ -65,6 +65,8 @@ async function syncRelationshipGift(request, env) {
   const senderId = typeof body.senderId === "string" ? body.senderId.trim() : "";
   const recipientId = typeof body.recipientId === "string" ? body.recipientId.trim() : "";
   const coinCost = Number(body.coinCost);
+  const giftName = typeof body.giftName === "string" ? body.giftName.trim().slice(0, 100) : "Gift";
+  const giftImageUrl = typeof body.giftImageUrl === "string" && /^https:\/\//i.test(body.giftImageUrl) ? body.giftImageUrl.slice(0, 2048) : "";
   const totalGiftCoins = Number(body.totalGiftCoins);
   const familiarityPoints = Number(body.familiarityPoints);
   const level = Number(body.level);
@@ -107,9 +109,9 @@ async function syncRelationshipGift(request, env) {
       activeType, tagStatus, acceptedTagType || null, ringId || null, cooldownUntil, now),
     env.DB.prepare(
       `INSERT OR IGNORE INTO relationship_gift_events
-       (gift_id, pair_id, sender_id, recipient_id, coin_cost, processed_at)
-       VALUES (?, ?, ?, ?, ?, ?)`
-    ).bind(giftId, pairId, senderId, recipientId, coinCost, now)
+       (gift_id, pair_id, sender_id, recipient_id, coin_cost, processed_at, gift_name, gift_image_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(giftId, pairId, senderId, recipientId, coinCost, now, giftName, giftImageUrl)
   ];
   if (activeType) {
     statements.push(
@@ -367,6 +369,8 @@ async function pollRecentRelationshipGifts(env) {
     const senderId=firestoreValue(doc.fields,"senderId");
     const recipientId=firestoreValue(doc.fields,"recipientId");
     const coinCost=firestoreValue(doc.fields,"coinCost");
+    const giftName=firestoreValue(doc.fields,"giftName") || firestoreValue(doc.fields,"name") || "Gift";
+    const giftImageUrl=firestoreValue(doc.fields,"giftImageUrl") || firestoreValue(doc.fields,"imageUrl") || "";
     if(!giftId || !senderId || !recipientId || senderId===recipientId || !Number.isSafeInteger(coinCost) || coinCost<=0) continue;
     const done=await env.DB.prepare("SELECT 1 AS ok FROM relationship_gift_events WHERE gift_id=? LIMIT 1").bind(giftId).first();
     if(done) continue;
@@ -379,7 +383,7 @@ async function pollRecentRelationshipGifts(env) {
     const activate=String(pair && pair.tag_status || "NONE")==="WAITING_FAMILIARITY" &&
       ["COUPLE","BRO","BESTIE","CONFIDANT"].includes(accepted) && familiarityPoints>=threshold;
     const level=[10000,30000,60000,100000,150000,220000,300000,400000,550000,750000].filter(n=>familiarityPoints>=n).length;
-    const payload={giftId,senderId,recipientId,coinCost,totalGiftCoins,familiarityPoints,level,
+    const payload={giftId,senderId,recipientId,coinCost,giftName,giftImageUrl,totalGiftCoins,familiarityPoints,level,
       tagStatus:activate?"ACTIVE":String(pair && pair.tag_status || "NONE"),
       tagType:activate?accepted:String(pair && pair.active_tag_type || ""),
       acceptedTagType:activate?"":accepted,ringId:String(pair && pair.ring_id || ""),
@@ -484,7 +488,7 @@ export default {
         ).bind(uid, uid).first();
         if (!pair) return json({ gifts: [] });
         const gifts = await env.DB.prepare(
-          `SELECT e.gift_id, e.sender_id, e.coin_cost, e.processed_at,
+          `SELECT e.gift_id, e.sender_id, e.coin_cost, e.gift_name, e.gift_image_url, e.processed_at,
                   p.username AS sender_name, p.avatar_url AS sender_avatar_url
            FROM relationship_gift_events e
            LEFT JOIN public_profiles p ON p.user_id = e.sender_id
