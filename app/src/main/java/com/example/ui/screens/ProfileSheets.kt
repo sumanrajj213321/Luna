@@ -1814,7 +1814,7 @@ fun PublicProfileSheet(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
-                color = Color(0xFF21152F),
+                color = if (MaterialTheme.colorScheme.background == Color(0xFF080F25)) Color(0xFF21152F) else Color(0xFFFFFCF7),
                 border = BorderStroke(1.5.dp, Brush.linearGradient(
                     listOf(Color(0xFF35DCD2), Color(0xFF9B82E8), Color(0xFFEF91C4))
                 ))
@@ -1892,9 +1892,7 @@ fun PublicProfileSheet(
                 }
             }
 
-            if (targetUser.activeBadgeIds.isNotEmpty()) {
-                ProfileBadgeStrip(badgeIds = targetUser.activeBadgeIds)
-            }
+
 
             val publicGiftWall = remember(giftHistory, publicGiftTransactions, targetUser.userId) {
                 publicGiftTransactions
@@ -2040,7 +2038,7 @@ fun PublicProfileSheet(
         if (!isSelf) {
             Row(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .navigationBarsPadding().background(Color(0xFF101B35))
+                    .navigationBarsPadding().background(if (MaterialTheme.colorScheme.background == Color(0xFF080F25)) Color(0xFF101B35) else MaterialTheme.colorScheme.surface)
                     .padding(horizontal = 10.dp, vertical = 9.dp),
                 horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
