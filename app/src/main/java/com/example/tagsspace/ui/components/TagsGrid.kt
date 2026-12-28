@@ -119,7 +119,7 @@ fun TagCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(148.dp)
+            .height(164.dp)
             .shadow(4.dp, RoundedCornerShape(16.dp), spotColor = BondThemes.getPrimaryColor(tag.bondType, currentLevel))
             .clip(RoundedCornerShape(16.dp))
             .background(gradient)
@@ -281,9 +281,13 @@ fun TagCard(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
-                        maxLines = 1,
+                        maxLines = 2,
+                        softWrap = true,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 16.dp, max = 30.dp)
+                            .padding(horizontal = 2.dp)
                     )
                 }
             }
