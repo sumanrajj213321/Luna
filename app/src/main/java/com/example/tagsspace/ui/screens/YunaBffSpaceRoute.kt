@@ -31,6 +31,7 @@ fun YunaBffSpaceRoute(
     var walletBalance by remember(userId) { mutableStateOf<Long?>(null) }
     var ownedRingIds by remember(userId) { mutableStateOf<Set<String>>(emptySet()) }
     var recentCoupleGifts by remember(userId) { mutableStateOf<List<GiftItem>>(emptyList()) }
+    var coupleBlessingTotal by remember(userId) { mutableStateOf(0L) }
     var selectedTag by remember(userId) { mutableStateOf<BondTag?>(null) }
     var showTagsList by remember(userId, startOnTagsList) { mutableStateOf(startOnTagsList) }
     var showProfile by remember(userId) { mutableStateOf(false) }
@@ -43,7 +44,9 @@ fun YunaBffSpaceRoute(
             val wallet = repository.loadWallet(userId)
             walletBalance = wallet.coinBalance
             ownedRingIds = wallet.ownedRingIds
-            recentCoupleGifts = repository.loadRecentCoupleGifts(userId)
+            val coupleGiftHistory = repository.loadRecentCoupleGifts(userId)
+            recentCoupleGifts = coupleGiftHistory.gifts
+            coupleBlessingTotal = coupleGiftHistory.blessingTotal
         } catch (e: Exception) {
             error = e.localizedMessage ?: "Unable to load BFF Space."
         } finally {
@@ -72,7 +75,7 @@ fun YunaBffSpaceRoute(
                 daysTogether = coupleTag.daysTogether,
                 loveLevel = coupleTag.level,
                 lovePoints = coupleTag.intimacyPoints * 5L,
-                blessingPoints = recentCoupleGifts.sumOf { it.giftValue },
+                blessingPoints = coupleBlessingTotal,
                 rings = ownedRingIds.mapNotNull { ringId ->
                     if (ringId == "butterfly_love") RingItem(
                         id = ringId,
