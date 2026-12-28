@@ -2188,7 +2188,7 @@ private suspend fun <T> awaitMomentTask(task: Task<T>): T =
 /** Shows exactly one active Charm banner. A level change disposes the previous
  * drawable composition immediately so an older level can never remain stacked. */
 @Composable
-private fun CharmProfileBanner(level: Int, totalCharms: Long) {
+fun CharmProfileBanner(level: Int, totalCharms: Long) {
     val rank = level.coerceIn(1, 21)
     val countText = formatGiftCount(totalCharms.coerceAtLeast(0L))
 
