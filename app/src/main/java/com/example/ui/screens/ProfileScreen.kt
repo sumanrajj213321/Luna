@@ -900,11 +900,10 @@ fun ProfileScreen(
                     }
                 }
                 // Render the same full-size couple-style cards as BFF Space.
+                // Show the three highest-EXP relationships in the profile preview,
+                // regardless of relationship type. View All continues to open the full list.
                 val relationshipTags = allRelationshipTags
-                    .sortedWith(
-                        compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
-                            .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
-                    )
+                    .sortedByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
                     .take(3)
                     .mapNotNull { activeTag ->
                         val type = when (activeTag["tagType"]?.uppercase()) {
