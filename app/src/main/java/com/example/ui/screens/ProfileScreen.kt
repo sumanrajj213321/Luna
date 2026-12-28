@@ -505,7 +505,7 @@ fun ProfileScreen(
     } else {
     Box(Modifier.fillMaxSize()) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(Color(0xFFFAF8F6)),
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
 
@@ -522,7 +522,7 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth().height(profileHeaderHeight).padding(horizontal = 14.dp)
             ) {
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(142.dp).graphicsLayer { scaleX = 1.085f }.background(Color.White)
+                    modifier = Modifier.fillMaxWidth().height(142.dp).graphicsLayer { scaleX = 1.085f }.background(MaterialTheme.colorScheme.background)
                 ) {
                     if (profile.coverUrl.isNotBlank()) {
                         if (isFirestoreCover) {
@@ -1372,7 +1372,7 @@ fun ProfileScreen(
                             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Surface(shape = RoundedCornerShape(18.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                            Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
                                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     VibeCoinIcon(modifier = Modifier.size(30.dp))
                                     Column {
@@ -1415,7 +1415,7 @@ fun ProfileScreen(
                                     Switch(checked = darkTheme, onCheckedChange = onToggleDarkTheme)
                                 }
                             }
-                            Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
                                 Row(
                                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
                                     verticalAlignment = Alignment.CenterVertically,
