@@ -569,9 +569,9 @@ export default {
          FROM relationship_public_tags t
          LEFT JOIN public_profiles p
            ON p.user_id = CASE WHEN t.user_a = ? THEN t.user_b ELSE t.user_a END
+          AND p.account_status = 'ACTIVE'
          WHERE (t.user_a = ? OR t.user_b = ?)
            AND t.status = 'ACTIVE'
-           AND p.account_status = 'ACTIVE'
          ORDER BY CASE WHEN t.tag_type = 'COUPLE' THEN 0 ELSE 1 END,
                   t.intimacy_points DESC
          LIMIT 20`
