@@ -1401,6 +1401,20 @@ fun ProfileScreen(
                                 showProfileOptions = false
                                 showNotificationSettings = true
                             }
+                            Surface(shape = RoundedCornerShape(16.dp), color = if (darkTheme) Color(0xFF131F3D) else Color.White, modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, if (darkTheme) Color(0xFF293B60) else Color.Transparent)) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Icon(Icons.Filled.DarkMode, contentDescription = null, tint = if (darkTheme) Color(0xFFA9C8FF) else VibeViolet)
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Midnight Navy Dark Theme", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                        Text("Apply dark colors across Yuna", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Switch(checked = darkTheme, onCheckedChange = onToggleDarkTheme)
+                                }
+                            }
                             Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
                                 Row(
                                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
