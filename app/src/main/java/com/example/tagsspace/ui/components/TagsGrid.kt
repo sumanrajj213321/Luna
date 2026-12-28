@@ -252,7 +252,7 @@ fun TagCard(
                         initialValue = 0.94f,
                         targetValue = 1.04f,
                         animationSpec = infiniteRepeatable(
-                            animation = tween(durationMillis = 1800),
+                            animation = tween(durationMillis = 5200),
                             repeatMode = RepeatMode.Reverse
                         ),
                         label = "couple_ring_scale"
@@ -261,7 +261,7 @@ fun TagCard(
                         initialValue = -4f,
                         targetValue = 4f,
                         animationSpec = infiniteRepeatable(
-                            animation = tween(durationMillis = 2400),
+                            animation = tween(durationMillis = 7000),
                             repeatMode = RepeatMode.Reverse
                         ),
                         label = "couple_ring_tilt"
