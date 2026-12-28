@@ -1656,7 +1656,7 @@ fun PublicProfileSheet(
                 Spacer(Modifier.weight(1f))
                 Box {
                     IconButton(onClick = { showProfileMenu = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = "Profile options", tint = Color.Black)
+                        Icon(Icons.Filled.MoreVert, contentDescription = "Profile options", tint = MaterialTheme.colorScheme.onSurface)
                     }
                     DropdownMenu(expanded = showProfileMenu, onDismissRequest = { showProfileMenu = false }) {
                         DropdownMenuItem(text = { Text("Report") }, leadingIcon = { Icon(Icons.Filled.Flag, null) }, onClick = { showProfileMenu = false; showReport = true })
@@ -1813,9 +1813,9 @@ fun PublicProfileSheet(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("❝", color = Color(0xFFEA4B9A), fontSize = 27.sp, fontWeight = FontWeight.Black)
                         Spacer(Modifier.width(7.dp))
-                        Text("Signature", color = Color(0xFF25212A), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Signature", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    Text(targetUser.bio, color = Color(0xFF29242E), fontSize = 15.sp, modifier = Modifier.padding(start = 12.dp))
+                    Text(targetUser.bio, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, modifier = Modifier.padding(start = 12.dp))
                 }
             }
             if (publicMoments.isNotEmpty()) {
@@ -1979,7 +1979,7 @@ fun PublicProfileSheet(
             if (ownedRooms.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Rooms", color = Color(0xFF25212A), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Rooms", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                         Text("${ownedRooms.size} rooms", color = Color(0xFF85808A), fontSize = 12.sp)
                     }
                     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1987,7 +1987,7 @@ fun PublicProfileSheet(
                             Surface(
                                 modifier = Modifier.width(190.dp).clickable { onJoinUserRoom(ownedRoom) },
                                 shape = RoundedCornerShape(16.dp),
-                                color = Color(0xFFFFF9FC),
+                                color = Color(0xFF1B2948),
                                 border = BorderStroke(1.dp, Color(0xFFE8C7DE))
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2010,9 +2010,9 @@ fun PublicProfileSheet(
                                                     Text("🎙️", fontSize = 22.sp)
                                                 }
                                             }
-                                            Text(ownedRoom.title.ifBlank { "Voice Room" }, color = Color(0xFF2D2438), fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                            Text(ownedRoom.title.ifBlank { "Voice Room" }, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                         }
-                                        Text("${ownedRoom.category} · ${ownedRoom.listenerCount} listening", color = Color(0xFF6E657A), fontSize = 11.sp, maxLines = 1)
+                                        Text("${ownedRoom.category} · ${ownedRoom.listenerCount} listening", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
                                         Text(if (ownedRoom.status == "LIVE") "● LIVE · Tap to join" else "Room", color = if (ownedRoom.status == "LIVE") Color(0xFF10A875) else Color(0xFF6E657A), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
@@ -2033,7 +2033,7 @@ fun PublicProfileSheet(
         if (!isSelf) {
             Row(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .navigationBarsPadding().background(Color(0xFFFFFCFE))
+                    .navigationBarsPadding().background(Color(0xFF101B35))
                     .padding(horizontal = 10.dp, vertical = 9.dp),
                 horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
