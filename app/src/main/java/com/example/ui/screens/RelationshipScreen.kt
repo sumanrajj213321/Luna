@@ -113,6 +113,7 @@ private fun purchaseCoupleRing(
 
 private data class IncomingRelationshipInvite(
     val inviteId: String,
+    val inviterId: String,
     val tagType: String,
     val inviterName: String,
     val inviterAvatarUrl: String,
@@ -332,6 +333,7 @@ fun RelationshipScreen(
                                     if (inviteId.isBlank()) continue
                                     add(IncomingRelationshipInvite(
                                         inviteId = inviteId,
+                                        inviterId = row.optString("inviter_id"),
                                         tagType = row.optString("tag_type").uppercase(),
                                         inviterName = row.optString("inviter_name").ifBlank { "Yuna user" },
                                         inviterAvatarUrl = row.optString("inviter_avatar_url"),
@@ -486,7 +488,7 @@ fun RelationshipScreen(
                         Row(verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             VibeAvatar(
-                                avatarUrl = invite.inviterAvatarUrl.ifBlank { "firestore-avatar://${invite.inviteId}" },
+                                avatarUrl = invite.inviterAvatarUrl.ifBlank { invite.inviterId.takeIf { it.isNotBlank() }?.let { "firestore-avatar://$it" }.orEmpty() },
                                 username = invite.inviterName,
                                 size = 48.dp
                             )
