@@ -3,6 +3,7 @@ package com.example.tagsspace.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -19,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
@@ -241,7 +244,43 @@ fun TagCard(
                     }
                 }
 
-                BondEmblemIcon(type = tag.bondType, size = 48.dp)
+                if (tag.bondType == com.example.tagsspace.model.BondType.CP) {
+                    // Use the same equipped Couple ring asset shown in Couple Home.
+                    // Gentle floating/tilting animation keeps the ring lively without spinning it aggressively.
+                    val ringTransition = rememberInfiniteTransition(label = "couple_ring_motion")
+                    val ringScale by ringTransition.animateFloat(
+                        initialValue = 0.94f,
+                        targetValue = 1.04f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(durationMillis = 1800),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "couple_ring_scale"
+                    )
+                    val ringTilt by ringTransition.animateFloat(
+                        initialValue = -4f,
+                        targetValue = 4f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(durationMillis = 2400),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "couple_ring_tilt"
+                    )
+                    Image(
+                        painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
+                        contentDescription = "Equipped Couple ring",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(54.dp)
+                            .graphicsLayer {
+                                scaleX = ringScale
+                                scaleY = ringScale
+                                rotationZ = ringTilt
+                            }
+                    )
+                } else {
+                    BondEmblemIcon(type = tag.bondType, size = 48.dp)
+                }
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
