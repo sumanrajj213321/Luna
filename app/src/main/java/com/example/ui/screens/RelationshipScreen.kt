@@ -129,8 +129,12 @@ private fun sendRelationshipInviteFree(
         onFailure("This user cannot receive an invitation.")
         return
     }
-    if (tagType !in setOf("BRO", "BESTIE", "CONFIDANT")) {
-        onFailure("Couple invitations need the Couple service. Choose Bro, Bestie or Confidant for the free invite.")
+    if (tagType !in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")) {
+        onFailure("Unsupported relationship type.")
+        return
+    }
+    if (tagType == "COUPLE" && ringId != "butterfly_love") {
+        onFailure("Purchase the Butterfly Love ring before sending a Couple invitation.")
         return
     }
     val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
