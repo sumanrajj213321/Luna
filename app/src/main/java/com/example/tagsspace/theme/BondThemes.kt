@@ -13,12 +13,12 @@ object BondThemes {
     )
     val BroLightBg = Color(0xFFEEF2FF)
 
-    val BestiePrimary = Color(0xFFEC78A7)
-    val BestieSecondary = Color(0xFFFFB5D0)
+    val BestiePrimary = Color(0xFF8966C7)
+    val BestieSecondary = Color(0xFFC9B6F0)
     val BestieCardGradient = Brush.verticalGradient(
-        colors = listOf(Color(0xFFFFC5DA), Color(0xFFF69ABC))
+        colors = listOf(Color(0xFFE5D9FA), Color(0xFFBDA5E8))
     )
-    val BestieLightBg = Color(0xFFF3E8FF)
+    val BestieLightBg = Color(0xFFF4EFFF)
 
     val ConfidentPrimary = Color(0xFF48BBD1)
     val ConfidentSecondary = Color(0xFF9BE7F0)
@@ -34,16 +34,16 @@ object BondThemes {
     )
     val LuckyLightBg = Color(0xFFF0FDF4)
 
-    val CpPrimary = Color(0xFFEC4899)
-    val CpSecondary = Color(0xFFF59E0B)
+    val CpPrimary = Color(0xFFDA7B93)
+    val CpSecondary = Color(0xFFE9A8B8)
     val CpCardGradient = Brush.linearGradient(
-        colors = listOf(Color(0xFFF472B6), Color(0xFFEC4899))
+        colors = listOf(Color(0xFFDA7B93), Color(0xFFDA7B93))
     )
     val CpRibbonGradient = Brush.horizontalGradient(
-        colors = listOf(Color(0xFF7C3AED), Color(0xFFA855F7), Color(0xFFEC4899))
+        colors = listOf(Color(0xFF8F5C9F), Color(0xFFB66E9A), Color(0xFFDA7B93))
     )
     val CpCardBg = Brush.linearGradient(
-        colors = listOf(Color(0xFFFFE4EC), Color(0xFFFFF0F5), Color(0xFFFFF8E7))
+        colors = listOf(Color(0xFFF8E2E8), Color(0xFFFFF1F4), Color(0xFFFFF8E7))
     )
 
     // Mythic / Diamond celestial tier gradient for LV16 - LV20
