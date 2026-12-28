@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tagsspace.model.BondType
@@ -118,8 +119,12 @@ fun ExclusiveRelationshipCard(
                         fontWeight = FontWeight.Bold,
                         fontStyle = FontStyle.Italic,
                         fontFamily = FontFamily.Serif,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 30.dp),
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Clip,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 14.sp
                     )
                 }
 
@@ -157,8 +162,12 @@ fun ExclusiveRelationshipCard(
                         fontWeight = FontWeight.Bold,
                         fontStyle = FontStyle.Italic,
                         fontFamily = FontFamily.Serif,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 30.dp),
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Clip,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 14.sp
                     )
                 }
             }
