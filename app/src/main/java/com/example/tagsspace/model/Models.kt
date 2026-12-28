@@ -100,5 +100,6 @@ data class CoupleHomeData(
     val blessingPoints: Long,
     val rings: List<RingItem>,
     val recentGifts: List<GiftItem>,
-    val equippedRing: RingItem?
+    val equippedRing: RingItem?,
+    val coverImageUrl: String = ""
 )
