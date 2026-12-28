@@ -341,6 +341,23 @@ fun InboxScreen(
 ) {
     var showNewChatSheet by remember { mutableStateOf(false) }
     var showCreateGroupSheet by remember { mutableStateOf(false) }
+    val bffInviteRepository = remember { BffSpaceRepository() }
+    val inboxInviteScope = rememberCoroutineScope()
+    var incomingRelationshipInvites by remember(currentUser.userId) { mutableStateOf<List<BffIncomingInvite>>(emptyList()) }
+    var relationshipInviteLoading by remember(currentUser.userId) { mutableStateOf(true) }
+    var respondingInboxInviteId by remember { mutableStateOf<String?>(null) }
+    var relationshipInviteStatus by remember { mutableStateOf("") }
+    LaunchedEffect(currentUser.userId) {
+        relationshipInviteLoading = true
+        try {
+            incomingRelationshipInvites = bffInviteRepository.loadIncomingInvites(currentUser.userId)
+            relationshipInviteStatus = ""
+        } catch (error: Exception) {
+            relationshipInviteStatus = error.localizedMessage ?: "Could not load tag invitations."
+        } finally {
+            relationshipInviteLoading = false
+        }
+    }
     var searchQuery by remember { mutableStateOf("") }
     var showVisitorsScreen by remember { mutableStateOf(false) }
     var unreadVisitorCount by remember { mutableStateOf(0) }
@@ -701,6 +718,97 @@ fun InboxScreen(
                     .padding(horizontal = 16.dp, vertical = 4.dp)
                     .testTag("inbox_search_input")
             )
+        }
+
+        if (relationshipInviteLoading || incomingRelationshipInvites.isNotEmpty() || relationshipInviteStatus.isNotBlank()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Tag Invitations", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                if (relationshipInviteLoading) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Text("Checking invitations…", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                if (relationshipInviteStatus.isNotBlank()) {
+                    Text(relationshipInviteStatus, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+                incomingRelationshipInvites.forEach { invite ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().testTag("inbox_relationship_invite_${invite.inviteId}"),
+                        shape = RoundedCornerShape(16.dp),
+                        color = VibeViolet.copy(alpha = 0.10f),
+                        border = BorderStroke(1.dp, VibeViolet.copy(alpha = 0.30f))
+                    ) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                VibeAvatar(
+                                    avatarUrl = invite.inviterAvatarUrl.ifBlank { "firestore-avatar://${invite.inviterId}" },
+                                    username = invite.inviterName,
+                                    size = 46.dp
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        "${invite.inviterName} sent a ${invite.tagType.lowercase().replaceFirstChar { it.uppercase() }} invitation",
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
+                                    Text(
+                                        invite.proposalMessage.ifBlank { "Would you like to accept this invitation?" },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text("Familiarity: ${invite.familiarityPoints}", style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    modifier = Modifier.weight(1f).testTag("inbox_invite_accept_${invite.inviteId}"),
+                                    enabled = respondingInboxInviteId == null,
+                                    onClick = {
+                                        respondingInboxInviteId = invite.inviteId
+                                        relationshipInviteStatus = ""
+                                        inboxInviteScope.launch {
+                                            try {
+                                                bffInviteRepository.respondToIncomingInvite(currentUser.userId, invite.inviteId, true)
+                                                incomingRelationshipInvites = incomingRelationshipInvites.filterNot { it.inviteId == invite.inviteId }
+                                                relationshipInviteStatus = "Invitation accepted. Your tag is now active."
+                                            } catch (error: Exception) {
+                                                relationshipInviteStatus = error.localizedMessage ?: "Could not accept invitation."
+                                            } finally {
+                                                respondingInboxInviteId = null
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    Text(if (respondingInboxInviteId == invite.inviteId) "Please wait…" else "Accept")
+                                }
+                                OutlinedButton(
+                                    modifier = Modifier.weight(1f).testTag("inbox_invite_reject_${invite.inviteId}"),
+                                    enabled = respondingInboxInviteId == null,
+                                    onClick = {
+                                        respondingInboxInviteId = invite.inviteId
+                                        relationshipInviteStatus = ""
+                                        inboxInviteScope.launch {
+                                            try {
+                                                bffInviteRepository.respondToIncomingInvite(currentUser.userId, invite.inviteId, false)
+                                                incomingRelationshipInvites = incomingRelationshipInvites.filterNot { it.inviteId == invite.inviteId }
+                                                relationshipInviteStatus = "Invitation rejected."
+                                            } catch (error: Exception) {
+                                                relationshipInviteStatus = error.localizedMessage ?: "Could not reject invitation."
+                                            } finally {
+                                                respondingInboxInviteId = null
+                                            }
+                                        }
+                                    }
+                                ) { Text("Reject") }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         if (familyChatId != null && "family:$familyChatId" !in hiddenConversationIds) {
