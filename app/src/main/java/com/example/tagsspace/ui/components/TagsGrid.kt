@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.tagsspace.model.BondTag
 import com.example.tagsspace.theme.BondThemes
+import com.example.ui.components.VibeAvatar
 
 @Composable
 fun TagsGrid(
@@ -227,10 +228,10 @@ fun TagCard(
                             .clip(CircleShape)
                             .background(Color.White)
                     ) {
-                        AsyncImage(
-                            model = tag.avatarUrl,
-                            contentDescription = tag.name,
-                            contentScale = ContentScale.Crop,
+                        VibeAvatar(
+                            avatarUrl = tag.avatarUrl,
+                            username = tag.name,
+                            size = 32.dp,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
