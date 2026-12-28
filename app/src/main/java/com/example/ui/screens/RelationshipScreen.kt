@@ -60,6 +60,7 @@ import com.example.R
 import com.example.data.model.FollowEdge
 import com.example.ui.components.VibeAvatar
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.MediaType.Companion.toMediaType
 
