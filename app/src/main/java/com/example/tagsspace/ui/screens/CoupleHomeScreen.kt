@@ -44,11 +44,6 @@ enum class CoupleHomeTab {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ringArtworkResource(): Int {
-    return com.example.R.drawable.butterfly_love_ring
-}
-
-@Composable
 fun CoupleHomeScreen(
     data: CoupleHomeData,
     userCoinBalance: Long,
@@ -162,7 +157,7 @@ fun CoupleHomeScreen(
 
                             // Existing Butterfly Love ring artwork; no emoji or circular badge.
                             AsyncImage(
-                                model = ringArtworkResource(),
+                                model = com.example.R.drawable.butterfly_love_ring,
                                 contentDescription = "Butterfly Love ring",
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier.size(42.dp)
