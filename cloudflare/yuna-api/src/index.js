@@ -242,6 +242,28 @@ export default {
         ).bind(uid, username, avatarUrl, now).run();
         return json({ ok: true });
       }
+      if (request.method === "GET" && url.pathname === "/v1/bff/friend") {
+        const peerId = (url.searchParams.get("peerId") || "").trim();
+        if (!peerId || peerId === uid || peerId.length > 128) return json({ error: "Invalid friend." }, 400);
+        const follows = await env.DB.prepare(
+          "SELECT 1 AS ok FROM user_follows WHERE follower_id = ? AND followed_id = ? LIMIT 1"
+        ).bind(uid, peerId).first();
+        if (!follows) return json({ error: "This user is not in your following list." }, 403);
+        const [profile, pair] = await Promise.all([
+          env.DB.prepare("SELECT user_id, username, avatar_url, vibe_id FROM public_profiles WHERE user_id = ? AND account_status = 'ACTIVE' LIMIT 1").bind(peerId).first(),
+          env.DB.prepare("SELECT familiarity_points FROM relationship_pairs WHERE (user_a = ? AND user_b = ?) OR (user_a = ? AND user_b = ?) LIMIT 1").bind(uid, peerId, peerId, uid).first()
+        ]);
+        if (!profile) return json({ error: "Friend profile is not available in D1 yet." }, 404);
+        return json({
+          friend: {
+            id: profile.user_id,
+            name: profile.username || "Yuna user",
+            avatarUrl: profile.avatar_url || "",
+            vibeId: profile.vibe_id || "",
+            familiarityPoints: pair?.familiarity_points || 0
+          }
+        });
+      }
       if (request.method === "GET" && url.pathname === "/v1/bff/couple-gifts") {
         const pair = await env.DB.prepare(
           "SELECT pair_id FROM relationship_pairs WHERE (user_a = ? OR user_b = ?) AND tag_status = 'ACTIVE' AND active_tag_type = 'COUPLE' LIMIT 1"
