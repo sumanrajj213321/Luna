@@ -911,7 +911,7 @@ fun ProfileScreen(
                             "COUPLE" -> BondType.CP
                             "BRO" -> BondType.BRO
                             "BESTIE" -> BondType.BESTIE
-                            "CONFIDANT" -> BondType.CONFIDENT
+                            "CONFIDANT", "LUCKY" -> BondType.CONFIDENT
                             else -> null
                         } ?: return@mapNotNull null
                         val points = activeTag["familiarityPoints"]?.toLongOrNull() ?: 0L
