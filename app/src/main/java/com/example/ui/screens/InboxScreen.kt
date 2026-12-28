@@ -1859,6 +1859,14 @@ private fun ChatDetailScreen(
                                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                                         )
                                     }
+                                    if (isOfficialBotMessage) {
+                                        Text(
+                                            text = "🛡️",
+                                            color = Color(0xFF299CFF),
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                            modifier = Modifier.testTag("official_bot_shield_" + msg.id)
+                                        )
+                                    }
                                 }
                             }
                             if (msg.replyToId.isNotBlank()) {
