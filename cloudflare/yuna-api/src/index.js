@@ -43,6 +43,101 @@ async function pairIdFor(a, b) {
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+async function constantTimeSecretMatch(expected, supplied) {
+  if (typeof expected !== "string" || !expected || typeof supplied !== "string" || !supplied) return false;
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode(expected)),
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode(supplied))
+  ]);
+  const left = new Uint8Array(a), right = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < left.length; i += 1) diff |= left[i] ^ right[i];
+  return diff === 0;
+}
+
+async function syncRelationshipGift(request, env) {
+  if (!await constantTimeSecretMatch(env.BFF_D1_SYNC_SECRET, request.headers.get("x-yuna-sync-secret") || "")) {
+    return json({ error: "Unauthorized internal sync." }, 401);
+  }
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
+  const giftId = typeof body.giftId === "string" ? body.giftId.trim() : "";
+  const senderId = typeof body.senderId === "string" ? body.senderId.trim() : "";
+  const recipientId = typeof body.recipientId === "string" ? body.recipientId.trim() : "";
+  const coinCost = Number(body.coinCost);
+  const totalGiftCoins = Number(body.totalGiftCoins);
+  const familiarityPoints = Number(body.familiarityPoints);
+  const level = Number(body.level);
+  const tagStatus = String(body.tagStatus || "NONE").toUpperCase();
+  const tagType = String(body.tagType || "").toUpperCase();
+  const acceptedTagType = String(body.acceptedTagType || "").toUpperCase();
+  const ringId = typeof body.ringId === "string" ? body.ringId : "";
+  const cooldownUntil = Number.isSafeInteger(body.cooldownUntil) ? body.cooldownUntil : null;
+  if (!giftId || giftId.length > 160 || !senderId || !recipientId || senderId === recipientId ||
+      !Number.isSafeInteger(coinCost) || coinCost <= 0 ||
+      !Number.isSafeInteger(totalGiftCoins) || totalGiftCoins < coinCost ||
+      !Number.isSafeInteger(familiarityPoints) || familiarityPoints < 0 ||
+      !Number.isSafeInteger(level) || level < 0 ||
+      !["NONE", "PENDING", "WAITING_FAMILIARITY", "ACTIVE", "ENDED"].includes(tagStatus) ||
+      (tagType && !["COUPLE", "BRO", "BESTIE", "CONFIDANT"].includes(tagType)) ||
+      (acceptedTagType && !["COUPLE", "BRO", "BESTIE", "CONFIDANT"].includes(acceptedTagType))) {
+    return json({ error: "Invalid relationship gift sync payload." }, 400);
+  }
+  const [userA, userB] = [senderId, recipientId].sort();
+  const pairId = await pairIdFor(userA, userB);
+  const now = Math.floor(Date.now() / 1000);
+  const activeType = tagStatus === "ACTIVE" ? (tagType || acceptedTagType) : null;
+  const statements = [
+    env.DB.prepare(
+      `INSERT INTO relationship_pairs
+       (pair_id, user_a, user_b, total_gift_coins, familiarity_points, intimacy_level,
+        active_tag_type, tag_status, accepted_tag_type, ring_id, cooldown_until, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(pair_id) DO UPDATE SET
+        total_gift_coins = excluded.total_gift_coins,
+        familiarity_points = excluded.familiarity_points,
+        intimacy_level = excluded.intimacy_level,
+        active_tag_type = excluded.active_tag_type,
+        tag_status = excluded.tag_status,
+        accepted_tag_type = excluded.accepted_tag_type,
+        ring_id = excluded.ring_id,
+        cooldown_until = excluded.cooldown_until,
+        updated_at = excluded.updated_at`
+    ).bind(pairId, userA, userB, totalGiftCoins, familiarityPoints, level,
+      activeType, tagStatus, acceptedTagType || null, ringId || null, cooldownUntil, now),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO relationship_gift_events
+       (gift_id, pair_id, sender_id, recipient_id, coin_cost, processed_at)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    ).bind(giftId, pairId, senderId, recipientId, coinCost, now)
+  ];
+  if (activeType) {
+    statements.push(
+      env.DB.prepare(
+        `INSERT INTO relationship_links (user_id, partner_id, tag_type, ring_id, started_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(user_id) DO UPDATE SET partner_id = excluded.partner_id,
+          tag_type = excluded.tag_type, ring_id = excluded.ring_id, updated_at = excluded.updated_at`
+      ).bind(userA, userB, activeType, ringId || null, now, now),
+      env.DB.prepare(
+        `INSERT INTO relationship_links (user_id, partner_id, tag_type, ring_id, started_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(user_id) DO UPDATE SET partner_id = excluded.partner_id,
+          tag_type = excluded.tag_type, ring_id = excluded.ring_id, updated_at = excluded.updated_at`
+      ).bind(userB, userA, activeType, ringId || null, now, now),
+      env.DB.prepare(
+        `INSERT INTO relationship_public_tags
+         (tag_id, user_a, user_b, tag_type, status, intimacy_points, started_at, updated_at)
+         VALUES (?, ?, ?, ?, 'ACTIVE', ?, ?, ?)
+         ON CONFLICT(tag_id) DO UPDATE SET tag_type = excluded.tag_type,
+          status = 'ACTIVE', intimacy_points = excluded.intimacy_points, updated_at = excluded.updated_at`
+      ).bind(pairId, userA, userB, activeType, familiarityPoints, now, now)
+    );
+  }
+  await env.DB.batch(statements);
+  return json({ ok: true, pairId, giftId });
+}
+
 async function createInvite(request, env, uid) {
   let body;
   try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
@@ -226,6 +321,10 @@ export default {
       return json({ ok: true, service: "yuna-api", d1Configured: Boolean(env.DB) });
     }
     if (!env.DB) return json({ error: "D1 binding is not configured" }, 503);
+    if (request.method === "POST" && url.pathname === "/internal/v1/relationship-gifts/sync") {
+      try { return await syncRelationshipGift(request, env); }
+      catch { return json({ error: "Relationship gift sync failed." }, 503); }
+    }
     try {
       const uid = await authenticate(request, env.FIREBASE_PROJECT_ID || PROJECT_ID);
       if (request.method === "POST" && url.pathname === "/v1/bff/profile/sync") {
