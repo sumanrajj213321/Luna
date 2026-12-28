@@ -148,6 +148,8 @@ import com.example.data.model.GiftCatalogItem
 import com.example.data.model.GiftBurstEvent
 import com.example.data.model.VibeCatalogDefaults
 import com.example.data.model.UserProfile
+import com.example.tagsspace.data.BffSpaceRepository
+import com.example.tagsspace.data.BffIncomingInvite
 import com.example.data.model.VibeShopCatalog
 import com.example.ui.components.ChatBubbleCornerSparkle
 import com.example.ui.components.ChatBubbleCornerMotion
@@ -3005,6 +3007,22 @@ fun NotificationsCenterSheet(
     var respondingInviteId by remember { mutableStateOf<String?>(null) }
     var inviteResponseMessage by remember { mutableStateOf("") }
     val relationshipFirestore = remember { FirebaseFirestore.getInstance() }
+    val bffSpaceRepository = remember { BffSpaceRepository() }
+    var d1Invites by remember(currentUserId) { mutableStateOf<List<BffIncomingInvite>>(emptyList()) }
+    var d1InviteLoading by remember(currentUserId) { mutableStateOf(true) }
+    var d1InviteError by remember(currentUserId) { mutableStateOf("") }
+    val inviteScope = rememberCoroutineScope()
+    LaunchedEffect(currentUserId) {
+        d1InviteLoading = true
+        d1InviteError = ""
+        try {
+            d1Invites = bffSpaceRepository.loadIncomingInvites(currentUserId)
+        } catch (error: Exception) {
+            d1InviteError = error.localizedMessage ?: "Could not load invitations."
+        } finally {
+            d1InviteLoading = false
+        }
+    }
     val hasUnread = notifications.any { !it.read }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
         LazyColumn(
@@ -3032,7 +3050,110 @@ fun NotificationsCenterSheet(
                 }
             }
 
-            if (notifications.isEmpty()) {
+            if (d1InviteLoading) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Checking relationship invitations…", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            if (d1InviteError.isNotBlank()) {
+                item {
+                    Text(
+                        d1InviteError,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                    )
+                }
+            }
+            items(d1Invites, key = { "d1-invite-${it.inviteId}" }) { invite ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = VibeViolet.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, VibeViolet.copy(alpha = 0.28f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            VibeAvatar(
+                                avatarUrl = invite.inviterAvatarUrl.ifBlank { "firestore-avatar://${invite.inviterId}" },
+                                username = invite.inviterName,
+                                size = 44.dp
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text("${invite.inviterName} sent you a ${invite.tagType.lowercase().replaceFirstChar { it.uppercase() }} invitation", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(
+                                    invite.proposalMessage.ifBlank { "Would you like to accept this invitation?" },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text("NEW", style = MaterialTheme.typography.labelSmall, color = VibePink, fontWeight = FontWeight.Bold)
+                        }
+                        Text(
+                            "Familiarity: ${invite.familiarityPoints}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                modifier = Modifier.weight(1f),
+                                enabled = respondingInviteId == null,
+                                onClick = {
+                                    respondingInviteId = invite.inviteId
+                                    inviteResponseMessage = ""
+                                    inviteScope.launch {
+                                        try {
+                                            bffSpaceRepository.respondToIncomingInvite(currentUserId, invite.inviteId, true)
+                                            d1Invites = d1Invites.filterNot { it.inviteId == invite.inviteId }
+                                            inviteResponseMessage = "Invitation accepted."
+                                        } catch (error: Exception) {
+                                            inviteResponseMessage = error.localizedMessage ?: "Could not accept invitation."
+                                        } finally {
+                                            respondingInviteId = null
+                                        }
+                                    }
+                                }
+                            ) { Text(if (respondingInviteId == invite.inviteId) "Please wait…" else "Accept") }
+                            OutlinedButton(
+                                modifier = Modifier.weight(1f),
+                                enabled = respondingInviteId == null,
+                                onClick = {
+                                    respondingInviteId = invite.inviteId
+                                    inviteResponseMessage = ""
+                                    inviteScope.launch {
+                                        try {
+                                            bffSpaceRepository.respondToIncomingInvite(currentUserId, invite.inviteId, false)
+                                            d1Invites = d1Invites.filterNot { it.inviteId == invite.inviteId }
+                                            inviteResponseMessage = "Invitation rejected."
+                                        } catch (error: Exception) {
+                                            inviteResponseMessage = error.localizedMessage ?: "Could not reject invitation."
+                                        } finally {
+                                            respondingInviteId = null
+                                        }
+                                    }
+                                }
+                            ) { Text("Reject") }
+                        }
+                    }
+                }
+            }
+            if (inviteResponseMessage.isNotBlank() && respondingInviteId == null) {
+                item {
+                    Text(inviteResponseMessage, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+            if (notifications.isEmpty() && d1Invites.isEmpty() && !d1InviteLoading) {
                 item {
                     Text(
                         text = "You're all caught up! Followers, gifts, invites & messages appear here.",
