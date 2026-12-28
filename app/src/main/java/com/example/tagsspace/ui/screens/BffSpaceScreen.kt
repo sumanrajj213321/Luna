@@ -25,6 +25,7 @@ import com.example.tagsspace.model.ExclusiveBond
 import com.example.tagsspace.ui.components.CpBannerCard
 import com.example.tagsspace.ui.components.ExclusiveRelationshipCard
 import com.example.tagsspace.ui.components.TagsGrid
+import com.example.ui.components.VibeAvatar
 
 @Composable
 fun BffSpaceScreen(
@@ -110,10 +111,10 @@ fun BffSpaceScreen(
                                 .clip(CircleShape)
                                 .background(Color(0xFFE2E8F0))
                         ) {
-                            AsyncImage(
-                                model = data.user.avatarUrl,
-                                contentDescription = data.user.name,
-                                contentScale = ContentScale.Crop,
+                            VibeAvatar(
+                                avatarUrl = data.user.avatarUrl,
+                                username = data.user.name,
+                                size = 52.dp,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
