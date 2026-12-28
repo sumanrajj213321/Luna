@@ -13,6 +13,7 @@ import com.example.tagsspace.model.BondTag
 import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.CoupleHomeData
 import com.example.tagsspace.model.RingItem
+import com.example.tagsspace.model.RingTier
 import com.example.tagsspace.ui.screens.CoupleHomeScreen
 
 @Composable
@@ -27,6 +28,7 @@ fun YunaBffSpaceRoute(
     var loading by remember(userId) { mutableStateOf(true) }
     var error by remember(userId) { mutableStateOf<String?>(null) }
     var walletBalance by remember(userId) { mutableStateOf<Long?>(null) }
+    var ownedRingIds by remember(userId) { mutableStateOf<Set<String>>(emptySet()) }
     var selectedTag by remember(userId) { mutableStateOf<BondTag?>(null) }
     var showTagsList by remember(userId, startOnTagsList) { mutableStateOf(startOnTagsList) }
     var showProfile by remember(userId) { mutableStateOf(false) }
@@ -36,7 +38,9 @@ fun YunaBffSpaceRoute(
         error = null
         try {
             data = repository.load(userId)
-            walletBalance = repository.loadWallet(userId).coinBalance
+            val wallet = repository.loadWallet(userId)
+            walletBalance = wallet.coinBalance
+            ownedRingIds = wallet.ownedRingIds
         } catch (e: Exception) {
             error = e.localizedMessage ?: "Unable to load BFF Space."
         } finally {
@@ -66,9 +70,22 @@ fun YunaBffSpaceRoute(
                 loveLevel = coupleTag.level,
                 lovePoints = coupleTag.intimacyPoints,
                 blessingPoints = coupleTag.intimacyPoints,
-                rings = emptyList<RingItem>(),
+                rings = ownedRingIds.mapNotNull { ringId ->
+                    if (ringId == "butterfly_love") RingItem(
+                        id = ringId,
+                        name = "Butterfly Love",
+                        imageUrl = "android.resource://com.example/" + com.example.R.drawable.butterfly_love_ring,
+                        tier = RingTier.LEGENDARY,
+                        unlocked = true,
+                        equipped = coupleTag.id.isNotBlank()
+                    ) else null
+                },
                 recentGifts = emptyList(),
-                equippedRing = null
+                equippedRing = ownedRingIds.firstOrNull { it == "butterfly_love" }?.let { ringId ->
+                    RingItem(id = ringId, name = "Butterfly Love",
+                        imageUrl = "android.resource://com.example/" + com.example.R.drawable.butterfly_love_ring,
+                        tier = RingTier.LEGENDARY, unlocked = true, equipped = true)
+                }
             )
             CoupleHomeScreen(
                 data = homeData,
