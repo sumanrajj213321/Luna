@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.tagsspace.model.BondTag
+import com.example.tagsspace.model.BondUser
+import com.example.tagsspace.model.ExclusiveBond
 import com.example.tagsspace.theme.BondThemes
 import com.example.ui.components.VibeAvatar
 
@@ -37,8 +39,33 @@ import com.example.ui.components.VibeAvatar
 fun TagsGrid(
     tags: List<BondTag>,
     modifier: Modifier = Modifier,
-    onTagClick: (BondTag) -> Unit
+    onTagClick: (BondTag) -> Unit,
+    owner: BondUser? = null
 ) {
+    if (owner != null) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            tags.forEach { tag ->
+                ExclusiveRelationshipCard(
+                    bond = ExclusiveBond(
+                        id = tag.id,
+                        partnerA = owner,
+                        partnerB = BondUser(tag.userId, tag.name, tag.avatarUrl),
+                        bannerImageUrl = "",
+                        daysTogether = tag.daysTogether,
+                        level = tag.level,
+                        bondType = tag.bondType,
+                        intimacyPoints = tag.intimacyPoints,
+                        title = tag.bondType.label
+                    ),
+                    onClick = { onTagClick(tag) }
+                )
+            }
+        }
+        return
+    }
     // 3 columns layout using Column and Rows
     val chunkedTags = tags.chunked(3)
 
