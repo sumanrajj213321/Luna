@@ -104,16 +104,16 @@ fun CpBannerCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Fixed partner avatars and ring. Names use a separate full-width row
-            // so neither name is squeezed by the center ring slot.
+            // Keep the original avatar-name-column layout. Give both partner
+            // columns enough width so long names wrap instead of disappearing.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center
+                Column(
+                    modifier = Modifier.weight(1.25f),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box(
                         modifier = Modifier
@@ -130,10 +130,26 @@ fun CpBannerCard(
                             modifier = Modifier.fillMaxSize()
                         )
                     }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = bond.partnerA.name,
+                        color = Color(0xFFE11D48),
+                        modifier = Modifier.fillMaxWidth(),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontStyle = FontStyle.Italic,
+                        fontFamily = FontFamily.Serif,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 14.sp
+                    )
                 }
 
                 Box(
-                    modifier = Modifier.weight(1f).height(76.dp),
+                    modifier = Modifier
+                        .weight(0.8f)
+                        .height(76.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -145,9 +161,9 @@ fun CpBannerCard(
                     CoupleRingSparkles(modifier = Modifier.size(62.dp))
                 }
 
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center
+                Column(
+                    modifier = Modifier.weight(1.25f),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box(
                         modifier = Modifier
@@ -164,43 +180,21 @@ fun CpBannerCard(
                             modifier = Modifier.fillMaxSize()
                         )
                     }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = bond.partnerB.name,
+                        color = Color(0xFFE11D48),
+                        modifier = Modifier.fillMaxWidth(),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontStyle = FontStyle.Italic,
+                        fontFamily = FontFamily.Serif,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 14.sp
+                    )
                 }
-            }
-
-            Spacer(modifier = Modifier.height(3.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                Text(
-                    text = bond.partnerA.name,
-                    color = Color(0xFFE11D48),
-                    modifier = Modifier.weight(1f),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontStyle = FontStyle.Italic,
-                    fontFamily = FontFamily.Serif,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 14.sp
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = bond.partnerB.name,
-                    color = Color(0xFFE11D48),
-                    modifier = Modifier.weight(1f),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontStyle = FontStyle.Italic,
-                    fontFamily = FontFamily.Serif,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 14.sp
-                )
             }
 
             Spacer(modifier = Modifier.height(4.dp))
