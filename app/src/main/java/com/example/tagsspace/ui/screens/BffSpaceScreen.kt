@@ -112,7 +112,7 @@ fun BffSpaceScreen(
                                 .background(Color(0xFFE2E8F0))
                         ) {
                             VibeAvatar(
-                                avatarUrl = data.user.avatarUrl,
+                                avatarUrl = data.user.avatarUrl.ifBlank { "firestore-avatar://${data.user.id}" },
                                 username = data.user.name,
                                 size = 52.dp,
                                 modifier = Modifier.fillMaxSize()
