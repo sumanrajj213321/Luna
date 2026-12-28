@@ -425,8 +425,8 @@ fun ProfileScreen(
         val firestore = relationshipDb
         var familiarityByPair = emptyMap<String, Long>()
         val tagsRegistration = firestore.collection("relationship_public_tags")
+            .whereArrayContains("userIds", profile.userId)
             .addSnapshotListener { snapshot, _ ->
-                if (isOwnProfile) return@addSnapshotListener
                 val activeDocs = snapshot?.documents.orEmpty().filter { doc ->
                     val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
                     val status = doc.getString("status")?.uppercase()
@@ -479,7 +479,6 @@ fun ProfileScreen(
         val familiarityRegistration = firestore.collection("relationship_pairs")
             .whereArrayContains("userIds", profile.userId)
             .addSnapshotListener { snapshot, _ ->
-                if (isOwnProfile) return@addSnapshotListener
                 familiarityByPair = snapshot?.documents.orEmpty().associate {
                     it.id to (it.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
                 }
