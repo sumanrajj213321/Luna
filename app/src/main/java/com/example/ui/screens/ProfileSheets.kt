@@ -376,38 +376,43 @@ fun EditProfileSheet(
                 }
             }
 
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    VibeAvatar(
-                        avatarUrl = avatarUrl,
-                        username = username,
-                        size = 76.dp,
-                        vipLevel = if (profile.isVipActive) profile.vipLevel else 0L
-                    )
-                    Text("Profile DP", style = MaterialTheme.typography.labelSmall)
-                }
-                Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        VibeAvatar(
+                            avatarUrl = avatarUrl,
+                            username = username,
+                            size = 76.dp,
+                            vipLevel = if (profile.isVipActive) profile.vipLevel else 0L
+                        )
+                        Text("Profile DP", style = MaterialTheme.typography.labelSmall)
+                    }
                     Text("Cover Preview", style = MaterialTheme.typography.labelSmall)
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(112.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                ) {
                     if (coverUrl.isNotBlank()) {
                         AsyncImage(
                             model = coverUrl,
                             contentDescription = "Selected cover photo preview",
-                            modifier = Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(12.dp)),
+                            modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
                     } else {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth().height(76.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text("No cover selected", style = MaterialTheme.typography.labelSmall)
-                            }
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("No cover selected", style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -433,7 +438,7 @@ fun EditProfileSheet(
 
             val genderLocked = profile.gender != "UNSPECIFIED" || profile.genderChangeCount >= 1L
             Text(
-                if (genderLocked) "Gender (permanent)" else "Gender (choose once)",
+                if (genderLocked) "Gender" else "Gender (choose once)",
                 style = MaterialTheme.typography.labelLarge
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -485,9 +490,6 @@ fun EditProfileSheet(
                     .testTag("edit_profile_age_input")
             )
 
-            PrivacySwitchRow("Show Gender Badge on Public Profile", showGender) { showGender = it }
-            PrivacySwitchRow("Show Exact Age on Public Profile", showAge) { showAge = it }
-            PrivacySwitchRow("Show Online Presence", showOnline) { showOnline = it }
 
             Spacer(modifier = Modifier.height(16.dp))
                 }
