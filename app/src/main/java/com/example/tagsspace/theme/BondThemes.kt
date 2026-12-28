@@ -151,6 +151,20 @@ object BondThemes {
         return 1
     }
 
+    /** CP progression: each new level requires progressively more EXP. */
+    fun calculateCpLevelFromExp(exp: Long): Int {
+        val safeExp = exp.coerceAtLeast(0L)
+        var level = 1
+        var totalRequired = 0L
+        while (level < 100) {
+            val nextRequirement = (800.0 + 350.0 * Math.pow(level.toDouble(), 1.55)).toLong()
+            if (safeExp < totalRequired + nextRequirement) break
+            totalRequired += nextRequirement
+            level++
+        }
+        return level
+    }
+
     /**
      * Formats numbers into South Asian comma separated format (e.g., 45,24,284, 2,76,396)
      */
