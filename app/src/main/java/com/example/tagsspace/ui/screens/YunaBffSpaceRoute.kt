@@ -102,7 +102,19 @@ fun YunaBffSpaceRoute(
             CoupleHomeScreen(
                 data = homeData,
                 userCoinBalance = walletBalance ?: 0L,
-                onSendGift = { },
+                onSendGift = { gift ->
+                    scope.launch {
+                        try {
+                            repository.sendCoupleGift(userId, coupleTag.userId, coupleTag.name, gift)
+                            walletBalance = repository.loadWallet(userId).coinBalance
+                            val history = repository.loadRecentCoupleGifts(userId)
+                            recentCoupleGifts = history.gifts
+                            coupleBlessingTotal = history.blessingTotal
+                        } catch (e: Exception) {
+                            error = e.localizedMessage ?: "Could not send couple gift."
+                        }
+                    }
+                },
                 onTopUpCoins = { },
                 onCoverSelected = { uri ->
                     scope.launch {
