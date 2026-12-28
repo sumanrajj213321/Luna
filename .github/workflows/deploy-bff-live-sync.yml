@@ -7,6 +7,9 @@ on:
     paths:
       - "functions/index.js"
       - "cloudflare/yuna-api/src/index.js"
+      - "cloudflare/yuna-api/package.json"
+      - "cloudflare/yuna-api/package-lock.json"
+      - "cloudflare/yuna-api/wrangler.toml"
       - ".github/workflows/deploy-bff-live-sync.yml"
 
 concurrency:
@@ -26,8 +29,9 @@ jobs:
           node-version: "20"
       - name: Install deployment CLIs
         run: |
-          npm install --global firebase-tools
           npm install --prefix "$RUNNER_TEMP/wrangler" wrangler
+          cd cloudflare/yuna-api
+          npm install --no-audit --no-fund
       - name: Validate source
         run: |
           node --check functions/index.js
