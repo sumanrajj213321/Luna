@@ -703,7 +703,7 @@ fun ProfileScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                            if (linkedTagType.isNotBlank() && !linkedTagType.equals("COUPLE", ignoreCase = true)) {
+                            if (isOwnProfile && linkedTagType.isNotBlank() && !linkedTagType.equals("COUPLE", ignoreCase = true)) {
                             val relationshipLabel = when (linkedTagType.uppercase()) {
                                 "BRO" -> "Bro"
                                 "BESTIE" -> "Bestie"
