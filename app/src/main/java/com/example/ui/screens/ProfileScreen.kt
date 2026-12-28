@@ -90,6 +90,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.filled.ChevronRight
@@ -248,6 +249,7 @@ fun ProfileScreen(
     var showNotificationSettings by remember { mutableStateOf(false) }
     val notificationPrefs = remember(profile.userId) { profileContext.getSharedPreferences("yuna_notification_settings_${profile.userId}", android.content.Context.MODE_PRIVATE) }
     var messageNotificationsEnabled by remember(profile.userId) { mutableStateOf(notificationPrefs.getBoolean("messages_enabled", true)) }
+    var showOnlinePresence by remember(profile.userId, profile.showOnlineStatus) { mutableStateOf(profile.showOnlineStatus) }
     LaunchedEffect(showNotificationSettings, profile.userId) {
         if (showNotificationSettings) {
             messageNotificationsEnabled = notificationPrefs.getBoolean("messages_enabled", true)
@@ -1400,6 +1402,27 @@ fun ProfileScreen(
                             ProfileSettingsRow(Icons.Filled.Notifications, "Notification", "Turn message notifications on or off", VibeCyan) {
                                 showProfileOptions = false
                                 showNotificationSettings = true
+                            }
+                            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Icon(Icons.Filled.Visibility, contentDescription = null, tint = VibeCyan)
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Show Online Presence", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                        Text("Let others see when you're online", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Switch(
+                                        checked = showOnlinePresence,
+                                        onCheckedChange = { enabled ->
+                                            showOnlinePresence = enabled
+                                            FirebaseFirestore.getInstance().collection("users").document(profile.userId)
+                                                .update("showOnlineStatus", enabled)
+                                        }
+                                    )
+                                }
                             }
                             Surface(shape = RoundedCornerShape(16.dp), color = if (darkTheme) Color(0xFF131F3D) else Color.White, modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, if (darkTheme) Color(0xFF293B60) else Color.Transparent)) {
                                 Row(
