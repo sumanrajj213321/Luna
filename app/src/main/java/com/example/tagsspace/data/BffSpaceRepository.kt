@@ -303,6 +303,32 @@ class BffSpaceRepository {
         return BffWallet(balance, ringIds)
     }
 
+    suspend fun breakRelationship(currentUserId: String, partnerId: String): String {
+        val user = FirebaseAuth.getInstance().currentUser ?: error("Please sign in again.")
+        check(user.uid == currentUserId && partnerId.isNotBlank() && partnerId != currentUserId) {
+            "Invalid relationship participant."
+        }
+        val token = user.getIdToken(false).await().token ?: error("Could not verify your session.")
+        val request = Request.Builder()
+            .url(BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/relationship/break")
+            .header("Authorization", "Bearer $token")
+            .header("Content-Type", "application/json")
+            .post(JSONObject().put("partnerId", partnerId).toString()
+                .toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        return withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                val payload = runCatching { JSONObject(body) }.getOrNull()
+                if (!response.isSuccessful) throw IllegalStateException(
+                    payload?.optString("error")?.takeIf { it.isNotBlank() }
+                        ?: "Could not end this relationship (HTTP ${response.code})."
+                )
+                payload?.optString("message").orEmpty()
+            }
+        }
+    }
+
     suspend fun sendCoupleGift(currentUserId: String, partnerId: String, partnerName: String, gift: CoinGift) {
         val user = FirebaseAuth.getInstance().currentUser ?: error("Please sign in again.")
         check(user.uid == currentUserId && partnerId.isNotBlank() && partnerId != currentUserId) {
