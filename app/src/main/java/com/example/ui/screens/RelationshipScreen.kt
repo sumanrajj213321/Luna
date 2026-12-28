@@ -563,8 +563,20 @@ fun RelationshipScreen(
                 }
             }
         }
-        if (activeRelationships.isNotEmpty()) {
-            Spacer(Modifier.height(18.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
+            shape = RoundedCornerShape(18.dp),
+            color = Color(0xFFFFF5FA),
+            border = BorderStroke(1.dp, Color(0xFFE9B9D8))
+        ) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Familiarity Rules", fontWeight = FontWeight.ExtraBold, color = Color(0xFF2D2438))
+                Text("10 coins = 1 familiarity", color = Color(0xFF6E657A), style = MaterialTheme.typography.bodySmall)
+                Text("Couple: 10,000 familiarity", color = Color(0xFFC95B8A), fontWeight = FontWeight.Bold)
+                Text("Bestie • Bro • Confidant: 5,000 familiarity", color = Color(0xFF6E657A), fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Spacer(Modifier.height(18.dp))
             Text("Your Relationships", style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold, color = Color(0xFF2D2438))
             Spacer(Modifier.height(10.dp))
@@ -633,13 +645,13 @@ fun RelationshipScreen(
                     Image(
                         painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
                         contentDescription = "Relationship ring",
-                        modifier = Modifier.size(width = 142.dp, height = 128.dp),
+                        modifier = Modifier.size(width = 82.dp, height = 74.dp),
                         contentScale = ContentScale.Fit
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Ring", style = MaterialTheme.typography.titleLarge,
+                        Text("Butterfly Love", style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold, color = Color(0xFF6E2C83))
-                        Text("10,000 Coins", style = MaterialTheme.typography.labelLarge,
+                        Text("10,000 Coins", style = MaterialTheme.typography.labelMedium,
                             color = Color(0xFF8B5B19))
                         Text(if (ownedRing) "Owned" else "Not owned",
                             style = MaterialTheme.typography.labelMedium,
@@ -660,7 +672,7 @@ fun RelationshipScreen(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !purchasingRing && (selectedTagType != "COUPLE" || activeRelationships.none { it.tagType == "COUPLE" })
                 ) {
-                    Text(if (selectedTagType == "COUPLE" && activeRelationships.any { it.tagType == "COUPLE" }) "Couple Active" else "Invite " + selectedTagLabel)
+                    Text(if (selectedTagType == "COUPLE" && activeRelationships.any { it.tagType == "COUPLE" }) "Couple Active" else if (selectedTagType == "COUPLE" && !ownedRing) "Buy Ring" else "Invite " + selectedTagLabel)
                 }
             }
         }
