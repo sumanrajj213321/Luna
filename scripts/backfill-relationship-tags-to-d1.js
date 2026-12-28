@@ -63,6 +63,19 @@ async function main() {
     if (page.size < 400) break;
   }
 
+  // Firestore's canonical follow edge is users/{uid}/following/{otherUid},
+  // matching the existing sendRelationshipInvite authorization check.
+  const followRows = [];
+  for (const uid of profiles.keys()) {
+    const following = await db.collection("users").doc(uid).collection("following").get();
+    for (const edge of following.docs) {
+      const followedId = edge.id;
+      if (followedId !== uid && profiles.has(followedId)) {
+        followRows.push({ follower: uid, followed: followedId, created: epoch(edge.get("createdAt")) || profiles.get(uid).updated });
+      }
+    }
+  }
+
   const pairSnapshot = await db.collection("relationship_pairs").get();
   const pairRows = [];
   for (const doc of pairSnapshot.docs) {
@@ -104,7 +117,7 @@ async function main() {
     rows.push({ id: doc.id, a, b, type, points, started, updated: epoch(tag.updatedAt) || Math.floor(Date.now()/1000) });
   }
 
-  console.log(JSON.stringify({ mode: MODE, usersScanned: scannedProfiles, relationshipPairsPrepared: pairRows.length, activeTagsPrepared: rows.length }, null, 2));
+  console.log(JSON.stringify({ mode: MODE, usersScanned: scannedProfiles, followEdgesPrepared: followRows.length, relationshipPairsPrepared: pairRows.length, activeTagsPrepared: rows.length }, null, 2));
   if (MODE === "dry-run") {
     console.log("Dry-run only; no D1 writes performed.");
     return;
@@ -122,6 +135,13 @@ async function main() {
       await d1("INSERT OR IGNORE INTO user_relationship_rings (user_id, ring_id, purchased_at) VALUES (?, ?, ?)", [uid, ringId, profile.updated]);
     }
   }
+  // Preserve existing D1 follow edges while importing legacy Firestore follows.
+  for (const edge of followRows) {
+    await d1(
+      "INSERT OR IGNORE INTO user_follows (follower_id, followed_id, created_at) VALUES (?, ?, ?)",
+      [edge.follower, edge.followed, edge.created]
+    );
+  }
   for (const pair of pairRows) {
     await d1(
       "INSERT OR IGNORE INTO relationship_pairs (pair_id, user_a, user_b, total_gift_coins, familiarity_points, intimacy_level, active_tag_type, tag_status, accepted_tag_type, ring_id, cooldown_until, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -134,6 +154,6 @@ async function main() {
       [row.id, row.a, row.b, row.type, row.points, row.started, row.updated]
     );
   }
-  console.log(JSON.stringify({ completed: true, profilesUpserted: profiles.size, walletsSeeded: profiles.size, relationshipPairsSeeded: pairRows.length, ringsSeeded: [...profiles.values()].reduce((count, profile) => count + profile.rings.length, 0), tagsUpserted: rows.length }));
+  console.log(JSON.stringify({ completed: true, profilesUpserted: profiles.size, walletsSeeded: profiles.size, relationshipPairsSeeded: pairRows.length, followEdgesSeeded: followRows.length, ringsSeeded: [...profiles.values()].reduce((count, profile) => count + profile.rings.length, 0), tagsUpserted: rows.length }));
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
