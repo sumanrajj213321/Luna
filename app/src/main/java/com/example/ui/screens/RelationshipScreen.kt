@@ -481,7 +481,6 @@ fun RelationshipScreen(
                     onClick = {
                         purchasingRing = true
                         purchaseCoupleRing(
-                            firestore = firestore,
                             userId = currentUserId,
                             onSuccess = {
                                 purchasingRing = false
