@@ -478,7 +478,19 @@ fun RelationshipScreen(
                         ) {
                             Column(Modifier.padding(vertical = 9.dp, horizontal = 3.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally) {
-                                RelationshipCustomMark(style.symbol, style.accent, Modifier.size(30.dp))
+                                Image(
+                                    painter = painterResource(
+                                        id = when (style.backendType) {
+                                            "CONFIDANT" -> R.drawable.confidant
+                                            "BESTIE" -> R.drawable.bestie
+                                            "BRO" -> R.drawable.bro
+                                            else -> R.drawable.couple
+                                        }
+                                    ),
+                                    contentDescription = "${style.title} tag icon",
+                                    modifier = Modifier.size(30.dp),
+                                    contentScale = ContentScale.Fit
+                                )
                                 Text(style.title, color = Color(0xFF49364E),
                                     style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                             }
