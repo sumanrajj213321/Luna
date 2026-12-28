@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.example.ui.components.VibeAvatar
 import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.ExclusiveBond
 
@@ -44,10 +44,7 @@ fun ExclusiveRelationshipCard(
             .clickable(onClick = onClick)
     ) {
         // Space / Nebula Background Image with dark purple fallback
-        AsyncImage(
-            model = bond.bannerImageUrl,
-            contentDescription = bond.title,
-            contentScale = ContentScale.Crop,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0xFF1E1035))
@@ -109,10 +106,10 @@ fun ExclusiveRelationshipCard(
                         .clip(CircleShape)
                         .background(Color(0xFF332050))
                 ) {
-                    AsyncImage(
-                        model = bond.partnerA.avatarUrl,
-                        contentDescription = bond.partnerA.name,
-                        contentScale = ContentScale.Crop,
+                    VibeAvatar(
+                        avatarUrl = bond.partnerA.avatarUrl.ifBlank { "firestore-avatar://${bond.partnerA.id}" },
+                        username = bond.partnerA.name,
+                        size = 46.dp,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -145,7 +142,7 @@ fun ExclusiveRelationshipCard(
                         .border(1.5.dp, Color(0xFFE9D5FF), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    BondEmblemIcon(type = BondType.CONFIDENT, size = 22.dp)
+                    BondEmblemIcon(type = bond.bondType, size = 22.dp)
                 }
                 if (!bond.customQuote.isNullOrEmpty()) {
                     Text(
@@ -167,10 +164,10 @@ fun ExclusiveRelationshipCard(
                         .clip(CircleShape)
                         .background(Color(0xFF332050))
                 ) {
-                    AsyncImage(
-                        model = bond.partnerB.avatarUrl,
-                        contentDescription = bond.partnerB.name,
-                        contentScale = ContentScale.Crop,
+                    VibeAvatar(
+                        avatarUrl = bond.partnerB.avatarUrl.ifBlank { "firestore-avatar://${bond.partnerB.id}" },
+                        username = bond.partnerB.name,
+                        size = 46.dp,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
