@@ -172,40 +172,40 @@ fun CoupleHomeScreen(
                     Column {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy((-10).dp)
+                            horizontalArrangement = Arrangement.spacedBy(0.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(46.dp)
+                                    .size(48.dp)
                                     .border(2.dp, Color(0xFFF59E0B), CircleShape)
                                     .clip(CircleShape)
                             ) {
                                 VibeAvatar(
                                     avatarUrl = data.partnerA.avatarUrl,
                                     username = data.partnerA.name,
-                                    size = 42.dp,
+                                    size = 44.dp,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
 
-                            // Existing Butterfly Love ring artwork; no emoji or circular badge.
+                            // Keep the ring smaller and fully visible between both DPs.
                             AsyncImage(
                                 model = com.example.R.drawable.butterfly_love_ring,
                                 contentDescription = "Butterfly Love ring",
                                 contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(42.dp)
+                                modifier = Modifier.size(32.dp)
                             )
 
                             Box(
                                 modifier = Modifier
-                                    .size(46.dp)
+                                    .size(48.dp)
                                     .border(2.dp, Color(0xFFF59E0B), CircleShape)
                                     .clip(CircleShape)
                             ) {
                                 VibeAvatar(
                                     avatarUrl = data.partnerB.avatarUrl,
                                     username = data.partnerB.name,
-                                    size = 42.dp,
+                                    size = 44.dp,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
