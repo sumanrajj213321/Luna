@@ -30,6 +30,11 @@ data class BffWallet(
     val coinBalance: Long?,
     val ownedRingIds: Set<String>
 )
+data class CoupleGiftHistory(
+    val gifts: List<GiftItem>,
+    val blessingTotal: Long,
+    val blessingGiftCount: Long
+)
 data class BffIncomingInvite(
     val inviteId: String,
     val inviterId: String,
@@ -276,7 +281,7 @@ class BffSpaceRepository {
         return BffWallet(balance, ringIds)
     }
 
-    suspend fun loadRecentCoupleGifts(currentUserId: String): List<GiftItem> {
+    suspend fun loadRecentCoupleGifts(currentUserId: String): CoupleGiftHistory {
         val user = FirebaseAuth.getInstance().currentUser
             ?: error("Your session expired. Please sign in again.")
         check(user.uid == currentUserId) { "BFF gift identity mismatch." }
@@ -299,7 +304,7 @@ class BffSpaceRepository {
             }
         }
         val rows = payload.optJSONArray("gifts")
-        return buildList {
+        val gifts = buildList {
             if (rows != null) for (i in 0 until rows.length()) {
                 val row = rows.optJSONObject(i) ?: continue
                 val coins = row.optLong("coin_cost", 0L).coerceAtLeast(0L)
@@ -316,6 +321,11 @@ class BffSpaceRepository {
                 ))
             }
         }
+        return CoupleGiftHistory(
+            gifts = gifts,
+            blessingTotal = payload.optLong("blessingTotal", 0L).coerceAtLeast(0L),
+            blessingGiftCount = payload.optLong("blessingGiftCount", 0L).coerceAtLeast(0L)
+        )
     }
 
     private companion object {
