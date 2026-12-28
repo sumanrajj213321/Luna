@@ -200,11 +200,12 @@ class MainActivity : ComponentActivity() {
         val prefs = PreferencesRepository(applicationContext)
         setContent {
             val authFlow = remember { AuthHelper.authStateFlow() }
-            val darkTheme = false
+            val themePrefs = remember { applicationContext.getSharedPreferences("yuna_appearance", Context.MODE_PRIVATE) }
+            var darkTheme by remember { mutableStateOf(themePrefs.getBoolean("midnight_navy_enabled", false)) }
             val currentUser by authFlow.collectAsStateWithLifecycle(
                 initialValue = Firebase.auth.currentUser
             )
-            VibePlayTheme(darkTheme = false) {                Surface(
+            VibePlayTheme(darkTheme = darkTheme) {                Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
@@ -215,7 +216,12 @@ class MainActivity : ComponentActivity() {
                         key(user.uid) {
                             AuthenticatedVibePlayApp(
                                 uid = user.uid,
-                                firebaseUser = user
+                                firebaseUser = user,
+                                darkTheme = darkTheme,
+                                onToggleDarkTheme = { enabled ->
+                                    darkTheme = enabled
+                                    themePrefs.edit().putBoolean("midnight_navy_enabled", enabled).apply()
+                                }
                             )
                         }
                     }
@@ -228,7 +234,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AuthenticatedVibePlayApp(
     uid: String,
-    firebaseUser: FirebaseUser
+    firebaseUser: FirebaseUser,
+    darkTheme: Boolean,
+    onToggleDarkTheme: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
@@ -286,7 +294,6 @@ private fun AuthenticatedVibePlayApp(
     val activeGifts by viewModel.activeGiftsCatalog.collectAsStateWithLifecycle()
     val latestGlobalGiftAnnouncement by viewModel.latestGlobalGiftAnnouncement.collectAsStateWithLifecycle()
     val recentRoomIds by viewModel.recentRoomIds.collectAsStateWithLifecycle()
-    val darkTheme = false
     val roomEffectsEnabled by viewModel.roomEffectsEnabled.collectAsStateWithLifecycle()
     val roomCreationLock by viewModel.roomCreationLock.collectAsStateWithLifecycle()
     val hasCreatedRoom by viewModel.hasCreatedRoom.collectAsStateWithLifecycle()
@@ -924,7 +931,7 @@ private fun AuthenticatedVibePlayApp(
                                         allUsers = giftRankings,
                                         onOpenTopGifters = { navController.navigate("top_gifters") },
                                         blockedUsers = blockedProfiles,
-                                        onToggleDarkTheme = { },
+                                        onToggleDarkTheme = onToggleDarkTheme,
                                         onToggleRoomEffects = { viewModel.setRoomEffects(it) },
                                         onEditProfile = { name, bio, avatar, cover, gender, age, showAge, showGender, showOnline, profileTags, country, onComplete ->
                                             viewModel.updateProfile(name, bio, avatar, cover, gender, age, showAge, showGender, showOnline, profileTags, country, onComplete)
