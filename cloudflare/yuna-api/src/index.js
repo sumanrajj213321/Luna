@@ -141,10 +141,9 @@ async function syncRelationshipGift(request, env) {
   const recipientCouple = await env.DB.prepare(
     "SELECT pair_id FROM relationship_couple_locks WHERE user_id = ? LIMIT 1"
   ).bind(recipientId).first();
-  const senderCouple = await env.DB.prepare(
-    "SELECT pair_id FROM relationship_couple_locks WHERE user_id = ? LIMIT 1"
-  ).bind(senderId).first();
-  const couplePairId = recipientCouple?.pair_id || senderCouple?.pair_id || null;
+  // Blessing only counts gifts received by a couple member, never gifts
+  // that a couple member sends to an unrelated user.
+  const couplePairId = recipientCouple?.pair_id || null;
   await env.DB.batch(statements);
   if (couplePairId) {
     await env.DB.prepare(
