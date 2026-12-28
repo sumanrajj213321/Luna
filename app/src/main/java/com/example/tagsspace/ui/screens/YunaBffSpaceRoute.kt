@@ -144,7 +144,26 @@ fun YunaBffSpaceRoute(
         data != null && showProfile -> ProfileScreen(
             userName = data!!.user.name,
             userAvatarUrl = data!!.user.avatarUrl,
-            coupleData = null,
+            coupleData = coupleTag?.let { tag ->
+                CoupleHomeData(
+                    coupleId = tag.id,
+                    partnerA = data!!.user,
+                    partnerB = com.example.tagsspace.model.BondUser(
+                        id = tag.userId,
+                        name = tag.name,
+                        avatarUrl = tag.avatarUrl
+                    ),
+                    anniversaryDate = tag.startedAt,
+                    daysTogether = tag.daysTogether,
+                    loveLevel = tag.level,
+                    lovePoints = tag.intimacyPoints,
+                    blessingPoints = coupleBlessingTotal,
+                    rings = emptyList(),
+                    recentGifts = recentCoupleGifts,
+                    equippedRing = null,
+                    coverImageUrl = coupleCoverUrl
+                )
+            },
             tags = data!!.tags,
             onViewAllTags = { showProfile = false; showTagsList = true },
             onTagClick = { selectedTag = it },
