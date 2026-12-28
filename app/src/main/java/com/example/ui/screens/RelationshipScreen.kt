@@ -478,19 +478,7 @@ fun RelationshipScreen(
                         ) {
                             Column(Modifier.padding(vertical = 9.dp, horizontal = 3.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally) {
-                                Image(
-                                    painter = painterResource(
-                                        id = when (style.backendType) {
-                                            "CONFIDANT" -> R.drawable.confidant
-                                            "BESTIE" -> R.drawable.bestie
-                                            "BRO" -> R.drawable.bro
-                                            else -> R.drawable.couple
-                                        }
-                                    ),
-                                    contentDescription = "${style.title} tag icon",
-                                    modifier = Modifier.size(30.dp),
-                                    contentScale = ContentScale.Fit
-                                )
+                                RelationshipCustomMark(style.symbol, style.accent, Modifier.size(30.dp))
                                 Text(style.title, color = Color(0xFF49364E),
                                     style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                             }
@@ -588,58 +576,7 @@ fun RelationshipScreen(
                 Text("Bestie • Bro • Confidant: 5,000 familiarity", color = Color(0xFF6E657A), fontWeight = FontWeight.SemiBold)
             }
         }
-        Spacer(Modifier.height(18.dp))
-            Text("Your Relationships", style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold, color = Color(0xFF2D2438))
-            Spacer(Modifier.height(10.dp))
-            activeRelationships.forEach { relationship ->
-                Surface(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color(0xFFFFF5FA),
-                    border = BorderStroke(1.dp, Color(0xFFE9B9D8))
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        VibeAvatar(
-                            avatarUrl = relationship.partnerAvatarUrl.ifBlank { "firestore-avatar://${relationship.partnerId}" },
-                            username = relationship.partnerName.ifBlank { "Partner" },
-                            size = 58.dp
-                        )
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(relationship.partnerName.ifBlank { "Partner" },
-                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                                color = Color(0xFF2D2438))
-                            Text(
-                                if (relationship.tagType == "COUPLE")
-                                    "Couple • ${relationship.ringName.ifBlank { "Butterfly Love" }}"
-                                else relationship.tagType.lowercase().replaceFirstChar { it.uppercase() },
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color(0xFFC95B8A), fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "Familiarity: ${relationship.familiarityPoints}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF6E657A)
-                            )
-                        }
-                        if (relationship.tagType == "COUPLE") {
-                            Image(
-                                painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
-                                contentDescription = "Equipped Couple ring",
-                                modifier = Modifier.size(54.dp),
-                                contentScale = ContentScale.Fit
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(18.dp))
-        if (selectedTagType == "COUPLE") Text("Couple Ring", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                if (selectedTagType == "COUPLE") Text("Couple Ring", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
         if (selectedTagType == "COUPLE") Spacer(Modifier.height(12.dp))
         if (selectedTagType != "COUPLE") Button(onClick = { statusMessage = ""; loadedFriends = emptySet(); eligibleFriends = emptySet(); showInviteFriends = true }, modifier = Modifier.fillMaxWidth()) { Text("Invite " + selectedTagLabel) }
         if (selectedTagType == "COUPLE") Surface(
@@ -684,7 +621,7 @@ fun RelationshipScreen(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !purchasingRing && (selectedTagType != "COUPLE" || activeRelationships.none { it.tagType == "COUPLE" })
                 ) {
-                    Text(if (selectedTagType == "COUPLE" && activeRelationships.any { it.tagType == "COUPLE" }) "Couple Active" else if (selectedTagType == "COUPLE" && !ownedRing) "Buy Ring" else "Invite " + selectedTagLabel)
+                    Text(if (selectedTagType == "COUPLE" && activeRelationships.any { it.tagType == "COUPLE" }) "Couple Active" else "Invite " + selectedTagLabel)
                 }
             }
         }
