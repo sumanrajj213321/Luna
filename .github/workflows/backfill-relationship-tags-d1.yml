@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: "20"
       - name: Install Firebase Admin SDK
-        run: npm ci --prefix functions
+        run: npm install --prefix functions --no-audit --no-fund
       - name: Backfill active relationship tags
         env:
           NODE_PATH: ${{ github.workspace }}/functions/node_modules
