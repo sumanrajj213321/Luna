@@ -41,6 +41,7 @@ data class ExclusiveBond(
     val bondType: BondType,
     val intimacyPoints: Long = 0L,
     val title: String = "Exclusive relationship",
+    val cpExp: Long = 0L,
     val anniversaryText: String? = null,
     val customQuote: String? = null
 )
