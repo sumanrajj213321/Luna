@@ -3,12 +3,14 @@ const { getFirestore, FieldValue, FieldPath } = require("firebase-admin/firestor
 const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { defineSecret } = require("firebase-functions/params");
 const { Timestamp } = require("firebase-admin/firestore");
 const logger = require("firebase-functions/logger");
 const { createHash } = require("node:crypto");
 
 initializeApp();
 const db = getFirestore();
+const BFF_D1_SYNC_SECRET = defineSecret("BFF_D1_SYNC_SECRET");
 
 
 // Frame purchases are executed with Admin SDK so client profile rules cannot
@@ -423,7 +425,8 @@ exports.recordRelationshipFamiliarity = onDocumentCreated(
   {
     document: "gift_transactions/{giftId}",
     region: "asia-south1",
-    retry: true
+    retry: true,
+    secrets: [BFF_D1_SYNC_SECRET]
   },
   async (event) => {
     const gift = event.data && event.data.data();
@@ -516,7 +519,42 @@ exports.recordRelationshipFamiliarity = onDocumentCreated(
       });
     });
 
-    logger.info("Relationship familiarity updated", {
+    // D1 is updated from this trusted server trigger, never from client-supplied
+    // gift values. If the API is unavailable, throw so Firebase retries safely.
+    const latestPair = await pairRef.get();
+    const latest = latestPair.exists ? latestPair.data() : {};
+    const syncResponse = await fetch(
+      "https://yuna-api.sumanrajj213321.workers.dev/internal/v1/relationship-gifts/sync",
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-yuna-sync-secret": BFF_D1_SYNC_SECRET.value()
+        },
+        body: JSON.stringify({
+          giftId: event.params.giftId,
+          senderId,
+          recipientId,
+          coinCost,
+          totalGiftCoins: Number(latest.totalGiftCoins || 0),
+          familiarityPoints: Number(latest.familiarityPoints || 0),
+          level: Number(latest.level || 0),
+          tagStatus: String(latest.tagStatus || "NONE"),
+          tagType: String(latest.tagType || ""),
+          acceptedTagType: String(latest.acceptedTagType || ""),
+          ringId: String(latest.ringId || ""),
+          cooldownUntil: latest.cooldownUntil && typeof latest.cooldownUntil.toMillis === "function"
+            ? Math.floor(latest.cooldownUntil.toMillis() / 1000)
+            : Number.isSafeInteger(latest.cooldownUntil) ? latest.cooldownUntil : null
+        })
+      }
+    );
+    if (!syncResponse.ok) {
+      const detail = await syncResponse.text().catch(() => "");
+      throw new Error("D1 relationship gift sync failed: HTTP " + syncResponse.status + " " + detail.slice(0, 200));
+    }
+
+    logger.info("Relationship familiarity updated and synced to D1", {
       pairId,
       giftId: event.params.giftId,
       coinCost
