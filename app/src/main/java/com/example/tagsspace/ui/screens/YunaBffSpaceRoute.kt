@@ -138,6 +138,19 @@ fun YunaBffSpaceRoute(
                 startedAt = tag.startedAt,
                 isTopLevel = tag.isTopLevel,
                 note = tag.note,
+                onBreakRelationship = {
+                    scope.launch {
+                        try {
+                            repository.breakRelationship(userId, tag.userId)
+                            data = repository.load(userId)
+                            selectedTag = null
+                            showCoupleHome = false
+                            coupleCoverUrl = ""
+                        } catch (e: Exception) {
+                            error = e.localizedMessage ?: "Could not end relationship."
+                        }
+                    }
+                },
                 onBack = { selectedTag = null }
             )
         }
