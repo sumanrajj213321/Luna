@@ -122,7 +122,7 @@ fun CpBannerCard(
                             .background(Color(0xFFE2E8F0))
                     ) {
                         VibeAvatar(
-                            avatarUrl = bond.partnerA.avatarUrl,
+                            avatarUrl = bond.partnerA.avatarUrl.ifBlank { "firestore-avatar://${bond.partnerA.id}" },
                             username = bond.partnerA.name,
                             size = 52.dp,
                             modifier = Modifier.fillMaxSize()
@@ -172,7 +172,7 @@ fun CpBannerCard(
                             .background(Color(0xFFE2E8F0))
                     ) {
                         VibeAvatar(
-                            avatarUrl = bond.partnerB.avatarUrl,
+                            avatarUrl = bond.partnerB.avatarUrl.ifBlank { "firestore-avatar://${bond.partnerB.id}" },
                             username = bond.partnerB.name,
                             size = 52.dp,
                             modifier = Modifier.fillMaxSize()
