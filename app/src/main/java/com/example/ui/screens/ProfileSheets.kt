@@ -545,7 +545,7 @@ fun ImageCropDialog(
                     val swapped = turn % 180 != 0
                     val visualW = if (swapped) original.height else original.width
                     val visualH = if (swapped) original.width else original.height
-                    val fitScale = min(outputWidth.toFloat() / visualW, outputHeight.toFloat() / visualH) * z
+                    val fitScale = (if (aspectRatio > 1f) max(outputWidth.toFloat() / visualW, outputHeight.toFloat() / visualH) else min(outputWidth.toFloat() / visualW, outputHeight.toFloat() / visualH)) * z
                     val drawW = original.width * fitScale
                     val drawH = original.height * fitScale
                     val sx = outputWidth.toFloat() / size.width
@@ -613,7 +613,7 @@ fun ImageCropDialog(
                                     val swapped = rotation % 180 != 0
                                     val imageW = if (swapped) bitmap.height else bitmap.width
                                     val imageH = if (swapped) bitmap.width else bitmap.height
-                                    val base = min(w / imageW, h / imageH)
+                                    val base = if (aspectRatio > 1f) max(w / imageW, h / imageH) else min(w / imageW, h / imageH)
                                     val maxX = ((imageW * base * zoom - w) / 2f).coerceAtLeast(0f)
                                     val maxY = ((imageH * base * zoom - h) / 2f).coerceAtLeast(0f)
                                     offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
@@ -622,7 +622,7 @@ fun ImageCropDialog(
                             }
                         }, contentAlignment = Alignment.Center) {
                         Image(bitmap.asImageBitmap(), contentDescription = "Photo crop preview",
-                            contentScale = ContentScale.Fit,
+                            contentScale = if (aspectRatio > 1f) ContentScale.Crop else ContentScale.Fit,
                             modifier = Modifier.fillMaxSize().graphicsLayer {
                                 rotationZ = rotation.toFloat()
                                 scaleX = zoom * if (flipped) -1f else 1f
