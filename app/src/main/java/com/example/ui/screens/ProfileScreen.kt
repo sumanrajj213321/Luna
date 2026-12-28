@@ -717,7 +717,7 @@ fun ProfileScreen(
                             }
                             Surface(
                                 modifier = Modifier
-                                    .defaultMinSize(minHeight = 26.dp)
+                                    .height(26.dp)
                                     .clickable { onOpenRelationships() },
                                 shape = RoundedCornerShape(10.dp),
                                 color = relationshipColor.copy(alpha = 0.12f),
