@@ -30,6 +30,17 @@ data class BffWallet(
     val coinBalance: Long?,
     val ownedRingIds: Set<String>
 )
+data class BffIncomingInvite(
+    val inviteId: String,
+    val inviterId: String,
+    val inviterName: String,
+    val inviterAvatarUrl: String,
+    val tagType: String,
+    val proposalMessage: String,
+    val familiarityPoints: Long,
+    val expiresAt: Long
+)
+
 class BffSpaceRepository {
     private val client = OkHttpClient.Builder()
         .callTimeout(20, TimeUnit.SECONDS)
@@ -167,6 +178,75 @@ class BffSpaceRepository {
             exclusiveBond = null,
             tags = tags
         )
+    }
+
+
+    suspend fun loadIncomingInvites(currentUserId: String): List<BffIncomingInvite> {
+        val user = FirebaseAuth.getInstance().currentUser
+            ?: error("Your session expired. Please sign in again.")
+        check(user.uid == currentUserId) { "Invitation identity mismatch." }
+        val token = user.getIdToken(false).await().token
+            ?: error("Could not verify your session.")
+        val request = Request.Builder()
+            .url(BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/invites")
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .get().build()
+        val payload = withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val message = runCatching { JSONObject(body).optString("error") }.getOrNull()
+                    throw IllegalStateException(message?.takeIf { it.isNotBlank() } ?: "Invitations unavailable (HTTP ${response.code}).")
+                }
+                JSONObject(body)
+            }
+        }
+        val rows = payload.optJSONArray("invites")
+        return buildList {
+            if (rows != null) for (i in 0 until rows.length()) {
+                val row = rows.optJSONObject(i) ?: continue
+                val id = row.optString("invite_id")
+                if (id.isBlank()) continue
+                add(BffIncomingInvite(
+                    inviteId = id,
+                    inviterId = row.optString("inviter_id"),
+                    inviterName = row.optString("inviter_name").ifBlank { "Friend" },
+                    inviterAvatarUrl = row.optString("inviter_avatar_url"),
+                    tagType = row.optString("tag_type").uppercase(),
+                    proposalMessage = row.optString("proposal_message"),
+                    familiarityPoints = row.optLong("familiarity_points", 0L).coerceAtLeast(0L),
+                    expiresAt = row.optLong("expires_at", 0L)
+                ))
+            }
+        }
+    }
+
+    suspend fun respondToIncomingInvite(currentUserId: String, inviteId: String, accept: Boolean) {
+        val user = FirebaseAuth.getInstance().currentUser
+            ?: error("Your session expired. Please sign in again.")
+        check(user.uid == currentUserId) { "Invitation identity mismatch." }
+        val token = user.getIdToken(false).await().token
+            ?: error("Could not verify your session.")
+        val body = JSONObject()
+            .put("inviteId", inviteId)
+            .put("decision", if (accept) "ACCEPT" else "REJECT")
+            .toString()
+        val request = Request.Builder()
+            .url(BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/invites/respond")
+            .header("Authorization", "Bearer $token")
+            .header("Content-Type", "application/json")
+            .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val responseBody = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val message = runCatching { JSONObject(responseBody).optString("error") }.getOrNull()
+                    throw IllegalStateException(message?.takeIf { it.isNotBlank() } ?: "Could not respond to invitation (HTTP ${response.code}).")
+                }
+            }
+        }
     }
 
     suspend fun loadWallet(currentUserId: String): BffWallet {
