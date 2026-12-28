@@ -8,6 +8,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import android.net.Uri
+import kotlinx.coroutines.launch
 import com.example.tagsspace.data.BffSpaceRepository
 import com.example.tagsspace.model.BondTag
 import com.example.tagsspace.model.BondType
@@ -32,6 +34,8 @@ fun YunaBffSpaceRoute(
     var ownedRingIds by remember(userId) { mutableStateOf<Set<String>>(emptySet()) }
     var recentCoupleGifts by remember(userId) { mutableStateOf<List<GiftItem>>(emptyList()) }
     var coupleBlessingTotal by remember(userId) { mutableStateOf(0L) }
+    var coupleCoverUrl by remember(userId) { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     var selectedTag by remember(userId) { mutableStateOf<BondTag?>(null) }
     var showTagsList by remember(userId, startOnTagsList) { mutableStateOf(startOnTagsList) }
     var showProfile by remember(userId) { mutableStateOf(false) }
@@ -47,6 +51,7 @@ fun YunaBffSpaceRoute(
             val coupleGiftHistory = repository.loadRecentCoupleGifts(userId)
             recentCoupleGifts = coupleGiftHistory.gifts
             coupleBlessingTotal = coupleGiftHistory.blessingTotal
+            coupleCoverUrl = repository.loadCoupleCover(userId)
         } catch (e: Exception) {
             error = e.localizedMessage ?: "Unable to load BFF Space."
         } finally {
@@ -87,6 +92,7 @@ fun YunaBffSpaceRoute(
                     ) else null
                 },
                 recentGifts = recentCoupleGifts,
+                coverImageUrl = coupleCoverUrl,
                 equippedRing = ownedRingIds.firstOrNull { it == "butterfly_love" }?.let { ringId ->
                     RingItem(id = ringId, name = "Butterfly Love",
                         imageUrl = "android.resource://com.example/" + com.example.R.drawable.butterfly_love_ring,
@@ -98,6 +104,12 @@ fun YunaBffSpaceRoute(
                 userCoinBalance = walletBalance ?: 0L,
                 onSendGift = { },
                 onTopUpCoins = { },
+                onCoverSelected = { uri ->
+                    scope.launch {
+                        try { coupleCoverUrl = repository.uploadAndSaveCoupleCover(userId, coupleTag.id, uri) }
+                        catch (e: Exception) { error = e.localizedMessage ?: "Could not save cover." }
+                    }
+                },
                 onBack = { showCoupleHome = false }
             )
         }
