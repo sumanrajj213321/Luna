@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+"use strict";
+
+// One-time, idempotent projection backfill from Firestore into Yuna D1.
+// Dry-run is the default. Writes require RELATIONSHIP_D1_BACKFILL_MODE=apply.
+const admin = require("firebase-admin");
+
+const ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID;
+const API_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
+const DATABASE_ID = "8d442ecd-11fd-4299-be0a-46a80b69098c";
+const PROJECT_ID = "vibeplay-anshu";
+const MODE = process.env.RELATIONSHIP_D1_BACKFILL_MODE || "dry-run";
+if (!["dry-run", "apply"].includes(MODE)) throw new Error("Mode must be dry-run or apply.");
+if (!process.env.FIREBASE_SERVICE_ACCOUNT_JSON) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is required.");
+const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+if (!admin.apps.length) admin.initializeApp({ credential: admin.credential.cert(serviceAccount), projectId: PROJECT_ID });
+const db = admin.firestore();
+
+function epoch(value) {
+  if (!value) return null;
+  if (typeof value.toMillis === "function") return Math.floor(value.toMillis() / 1000);
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isFinite(date.getTime()) ? Math.floor(date.getTime() / 1000) : null;
+}
+function safeText(value, fallback = "") {
+  return typeof value === "string" ? value.trim().slice(0, 2048) : fallback;
+}
+async function d1(sql, params) {
+  const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/d1/database/${DATABASE_ID}/query`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${API_TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ sql, params })
+  });
+  const payload = await response.json();
+  if (!response.ok || payload.success !== true) {
+    throw new Error("D1 query failed: " + JSON.stringify(payload.errors || payload));
+  }
+  return payload;
+}
+async function main() {
+  if (MODE === "apply" && (!ACCOUNT_ID || !API_TOKEN)) throw new Error("Cloudflare credentials are required for apply mode.");
+  const profiles = new Map();
+  let cursor = null, scannedProfiles = 0;
+  while (true) {
+    let query = db.collection("users").orderBy(admin.firestore.FieldPath.documentId()).limit(400);
+    if (cursor) query = query.startAfter(cursor);
+    const page = await query.get();
+    if (page.empty) break;
+    for (const doc of page.docs) {
+      const p = doc.data();
+      const status = safeText(p.accountStatus, "ACTIVE").toUpperCase();
+      if (status !== "ACTIVE") continue;
+      profiles.set(doc.id, {
+        username: safeText(p.username || p.displayName, "Yuna user").slice(0, 80) || "Yuna user",
+        avatar: /^https:\/\//i.test(safeText(p.avatarUrl)) ? safeText(p.avatarUrl) : "",
+        updated: epoch(p.updatedAt) || Math.floor(Date.now() / 1000)
+      });
+    }
+    scannedProfiles += page.size;
+    cursor = page.docs[page.docs.length - 1];
+    if (page.size < 400) break;
+  }
+
+  const tagSnapshot = await db.collection("relationship_public_tags").get();
+  const rows = [];
+  for (const doc of tagSnapshot.docs) {
+    const tag = doc.data();
+    const ids = Array.isArray(tag.userIds) ? [...new Set(tag.userIds.filter(x => typeof x === "string" && x))].sort() : [];
+    const type = safeText(tag.tagType).toUpperCase();
+    if (ids.length !== 2 || !["COUPLE", "BRO", "BESTIE", "CONFIDANT"].includes(type)) continue;
+    const [a, b] = ids;
+    if (!profiles.has(a) || !profiles.has(b)) continue;
+    const pairSnap = await db.collection("relationship_pairs").doc(doc.id).get();
+    const pair = pairSnap.exists ? pairSnap.data() : {};
+    if (pair.tagStatus && pair.tagStatus !== "ACTIVE") continue;
+    const started = epoch(pair.tagStartedAt || tag.updatedAt);
+    const points = Math.max(0, Number(pair.familiarityPoints || pair.activatedAtFamiliarity || tag.intimacyPoints || 0) || 0);
+    rows.push({ id: doc.id, a, b, type, points, started, updated: epoch(tag.updatedAt) || Math.floor(Date.now()/1000) });
+  }
+
+  console.log(JSON.stringify({ mode: MODE, usersScanned: scannedProfiles, activeTagsPrepared: rows.length }, null, 2));
+  if (MODE === "dry-run") {
+    console.log("Dry-run only; no D1 writes performed.");
+    return;
+  }
+  for (const [uid, profile] of profiles) {
+    await d1(
+      "INSERT INTO public_profiles (user_id, username, avatar_url, account_status, updated_at) VALUES (?, ?, ?, 'ACTIVE', ?) ON CONFLICT(user_id) DO UPDATE SET username=excluded.username, avatar_url=excluded.avatar_url, account_status='ACTIVE', updated_at=excluded.updated_at",
+      [uid, profile.username, profile.avatar, profile.updated]
+    );
+  }
+  for (const row of rows) {
+    await d1(
+      "INSERT INTO relationship_public_tags (tag_id, user_a, user_b, tag_type, status, intimacy_points, started_at, updated_at) VALUES (?, ?, ?, ?, 'ACTIVE', ?, ?, ?) ON CONFLICT(tag_id) DO UPDATE SET user_a=excluded.user_a, user_b=excluded.user_b, tag_type=excluded.tag_type, status='ACTIVE', intimacy_points=excluded.intimacy_points, started_at=excluded.started_at, updated_at=excluded.updated_at",
+      [row.id, row.a, row.b, row.type, row.points, row.started, row.updated]
+    );
+  }
+  console.log(JSON.stringify({ completed: true, profilesUpserted: profiles.size, tagsUpserted: rows.length }));
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
