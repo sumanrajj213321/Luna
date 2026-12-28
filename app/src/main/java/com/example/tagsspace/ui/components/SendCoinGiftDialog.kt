@@ -9,6 +9,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.example.tagsspace.data.MockTagsData
+import com.example.data.model.VibeCatalogDefaults
 import com.example.tagsspace.model.CoinGift
 import com.example.tagsspace.theme.BondThemes
 
@@ -31,7 +35,7 @@ fun SendCoinGiftDialog(
     onSendGift: (CoinGift) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var selectedGift by remember { mutableStateOf<CoinGift?>(MockTagsData.coinGiftsCatalog.firstOrNull()) }
+    var selectedGift by remember { mutableStateOf<CoinGift?>(VibeCatalogDefaults.defaultGifts.map { gift -> CoinGift(id = gift.id, name = gift.name, emoji = gift.emoji, coinCost = gift.coinCost, intimacyGain = gift.coinCost, imageUrl = "") }.firstOrNull()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
@@ -44,7 +48,7 @@ fun SendCoinGiftDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Send Gift 🎁",
+                        text = "Send Gift",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Black,
                         color = Color(0xFF0F172A)
@@ -74,7 +78,7 @@ fun SendCoinGiftDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(text = "🪙", fontSize = 16.sp)
+                        Icon(imageVector = Icons.Default.MonetizationOn, contentDescription = null, tint = Color(0xFFB45309), modifier = Modifier.size(18.dp))
                         Column {
                             Text(
                                 text = "COIN BALANCE",
@@ -94,7 +98,7 @@ fun SendCoinGiftDialog(
 
                     // Top-up button
                     Text(
-                        text = "+ 100K Free",
+                        text = "Top up coins",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Black,
                         color = Color.White,
@@ -168,7 +172,7 @@ fun SendCoinGiftDialog(
                                         .background(Color.White),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(text = gift.emoji, fontSize = 22.sp)
+                                    Icon(imageVector = Icons.Default.CardGiftcard, contentDescription = gift.name, tint = Color(0xFFEC4899), modifier = Modifier.size(24.dp))
                                 }
 
                                 Column {
@@ -195,7 +199,7 @@ fun SendCoinGiftDialog(
                                     .padding(horizontal = 8.dp, vertical = 4.dp)
                             ) {
                                 Text(
-                                    text = "🪙 ${BondThemes.formatIntimacyNumber(gift.coinCost)}",
+                                    text = "${BondThemes.formatIntimacyNumber(gift.coinCost)} coins",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Black,
                                     color = if (canAfford) Color(0xFFB45309) else Color(0xFFDC2626)
