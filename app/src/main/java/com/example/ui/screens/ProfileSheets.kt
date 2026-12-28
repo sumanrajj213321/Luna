@@ -1743,7 +1743,7 @@ fun PublicProfileSheet(
                         val publicCharms = com.example.data.model.CharmProgression.fromReceivedGiftCoins(targetUser.totalGiftCoinsReceived)
                         val publicCharmLevel = com.example.data.model.CharmProgression.levelFor(publicCharms)
                         if (publicCharmLevel > 0) {
-                            CharmProfileBanner(level = publicCharmLevel, totalCharms = publicCharms)
+                            CharmProfileBanner(level = publicCharmLevel.toInt(), totalCharms = publicCharms)
                         }
                     }
                     if (targetUser.profileTags.isNotEmpty()) {
