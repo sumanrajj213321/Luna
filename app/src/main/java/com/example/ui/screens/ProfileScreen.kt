@@ -628,6 +628,12 @@ fun ProfileScreen(
                             level = LevelProgression.levelForXp(profile.xp),
                             modifier = Modifier.clickable { showLevelInfo = true }
                         )
+                        if (profileCharmLevel > 0) {
+                            CharmProfileBanner(
+                                level = profileCharmLevel,
+                                totalCharms = CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
+                            )
+                        }
                     }
 
                     // Only show the 11 uploaded original title artworks. Old/unknown
@@ -712,7 +718,7 @@ fun ProfileScreen(
                             }
                             Surface(
                                 modifier = Modifier
-                                    .offset(x = if (profileCharmLevel > 0) (-4).dp else 0.dp)
+                                    .defaultMinSize(minHeight = 26.dp)
                                     .clickable { onOpenRelationships() },
                                 shape = RoundedCornerShape(10.dp),
                                 color = relationshipColor.copy(alpha = 0.12f),
@@ -720,7 +726,7 @@ fun ProfileScreen(
                             ) {
                                 Text(
                                     relationshipLabel,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                     color = relationshipColor,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.ExtraBold,
