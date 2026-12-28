@@ -628,12 +628,6 @@ fun ProfileScreen(
                             level = LevelProgression.levelForXp(profile.xp),
                             modifier = Modifier.clickable { showLevelInfo = true }
                         )
-                        if (profileCharmLevel > 0) {
-                            CharmProfileBanner(
-                                level = profileCharmLevel,
-                                totalCharms = CharmProgression.fromReceivedGiftCoins(profile.totalGiftCoinsReceived)
-                            )
-                        }
                     }
 
                     // Only show the 11 uploaded original title artworks. Old/unknown
