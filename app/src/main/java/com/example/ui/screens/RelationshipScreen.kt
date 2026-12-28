@@ -299,7 +299,7 @@ fun RelationshipScreen(
                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
                 Text("Your people, your bonds", color = Color(0xFF2D2438),
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                Text("Choose one of four tags. Bro, Bestie and Confidant invitations are available now; Couple is coming later.",
+                Text("Choose one of four tags. Send a Couple invitation with the Butterfly Love ring, or invite a friend as Bro, Bestie or Confidant.",
                     color = Color(0xFF6E657A), style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     relationshipStyles.forEach { style ->
@@ -308,12 +308,8 @@ fun RelationshipScreen(
                             color = if (selectedTagType == style.backendType) style.accent.copy(alpha = 0.24f) else style.accent.copy(alpha = 0.08f),
                             border = BorderStroke(if (selectedTagType == style.backendType) 2.dp else 1.dp, style.accent.copy(alpha = 0.75f)),
                             modifier = Modifier.weight(1f).clickable {
-                                if (style.backendType == "COUPLE") {
-                                    statusMessage = "Couple tag is temporarily unavailable. Bro, Bestie and Confidant invitations are enabled."
-                                } else {
-                                    selectedTagType = style.backendType
-                                    statusMessage = ""
-                                }
+                                selectedTagType = style.backendType
+                                statusMessage = ""
                             }
                         ) {
                             Column(Modifier.padding(vertical = 9.dp, horizontal = 3.dp),
