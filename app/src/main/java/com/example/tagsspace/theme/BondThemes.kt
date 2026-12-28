@@ -6,12 +6,12 @@ import com.example.tagsspace.model.BondType
 
 object BondThemes {
 
-    val BroPrimary = Color(0xFF4C9BEF)
-    val BroSecondary = Color(0xFF9CCBFF)
+    val BroPrimary = Color(0xFF3157C8)
+    val BroSecondary = Color(0xFF9AB9FF)
     val BroCardGradient = Brush.verticalGradient(
-        colors = listOf(Color(0xFFB9DCFF), Color(0xFF82B8F5))
+        colors = listOf(Color(0xFFB9CFFF), Color(0xFF7197ED))
     )
-    val BroLightBg = Color(0xFFEDF5FF)
+    val BroLightBg = Color(0xFFEEF2FF)
 
     val BestiePrimary = Color(0xFFEC78A7)
     val BestieSecondary = Color(0xFFFFB5D0)
