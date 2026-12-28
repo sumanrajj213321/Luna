@@ -35,7 +35,19 @@ fun SendCoinGiftDialog(
     onSendGift: (CoinGift) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var selectedGift by remember { mutableStateOf<CoinGift?>(VibeCatalogDefaults.defaultGifts.map { gift -> CoinGift(id = gift.id, name = gift.name, emoji = gift.emoji, coinCost = gift.coinCost, intimacyGain = gift.coinCost, imageUrl = "") }.firstOrNull()) }
+    val giftOptions = remember {
+        VibeCatalogDefaults.defaultGifts.map { gift ->
+            CoinGift(
+                id = gift.id,
+                name = gift.name,
+                emoji = gift.emoji,
+                coinCost = gift.coinCost,
+                intimacyGain = gift.coinCost,
+                imageUrl = ""
+            )
+        }
+    }
+    var selectedGift by remember { mutableStateOf<CoinGift?>(giftOptions.firstOrNull()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
@@ -122,7 +134,7 @@ fun SendCoinGiftDialog(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(MockTagsData.coinGiftsCatalog) { gift ->
+                    items(giftOptions) { gift ->
                         val isSelected = selectedGift?.id == gift.id
                         val canAfford = userCoinBalance >= gift.coinCost
 
@@ -142,7 +154,7 @@ fun SendCoinGiftDialog(
                                 .clickable {
                                     selectedGift = gift
                                     errorMessage = if (!canAfford) {
-                                        "Insufficient coins for this gift! Tap '+ 100K Free' above."
+                                        "Insufficient coins for this gift."
                                     } else null
                                 }
                                 .padding(10.dp),
@@ -205,7 +217,7 @@ fun SendCoinGiftDialog(
                     val gift = selectedGift
                     if (gift != null) {
                         if (userCoinBalance < gift.coinCost) {
-                            errorMessage = "Insufficient coins! Tap '+ 100K Free' to refill."
+                            errorMessage = "Insufficient coins for this gift."
                         } else {
                             onSendGift(gift)
                             onDismiss()
