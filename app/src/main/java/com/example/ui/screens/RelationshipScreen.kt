@@ -859,7 +859,7 @@ fun RelationshipScreen(
                                 "CONFIDANT" -> "Would you like to be my Confidant?"
                                 "BESTIE" -> "Would you like to be my Bestie?"
                                 "BRO" -> "Would you like to be my Bro?"
-                                else -> "A little ring, a special promise. Will you be my partner? 💍"
+                                else -> "I bought a new ring for you. Shall we make a new promise together? 💍❤️"
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
