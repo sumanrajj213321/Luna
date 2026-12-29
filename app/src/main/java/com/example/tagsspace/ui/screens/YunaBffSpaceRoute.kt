@@ -124,7 +124,7 @@ fun YunaBffSpaceRoute(
                         id = ringId,
                         name = if (ringId == "new_cp_ring") "Celestial Wings" else "Butterfly Love",
                         imageUrl = "android.resource://com.example/" + if (ringId == "new_cp_ring")
-                            com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring,
+                            com.example.R.drawable.new_cp_ring_thumbnail_thumbnail else com.example.R.drawable.butterfly_love_ring,
                         tier = RingTier.LEGENDARY,
                         unlocked = true,
                         equipped = ringId == selectedCoupleRingId
@@ -134,7 +134,7 @@ fun YunaBffSpaceRoute(
                     RingItem(
                         id = ringId,
                         name = if (ringId == "new_cp_ring") "Celestial Wings" else "Butterfly Love",
-                        imageUrl = "android.resource://com.example/" + if (ringId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring,
+                        imageUrl = "android.resource://com.example/" + if (ringId == "new_cp_ring") com.example.R.drawable.new_cp_ring_thumbnail_thumbnail else com.example.R.drawable.butterfly_love_ring,
                         tier = RingTier.LEGENDARY,
                         unlocked = true,
                         equipped = true
