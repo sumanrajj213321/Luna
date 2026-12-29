@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import coil.compose.AsyncImage
 import com.example.data.model.FollowEdge
 import com.example.ui.components.VibeAvatar
 import com.google.firebase.firestore.FirebaseFirestore
@@ -660,9 +661,9 @@ fun RelationshipScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("You need to purchase a ring before sending an invitation.")
-                    Image(
-                        painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
-                        contentDescription = "Relationship ring",
+                    AsyncImage(
+                        model = if (purchaseRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring,
+                        contentDescription = if (purchaseRingId == "new_cp_ring") "New CP Ring" else "Butterfly Love ring",
                         modifier = Modifier.size(120.dp).align(Alignment.CenterHorizontally),
                         contentScale = ContentScale.Fit
                     )
@@ -768,8 +769,8 @@ fun RelationshipScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Image(
-                                painter = painterResource(id = if (selectedRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring),
+                            AsyncImage(
+                                model = if (selectedRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring,
                                 contentDescription = if (selectedRingId == "new_cp_ring") "New CP Ring" else "Butterfly Love ring",
                                 modifier = Modifier.size(86.dp),
                                 contentScale = ContentScale.Fit
