@@ -452,7 +452,12 @@ fun ProfileCoupleBadge(
                     .border(1.dp, Color(0xFFF59E0B), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = "💍", fontSize = 12.sp)
+                AsyncImage(
+                    model = com.example.R.drawable.new_cp_ring,
+                    contentDescription = "Celestial Wings couple ring",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(20.dp)
+                )
             }
 
             // Center: "BLESSING" + count
