@@ -335,7 +335,8 @@ class BffSpaceRepository {
                     nextLevelPoints = points,
                     startedAt = started?.let { dateFormat.format(it) } ?: "Recently",
                     daysTogether = started?.let { ((System.currentTimeMillis() - it.time).coerceAtLeast(0L) / 86_400_000L).toInt() } ?: 0,
-                    isTopLevel = points >= BondThemes.LEVEL_THRESHOLDS.last().minPoints
+                    isTopLevel = points >= BondThemes.LEVEL_THRESHOLDS.last().minPoints,
+                    ringId = row.optString("ring_id").takeIf { it.isNotBlank() }
                 ))
             }
         }
