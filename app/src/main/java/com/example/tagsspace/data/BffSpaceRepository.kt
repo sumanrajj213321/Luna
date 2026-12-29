@@ -430,7 +430,9 @@ class BffSpaceRepository {
                 JSONObject(body)
             }
         }
-        val balance = if (payload.isNull("coinBalance")) null else payload.optLong("coinBalance").coerceAtLeast(0L)
+        val balance = if (payload.isNull("coinBalance")) null else
+            payload.optString("coinBalance").toLongOrNull()?.coerceAtLeast(0L)
+                ?: error("The Yuna wallet balance is outside the supported app range. No coins were changed.")
         val ringArray = payload.optJSONArray("rings")
         val ringIds = buildSet { if (ringArray != null) for (i in 0 until ringArray.length()) ringArray.optString(i).takeIf { it.isNotBlank() }?.let(::add) }
         return BffWallet(balance, ringIds)
