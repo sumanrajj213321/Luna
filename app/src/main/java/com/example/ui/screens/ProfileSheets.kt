@@ -1414,7 +1414,7 @@ fun PublicProfileSheet(
     var publicProfileTags by remember(targetUser.userId, targetUser.profileTags) {
         mutableStateOf(targetUser.profileTags.map { it.trim() }.filter { it.isNotBlank() }.distinct())
     }
-    var publicCharmCoins by remember(targetUser.userId) { mutableLongStateOf(targetUser.totalGiftCoinsReceived) }
+    var publicCharmCoins by remember(targetUser.userId) { mutableStateOf(targetUser.totalGiftCoinsReceived) }
     var publicEquippedTitleIds by remember(targetUser.userId) { mutableStateOf(targetUser.equippedTitleIds) }
     DisposableEffect(targetUser.userId) {
         val registration = FirebaseFirestore.getInstance()
