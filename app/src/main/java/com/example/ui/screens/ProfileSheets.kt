@@ -1613,27 +1613,63 @@ fun PublicProfileSheet(
         onDispose { momentsRegistration.remove() }
     }
 
-    DisposableEffect(targetUser.userId) {
-        val registration = FirebaseFirestore.getInstance()
-            .collection("relationship_public_tags")
-            .whereArrayContains("userIds", targetUser.userId)
-            .addSnapshotListener { snapshot, _ ->
-                val tags = snapshot?.documents.orEmpty().mapNotNull { doc ->
-                    val memberIds = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
-                    if (targetUser.userId !in memberIds) return@mapNotNull null
-                    val partnerId = memberIds.firstOrNull { it != targetUser.userId } ?: return@mapNotNull null
-                    val targetIsA = memberIds.sorted().firstOrNull() == targetUser.userId
-                    mapOf(
-                        "partnerId" to partnerId,
-                        "partnerName" to (if (targetIsA) doc.getString("userBName") else doc.getString("userAName")).orEmpty(),
-                        "partnerAvatarUrl" to (if (targetIsA) doc.getString("userBAvatarUrl") else doc.getString("userAAvatarUrl")).orEmpty(),
-                        "tagType" to doc.getString("tagType").orEmpty()
-                    )
+    DisposableEffect(currentUserId, targetUser.userId) {
+        publicRelationshipTags.clear()
+        val viewer = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        if (viewer == null || viewer.uid != currentUserId || targetUser.userId.isBlank()) {
+            onDispose { }
+        } else {
+            val client = okhttp3.OkHttpClient.Builder()
+                .callTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+                .build()
+            var cancelled = false
+            viewer.getIdToken(false).addOnSuccessListener { tokenResult ->
+                val token = tokenResult.token
+                if (!token.isNullOrBlank() && !cancelled) {
+                    val url = com.example.BuildConfig.YUNA_API_BASE_URL.trimEnd('/') +
+                        "/v1/bff-space?userId=" + java.net.URLEncoder.encode(targetUser.userId, "UTF-8")
+                    val request = okhttp3.Request.Builder()
+                        .url(url)
+                        .header("Authorization", "Bearer $token")
+                        .header("Accept", "application/json")
+                        .get()
+                        .build()
+                    client.newCall(request).enqueue(object : okhttp3.Callback {
+                        override fun onFailure(call: okhttp3.Call, error: java.io.IOException) {
+                            android.util.Log.w("YunaProfile", "Unable to load public BFF tags", error)
+                        }
+                        override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                            val body = response.body?.string().orEmpty()
+                            response.close()
+                            if (!response.isSuccessful || cancelled) return
+                            val tags = runCatching {
+                                val rows = org.json.JSONObject(body).optJSONArray("tags")
+                                buildList {
+                                    if (rows != null) for (index in 0 until rows.length()) {
+                                        val row = rows.optJSONObject(index) ?: continue
+                                        add(mapOf(
+                                            "partnerId" to row.optString("partner_id"),
+                                            "partnerName" to row.optString("partner_name"),
+                                            "partnerAvatarUrl" to row.optString("partner_avatar_url"),
+                                            "tagType" to row.optString("tag_type"),
+                                            "familiarityPoints" to row.optLong("intimacy_points", 0L).toString(),
+                                            "daysTogether" to "0"
+                                        ))
+                                    }
+                                }
+                            }.getOrElse { emptyList() }
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                if (!cancelled) {
+                                    publicRelationshipTags.clear()
+                                    publicRelationshipTags.addAll(tags)
+                                }
+                            }
+                        }
+                    })
                 }
-                publicRelationshipTags.clear()
-                publicRelationshipTags.addAll(tags.filter { it["tagType"].orEmpty().isNotBlank() })
             }
-        onDispose { registration.remove() }
+            onDispose { cancelled = true; client.dispatcher.cancelAll(); client.connectionPool.evictAll() }
+        }
     }
 
     Box(
