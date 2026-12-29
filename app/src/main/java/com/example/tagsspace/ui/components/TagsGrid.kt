@@ -30,6 +30,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.ImageLoader
+import coil.decode.GifDecoder
+import androidx.compose.ui.platform.LocalContext
 import com.example.tagsspace.model.BondTag
 import com.example.tagsspace.model.BondUser
 import com.example.tagsspace.model.ExclusiveBond
@@ -105,6 +108,8 @@ fun TagCard(
     onClick: () -> Unit,
     animateCoupleRing: Boolean = false
 ) {
+    val context = LocalContext.current
+    val ringImageLoader = remember { ImageLoader.Builder(context).components { add(GifDecoder.Factory()) }.build() }
     val currentLevel = tag.level.coerceAtLeast(1)
     val gradient = BondThemes.getCardGradient(tag.bondType, currentLevel)
     val showerTransition = rememberInfiniteTransition(label = "crystal_shower")
@@ -117,29 +122,10 @@ fun TagCard(
         ),
         label = "slow_falling_gems"
     )
-    val ringSparklePhase by showerTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1700),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "couple_ring_sparkle_phase"
-    )
-    val ringSparklePulse by showerTransition.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 650),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "couple_ring_sparkle_pulse"
-    )
-
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(164.dp)
+            .height(176.dp)
             .shadow(4.dp, RoundedCornerShape(16.dp), spotColor = BondThemes.getPrimaryColor(tag.bondType, currentLevel))
             .clip(RoundedCornerShape(16.dp))
             .background(gradient)
@@ -264,54 +250,20 @@ fun TagCard(
                 }
 
                 if (tag.bondType == com.example.tagsspace.model.BondType.CP) {
-                    // Keep the ring artwork completely still. Three small starbursts
-                    // gently appear just outside it, then fade away like the earlier version.
-                    Box(
-                        modifier = Modifier.size(76.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        val normalizedRingId = tag.ringId?.trim()?.lowercase().orEmpty()
-                        val isNewCoupleRing = normalizedRingId !in setOf(
-                            "butterfly_love",
-                            "butterfly_love_ring"
-                        )
-                        AsyncImage(
-                            model = if (isNewCoupleRing) com.example.R.drawable.new_cp_ring_thumbnail
-                                else com.example.R.drawable.butterfly_love_ring,
-                            contentDescription = "Equipped Couple ring",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(54.dp)
-                        )
-                        if (animateCoupleRing) Canvas(modifier = Modifier.fillMaxSize()) {
-                            val sparkleAngles = listOf(-145.0, -35.0, 90.0)
-                            sparkleAngles.forEachIndexed { index, degrees ->
-                                val progress = (ringSparklePhase + index / 3f) % 1f
-                                val fade = (kotlin.math.sin(progress * Math.PI).toFloat() * ringSparklePulse)
-                                    .coerceIn(0f, 1f)
-                                val angle = Math.toRadians(degrees)
-                                val distance = 22.dp.toPx() + 8.dp.toPx() * progress
-                                val center = androidx.compose.ui.geometry.Offset(
-                                    size.width / 2f + kotlin.math.cos(angle).toFloat() * distance,
-                                    size.height / 2f + kotlin.math.sin(angle).toFloat() * distance
-                                )
-                                val radius = (1.5f + fade * 1.1f).dp.toPx()
-                                val sparkleColor = Color(0xFFFFE58A).copy(alpha = fade * 0.9f)
-                                drawCircle(sparkleColor, radius * 0.32f, center)
-                                drawLine(
-                                    sparkleColor,
-                                    androidx.compose.ui.geometry.Offset(center.x - radius * 1.7f, center.y),
-                                    androidx.compose.ui.geometry.Offset(center.x + radius * 1.7f, center.y),
-                                    strokeWidth = 0.8.dp.toPx()
-                                )
-                                drawLine(
-                                    sparkleColor,
-                                    androidx.compose.ui.geometry.Offset(center.x, center.y - radius * 1.7f),
-                                    androidx.compose.ui.geometry.Offset(center.x, center.y + radius * 1.7f),
-                                    strokeWidth = 0.8.dp.toPx()
-                                )
-                            }
-                        }
-                    }
+                    // Original animated ring, aligned to the other bond emblems.
+                    val normalizedRingId = tag.ringId?.trim()?.lowercase().orEmpty()
+                    val isNewCoupleRing = normalizedRingId !in setOf(
+                        "butterfly_love",
+                        "butterfly_love_ring"
+                    )
+                    AsyncImage(
+                        model = if (isNewCoupleRing) com.example.R.drawable.new_cp_ring
+                            else com.example.R.drawable.butterfly_love_ring,
+                        imageLoader = ringImageLoader,
+                        contentDescription = "Equipped Couple ring",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(48.dp)
+                    )
                 } else {
                     BondEmblemIcon(type = tag.bondType, size = 48.dp)
                 }
