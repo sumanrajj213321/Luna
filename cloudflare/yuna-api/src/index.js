@@ -791,6 +791,7 @@ export default {
                 'ACTIVE' AS status,
                 COALESCE(t.intimacy_points, r.familiarity_points, 0) AS intimacy_points,
                 COALESCE(t.started_at, r.updated_at) AS started_at,
+                r.ring_id AS ring_id,
                 CASE WHEN r.user_a = ? THEN r.user_b ELSE r.user_a END AS partner_id,
                 p.username AS partner_name, p.avatar_url AS partner_avatar_url
          FROM relationship_pairs r
