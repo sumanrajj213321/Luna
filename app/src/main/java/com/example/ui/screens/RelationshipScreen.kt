@@ -620,7 +620,7 @@ fun RelationshipScreen(
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     AsyncImage(
-                        model = if (purchaseRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring,
+                        model = if (purchaseRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring_thumbnail else com.example.R.drawable.butterfly_love_ring,
                         contentDescription = if (purchaseRingId == "new_cp_ring") "Celestial Wings" else "Butterfly Love ring",
                         modifier = Modifier.size(width = 82.dp, height = 74.dp),
                         contentScale = ContentScale.Fit
@@ -678,7 +678,7 @@ fun RelationshipScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Choose a ring to purchase. You can own multiple rings and select one for each Couple invitation.")
                     AsyncImage(
-                        model = if (purchaseRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring,
+                        model = if (purchaseRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring_thumbnail else com.example.R.drawable.butterfly_love_ring,
                         contentDescription = if (purchaseRingId == "new_cp_ring") "Celestial Wings" else "Butterfly Love ring",
                         modifier = Modifier.size(120.dp).align(Alignment.CenterHorizontally),
                         contentScale = ContentScale.Fit
@@ -796,7 +796,7 @@ fun RelationshipScreen(
                     ) {
                         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             AsyncImage(
-                                model = if (selectedRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring,
+                                model = if (selectedRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring_thumbnail else com.example.R.drawable.butterfly_love_ring,
                                 contentDescription = if (selectedRingId == "new_cp_ring") "Celestial Wings" else "Butterfly Love ring",
                                 modifier = Modifier.size(86.dp),
                                 contentScale = ContentScale.Fit
