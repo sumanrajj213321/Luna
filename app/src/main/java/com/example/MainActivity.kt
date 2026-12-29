@@ -948,6 +948,7 @@ private fun AuthenticatedVibePlayApp(
                                         onOpenRelationships = { navController.navigate("bff_space") },
                                         onViewAllRelationshipTags = { navController.navigate("bff_tags") },
                                         onOpenCharmLevels = { navController.navigate("charm-levels") },
+                                        onOpenAllRooms = { navController.navigate(MainTab.Rooms.route) },
                                         isOfficialAdmin = isOfficialAdmin,
                                         onOpenAdmin = { navController.navigate("admin-events") }
                                     )
