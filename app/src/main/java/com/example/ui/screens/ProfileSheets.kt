@@ -1636,60 +1636,109 @@ fun PublicProfileSheet(
 
     DisposableEffect(currentUserId, targetUser.userId) {
         publicRelationshipTags.clear()
-        val viewer = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-        if (viewer == null || viewer.uid != currentUserId || targetUser.userId.isBlank()) {
+        if (targetUser.userId.isBlank()) {
             onDispose { }
         } else {
-            val client = okhttp3.OkHttpClient.Builder()
-                .callTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
-                .build()
-            var cancelled = false
-            viewer.getIdToken(false).addOnSuccessListener { tokenResult ->
-                val token = tokenResult.token
-                if (!token.isNullOrBlank() && !cancelled) {
-                    val url = com.example.BuildConfig.YUNA_API_BASE_URL.trimEnd('/') +
-                        "/v1/bff-space?userId=" + java.net.URLEncoder.encode(targetUser.userId, "UTF-8")
-                    val request = okhttp3.Request.Builder()
-                        .url(url)
-                        .header("Authorization", "Bearer $token")
-                        .header("Accept", "application/json")
-                        .get()
-                        .build()
-                    client.newCall(request).enqueue(object : okhttp3.Callback {
-                        override fun onFailure(call: okhttp3.Call, error: java.io.IOException) {
-                            android.util.Log.w("YunaProfile", "Unable to load public BFF tags", error)
+            // Public profile sheets must query the target user's public relationship
+            // projection. The authenticated /v1/bff-space endpoint is scoped to the
+            // signed-in account, so adding ?userId= here cannot load another user's tags.
+            val relationshipDb = FirebaseFirestore.getInstance(
+                context.applicationContext.getString(R.string.firestore_database_id)
+            )
+            var familiarityByPair = emptyMap<String, Long>()
+            val registrations = mutableListOf<com.google.firebase.firestore.ListenerRegistration>()
+            val familiarityRegistration = relationshipDb.collection("relationship_pairs")
+                .whereArrayContains("userIds", targetUser.userId)
+                .addSnapshotListener { snapshot, error ->
+                    if (error == null) {
+                        familiarityByPair = snapshot?.documents.orEmpty().associate { doc ->
+                            doc.id to (doc.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
                         }
-                        override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
-                            val body = response.body?.string().orEmpty()
-                            response.close()
-                            if (!response.isSuccessful || cancelled) return
-                            val tags = runCatching {
-                                val rows = org.json.JSONObject(body).optJSONArray("tags")
-                                buildList {
-                                    if (rows != null) for (index in 0 until rows.length()) {
-                                        val row = rows.optJSONObject(index) ?: continue
-                                        add(mapOf(
-                                            "partnerId" to row.optString("partner_id"),
-                                            "partnerName" to row.optString("partner_name"),
-                                            "partnerAvatarUrl" to row.optString("partner_avatar_url"),
-                                            "tagType" to row.optString("tag_type"),
-                                            "familiarityPoints" to row.optLong("intimacy_points", 0L).toString(),
-                                            "daysTogether" to "0"
-                                        ))
-                                    }
-                                }
-                            }.getOrElse { emptyList() }
-                            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                if (!cancelled) {
-                                    publicRelationshipTags.clear()
-                                    publicRelationshipTags.addAll(tags)
-                                }
+                        val updated = publicRelationshipTags.map { tag ->
+                            val pairId = tag["pairId"].orEmpty()
+                            tag.toMutableMap().apply {
+                                this["familiarityPoints"] = (familiarityByPair[pairId]
+                                    ?: tag["familiarityPoints"]?.toLongOrNull() ?: 0L).toString()
                             }
                         }
-                    })
+                        publicRelationshipTags.clear()
+                        publicRelationshipTags.addAll(updated)
+                    }
                 }
-            }
-            onDispose { cancelled = true; client.dispatcher.cancelAll(); client.connectionPool.evictAll() }
+            registrations.add(familiarityRegistration)
+            val tagsRegistration = relationshipDb.collection("relationship_public_tags")
+                .whereArrayContains("userIds", targetUser.userId)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        android.util.Log.w("YunaProfile", "Unable to load public relationship tags", error)
+                        return@addSnapshotListener
+                    }
+                    val activeDocs = snapshot?.documents.orEmpty().filter { doc ->
+                        val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
+                        val status = doc.getString("status")?.uppercase()
+                        targetUser.userId in ids && ids.size == 2 &&
+                            (status == null || status in setOf("ACTIVE", "ACCEPTED")) &&
+                            doc.getString("tagType")?.uppercase() in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")
+                    }
+                    if (activeDocs.isEmpty()) {
+                        publicRelationshipTags.clear()
+                    } else {
+                        val loaded = java.util.concurrent.ConcurrentHashMap<String, Map<String, String>>()
+                        val remaining = java.util.concurrent.atomic.AtomicInteger(activeDocs.size)
+                        activeDocs.forEach { doc ->
+                            val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
+                            val partnerId = ids.firstOrNull { it != targetUser.userId }
+                            if (partnerId.isNullOrBlank()) {
+                                if (remaining.decrementAndGet() == 0) {
+                                    val ordered = loaded.values.sortedWith(
+                                        compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
+                                            .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
+                                    )
+                                    publicRelationshipTags.clear()
+                                    publicRelationshipTags.addAll(ordered)
+                                }
+                                return@forEach
+                            }
+                            relationshipDb.collection("users").document(partnerId).get()
+                                .addOnSuccessListener { partner ->
+                                    if (partner.exists()) {
+                                        val pairId = doc.getString("pairId").orEmpty()
+                                        loaded[doc.id] = mapOf(
+                                            "partnerId" to partnerId,
+                                            "partnerName" to (partner.getString("username")
+                                                ?: partner.getString("displayName").orEmpty()),
+                                            "partnerAvatarUrl" to partner.getString("avatarUrl").orEmpty(),
+                                            "tagType" to doc.getString("tagType").orEmpty().uppercase(),
+                                            "pairId" to pairId,
+                                            "tagPairId" to doc.id,
+                                            "familiarityPoints" to (familiarityByPair[pairId] ?: 0L).toString()
+                                        )
+                                    }
+                                    if (remaining.decrementAndGet() == 0) {
+                                        val ordered = loaded.values.sortedWith(
+                                            compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
+                                                .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
+                                        )
+                                        publicRelationshipTags.clear()
+                                        publicRelationshipTags.addAll(ordered)
+                                    }
+                                }
+                                .addOnFailureListener { failure ->
+                                    android.util.Log.w("YunaProfile", "Unable to load relationship partner profile", failure)
+                                    if (remaining.decrementAndGet() == 0) {
+                                        val ordered = loaded.values.sortedWith(
+                                            compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
+                                                .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
+                                        )
+                                        publicRelationshipTags.clear()
+                                        publicRelationshipTags.addAll(ordered)
+                                    }
+                                }
+                        }
+                    }
+                }
+            registrations.add(tagsRegistration)
+            onDispose { registrations.forEach { it.remove() } }
         }
     }
 
