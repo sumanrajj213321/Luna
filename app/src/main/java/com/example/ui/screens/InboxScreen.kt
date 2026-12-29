@@ -84,6 +84,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PersonRemove
@@ -1911,8 +1912,8 @@ private fun ChatDetailScreen(
                                 val totalSeconds = ((msg.voiceDurationMs + 999L) / 1000L).coerceAtLeast(1L)
                                 Box(
                                     modifier = Modifier
-                                        .width(if (useVoiceBubble) 220.dp else 116.dp)
-                                        .height(if (useVoiceBubble) 68.dp else 54.dp),
+                                        .width(if (useVoiceBubble) 220.dp else 88.dp)
+                                        .height(if (useVoiceBubble) 68.dp else 42.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (useVoiceBubble) {
@@ -1941,8 +1942,8 @@ private fun ChatDetailScreen(
                                             onClick = { if (playingVoice == msg.id) { voicePlayer?.pause(); playingVoice = null } else playVoice(msg) },
                                             modifier = Modifier.size(if (useVoiceBubble) 28.dp else 30.dp)
                                         ) {
-                                            Icon(if (playingVoice == msg.id) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-                                                contentDescription = if (playingVoice == msg.id) "Pause voice note" else "Play voice note",
+                                            Icon(if (playingVoice == msg.id) Icons.Filled.Stop else Icons.Filled.GraphicEq,
+                                                contentDescription = if (playingVoice == msg.id) "Stop voice note" else "Play voice note",
                                                 tint = if (useVoiceBubble) Color.White else Color(0xFF27313A),
                                                 modifier = Modifier.size(22.dp))
                                         }
@@ -4061,7 +4062,7 @@ fun FamilyInboxChatScreen(
                                     item["type"] == "VOICE" -> {
                                         val totalSeconds = ((((item["voiceDurationMs"] as? Number)?.toLong() ?: 0L) + 999L) / 1000L).coerceAtLeast(1L)
                                         Row(
-                                            Modifier.width(116.dp).height(54.dp)
+                                            Modifier.width(88.dp).height(42.dp)
                                                 .clip(RoundedCornerShape(12.dp))
                                                 .background(if (mine) Color(0xFFD9F0F5) else MaterialTheme.colorScheme.surfaceVariant)
                                                 .padding(horizontal = 12.dp),
@@ -4091,7 +4092,7 @@ fun FamilyInboxChatScreen(
                                                     }
                                                 } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not play voice note." }
                                             }, modifier = Modifier.size(30.dp)) {
-                                                Icon(if (playingMessageId == id) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                                Icon(if (playingMessageId == id) Icons.Filled.Stop else Icons.Filled.GraphicEq,
                                                     contentDescription = if (playingMessageId == id) "Stop voice note" else "Play voice note",
                                                     tint = Color(0xFF27313A), modifier = Modifier.size(22.dp))
                                             }
