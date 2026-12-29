@@ -613,13 +613,13 @@ fun RelationshipScreen(
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Image(
-                        painter = painterResource(id = if (purchaseRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring),
-                        contentDescription = if (purchaseRingId == "new_cp_ring") "New CP Ring" else "Butterfly Love ring",
+                        painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
+                        contentDescription = "Butterfly Love ring",
                         modifier = Modifier.size(width = 82.dp, height = 74.dp),
                         contentScale = ContentScale.Fit
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Butterfly Love", style = MaterialTheme.typography.titleMedium,
+                        Text(if (purchaseRingId == "new_cp_ring") "New CP Ring" else "Butterfly Love", style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold, color = Color(0xFF6E2C83))
                         Text("10,000 Coins · New CP Ring 20,000 Coins", style = MaterialTheme.typography.labelMedium,
                             color = Color(0xFF8B5B19))
