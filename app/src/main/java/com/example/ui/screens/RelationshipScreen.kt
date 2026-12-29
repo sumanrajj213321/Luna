@@ -619,8 +619,8 @@ fun RelationshipScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    AsyncImage(
-                        model = if (purchaseRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring_thumbnail else com.example.R.drawable.butterfly_love_ring,
+                    Image(
+                        painter = painterResource(if (purchaseRingId == "new_cp_ring") R.drawable.new_cp_ring_thumbnail else R.drawable.butterfly_love_ring),
                         contentDescription = if (purchaseRingId == "new_cp_ring") "Celestial Wings" else "Butterfly Love ring",
                         modifier = Modifier.size(width = 82.dp, height = 74.dp),
                         contentScale = ContentScale.Fit
@@ -675,27 +675,56 @@ fun RelationshipScreen(
             onDismissRequest = { if (!purchasingRing) showRingPurchase = false },
             title = { Text("Couple Ring Shop", fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Choose a ring to purchase. You can own multiple rings and select one for each Couple invitation.")
-                    AsyncImage(
-                        model = if (purchaseRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring_thumbnail else com.example.R.drawable.butterfly_love_ring,
-                        contentDescription = if (purchaseRingId == "new_cp_ring") "Celestial Wings" else "Butterfly Love ring",
-                        modifier = Modifier.size(120.dp).align(Alignment.CenterHorizontally),
-                        contentScale = ContentScale.Fit
-                    )
-                    Text(if (purchaseRingId == "new_cp_ring") "20,000 Coins" else "10,000 Coins", fontWeight = FontWeight.Bold, color = Color(0xFF8B5B19))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { purchaseRingId = "butterfly_love"; statusMessage = "" },
-                            enabled = !purchasingRing && "butterfly_love" !in ownedRingIds
-                        ) { Text(if ("butterfly_love" in ownedRingIds) "Butterfly Love · Owned" else "Butterfly Love · 10k") }
-                        OutlinedButton(
-                            onClick = { purchaseRingId = "new_cp_ring"; statusMessage = "" },
-                            enabled = !purchasingRing && "new_cp_ring" !in ownedRingIds
-                        ) { Text(if ("new_cp_ring" in ownedRingIds) "Celestial Wings · Owned" else "Celestial Wings · 20k") }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Choose your ring", style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf("butterfly_love", "new_cp_ring").forEach { ringId ->
+                            val selected = purchaseRingId == ringId
+                            val owned = ringId in ownedRingIds
+                            val ringTitle = if (ringId == "new_cp_ring") "Celestial Wings" else "Butterfly Love"
+                            val ringPrice = if (ringId == "new_cp_ring") "20,000" else "10,000"
+                            Surface(
+                                modifier = Modifier.weight(1f).clickable(enabled = !purchasingRing && !owned) {
+                                    purchaseRingId = ringId
+                                    statusMessage = ""
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(if (selected) 2.dp else 1.dp,
+                                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    Image(
+                                        painter = painterResource(if (ringId == "new_cp_ring") R.drawable.new_cp_ring_thumbnail else R.drawable.butterfly_love_ring),
+                                        contentDescription = ringTitle,
+                                        modifier = Modifier.size(104.dp),
+                                        contentScale = ContentScale.Fit
+                                    )
+                                    Text(ringTitle, style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold, maxLines = 2)
+                                    Text("$ringPrice Coins", style = MaterialTheme.typography.labelMedium,
+                                        color = Color(0xFF8B5B19), fontWeight = FontWeight.Bold)
+                                    Text(
+                                        when {
+                                            owned -> "OWNED"
+                                            selected -> "SELECTED"
+                                            else -> "SELECT"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (owned) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            }
+                        }
                     }
                     if (purchaseRingId in ownedRingIds) {
-                        Text("Already in your Ring Box. Select the other ring or send an invitation.",
+                        Text("Already in your Ring Box. Choose the other ring or send an invitation.",
                             color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
                     }
                     if (statusMessage.isNotBlank()) {
@@ -724,7 +753,7 @@ fun RelationshipScreen(
                             }
                         )
                     }
-                ) { Text(if (purchasingRing) "Purchasing…" else if (!ringOwnershipLoaded) "Checking Ring Box…" else if (purchaseRingId in ownedRingIds) "Already Owned" else "Buy Ring") }
+                ) { Text(if (purchasingRing) "Purchasing…" else if (!ringOwnershipLoaded) "Checking…" else if (purchaseRingId in ownedRingIds) "Owned" else "Buy Ring") }
             },
             dismissButton = {
                 TextButton(onClick = { showRingPurchase = false }, enabled = !purchasingRing) {
