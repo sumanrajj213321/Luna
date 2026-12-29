@@ -340,6 +340,35 @@ fun EditProfileSheet(
                     }, confirmButton = { TextButton(onClick = { showCountryPicker = false }) { Text("Close") } })
             }
 
+            // Keep Age near the top so it is reachable immediately without scrolling
+            // through the photo previews, profile tags, and other lower settings.
+            OutlinedTextField(
+                value = ageText,
+                onValueChange = { raw ->
+                    val digits = raw.filter { it.isDigit() }.take(3)
+                    ageText = digits
+                    ageError = null
+                },
+                label = { Text("Exact Age (13–120 years)") },
+                placeholder = { Text("e.g. 21") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                isError = ageError != null,
+                supportingText = ageError?.let { err -> { Text(err) } },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bringIntoViewRequester(ageBringIntoViewRequester)
+                    .onFocusChanged { focusState ->
+                        if (focusState.isFocused) {
+                            ageScrollScope.launch {
+                                delay(180)
+                                ageBringIntoViewRequester.bringIntoView()
+                            }
+                        }
+                    }
+                    .testTag("edit_profile_age_input")
+            )
+
             Text("Profile Tags · Choose up to 4", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("Recommended tags", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -481,37 +510,11 @@ fun EditProfileSheet(
                 )
             }
 
-            OutlinedTextField(
-                value = ageText,
-                onValueChange = { raw ->
-                    val digits = raw.filter { it.isDigit() }.take(3)
-                    ageText = digits
-                    ageError = null
-                },
-                label = { Text("Exact Age (13–120 years)") },
-                placeholder = { Text("e.g. 21") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                isError = ageError != null,
-                supportingText = ageError?.let { err -> { Text(err) } },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .bringIntoViewRequester(ageBringIntoViewRequester)
-                    .onFocusChanged { focusState ->
-                        if (focusState.isFocused) {
-                            ageScrollScope.launch {
-                                delay(180)
-                                ageBringIntoViewRequester.bringIntoView()
-                            }
-                        }
-                    }
-                    .testTag("edit_profile_age_input")
-            )
 
 
-            // Keep a generous scroll tail so the age field can always move
-            // above the keyboard/navigation area, even when it is the last field.
-            Spacer(modifier = Modifier.height(140.dp))
+
+            // Extra scroll tail keeps the final controls clear of the keyboard.
+            Spacer(modifier = Modifier.height(72.dp))
                 }
 
             }
