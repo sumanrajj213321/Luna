@@ -201,7 +201,7 @@ fun CpBannerCard(
                 ) {
                     AsyncImage(
                         model = if (isNewCoupleRing) {
-                            com.example.R.drawable.new_cp_ring
+                            com.example.R.drawable.new_cp_ring_thumbnail_thumbnail
                         } else {
                             com.example.R.drawable.butterfly_love_ring
                         },
