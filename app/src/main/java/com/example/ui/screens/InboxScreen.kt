@@ -4145,29 +4145,7 @@ fun FamilyInboxChatScreen(
                 TextButton(onClick = { replyTarget = null }) { Text("Cancel") }
             }
         }
-        if (recording) {
-            Surface(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp).testTag("family_chat_voice_recording_panel"),
-                shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconButton(onClick = ::discardFamilyRecording, modifier = Modifier.size(44.dp).background(VibeCoral.copy(alpha = .14f), CircleShape)) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Discard voice note", tint = VibeCoral)
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(if (recordingPaused) "Recording paused" else "Recording voice note…", style = MaterialTheme.typography.labelMedium)
-                        Text(String.format(Locale.US, "%d:%02d", recordingElapsedMs / 60000L, (recordingElapsedMs / 1000L) % 60L),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    IconButton(onClick = ::toggleFamilyRecordingPause, modifier = Modifier.size(44.dp)) {
-                        Icon(if (recordingPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                            contentDescription = if (recordingPaused) "Resume recording" else "Pause recording", tint = VibeCyan)
-                    }
-                    IconButton(onClick = ::sendFamilyVoiceRecording, modifier = Modifier.size(48.dp).background(VibeEmerald, CircleShape)) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send voice note", tint = Color.White)
-                    }
-                }
-            }
-        } else Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !sending) {
                 Icon(Icons.Default.Image, contentDescription = "Send photo", tint = VibeEmerald)
             }
@@ -4187,7 +4165,7 @@ fun FamilyInboxChatScreen(
                 modifier = Modifier.size(48.dp).clip(CircleShape)
                     .background(if (recording) VibeCoral.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant)
                     .testTag("family_chat_voice_note_button")
-                    .pointerInput(recording, recordingElapsedMs) {
+                    .pointerInput(Unit) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             val longPress = awaitLongPressOrCancellation(down.id)
@@ -4224,9 +4202,7 @@ fun FamilyInboxChatScreen(
             IconButton(enabled = messageText.isNotBlank() && !sending, onClick = ::sendFamilyText) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send Family message", tint = VibeEmerald)
             }
-        }
     }
-
     fullScreenFamilyImage?.let { imageData ->
         Dialog(
             onDismissRequest = { fullScreenFamilyImage = null },
