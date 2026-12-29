@@ -14,6 +14,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.storage.FirebaseStorage
 import android.net.Uri
+import android.content.Context
+import org.json.JSONArray
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -228,10 +230,40 @@ class BffSpaceRepository {
 
     /** Public read for another user's profile. The API authenticates the viewer and
      * returns only active public relationship cards for the requested profile. */
-    suspend fun loadPublicTags(viewerId: String, profileUserId: String): List<BondTag> {
+    fun readCachedPublicTags(context: Context, viewerId: String, profileUserId: String): List<BondTag> {
+        if (viewerId.isBlank() || profileUserId.isBlank()) return emptyList()
+        val key = "public_relationship_tags_${viewerId}_${profileUserId}"
+        val raw = context.applicationContext.getSharedPreferences("yuna_relationship_cache", Context.MODE_PRIVATE)
+            .getString(key, null) ?: return emptyList()
+        return runCatching {
+            val rows = JSONArray(raw)
+            buildList {
+                for (index in 0 until rows.length()) {
+                    val row = rows.optJSONObject(index) ?: continue
+                    val type = when (row.optString("type")) {
+                        "CP" -> BondType.CP
+                        "BRO" -> BondType.BRO
+                        "BESTIE" -> BondType.BESTIE
+                        "CONFIDENT" -> BondType.CONFIDENT
+                        else -> continue
+                    }
+                    add(BondTag(
+                        id = row.optString("id"), userId = row.optString("userId"),
+                        name = row.optString("name"), avatarUrl = row.optString("avatarUrl"),
+                        bondType = type, level = row.optInt("level", 1),
+                        intimacyPoints = row.optLong("points", 0L), nextLevelPoints = row.optLong("points", 0L),
+                        startedAt = row.optString("startedAt", "Recently"), daysTogether = row.optInt("daysTogether", 0),
+                        isTopLevel = row.optBoolean("isTopLevel", false)
+                    ))
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun loadPublicTags(context: Context, viewerId: String, profileUserId: String, forceRefresh: Boolean = false): List<BondTag> {
         require(viewerId.isNotBlank() && profileUserId.isNotBlank()) { "Profile is unavailable." }
         val cacheKey = "$viewerId:$profileUserId"
-        publicTagsCache[cacheKey]?.let { cached ->
+        if (!forceRefresh) publicTagsCache[cacheKey]?.let { cached ->
             if (System.currentTimeMillis() - cached.savedAt <= PUBLIC_TAGS_CACHE_TTL_MS) return cached.tags
             publicTagsCache.remove(cacheKey, cached)
         }
@@ -256,7 +288,7 @@ class BffSpaceRepository {
                 JSONObject(body)
             }
         }
-        val rows = payload.optJSONArray("tags") ?: return emptyList()
+        val rows = payload.optJSONArray("tags") ?: JSONArray()
         val loadedTags = buildList {
             for (index in 0 until rows.length()) {
                 val row = rows.optJSONObject(index) ?: continue
@@ -288,6 +320,17 @@ class BffSpaceRepository {
             }
         }
         publicTagsCache[cacheKey] = CachedPublicTags(loadedTags, System.currentTimeMillis())
+        val cacheRows = JSONArray()
+        loadedTags.forEach { tag ->
+            cacheRows.put(JSONObject()
+                .put("id", tag.id).put("userId", tag.userId).put("name", tag.name)
+                .put("avatarUrl", tag.avatarUrl).put("type", tag.bondType.name)
+                .put("level", tag.level).put("points", tag.intimacyPoints)
+                .put("startedAt", tag.startedAt).put("daysTogether", tag.daysTogether)
+                .put("isTopLevel", tag.isTopLevel))
+        }
+        context.applicationContext.getSharedPreferences("yuna_relationship_cache", Context.MODE_PRIVATE)
+            .edit().putString("public_relationship_tags_${viewerId}_${profileUserId}", cacheRows.toString()).apply()
         return loadedTags
     }
 
