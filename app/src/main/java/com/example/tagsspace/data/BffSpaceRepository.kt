@@ -176,7 +176,8 @@ class BffSpaceRepository {
                     nextLevelPoints = points,
                     startedAt = started?.let { dateFormat.format(it) } ?: "Recently",
                     daysTogether = started?.let { ((System.currentTimeMillis() - it.time).coerceAtLeast(0L) / 86_400_000L).toInt() } ?: 0,
-                    isTopLevel = points >= BondThemes.LEVEL_THRESHOLDS.last().minPoints
+                    isTopLevel = points >= BondThemes.LEVEL_THRESHOLDS.last().minPoints,
+                    ringId = row.optString("ring_id").takeIf { it.isNotBlank() }
                 ))
             }
         }
@@ -209,7 +210,8 @@ class BffSpaceRepository {
                     }
                     source?.optLong("cp_exp", -1L)?.takeIf { it >= 0L } ?: (tag.intimacyPoints / 2L)
                 } else 0L,
-                title = title
+                title = title,
+                ringId = tag.ringId
             )
 
         val coupleBond = tags.firstOrNull { it.bondType == BondType.CP }
@@ -253,7 +255,8 @@ class BffSpaceRepository {
                         bondType = type, level = row.optInt("level", 1),
                         intimacyPoints = row.optLong("points", 0L), nextLevelPoints = row.optLong("points", 0L),
                         startedAt = row.optString("startedAt", "Recently"), daysTogether = row.optInt("daysTogether", 0),
-                        isTopLevel = row.optBoolean("isTopLevel", false)
+                        isTopLevel = row.optBoolean("isTopLevel", false),
+                        ringId = row.optString("ringId").takeIf { it.isNotBlank() }
                     ))
                 }
             }
@@ -271,7 +274,7 @@ class BffSpaceRepository {
                 .put("avatarUrl", tag.avatarUrl).put("type", tag.bondType.name)
                 .put("level", tag.level).put("points", tag.intimacyPoints)
                 .put("startedAt", tag.startedAt).put("daysTogether", tag.daysTogether)
-                .put("isTopLevel", tag.isTopLevel))
+                .put("isTopLevel", tag.isTopLevel).put("ringId", tag.ringId ?: ""))
         }
         context.applicationContext.getSharedPreferences("yuna_relationship_cache", Context.MODE_PRIVATE)
             .edit().putString("public_relationship_tags_${viewerId}_${profileUserId}", rows.toString()).apply()
