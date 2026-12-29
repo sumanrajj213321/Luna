@@ -450,7 +450,10 @@ async function firestoreServiceToken(env) {
   const keyData = Uint8Array.from(atob(pem),c=>c.charCodeAt(0));
   const key = await crypto.subtle.importKey("pkcs8",keyData,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,new TextEncoder().encode(unsigned));
-  const assertion = unsigned+"."+enc(String.fromCharCode(...new Uint8Array(sig)));
+  const signatureBytes = new Uint8Array(sig);
+  const signatureBase64Url = btoa(Array.from(signatureBytes, byte => String.fromCharCode(byte)).join(""))
+    .split("+").join("-").split("/").join("_").split("=").join("");
+  const assertion = unsigned+"."+signatureBase64Url;
   const tokenResponse = await fetch(account.token_uri || "https://oauth2.googleapis.com/token",{
     method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},
     body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion})
