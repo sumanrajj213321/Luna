@@ -4,208 +4,143 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.MonetizationOn
-import androidx.compose.material3.Icon
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.example.data.model.GiftCatalogItem
 import com.example.data.model.VibeCatalogDefaults
 import com.example.tagsspace.model.CoinGift
 import com.example.tagsspace.theme.BondThemes
+import com.example.ui.components.GiftCatalogArtwork
+import kotlinx.coroutines.launch
 
 @Composable
 fun SendCoinGiftDialog(
     partnerName: String,
     userCoinBalance: Long,
     onTopUpCoins: () -> Unit,
-    onSendGift: (CoinGift) -> Unit,
+    onSendGift: suspend (CoinGift) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val giftOptions = remember {
-        VibeCatalogDefaults.defaultGifts.map { gift ->
-            CoinGift(
-                id = gift.id,
-                name = gift.name,
-                emoji = gift.emoji,
-                coinCost = gift.coinCost,
-                intimacyGain = gift.coinCost,
-                imageUrl = ""
+    val catalog = remember {
+        VibeCatalogDefaults.defaultGifts.map { item ->
+            GiftCatalogItem(
+                id = item.id,
+                name = item.name,
+                category = item.category,
+                coinCost = item.coinCost,
+                emoji = item.emoji,
+                accentColorHex = item.accentColorHex,
+                active = true
             )
         }
     }
-    var selectedGift by remember { mutableStateOf<CoinGift?>(giftOptions.firstOrNull()) }
+    val categories = remember(catalog) { listOf("All") + catalog.map { it.category }.distinct() }
+    var selectedCategory by remember { mutableStateOf("All") }
+    val visibleGifts = remember(catalog, selectedCategory) {
+        if (selectedCategory == "All") catalog else catalog.filter { it.category == selectedCategory }
+    }
+    var selectedGift by remember { mutableStateOf(catalog.firstOrNull()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isSending by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isSending) onDismiss() },
+        containerColor = Color(0xFFF7F0FF),
+        shape = RoundedCornerShape(26.dp),
         title = {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Send Gift",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Black,
-                        color = Color(0xFF0F172A)
-                    )
-                    Text(
-                        text = "to $partnerName",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF7C3AED)
-                    )
+                    Text("Send Gift", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color(0xFF171329))
+                    Text("to $partnerName", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF7C3AED))
                 }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // User Coin Balance Header + Top-up Button
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFFEF3C7))
-                        .border(1.dp, Color(0xFFFDE68A), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFFFFF3C4)).border(1.dp, Color(0xFFFFD95A), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(imageVector = Icons.Default.MonetizationOn, contentDescription = null, tint = Color(0xFFB45309), modifier = Modifier.size(18.dp))
-                        Column {
+                    Icon(Icons.Default.MonetizationOn, contentDescription = null, tint = Color(0xFFB45309))
+                    Column {
+                        Text("COIN BALANCE", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB45309))
+                        Text(BondThemes.formatIntimacyNumber(userCoinBalance), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF92400E))
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    categories.forEach { category ->
+                        val active = selectedCategory == category
+                        Surface(
+                            color = if (active) Color(0xFF7C3AED) else Color.White,
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.clickable { selectedCategory = category }
+                        ) {
                             Text(
-                                text = "COIN BALANCE",
-                                fontSize = 8.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFB45309),
-                                letterSpacing = 0.5.sp
-                            )
-                            Text(
-                                text = BondThemes.formatIntimacyNumber(userCoinBalance),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Black,
-                                color = Color(0xFF92400E)
+                                category,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                color = if (active) Color.White else Color(0xFF6B6478),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
-
-
                 }
             }
         },
         text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 340.dp)
-            ) {
+            Column(modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
                 if (errorMessage != null) {
-                    Text(
-                        text = errorMessage ?: "",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFDC2626),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 6.dp)
-                    )
+                    Text(errorMessage.orEmpty(), color = Color(0xFFDC2626), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(6.dp))
                 }
-
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 190.dp, max = 340.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(vertical = 4.dp)
                 ) {
-                    items(giftOptions) { gift ->
-                        val isSelected = selectedGift?.id == gift.id
+                    items(visibleGifts, key = { it.id }) { gift ->
+                        val selected = selectedGift?.id == gift.id
                         val canAfford = userCoinBalance >= gift.coinCost
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .shadow(if (isSelected) 3.dp else 0.dp, RoundedCornerShape(14.dp))
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(
-                                    if (isSelected) Color(0xFFFDF2F8) else Color(0xFFF8FAFC)
-                                )
-                                .border(
-                                    width = if (isSelected) 2.dp else 1.dp,
-                                    color = if (isSelected) Color(0xFFEC4899) else Color(0xFFE2E8F0),
-                                    shape = RoundedCornerShape(14.dp)
-                                )
+                        Column(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .background(if (selected) Color(0xFFFFE8F4) else Color.White)
+                                .border(if (selected) 2.dp else 1.dp,
+                                    if (selected) Color(0xFFEC4899) else Color(0xFFE5DCEC),
+                                    RoundedCornerShape(14.dp))
                                 .clickable {
                                     selectedGift = gift
-                                    errorMessage = if (!canAfford) {
-                                        "Insufficient coins for this gift."
-                                    } else null
+                                    errorMessage = if (canAfford) null else "Insufficient coins for this gift."
                                 }
-                                .padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                                .padding(horizontal = 5.dp, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                // Gift Emoji/Icon
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.White),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(imageVector = Icons.Default.CardGiftcard, contentDescription = gift.name, tint = Color(0xFFEC4899), modifier = Modifier.size(24.dp))
-                                }
-
-                                Column {
-                                    Text(
-                                        text = gift.name,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF0F172A)
-                                    )
-                                    Text(
-                                        text = "+${BondThemes.formatIntimacyNumber(gift.intimacyGain)} intimacy",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFF16A34A)
-                                    )
-                                }
-                            }
-
-                            // Price Pill
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .background(if (canAfford) Color(0xFFFEF3C7) else Color(0xFFFEE2E2))
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = "${BondThemes.formatIntimacyNumber(gift.coinCost)} coins",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = if (canAfford) Color(0xFFB45309) else Color(0xFFDC2626)
-                                )
-                            }
+                            GiftCatalogArtwork(gift = gift, modifier = Modifier.size(54.dp))
+                            Text(gift.name, color = Color(0xFF29243A), fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold, maxLines = 1, textAlign = TextAlign.Center)
+                            Text(BondThemes.formatIntimacyNumber(gift.coinCost) + " coins",
+                                color = if (canAfford) Color(0xFFB45309) else Color(0xFFDC2626),
+                                fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
                 }
@@ -213,30 +148,39 @@ fun SendCoinGiftDialog(
         },
         confirmButton = {
             Button(
+                enabled = selectedGift != null && !isSending && userCoinBalance >= (selectedGift?.coinCost ?: Long.MAX_VALUE),
                 onClick = {
-                    val gift = selectedGift
-                    if (gift != null) {
-                        if (userCoinBalance < gift.coinCost) {
-                            errorMessage = "Insufficient coins for this gift."
-                        } else {
-                            onSendGift(gift)
+                    val item = selectedGift ?: return@Button
+                    scope.launch {
+                        isSending = true
+                        errorMessage = null
+                        try {
+                            onSendGift(CoinGift(
+                                id = item.id,
+                                name = item.name,
+                                emoji = item.emoji,
+                                coinCost = item.coinCost,
+                                intimacyGain = item.coinCost,
+                                imageUrl = ""
+                            ))
                             onDismiss()
+                        } catch (e: Exception) {
+                            errorMessage = e.localizedMessage ?: "Gift could not be sent. Please try again."
+                        } finally {
+                            isSending = false
                         }
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEC4899)),
-                shape = RoundedCornerShape(20.dp)
+                shape = RoundedCornerShape(22.dp)
             ) {
-                Text(
-                    text = "Send Gift 🎁",
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
+                if (isSending) CircularProgressIndicator(modifier = Modifier.size(17.dp), color = Color.White, strokeWidth = 2.dp)
+                else Text("Send Gift 🎁", fontWeight = FontWeight.Bold, color = Color.White)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = "Cancel", fontWeight = FontWeight.Bold, color = Color(0xFF64748B))
+            TextButton(enabled = !isSending, onClick = onDismiss) {
+                Text("Cancel", fontWeight = FontWeight.Bold, color = Color(0xFF64748B))
             }
         }
     )
