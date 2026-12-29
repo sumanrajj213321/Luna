@@ -142,6 +142,7 @@ import kotlin.math.min
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.tagsspace.model.BondTag
+import com.example.tagsspace.data.BffSpaceRepository
 import com.example.tagsspace.model.BondType
 import com.example.tagsspace.ui.components.TagsGrid
 import com.example.data.model.FollowEdge
@@ -1404,8 +1405,17 @@ fun PublicProfileSheet(
         viewerFollowsTarget -> "Following"
         else -> "Follow"
     }
-    val publicRelationshipTags = remember(targetUser.userId) {
-        mutableStateListOf<Map<String, String>>()
+    var publicRelationshipTags by remember(targetUser.userId) {
+        mutableStateOf<List<BondTag>>(emptyList())
+    }
+    LaunchedEffect(currentUserId, targetUser.userId) {
+        publicRelationshipTags = if (currentUserId.isBlank() || targetUser.userId.isBlank()) {
+            emptyList()
+        } else {
+            runCatching {
+                BffSpaceRepository().loadPublicTags(currentUserId, targetUser.userId)
+            }.getOrElse { emptyList() }
+        }
     }
     var showPublicRelationship by remember(targetUser.userId) { mutableStateOf(true) }
     val isSelf = currentUserId.isNotBlank() && targetUser.userId == currentUserId
@@ -2029,6 +2039,25 @@ fun PublicProfileSheet(
 
 
 
+            Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("BFF Space", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                    Text("View all", color = Color(0xFF8170B9), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+                if (publicRelationshipTags.isNotEmpty()) {
+                    TagsGrid(tags = publicRelationshipTags, onTagClick = { })
+                } else {
+                    Text(
+                        "No active tags yet. Open BFF Space to create a bond.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(vertical = 10.dp)
+                    )
+                }
+            }
+
             val publicGiftWall = remember(giftHistory, publicGiftTransactions, targetUser.userId) {
                 publicGiftTransactions
                     .distinctBy { it.id }
@@ -2079,47 +2108,6 @@ fun PublicProfileSheet(
                 }
             }
 
-            val publicBffTags = remember(publicRelationshipTags) {
-                publicRelationshipTags.mapNotNull { tag ->
-                    val type = when (tag["tagType"]?.uppercase()) {
-                        "COUPLE" -> BondType.CP
-                        "BRO" -> BondType.BRO
-                        "BESTIE" -> BondType.BESTIE
-                        "CONFIDANT" -> BondType.CONFIDENT
-                        else -> null
-                    } ?: return@mapNotNull null
-                    BondTag(
-                        id = "${targetUser.userId}_${tag["partnerId"].orEmpty()}",
-                        userId = tag["partnerId"].orEmpty(),
-                        name = tag["partnerName"].orEmpty(),
-                        avatarUrl = tag["partnerAvatarUrl"].orEmpty(),
-                        bondType = type,
-                        level = 1,
-                        intimacyPoints = 0L,
-                        nextLevelPoints = 0L,
-                        startedAt = "Recently",
-                        daysTogether = 0
-                    )
-                }
-            }
-            Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("BFF Space", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                    Text("View all", color = Color(0xFF8170B9), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
-                if (publicBffTags.isNotEmpty()) {
-                    TagsGrid(tags = publicBffTags, onTagClick = { })
-                } else {
-                    Text(
-                        "No active tags yet. Open BFF Space to create a bond.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(vertical = 10.dp)
-                    )
-                }
-            }
             val ownedRooms = (ownerRoomsByOwnerId + ownerRoomsByHostId + liveRooms.filter {
                 it.effectiveOwnerId == targetUser.userId || it.hostId == targetUser.userId
             }).distinctBy { it.id }
