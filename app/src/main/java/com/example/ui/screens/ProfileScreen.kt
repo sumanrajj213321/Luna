@@ -153,6 +153,7 @@ import com.example.tagsspace.model.BondUser
 import com.example.tagsspace.ui.components.BondEmblemIcon
 import com.example.service.YunaMessagingService
 import com.example.data.model.FollowEdge
+import com.example.ui.components.RoomCoverImage
 import com.example.ui.components.GiftCatalogArtwork
 import com.example.ui.components.RoomAvatarImage
 import com.example.data.model.GiftTransaction
