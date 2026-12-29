@@ -29,6 +29,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.ImageLoader
+import coil.decode.GifDecoder
+import androidx.compose.ui.platform.LocalContext
 import com.example.tagsspace.model.ExclusiveBond
 import com.example.tagsspace.ui.components.animatedBondWires
 import com.example.tagsspace.theme.BondThemes
@@ -40,6 +43,8 @@ fun CpBannerCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val context = LocalContext.current
+    val ringImageLoader = remember { ImageLoader.Builder(context).components { add(GifDecoder.Factory()) }.build() }
     // Preserve known Butterfly IDs; treat any other persisted non-empty ring ID
     // as the newer Couple ring so API/catalogue ID aliases do not silently fall back.
     val normalizedRingId = bond.ringId?.trim()?.lowercase().orEmpty()
@@ -201,10 +206,11 @@ fun CpBannerCard(
                 ) {
                     AsyncImage(
                         model = if (isNewCoupleRing) {
-                            com.example.R.drawable.new_cp_ring_thumbnail
+                            com.example.R.drawable.new_cp_ring
                         } else {
                             com.example.R.drawable.butterfly_love_ring
                         },
+                        imageLoader = ringImageLoader,
                         contentDescription = if (isNewCoupleRing) {
                             "Celestial Wings ring"
                         } else {
@@ -213,7 +219,6 @@ fun CpBannerCard(
                         modifier = Modifier.size(62.dp),
                         contentScale = ContentScale.Fit
                     )
-                    CoupleRingSparkles(modifier = Modifier.size(62.dp))
                 }
 
                 Column(
