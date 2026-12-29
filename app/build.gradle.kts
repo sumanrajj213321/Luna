@@ -103,10 +103,12 @@ val giftPosterGeneratedResDir = layout.buildDirectory.dir("generated/res/giftAni
 val generateGiftAnimationPosters by tasks.registering {
   val kissGif = layout.projectDirectory.file("src/main/res/drawable-nodpi/file_0000000009ac82089a3a470baa548d83.gif")
   val royalGardenGif = layout.projectDirectory.file("../gift-assets/royal_garden.gif")
+  val coupleRingGif = layout.projectDirectory.file("src/main/res/drawable-nodpi/new_cp_ring.gif")
   val kissPng = giftPosterGeneratedResDir.map { it.file("drawable-nodpi/kiss_you_thumbnail.png") }
   val gardenPng = giftPosterGeneratedResDir.map { it.file("drawable-nodpi/royal_garden_thumbnail.png") }
-  inputs.files(kissGif, royalGardenGif)
-  outputs.files(kissPng, gardenPng)
+  val coupleRingPng = giftPosterGeneratedResDir.map { it.file("drawable-nodpi/new_cp_ring_thumbnail.png") }
+  inputs.files(kissGif, royalGardenGif, coupleRingGif)
+  outputs.files(kissPng, gardenPng, coupleRingPng)
   doLast {
     fun writeMostCompleteFrame(source: File, destination: File) {
       require(source.isFile) { "Missing gift animation: ${source.absolutePath}" }
@@ -146,6 +148,7 @@ val generateGiftAnimationPosters by tasks.registering {
     }
     writeMostCompleteFrame(kissGif.asFile, kissPng.get().asFile)
     writeMostCompleteFrame(royalGardenGif.asFile, gardenPng.get().asFile)
+    writeMostCompleteFrame(coupleRingGif.asFile, coupleRingPng.get().asFile)
   }
 }
 android.sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("generated/res/giftAnimationPosters").get().asFile)
