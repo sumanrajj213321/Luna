@@ -190,8 +190,11 @@ fun CoupleHomeScreen(
 
                             // Keep the ring smaller and fully visible between both DPs.
                             AsyncImage(
-                                model = com.example.R.drawable.butterfly_love_ring,
-                                contentDescription = "Butterfly Love ring",
+                                model = ringsList.firstOrNull { it.equipped }?.imageUrl
+                                    ?: data.equippedRing?.imageUrl
+                                    ?: com.example.R.drawable.butterfly_love_ring,
+                                contentDescription = ringsList.firstOrNull { it.equipped }?.name
+                                    ?: data.equippedRing?.name ?: "Couple ring",
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier.size(32.dp)
                             )
