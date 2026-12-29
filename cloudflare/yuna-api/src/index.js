@@ -218,27 +218,68 @@ async function createInvite(request, env, uid) {
 
 
 
-async function purchaseCoupleRing(env, uid) {
+async function purchaseCoupleRing(request, env, uid) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+  const ringId = typeof body.ringId === "string" && body.ringId.trim()
+    ? body.ringId.trim() : "butterfly_love";
+  const prices = { butterfly_love: 10000, new_cp_ring: 20000 };
+  const price = prices[ringId];
+  if (!price) return json({ error: "This Couple ring is not available for purchase." }, 400);
+
+  const existing = await env.DB.prepare(
+    "SELECT 1 AS ok FROM user_relationship_rings WHERE user_id = ? AND ring_id = ? LIMIT 1"
+  ).bind(uid, ringId).first();
+  if (existing) return json({ error: "You already own this Couple ring." }, 409);
+
   const now = Math.floor(Date.now() / 1000);
-  const purchaseMarker = now * 1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 1000;
-  const ringId = "butterfly_love";
-  const result = await env.DB.batch([
-    env.DB.prepare(
-      "UPDATE user_wallets SET coin_balance = coin_balance - 10000, updated_at = ? WHERE user_id = ? AND coin_balance >= 10000 AND NOT EXISTS (SELECT 1 FROM user_relationship_rings WHERE user_id = ? AND ring_id = ?)"
-    ).bind(purchaseMarker, uid, uid, ringId),
-    env.DB.prepare(
-      "INSERT INTO user_relationship_rings (user_id, ring_id, purchased_at) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM user_wallets WHERE user_id = ? AND updated_at = ?) AND NOT EXISTS (SELECT 1 FROM user_relationship_rings WHERE user_id = ? AND ring_id = ?)"
-    ).bind(uid, ringId, now, uid, purchaseMarker, uid, ringId)
-  ]);
-  if (!result[0]?.meta?.changes) {
-    const owned = await env.DB.prepare("SELECT 1 AS ok FROM user_relationship_rings WHERE user_id = ? AND ring_id = ?").bind(uid, ringId).first();
-    if (owned) return json({ error: "You already own the Couple ring." }, 409);
-    const wallet = await env.DB.prepare("SELECT coin_balance FROM user_wallets WHERE user_id = ?").bind(uid).first();
-    if (!wallet) return json({ error: "Wallet is not available in D1 yet." }, 409);
-    return json({ error: "You need 10,000 coins to purchase this ring." }, 409);
+  const reservation = await env.DB.prepare(
+    "INSERT OR IGNORE INTO user_relationship_rings (user_id, ring_id, purchased_at) VALUES (?, ?, ?)"
+  ).bind(uid, ringId, now).run();
+  if (!reservation.meta?.changes) return json({ error: "This ring is already owned. Refresh your Ring Box." }, 409);
+
+  try {
+    // Firestore users.coinBalance is the app's spendable wallet. D1's wallet
+    // row is only a relationship-side mirror, so never trust it as the source.
+    const token = await firestoreServiceToken(env);
+    const project = env.FIREBASE_PROJECT_ID || PROJECT_ID;
+    const docUrl = "https://firestore.googleapis.com/v1/projects/" + project +
+      "/databases/(default)/documents/users/" + encodeURIComponent(uid);
+    const read = await fetch(docUrl, { headers: { authorization: "Bearer " + token } });
+    if (!read.ok) throw new Error(read.status === 404
+      ? "Your Yuna wallet is not available. Please reopen the app and try again."
+      : "Could not verify your Yuna coin balance.");
+    const doc = await read.json();
+    const current = Number(doc.fields?.coinBalance?.integerValue ??
+      doc.fields?.coinBalance?.doubleValue ?? 0);
+    if (!Number.isSafeInteger(current) || current < price) {
+      throw new Error("You need " + price.toLocaleString("en-IN") + " coins to purchase this ring.");
+    }
+    if (!doc.updateTime) throw new Error("Wallet changed. Please retry the purchase.");
+
+    const nextBalance = current - price;
+    const patchUrl = docUrl + "?updateMask.fieldPaths=coinBalance&currentDocument.updateTime=" +
+      encodeURIComponent(doc.updateTime);
+    const patch = await fetch(patchUrl, {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ fields: { coinBalance: { integerValue: String(nextBalance) } } })
+    });
+    if (patch.status === 409 || patch.status === 412) {
+      throw new Error("Your coin balance changed. Refresh your wallet and try again.");
+    }
+    if (!patch.ok) throw new Error("Could not deduct coins from your Yuna wallet. No ring was purchased.");
+
+    await env.DB.prepare(
+      "INSERT INTO user_wallets (user_id, coin_balance, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET coin_balance = excluded.coin_balance, updated_at = excluded.updated_at"
+    ).bind(uid, nextBalance, now).run();
+    return json({ ok: true, ringId, price, coinBalance: nextBalance });
+  } catch (error) {
+    await env.DB.prepare(
+      "DELETE FROM user_relationship_rings WHERE user_id = ? AND ring_id = ?"
+    ).bind(uid, ringId).run();
+    return json({ error: String(error?.message || "Ring purchase failed.").slice(0, 240) }, 409);
   }
-  const wallet = await env.DB.prepare("SELECT coin_balance FROM user_wallets WHERE user_id = ?").bind(uid).first();
-  return json({ ok: true, ringId, coinBalance: wallet?.coin_balance ?? null });
 }
 
 async function listInvites(env, uid) {
@@ -692,7 +733,7 @@ export default {
         return json({ coinBalance: wallet?.coin_balance ?? null, rings: (rings.results || []).map(row => row.ring_id) });
       }
       if (request.method === "POST" && url.pathname === "/v1/bff/rings/purchase") {
-        return await purchaseCoupleRing(env, uid);
+        return await purchaseCoupleRing(request, env, uid);
       }
       if (request.method === "GET" && url.pathname === "/v1/bff/invites") {
         return await listInvites(env, uid);
