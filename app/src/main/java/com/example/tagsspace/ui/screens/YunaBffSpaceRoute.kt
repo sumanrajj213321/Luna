@@ -114,11 +114,6 @@ fun YunaBffSpaceRoute(
                 },
                 recentGifts = recentCoupleGifts,
                 coverImageUrl = coupleCoverUrl,
-                equippedRing = ownedRingIds.firstOrNull { it == "butterfly_love" }?.let { ringId ->
-                    RingItem(id = ringId, name = "Butterfly Love",
-                        imageUrl = "android.resource://com.example/" + com.example.R.drawable.butterfly_love_ring,
-                        tier = RingTier.LEGENDARY, unlocked = true, equipped = true)
-                }
             )
             CoupleHomeScreen(
                 data = homeData,
