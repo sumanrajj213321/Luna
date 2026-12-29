@@ -371,9 +371,15 @@ fun ProfileScreen(
         }
     }
     val profileRoomPreview = remember(ownProfileRooms, joinedProfileRooms) {
-        (ownProfileRooms.sortedByDescending { it.status.equals("LIVE", true) } +
-            joinedProfileRooms.sortedByDescending { it.status.equals("LIVE", true) })
-            .distinctBy { it.id }.take(3)
+        val myRoom = ownProfileRooms
+            .distinctBy { it.id }
+            .sortedByDescending { it.status.equals("LIVE", true) }
+            .firstOrNull()
+        listOfNotNull(myRoom) + joinedProfileRooms
+            .filterNot { it.id == myRoom?.id }
+            .distinctBy { it.id }
+            .sortedByDescending { it.status.equals("LIVE", true) }
+            .take(2)
     }
 
     val (xpInLevel, xpNeededForNextLevel) = LevelProgression.progressInLevel(profile.xp)
@@ -1137,14 +1143,14 @@ fun ProfileScreen(
                                 verticalArrangement = Arrangement.spacedBy(1.dp)
                             ) {
                                 Text(
-                                    formatGiftCount(totalReceivedGiftCount),
+                                    formatGiftCount(profile.totalGiftCoinsReceived),
                                     color = Color(0xFFFFE8B5),
                                     fontSize = 23.sp,
                                     fontWeight = FontWeight.Black,
                                     maxLines = 1
                                 )
                                 Text(
-                                    "Top 5 Gifts",
+                                    "Gifts",
                                     color = Color.White,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -1171,31 +1177,50 @@ fun ProfileScreen(
                         }
                     }
                     if (profileRoomPreview.isNotEmpty()) {
-                        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(profileRoomPreview, key = { it.id }) { room ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            profileRoomPreview.forEach { room ->
+                                val isMyRoom = ownProfileRooms.any { it.id == room.id }
                                 Surface(
-                                    Modifier.width(190.dp).clickable { onOpenAllRooms() },
-                                    shape = RoundedCornerShape(16.dp),
+                                    modifier = Modifier.weight(1f).clickable { onOpenAllRooms() },
+                                    shape = RoundedCornerShape(11.dp),
                                     color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(1.dp, VibeViolet.copy(alpha = 0.28f))
+                                    border = BorderStroke(1.dp, VibeViolet.copy(alpha = 0.25f))
                                 ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        RoomCoverImage(roomId = room.id, coverUrl = room.coverUrl, fallbackCoverKey = room.coverKey, modifier = Modifier.fillMaxWidth().height(92.dp), contentScale = ContentScale.Crop)
-                                        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                            val roomDp = room.roomAvatarUrl.ifBlank { room.hostAvatarUrl.ifBlank { profile.avatarUrl } }
-                                            RoomAvatarImage(roomId = room.id, avatarUrl = roomDp, modifier = Modifier.size(42.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                                Text(room.title.ifBlank { "Voice Room" }, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(if (ownProfileRooms.any { it.id == room.id }) "My Room · ${room.listenerCount} listening" else "${room.category} · ${room.listenerCount} listening", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
-                                                Text(if (room.status.equals("LIVE", true)) "● LIVE" else "Room", color = if (room.status.equals("LIVE", true)) Color(0xFF10A875) else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                                            }
-                                        }
+                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        RoomCoverImage(
+                                            roomId = room.id,
+                                            coverUrl = room.coverUrl,
+                                            fallbackCoverKey = room.coverKey,
+                                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                        Text(
+                                            room.title.ifBlank { "Voice Room" },
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 10.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            if (isMyRoom) "My Room" else "${room.listenerCount} listening",
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp).padding(bottom = 5.dp),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontSize = 9.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             }
                         }
                     } else {
-                        Text("Your room and joined rooms will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        Text("Create your room to show it here.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
