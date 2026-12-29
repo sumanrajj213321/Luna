@@ -628,7 +628,7 @@ fun RelationshipScreen(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(if (purchaseRingId == "new_cp_ring") "Celestial Wings" else "Butterfly Love", style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold, color = Color(0xFF6E2C83))
-                        Text("10,000 Coins · Celestial Wings 20,000 Coins", style = MaterialTheme.typography.labelMedium,
+                        Text(if (purchaseRingId == "new_cp_ring") "20,000 Coins" else "10,000 Coins", style = MaterialTheme.typography.labelMedium,
                             color = Color(0xFF8B5B19))
                         Text(if (!ringOwnershipLoaded) "Checking Ring Box…" else if (ownedRingIds.isNotEmpty()) "Owned: " + ownedRingIds.joinToString { if (it == "new_cp_ring") "Celestial Wings" else "Butterfly Love" } else "Not owned",
                             style = MaterialTheme.typography.labelMedium,
