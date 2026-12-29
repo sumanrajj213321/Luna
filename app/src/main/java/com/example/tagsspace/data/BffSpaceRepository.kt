@@ -223,6 +223,64 @@ class BffSpaceRepository {
     }
 
 
+    /** Public read for another user's profile. The API authenticates the viewer and
+     * returns only active public relationship cards for the requested profile. */
+    suspend fun loadPublicTags(viewerId: String, profileUserId: String): List<BondTag> {
+        require(viewerId.isNotBlank() && profileUserId.isNotBlank()) { "Profile is unavailable." }
+        val user = FirebaseAuth.getInstance().currentUser
+            ?: error("Your session expired. Please sign in again.")
+        check(user.uid == viewerId) { "Profile identity mismatch. Please sign in again." }
+        val token = user.getIdToken(false).await().token
+            ?: error("Could not verify your session. Please sign in again.")
+        val request = Request.Builder()
+            .url(BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff-space?userId=" + java.net.URLEncoder.encode(profileUserId, "UTF-8"))
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .get().build()
+        val payload = withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val message = runCatching { JSONObject(body).optString("error") }.getOrNull()
+                    throw IllegalStateException(message?.takeIf { it.isNotBlank() }
+                        ?: "Public relationship cards are unavailable (HTTP ${response.code}).")
+                }
+                JSONObject(body)
+            }
+        }
+        val rows = payload.optJSONArray("tags") ?: return emptyList()
+        return buildList {
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                val type = when (row.optString("tag_type").uppercase()) {
+                    "COUPLE" -> BondType.CP
+                    "BRO" -> BondType.BRO
+                    "BESTIE" -> BondType.BESTIE
+                    "CONFIDANT" -> BondType.CONFIDENT
+                    else -> continue
+                }
+                val points = row.optLong("intimacy_points", 0L).coerceAtLeast(0L)
+                val cpExp = row.optLong("cp_exp", -1L).takeIf { it >= 0L } ?: (points / 2L)
+                val startedEpoch = row.optLong("started_at", 0L)
+                val started = if (startedEpoch > 0L) Date(startedEpoch * 1000L) else null
+                add(BondTag(
+                    id = row.optString("tag_id"),
+                    userId = row.optString("partner_id"),
+                    name = row.optString("partner_name").ifBlank { "Yuna user" },
+                    avatarUrl = row.optString("partner_avatar_url"),
+                    bondType = type,
+                    level = if (type == BondType.CP) BondThemes.calculateCpLevelFromExp(cpExp)
+                        else BondThemes.calculateLevelFromPoints(points),
+                    intimacyPoints = points,
+                    nextLevelPoints = points,
+                    startedAt = started?.let { dateFormat.format(it) } ?: "Recently",
+                    daysTogether = started?.let { ((System.currentTimeMillis() - it.time).coerceAtLeast(0L) / 86_400_000L).toInt() } ?: 0,
+                    isTopLevel = points >= BondThemes.LEVEL_THRESHOLDS.last().minPoints
+                ))
+            }
+        }
+    }
+
     suspend fun loadIncomingInvites(currentUserId: String): List<BffIncomingInvite> {
         val user = FirebaseAuth.getInstance().currentUser
             ?: error("Your session expired. Please sign in again.")
