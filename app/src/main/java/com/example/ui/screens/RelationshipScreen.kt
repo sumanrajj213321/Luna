@@ -86,6 +86,7 @@ private data class ActiveRelationshipInfo(
 
 private fun purchaseCoupleRing(
     userId: String,
+    ringId: String,
     onSuccess: () -> Unit,
     onFailure: (String) -> Unit
 ) {
@@ -97,7 +98,7 @@ private fun purchaseCoupleRing(
         val request = okhttp3.Request.Builder()
             .url(com.example.BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/rings/purchase")
             .header("Authorization", "Bearer $token")
-            .post("{}".toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .post(org.json.JSONObject().put("ringId", ringId).toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
             .build()
         inviteClient.newCall(request).enqueue(object : okhttp3.Callback {
             override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
@@ -146,8 +147,8 @@ private fun sendRelationshipInviteFree(
         onFailure("Unsupported relationship type.")
         return
     }
-    if (tagType == "COUPLE" && ringId != "butterfly_love") {
-        onFailure("Purchase the Butterfly Love ring before sending a Couple invitation.")
+    if (tagType == "COUPLE" && ringId !in setOf("butterfly_love", "new_cp_ring")) {
+        onFailure("Choose an owned Couple ring before sending the invitation.")
         return
     }
     val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
@@ -278,7 +279,8 @@ fun RelationshipScreen(
     var statusMessage by remember { mutableStateOf("") }
     var selectedTagType by remember { mutableStateOf("CONFIDANT") }
     val selectedTagLabel = relationshipStyles.first { it.backendType == selectedTagType }.title
-    var ownedRing by remember { mutableStateOf(false) }
+    var ownedRingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var purchaseRingId by remember { mutableStateOf("butterfly_love") }
     var showRingPurchase by remember { mutableStateOf(false) }
     var showInviteFriends by remember { mutableStateOf(false) }
     var showProposalComposer by remember { mutableStateOf(false) }
@@ -311,9 +313,15 @@ fun RelationshipScreen(
                     override fun onFailure(call: okhttp3.Call, e: java.io.IOException) { }
                     override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
                         val body = response.body?.string().orEmpty()
-                        val hasRing = response.isSuccessful && runCatching { org.json.JSONObject(body).optJSONArray("rings")?.let { rings -> (0 until rings.length()).any { rings.optString(it) == "butterfly_love" } } == true }.getOrDefault(false)
+                        val ringIds = if (response.isSuccessful) runCatching {
+                            val rings = org.json.JSONObject(body).optJSONArray("rings")
+                            buildSet { if (rings != null) for (i in 0 until rings.length()) rings.optString(i).takeIf { it.isNotBlank() }?.let(::add) }
+                        }.getOrDefault(emptySet()) else emptySet()
                         response.close()
-                        android.os.Handler(android.os.Looper.getMainLooper()).post { if (!cancelled) ownedRing = hasRing }
+                        android.os.Handler(android.os.Looper.getMainLooper()).post { if (!cancelled) {
+                            ownedRingIds = ringIds
+                            if (selectedRingId !in ringIds) selectedRingId = ringIds.firstOrNull() ?: "butterfly_love"
+                        } }
                     }
                 })
             }
@@ -604,17 +612,17 @@ fun RelationshipScreen(
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Image(
-                        painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
-                        contentDescription = "Relationship ring",
+                        painter = painterResource(id = if (purchaseRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring),
+                        contentDescription = if (purchaseRingId == "new_cp_ring") "New CP Ring" else "Butterfly Love ring",
                         modifier = Modifier.size(width = 82.dp, height = 74.dp),
                         contentScale = ContentScale.Fit
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Butterfly Love", style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold, color = Color(0xFF6E2C83))
-                        Text("10,000 Coins", style = MaterialTheme.typography.labelMedium,
+                        Text("10,000 Coins · New CP Ring 20,000 Coins", style = MaterialTheme.typography.labelMedium,
                             color = Color(0xFF8B5B19))
-                        Text(if (ownedRing) "Owned" else "Not owned",
+                        Text(if (ownedRingIds.isNotEmpty()) "Owned: " + ownedRingIds.joinToString { if (it == "new_cp_ring") "New CP Ring" else "Butterfly Love" } else "Not owned",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -622,11 +630,12 @@ fun RelationshipScreen(
                 Button(
                     onClick = {
                         statusMessage = ""
-                        if (selectedTagType != "COUPLE" || ownedRing) {
+                        if (selectedTagType != "COUPLE" || ownedRingIds.isNotEmpty()) {
                             loadedFriends = emptySet()
                             eligibleFriends = emptySet()
                             showInviteFriends = true
                         } else {
+                            purchaseRingId = "butterfly_love"
                             showRingPurchase = true
                         }
                     },
@@ -657,7 +666,11 @@ fun RelationshipScreen(
                         modifier = Modifier.size(120.dp).align(Alignment.CenterHorizontally),
                         contentScale = ContentScale.Fit
                     )
-                    Text("10,000 Coins", fontWeight = FontWeight.Bold, color = Color(0xFF8B5B19))
+                    Text(if (purchaseRingId == "new_cp_ring") "20,000 Coins" else "10,000 Coins", fontWeight = FontWeight.Bold, color = Color(0xFF8B5B19))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { purchaseRingId = "butterfly_love" }, enabled = !purchasingRing) { Text("Butterfly Love · 10k") }
+                        OutlinedButton(onClick = { purchaseRingId = "new_cp_ring" }, enabled = !purchasingRing) { Text("New CP Ring · 20k") }
+                    }
                     if (statusMessage.isNotBlank()) {
                         Text(statusMessage, color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall)
@@ -671,9 +684,10 @@ fun RelationshipScreen(
                         purchasingRing = true
                         purchaseCoupleRing(
                             userId = currentUserId,
+                            ringId = purchaseRingId,
                             onSuccess = {
                                 purchasingRing = false
-                                ownedRing = true
+                                ownedRingIds = ownedRingIds + purchaseRingId
                                 showRingPurchase = false
                                 statusMessage = "Ring purchased. Tap Invite to choose a friend."
                             },
@@ -715,7 +729,7 @@ fun RelationshipScreen(
                                     sending = sendingTo == person.peerId,
                                     onSend = {
                                         selectedFriend = person
-                                        selectedRingId = "butterfly_love"
+                                        selectedRingId = ownedRingIds.firstOrNull() ?: "butterfly_love"
                                         proposalMessage = ""
                                         showInviteFriends = false
                                         showProposalComposer = true
@@ -755,14 +769,14 @@ fun RelationshipScreen(
                     ) {
                         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Image(
-                                painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
-                                contentDescription = "Butterfly Love ring",
+                                painter = painterResource(id = if (selectedRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring),
+                                contentDescription = if (selectedRingId == "new_cp_ring") "New CP Ring" else "Butterfly Love ring",
                                 modifier = Modifier.size(86.dp),
                                 contentScale = ContentScale.Fit
                             )
                             Column(Modifier.weight(1f)) {
-                                Text("Butterfly Love", fontWeight = FontWeight.Bold, color = Color(0xFF713A79))
-                                Text("Included with this proposal", color = Color(0xFF8B5B19),
+                                Text(if (selectedRingId == "new_cp_ring") "New CP Ring" else "Butterfly Love", fontWeight = FontWeight.Bold, color = Color(0xFF713A79))
+                                Text("Selected for this proposal", color = Color(0xFF8B5B19),
                                     style = MaterialTheme.typography.labelSmall)
                             }
                             Icon(
@@ -770,6 +784,16 @@ fun RelationshipScreen(
                                 contentDescription = "Included ring",
                                 tint = Color(0xFFC95B8A)
                             )
+                        }
+                    }
+                    if (selectedTagType == "COUPLE" && ownedRingIds.size > 1) {
+                        Text("Choose ring", fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ownedRingIds.forEach { ring ->
+                                OutlinedButton(onClick = { selectedRingId = ring }) {
+                                    Text(if (ring == "new_cp_ring") "New CP Ring" else "Butterfly Love")
+                                }
+                            }
                         }
                     }
                     Text("Choose a message", fontWeight = FontWeight.Bold)
@@ -798,7 +822,7 @@ fun RelationshipScreen(
             },
             confirmButton = {
                 Button(
-                    enabled = sendingTo == null && (selectedTagType != "COUPLE" || (ownedRing && selectedRingId == "butterfly_love")),
+                    enabled = sendingTo == null && (selectedTagType != "COUPLE" || selectedRingId in ownedRingIds),
                     onClick = {
                         val friendId = selectedFriend?.peerId ?: return@Button
                         sendingTo = friendId
