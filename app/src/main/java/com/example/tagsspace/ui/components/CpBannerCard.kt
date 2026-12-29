@@ -17,6 +17,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -102,7 +103,50 @@ fun CpBannerCard(
             // Keep the original avatar-name-column layout. Give both partner
             // columns enough width so long names wrap instead of disappearing.
             Row(
-                modifier = Modifier.fillMaxWidth().animatedBondWires(Color(0xFFFFC857)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .drawBehind {
+                        // Layered ornamental gold-and-rose couple wires, matching
+                        // the curved floral wire reference on both sides of the ring.
+                        val gold = Color(0xFFFFC857)
+                        val paleGold = Color(0xFFFFE7A3)
+                        val rose = Color(0xFFE98AB8)
+                        val midY = size.height * 0.53f
+                        val left = Path().apply {
+                            moveTo(size.width * 0.19f, midY)
+                            cubicTo(size.width * 0.29f, midY - size.height * 0.06f,
+                                size.width * 0.34f, midY - size.height * 0.48f,
+                                size.width * 0.47f, midY - size.height * 0.10f)
+                        }
+                        val right = Path().apply {
+                            moveTo(size.width * 0.81f, midY)
+                            cubicTo(size.width * 0.71f, midY - size.height * 0.06f,
+                                size.width * 0.66f, midY - size.height * 0.48f,
+                                size.width * 0.53f, midY - size.height * 0.10f)
+                        }
+                        listOf(left, right).forEach { wire ->
+                            drawPath(wire, gold.copy(alpha = 0.38f), style = Stroke(width = 7.dp.toPx()))
+                            drawPath(wire, paleGold, style = Stroke(width = 3.4.dp.toPx()))
+                            drawPath(wire, rose.copy(alpha = 0.88f), style = Stroke(width = 1.25.dp.toPx()))
+                            drawPath(wire, Color.White.copy(alpha = 0.75f), style = Stroke(width = 0.65.dp.toPx()))
+                        }
+                        // Fine gold connector curls and tiny floral accents.
+                        val leftCurl = Path().apply {
+                            moveTo(size.width * 0.31f, midY - size.height * 0.20f)
+                            cubicTo(size.width * 0.34f, midY - size.height * 0.34f,
+                                size.width * 0.38f, midY - size.height * 0.28f,
+                                size.width * 0.39f, midY - size.height * 0.18f)
+                        }
+                        val rightCurl = Path().apply {
+                            moveTo(size.width * 0.69f, midY - size.height * 0.20f)
+                            cubicTo(size.width * 0.66f, midY - size.height * 0.34f,
+                                size.width * 0.62f, midY - size.height * 0.28f,
+                                size.width * 0.61f, midY - size.height * 0.18f)
+                        }
+                        listOf(leftCurl, rightCurl).forEach {
+                            drawPath(it, paleGold, style = Stroke(width = 1.5.dp.toPx()))
+                        }
+                    },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
