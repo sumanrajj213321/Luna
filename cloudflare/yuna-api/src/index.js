@@ -257,48 +257,38 @@ async function purchaseCoupleRing(request, env, uid) {
     if (rawBalance === undefined || rawBalance === null || rawBalance === "") {
       throw new Error("Your Yuna wallet coinBalance field is missing. No coins were deducted; please refresh your wallet.");
     }
-    // Older Yuna profiles may have a formatted string balance (for example
-    // "1,000,500") while current profiles store an integer. Normalize only
-    // digit-only grouped values; reject every other representation.
-    const normalizedBalance = typeof rawBalance === "string"
-      ? rawBalance.trim().replace(/,/g, "")
-      : rawBalance;
-    if (typeof normalizedBalance === "string" && !/^\d+(?:\.\d+)?$/.test(normalizedBalance)) {
-      throw new Error("Your Yuna wallet balance is stored in an unsupported format. No coins were deducted; please contact support.");
+    // Firestore integerValue is a signed 64-bit integer encoded as text.
+    // Use BigInt throughout: Number() silently rounds balances above 2^53.
+    const normalizedBalance = String(rawBalance).trim().replace(/,/g, "");
+    if (!/^\d+$/.test(normalizedBalance)) {
+      throw new Error("Your Yuna wallet balance is not a valid whole-coin amount. No coins were deducted.");
     }
-    const current = Number(normalizedBalance);
-    if (!Number.isSafeInteger(current) || current < 0) {
-      const balanceType = balanceField && typeof balanceField === "object"
-        ? Object.keys(balanceField).join(",") || "empty"
-        : typeof balanceField;
-      const safeValue = String(rawBalance).slice(0, 48);
-      throw new Error("Wallet balance diagnostic: fieldType=" + balanceType +
-        ", value=" + safeValue + ", parsed=" + String(current) +
-        ". No coins were deducted.");
+    const current = BigInt(normalizedBalance);
+    const maxFirestoreInteger = 9223372036854775807n;
+    if (current < 0n || current > maxFirestoreInteger) {
+      throw new Error("Your Yuna wallet balance is outside Firestore's supported range. No coins were deducted; the wallet needs a verified balance repair.");
     }
-    if (current < price) {
-      throw new Error("Insufficient coins: your wallet has " + current.toLocaleString("en-IN") +
+    const priceBigInt = BigInt(price);
+    if (current < priceBigInt) {
+      throw new Error("Insufficient coins: your wallet has " + current.toString() +
         " coins, but this ring costs " + price.toLocaleString("en-IN") + " coins.");
     }
     if (!doc.updateTime) throw new Error("Wallet changed. Please retry the purchase.");
 
-    const nextBalance = current - price;
+    const nextBalance = current - priceBigInt;
     const patchUrl = docUrl + "?updateMask.fieldPaths=coinBalance&currentDocument.updateTime=" +
       encodeURIComponent(doc.updateTime);
     const patch = await fetch(patchUrl, {
       method: "PATCH",
       headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-      body: JSON.stringify({ fields: { coinBalance: { integerValue: String(nextBalance) } } })
+      body: JSON.stringify({ fields: { coinBalance: { integerValue: nextBalance.toString() } } })
     });
     if (patch.status === 409 || patch.status === 412) {
       throw new Error("Your coin balance changed. Refresh your wallet and try again.");
     }
     if (!patch.ok) throw new Error("Could not deduct coins from your Yuna wallet. No ring was purchased.");
 
-    await env.DB.prepare(
-      "INSERT INTO user_wallets (user_id, coin_balance, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET coin_balance = excluded.coin_balance, updated_at = excluded.updated_at"
-    ).bind(uid, nextBalance, now).run();
-    return json({ ok: true, ringId, price, coinBalance: nextBalance });
+    return json({ ok: true, ringId, price, coinBalance: nextBalance.toString() });
   } catch (error) {
     await env.DB.prepare(
       "DELETE FROM user_relationship_rings WHERE user_id = ? AND ring_id = ?"
@@ -761,11 +751,19 @@ export default {
         return json({ gifts: gifts.results || [], blessingTotal: totals?.blessing_total || 0, blessingGiftCount: totals?.gift_count || 0 });
       }
       if (request.method === "GET" && url.pathname === "/v1/bff/wallet") {
-        const [wallet, rings] = await Promise.all([
-          env.DB.prepare("SELECT coin_balance FROM user_wallets WHERE user_id = ?").bind(uid).first(),
+        const token = await firestoreServiceToken(env);
+        const project = env.FIREBASE_PROJECT_ID || PROJECT_ID;
+        const walletUrl = "https://firestore.googleapis.com/v1/projects/" + project +
+          "/databases/(default)/documents/users/" + encodeURIComponent(uid);
+        const [walletResponse, rings] = await Promise.all([
+          fetch(walletUrl, { headers: { authorization: "Bearer " + token } }),
           env.DB.prepare("SELECT ring_id FROM user_relationship_rings WHERE user_id = ? ORDER BY purchased_at DESC").bind(uid).all()
         ]);
-        return json({ coinBalance: wallet?.coin_balance ?? null, rings: (rings.results || []).map(row => row.ring_id) });
+        if (!walletResponse.ok) return json({ error: "Could not load the authoritative Yuna wallet." }, 503);
+        const walletDoc = await walletResponse.json();
+        const walletField = walletDoc.fields?.coinBalance;
+        const coinBalance = walletField?.integerValue ?? walletField?.doubleValue ?? walletField?.stringValue ?? null;
+        return json({ coinBalance: coinBalance === null ? null : String(coinBalance), rings: (rings.results || []).map(row => row.ring_id) });
       }
       if (request.method === "POST" && url.pathname === "/v1/bff/rings/purchase") {
         return await purchaseCoupleRing(request, env, uid);
