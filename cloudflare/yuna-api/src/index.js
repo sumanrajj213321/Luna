@@ -250,10 +250,15 @@ async function purchaseCoupleRing(request, env, uid) {
       ? "Your Yuna wallet is not available. Please reopen the app and try again."
       : "Could not verify your Yuna coin balance.");
     const doc = await read.json();
-    const current = Number(doc.fields?.coinBalance?.integerValue ??
-      doc.fields?.coinBalance?.doubleValue ?? 0);
+    const rawBalance = doc.fields?.coinBalance?.integerValue ??
+      doc.fields?.coinBalance?.doubleValue ??
+      doc.fields?.coinBalance?.stringValue;
+    if (rawBalance === undefined || rawBalance === null || rawBalance === "") {
+      throw new Error("Your Yuna wallet coinBalance field is missing. No coins were deducted; please refresh your wallet.");
+    }
+    const current = Number(rawBalance);
     if (!Number.isSafeInteger(current) || current < 0) {
-      throw new Error("Could not read a valid coin balance from your Yuna wallet. Please refresh your wallet and retry.");
+      throw new Error("Your Yuna wallet returned an invalid coin balance. No coins were deducted; please refresh your wallet.");
     }
     if (current < price) {
       throw new Error("Insufficient coins: your wallet has " + current.toLocaleString("en-IN") +
