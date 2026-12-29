@@ -1413,7 +1413,7 @@ fun PublicProfileSheet(
             emptyList()
         } else {
             runCatching {
-                BffSpaceRepository().loadPublicTags(currentUserId, targetUser.userId)
+                BffSpaceRepository().loadPublicTags(relationshipContext, currentUserId, targetUser.userId, forceRefresh = true)
             }.getOrElse { emptyList() }
         }
     }
