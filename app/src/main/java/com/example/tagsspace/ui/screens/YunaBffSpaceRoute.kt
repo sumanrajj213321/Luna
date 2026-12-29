@@ -91,8 +91,20 @@ fun YunaBffSpaceRoute(
             Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
         }
         data != null && showCoupleHome && coupleTag != null -> {
-            val selectedCoupleRingId = coupleTag.ringId?.takeIf { it == "butterfly_love" || it == "new_cp_ring" }
-                ?: ownedRingIds.firstOrNull { it == "new_cp_ring" || it == "butterfly_love" }
+            // D1 may store the catalogue's canonical ring key or an older alias.
+            // Keep known Butterfly keys on Butterfly; normalize any other non-empty
+            // Couple ring key to the current Celestial Wings artwork.
+            fun normalizedCoupleRingId(rawId: String?): String? {
+                val id = rawId?.trim()?.lowercase().orEmpty()
+                if (id.isBlank()) return null
+                return if (id in setOf("butterfly_love", "butterfly_love_ring")) {
+                    "butterfly_love"
+                } else {
+                    "new_cp_ring"
+                }
+            }
+            val selectedCoupleRingId = normalizedCoupleRingId(coupleTag.ringId)
+                ?: ownedRingIds.firstNotNullOfOrNull { normalizedCoupleRingId(it) }
             val homeData = CoupleHomeData(
                 coupleId = coupleTag.id,
                 partnerA = data!!.user,
@@ -106,27 +118,18 @@ fun YunaBffSpaceRoute(
                 loveLevel = maxOf(1, coupleTag.level),
                 lovePoints = coupleTag.intimacyPoints * 5L,
                 blessingPoints = coupleBlessingTotal,
-                rings = ownedRingIds.mapNotNull { ringId ->
-                    when (ringId) {
-                        "butterfly_love" -> RingItem(
-                            id = ringId,
-                            name = "Butterfly Love",
-                            imageUrl = "android.resource://com.example/" + com.example.R.drawable.butterfly_love_ring,
-                            tier = RingTier.LEGENDARY,
-                            unlocked = true,
-                            equipped = ringId == selectedCoupleRingId
-                        )
-                        "new_cp_ring" -> RingItem(
-                            id = ringId,
-                            name = "Celestial Wings",
-                            imageUrl = "android.resource://com.example/" + com.example.R.drawable.new_cp_ring,
-                            tier = RingTier.LEGENDARY,
-                            unlocked = true,
-                            equipped = ringId == selectedCoupleRingId
-                        )
-                        else -> null
-                    }
-                },
+                rings = ownedRingIds.mapNotNull { rawRingId ->
+                    val ringId = normalizedCoupleRingId(rawRingId) ?: return@mapNotNull null
+                    RingItem(
+                        id = ringId,
+                        name = if (ringId == "new_cp_ring") "Celestial Wings" else "Butterfly Love",
+                        imageUrl = "android.resource://com.example/" + if (ringId == "new_cp_ring")
+                            com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring,
+                        tier = RingTier.LEGENDARY,
+                        unlocked = true,
+                        equipped = ringId == selectedCoupleRingId
+                    )
+                }.distinctBy { it.id },
                 equippedRing = selectedCoupleRingId?.let { ringId ->
                     RingItem(
                         id = ringId,
