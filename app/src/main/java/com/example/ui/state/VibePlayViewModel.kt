@@ -382,26 +382,35 @@ class VibePlayViewModel(
         if (userId.isBlank()) return
         inspectedUserProfileJob?.cancel()
 
-        // Render immediately from memory, then keep the opened profile synchronized
-        // with Firestore so title, official status, frame and gift data do not stay stale.
-        val cached = activeUsers.value.firstOrNull { it.userId == userId }
-        (cached ?: fallback)?.let(onLoaded)
-
+        // Do not render the in-memory activeUsers/fallback snapshot first: it can be
+        // several minutes old and causes the profile to visibly change after opening.
+        // Fetch the authoritative server document before showing the profile, then
+        // attach the live listener for subsequent updates.
         inspectedUserProfileJob = viewModelScope.launch {
+            try {
+                val latest = userRepository.fetchUserProfileFromServer(userId)
+                if (latest != null) {
+                    onLoaded(latest)
+                } else {
+                    _statusMessage.value = "User profile not found"
+                    return@launch
+                }
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                val root = unwrapFirestoreError(error)
+                Log.w(TAG, "Unable to fetch fresh inspected profile from server", root)
+                _statusMessage.value = root.message ?: "Unable to load the latest profile"
+                return@launch
+            }
+
             userRepository.observeUserProfile(userId)
                 .catch { error ->
                     val root = unwrapFirestoreError(error)
                     Log.w(TAG, "Error observing inspected user profile", root)
-                    if (cached == null && fallback == null) {
-                        _statusMessage.value = root.message ?: "Unable to load profile"
-                    }
                 }
                 .collect { latest ->
-                    if (latest != null) {
-                        onLoaded(latest)
-                    } else if (cached == null && fallback == null) {
-                        _statusMessage.value = "User profile not found"
-                    }
+                    if (latest != null) onLoaded(latest)
                 }
         }
     }
