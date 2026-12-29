@@ -10,7 +10,92 @@ const { createHash } = require("node:crypto");
 
 initializeApp();
 const db = getFirestore();
+// Preserve Firestore int64 values exactly in Node. This is required for the
+// wallet cap migration and prevents JS Number rounding near the int64 ceiling.
+db.settings({ useBigInt: true });
 const BFF_D1_SYNC_SECRET = defineSecret("BFF_D1_SYNC_SECRET");
+
+const MAX_WALLET_BALANCE = 9223372036854775807n;
+
+function walletBalanceAboveLimit(rawBalance) {
+  if (typeof rawBalance === "bigint") return rawBalance > MAX_WALLET_BALANCE;
+  if (typeof rawBalance === "string" && /^\\d+$/.test(rawBalance)) {
+    return BigInt(rawBalance) > MAX_WALLET_BALANCE;
+  }
+  if (typeof rawBalance === "number" && Number.isFinite(rawBalance) && rawBalance >= 0) {
+    // Number(MAX_WALLET_BALANCE) rounds to 2^63. Values at that boundary
+    // cannot be represented as a valid signed Firestore int64 and are capped.
+    return rawBalance >= Number(MAX_WALLET_BALANCE);
+  }
+  return false;
+}
+
+// Admin-only, paginated wallet repair. Includes every users/{uid} document,
+// including admin accounts. Dry-run is the default; pass {dryRun:false} to apply.
+exports.capAllUserWalletBalances = onCall(
+  { region: "asia-south1", timeoutSeconds: 540, memory: "512MiB" },
+  async (request) => {
+    if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+    const caller = await db.collection("users").doc(request.auth.uid).get();
+    if (!["ADMIN", "SUPER_ADMIN"].includes(String(caller.get("role") || "").toUpperCase())) {
+      throw new HttpsError("permission-denied", "Admin access required.");
+    }
+
+    const dryRun = request.data?.dryRun !== false;
+    let cursor = null;
+    let scanned = 0;
+    let wouldCap = 0;
+    let capped = 0;
+    const sample = [];
+
+    while (true) {
+      let query = db.collection("users").orderBy(FieldPath.documentId()).limit(400);
+      if (cursor) query = query.startAfter(cursor);
+      const page = await query.get();
+      if (page.empty) break;
+
+      const updates = [];
+      for (const user of page.docs) {
+        scanned += 1;
+        const raw = user.get("coinBalance");
+        if (!walletBalanceAboveLimit(raw)) continue;
+        wouldCap += 1;
+        if (sample.length < 20) sample.push(user.id);
+        updates.push(user.ref);
+      }
+
+      if (!dryRun && updates.length) {
+        // Firestore batches are capped at 500 writes; each page is <=400.
+        const batch = db.batch();
+        for (const ref of updates) {
+          batch.update(ref, {
+            coinBalance: MAX_WALLET_BALANCE,
+            walletBalanceCappedAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp()
+          });
+        }
+        await batch.commit();
+        capped += updates.length;
+      }
+
+      cursor = page.docs[page.docs.length - 1];
+      if (page.size < 400) break;
+    }
+
+    logger.info("Wallet balance cap scan finished", {
+      scanned, wouldCap, capped, dryRun, by: request.auth.uid
+    });
+    return {
+      success: true,
+      dryRun,
+      limit: MAX_WALLET_BALANCE.toString(),
+      scanned,
+      wouldCap,
+      capped,
+      sampleUserIds: sample
+    };
+  }
+);
 
 
 // Frame purchases are executed with Admin SDK so client profile rules cannot
