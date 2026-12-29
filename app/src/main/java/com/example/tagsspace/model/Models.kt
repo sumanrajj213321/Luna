@@ -28,7 +28,8 @@ data class BondTag(
     val startedAt: String,
     val daysTogether: Int,
     val isTopLevel: Boolean = false,
-    val note: String? = null
+    val note: String? = null,
+    val ringId: String? = null
 )
 
 data class ExclusiveBond(
@@ -43,7 +44,8 @@ data class ExclusiveBond(
     val title: String = "Exclusive relationship",
     val cpExp: Long = 0L,
     val anniversaryText: String? = null,
-    val customQuote: String? = null
+    val customQuote: String? = null,
+    val ringId: String? = null
 )
 
 enum class RingTier {
