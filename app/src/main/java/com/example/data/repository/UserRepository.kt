@@ -213,6 +213,12 @@ class UserRepository(
                 snapshot.toObjects(UserProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
             }
 
+    suspend fun fetchUserProfileFromServer(userId: String): UserProfile? =
+        db.collection("users").document(userId)
+            .get(com.google.firebase.firestore.Source.SERVER)
+            .await()
+            .toObject(UserProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+
     fun observeUserProfile(userId: String): Flow<UserProfile?> =
         db.collection("users").document(userId)
             .snapshots()
