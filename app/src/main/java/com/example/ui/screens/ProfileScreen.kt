@@ -1044,23 +1044,35 @@ fun ProfileScreen(
                         ).padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
-                            // Soft, low-opacity Sakura petals drifting across the background.
-                            val petalColor = Color(0xFFFFD8E8).copy(alpha = 0.22f)
-                            val flowerCenters = listOf(
-                                Offset(size.width * .12f, ((sakuraDrift * size.height * 1.25f + size.height * .05f) % size.height)),
-                                Offset(size.width * .32f, ((sakuraDrift * size.height * 1.1f + size.height * .48f) % size.height)),
-                                Offset(size.width * .68f, ((sakuraDrift * size.height * 1.18f + size.height * .18f) % size.height)),
-                                Offset(size.width * .88f, ((sakuraDrift * size.height * 1.05f + size.height * .62f) % size.height))
-                            )
-                            flowerCenters.forEachIndexed { index, center ->
-                                val radius = (2.2f + (index % 2) * 0.7f).dp.toPx()
-                                repeat(5) { petal ->
-                                    val angle = petal * (2f * Math.PI.toFloat() / 5f)
-                                    val px = center.x + kotlin.math.cos(angle) * radius * 1.35f
-                                    val py = center.y + kotlin.math.sin(angle) * radius * 1.35f
-                                    drawCircle(petalColor, radius, Offset(px, py))
+                            // Faded Sakura flower shower: many small blossoms fall gently from top to bottom.
+                            val blossomColor = Color(0xFFFFD6E6)
+                            val centerColor = Color(0xFFFFE8B8)
+                            val flowerCount = 13
+                            repeat(flowerCount) { index ->
+                                val phase = (sakuraDrift + index * 0.173f) % 1f
+                                val baseX = ((index * 0.618f) % 1f) * size.width
+                                val sway = kotlin.math.sin((phase * 6.28318f) + index * 1.9f) * 13.dp.toPx()
+                                val x = (baseX + sway).coerceIn(7.dp.toPx(), size.width - 7.dp.toPx())
+                                val y = phase * (size.height + 22.dp.toPx()) - 11.dp.toPx()
+                                val scale = (0.55f + (index % 4) * 0.13f) * density
+                                val alpha = 0.10f + (index % 3) * 0.025f
+                                val petalRadius = 2.4f * scale
+                                val center = Offset(x, y)
+                                repeat(5) { petalIndex ->
+                                    val angle = petalIndex * (2f * Math.PI.toFloat() / 5f) - Math.PI.toFloat() / 2f
+                                    val px = x + kotlin.math.cos(angle) * petalRadius * 1.15f
+                                    val py = y + kotlin.math.sin(angle) * petalRadius * 1.15f
+                                    drawOval(
+                                        color = blossomColor.copy(alpha = alpha),
+                                        topLeft = Offset(px - petalRadius * 0.62f, py - petalRadius * 0.95f),
+                                        size = androidx.compose.ui.geometry.Size(petalRadius * 1.24f, petalRadius * 1.9f)
+                                    )
                                 }
-                                drawCircle(Color(0xFFFFE9B7).copy(alpha = 0.20f), radius * 0.48f, center)
+                                drawCircle(
+                                    color = centerColor.copy(alpha = alpha * 0.8f),
+                                    radius = petalRadius * 0.42f,
+                                    center = center
+                                )
                             }
                         }
                         Row(
