@@ -78,14 +78,24 @@ class BffSpaceRepository {
             if (System.currentTimeMillis() - cached.savedAt <= SPACE_CACHE_TTL_MS) return cached.data
             spaceCache.remove(currentUserId, cached)
         }
-        val user = FirebaseAuth.getInstance().currentUser
-            ?: error("Your session expired. Please sign in again.")
-        check(user.uid == currentUserId) { "BFF Space identity mismatch. Please sign in again." }
-        val token = user.getIdToken(false).await().token
-            ?: error("Could not verify your session. Please sign in again.")
-        val baseUrl = BuildConfig.YUNA_API_BASE_URL.trimEnd('/')
-        val profileSnapshot = FirebaseFirestore.getInstance()
-            .collection("users").document(currentUserId).get().await()
+        // Keep Firebase token/profile network work off the Compose main thread as well.
+        // Task.await() is suspending, but the underlying SDK may perform connection cleanup
+        // when its continuation resumes; isolate the whole preflight on IO.
+        val preflight = withContext(Dispatchers.IO) {
+            val user = FirebaseAuth.getInstance().currentUser
+                ?: error("Your session expired. Please sign in again.")
+            check(user.uid == currentUserId) { "BFF Space identity mismatch. Please sign in again." }
+            val token = user.getIdToken(false).await().token
+                ?: error("Could not verify your session. Please sign in again.")
+            val baseUrl = BuildConfig.YUNA_API_BASE_URL.trimEnd('/')
+            val profileSnapshot = FirebaseFirestore.getInstance()
+                .collection("users").document(currentUserId).get().await()
+            Triple(user, token, baseUrl to profileSnapshot)
+        }
+        val user = preflight.first
+        val token = preflight.second
+        val baseUrl = preflight.third.first
+        val profileSnapshot = preflight.third.second
         val accountStatus = profileSnapshot.getString("accountStatus")
         check(accountStatus.isNullOrBlank() || accountStatus.equals("ACTIVE", ignoreCase = true)) {
             "This account is not active."
