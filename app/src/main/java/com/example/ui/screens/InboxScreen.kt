@@ -1294,8 +1294,14 @@ private fun ChatDetailScreen(
                 .document(peerId)
                 .addSnapshotListener { snapshot, error ->
                     if (error == null && snapshot != null && snapshot.exists()) {
-                        val active = snapshot.getBoolean("isVipActive") == true
-                        livePeerVipLevel = if (active) (snapshot.getLong("vipLevel") ?: 0L) else 0L
+                        // isVipActive is a computed UserProfile property, not a stored Firestore field.
+                        // Deserialize the profile so expiry and the actual VIP tier match Profile screens.
+                        val latestProfile = snapshot.toObject(UserProfile::class.java)
+                        livePeerVipLevel = if (latestProfile?.isVipActive == true) {
+                            latestProfile.vipLevel.coerceIn(1L, 12L)
+                        } else {
+                            0L
+                        }
                     }
                 }
             onDispose { registration.remove() }
@@ -1661,7 +1667,7 @@ private fun ChatDetailScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            if (!isGroup) VipMiniBadge(effectivePeerVipLevel)
+                            if (!isGroup && effectivePeerVipLevel > 0L) VipMiniBadge(effectivePeerVipLevel)
                         }
                         Text(
                             text = when {
