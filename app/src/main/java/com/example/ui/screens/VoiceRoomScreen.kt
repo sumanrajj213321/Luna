@@ -1014,51 +1014,40 @@ internal fun VoiceRoomStageContent(
                             }
                         }
 
-                        // Bottom square menu for managers; seated members retain their seat controls.
+                        // Bottom-right 2x2 square menu, matching the supplied room video.
                         if (isManager) {
-                            val menuPulse = rememberInfiniteTransition(label = "bottom_room_menu_pulse")
-                            val menuGlow by menuPulse.animateFloat(
-                                0.72f, 1f,
-                                infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                                label = "bottom_room_menu_glow"
-                            )
-                            val menuTilt by menuPulse.animateFloat(
-                                -2.5f, 2.5f,
-                                infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                                label = "bottom_room_menu_tilt"
-                            )
-                            val menuScale by menuPulse.animateFloat(
-                                0.96f, 1.04f,
-                                infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                                label = "bottom_room_menu_scale"
-                            )
                             Surface(
-                                modifier = Modifier.size(42.dp).clickable { showRoomControlMenu = true }.testTag("room_control_menu_button"),
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color(0xFF10172F),
-                                border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(
-                                    Color(0xFF43E8FF).copy(alpha = menuGlow),
-                                    Color(0xFFFF4FCB).copy(alpha = menuGlow),
-                                    Color(0xFFFFC96B).copy(alpha = menuGlow)
-                                ))),
-                                shadowElevation = 8.dp
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clickable { showRoomControlMenu = true }
+                                    .testTag("room_control_menu_button"),
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color(0xFF1B1A22),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                                shadowElevation = 2.dp
                             ) {
-                                Column(
-                                    Modifier.fillMaxSize().graphicsLayer {
-                                        rotationZ = menuTilt
-                                        scaleX = menuScale
-                                        scaleY = menuScale
-                                    },
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
+                                Box(
+                                    modifier = Modifier.fillMaxSize().padding(10.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text("♫", color = Color(0xFF61E8FF), fontSize = 12.sp, fontWeight = FontWeight.Black)
-                                        Text("PK", color = Color(0xFFFF9B58), fontSize = 9.sp, fontWeight = FontWeight.Black)
-                                    }
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text("♡", color = Color(0xFFFFC96B), fontSize = 12.sp, fontWeight = FontWeight.Black)
-                                        Text("⚙", color = Color(0xFFB9A5FF), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                    Column(
+                                        modifier = Modifier.fillMaxSize(),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        repeat(2) {
+                                            Row(
+                                                modifier = Modifier.weight(1f),
+                                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                            ) {
+                                                repeat(2) {
+                                                    Surface(
+                                                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                                                        shape = RoundedCornerShape(2.dp),
+                                                        color = Color(0xFFE7E5EC)
+                                                    ) {}
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
