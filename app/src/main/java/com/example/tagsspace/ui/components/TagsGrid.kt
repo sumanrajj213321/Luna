@@ -271,7 +271,7 @@ fun TagCard(
                         contentAlignment = Alignment.Center
                     ) {
                         val normalizedRingId = tag.ringId?.trim()?.lowercase().orEmpty()
-                        val isNewCoupleRing = normalizedRingId.isNotBlank() && normalizedRingId !in setOf(
+                        val isNewCoupleRing = normalizedRingId !in setOf(
                             "butterfly_love",
                             "butterfly_love_ring"
                         )
