@@ -103,7 +103,7 @@ fun YunaBffSpaceRoute(
                 ),
                 anniversaryDate = coupleTag.startedAt,
                 daysTogether = coupleTag.daysTogether,
-                loveLevel = coupleTag.level,
+                loveLevel = maxOf(1, coupleTag.level),
                 lovePoints = coupleTag.intimacyPoints * 5L,
                 blessingPoints = coupleBlessingTotal,
                 rings = ownedRingIds.mapNotNull { ringId ->
@@ -173,7 +173,7 @@ fun YunaBffSpaceRoute(
                 partnerBName = tag.name,
                 partnerBAvatarUrl = tag.avatarUrl,
                 bondType = tag.bondType,
-                level = tag.level,
+                level = if (tag.bondType == BondType.CP) maxOf(1, tag.level) else tag.level,
                 intimacyPoints = tag.intimacyPoints,
                 daysTogether = tag.daysTogether,
                 startedAt = tag.startedAt,
@@ -184,6 +184,10 @@ fun YunaBffSpaceRoute(
                         try {
                             repository.breakRelationship(userId, tag.userId)
                             data = repository.load(userId)
+                            repository.loadRecentCoupleGifts(userId).getOrNull()?.let { history ->
+                                recentCoupleGifts = history.gifts
+                                coupleBlessingTotal = history.blessingTotal
+                            }
                             selectedTag = null
                             showCoupleHome = false
                             coupleCoverUrl = ""
