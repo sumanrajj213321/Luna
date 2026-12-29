@@ -658,6 +658,10 @@ fun RelationshipScreen(
                         contentScale = ContentScale.Fit
                     )
                     Text("10,000 Coins", fontWeight = FontWeight.Bold, color = Color(0xFF8B5B19))
+                    if (statusMessage.isNotBlank()) {
+                        Text(statusMessage, color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             },
             confirmButton = {
