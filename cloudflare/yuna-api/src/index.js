@@ -705,7 +705,11 @@ export default {
       }
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       if (url.pathname !== "/v1/bff-space") return json({ error: "Not found" }, 404);
-      const profile = await env.DB.prepare("SELECT user_id, username, avatar_url FROM public_profiles WHERE user_id = ? AND account_status = 'ACTIVE' LIMIT 1").bind(uid).first();
+      // The authenticated viewer may load another user's public BFF cards for Profile View.
+      // Only public profile and active relationship fields are returned below.
+      const profileUserId = (url.searchParams.get("userId") || uid).trim().slice(0, 128);
+      if (!profileUserId) return json({ error: "Profile user is required" }, 400);
+      const profile = await env.DB.prepare("SELECT user_id, username, avatar_url FROM public_profiles WHERE user_id = ? AND account_status = 'ACTIVE' LIMIT 1").bind(profileUserId).first();
       if (!profile) return json({ error: "BFF profile is not available in D1 yet" }, 404);
       const rows = await env.DB.prepare(
         `SELECT r.pair_id AS tag_id,
@@ -727,7 +731,7 @@ export default {
          ORDER BY CASE WHEN COALESCE(NULLIF(r.active_tag_type, ''), t.tag_type) = 'COUPLE' THEN 0 ELSE 1 END,
                   COALESCE(t.intimacy_points, r.familiarity_points, 0) DESC
          LIMIT 20`
-      ).bind(uid, uid, uid, uid).all();
+      ).bind(profileUserId, profileUserId, profileUserId, profileUserId).all();
       return json({ user: { id: profile.user_id, name: profile.username || "Yuna user", avatarUrl: profile.avatar_url || "" }, tags: rows.results || [] });
     } catch (error) {
       if (error instanceof Response) return error;
