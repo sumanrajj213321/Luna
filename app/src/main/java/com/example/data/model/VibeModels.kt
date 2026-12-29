@@ -171,7 +171,11 @@ data class UserProfile(
     val equippedTitleIds: List<String>
         get() = (activeTitleIds + activeTitleId)
             .asSequence()
-            .filter { isTitleActive(it) }
+            .map { it.trim().lowercase() }
+            .filter { itemId ->
+                itemId.isNotBlank() &&
+                    (titleExpiresAt[itemId]?.toDate()?.after(java.util.Date()) ?: true)
+            }
             .distinct()
             .take(6)
             .toList()
