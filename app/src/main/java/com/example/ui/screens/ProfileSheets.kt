@@ -1669,7 +1669,7 @@ fun PublicProfileSheet(
             }
             // Public profile header mirrors the signed-in ProfileScreen geometry:
             // cover, overlapping avatar, country, identity and current progression row.
-            Box(modifier = Modifier.fillMaxWidth().height(270.dp)) {
+            Box(modifier = Modifier.fillMaxWidth().height(310.dp)) {
                 Box(Modifier.fillMaxWidth().height(142.dp)) {
                     when {
                         usesFirestoreCover && firestoreCoverBitmap != null -> AsyncImage(
@@ -1841,59 +1841,7 @@ fun PublicProfileSheet(
                     Text(targetUser.bio, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, modifier = Modifier.padding(start = 12.dp))
                 }
             }
-            if (publicMoments.isNotEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Moments", modifier = Modifier.clickable { showAllPublicMoments = true }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-                        Text("${publicMoments.size} photos · View all", modifier = Modifier.clickable { showAllPublicMoments = true }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    androidx.compose.foundation.lazy.LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(horizontal = 2.dp)
-                    ) {
-                    items(publicMoments.take(6), key = { it["id"] as? String ?: it.hashCode().toString() }) { moment ->
-                        val encoded = moment["photoBase64"] as? String ?: return@items
-                        val bitmap = remember(encoded) {
-                            runCatching {
-                                val bytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
-                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                            }.getOrNull()
-                        }
-                        if (bitmap != null) {
-                            Surface(
-                                modifier = Modifier.width(88.dp).height(92.dp).clickable { showAllPublicMoments = true },
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
-                                border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.22f))
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxSize().padding(7.dp),
-                                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                                ) {
-                                    val quote = moment["quote"] as? String ?: ""
-                                    if (quote.isNotBlank()) {
-                                        Text(quote, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                    }
-                                    Image(
-                                        bitmap = bitmap.asImageBitmap(),
-                                        contentDescription = "Moment photo by ${targetUser.username}",
-                                        modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(11.dp)),
-                                        contentScale = ContentScale.Crop
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    }
-                }
-            }
+
 
 
 
@@ -1970,15 +1918,22 @@ fun PublicProfileSheet(
                     )
                 }
             }
-            if (publicBffTags.isNotEmpty()) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("BFF Space", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                        Text("View all", color = Color(0xFF8170B9), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("BFF Space", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                    Text("View all", color = Color(0xFF8170B9), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+                if (publicBffTags.isNotEmpty()) {
                     TagsGrid(tags = publicBffTags, onTagClick = { })
+                } else {
+                    Text(
+                        "No active tags yet. Open BFF Space to create a bond.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(vertical = 10.dp)
+                    )
                 }
             }
             val ownedRooms = (ownerRoomsByOwnerId + ownerRoomsByHostId + liveRooms.filter {
