@@ -43,7 +43,7 @@ fun CpBannerCard(
     // Preserve known Butterfly IDs; treat any other persisted non-empty ring ID
     // as the newer Couple ring so API/catalogue ID aliases do not silently fall back.
     val normalizedRingId = bond.ringId?.trim()?.lowercase().orEmpty()
-    val isNewCoupleRing = normalizedRingId.isNotBlank() && normalizedRingId !in setOf(
+    val isNewCoupleRing = normalizedRingId !in setOf(
         "butterfly_love",
         "butterfly_love_ring"
     )
