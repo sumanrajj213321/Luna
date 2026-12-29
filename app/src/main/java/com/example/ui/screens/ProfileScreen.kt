@@ -218,6 +218,7 @@ fun ProfileScreen(
     onViewAllRelationshipTags: () -> Unit = {},
     onOpenCharmLevels: () -> Unit = {},
     onOpenAllRooms: () -> Unit = {},
+    onOpenProfileRoom: (VoiceRoom) -> Unit = { onOpenAllRooms() },
     isOfficialAdmin: Boolean = false,
     onOpenAdmin: () -> Unit = {}
 ) {
@@ -1185,37 +1186,18 @@ fun ProfileScreen(
                             profileRoomPreview.forEach { room ->
                                 val isMyRoom = ownProfileRooms.any { it.id == room.id }
                                 Surface(
-                                    modifier = Modifier.weight(1f).clickable { onOpenAllRooms() },
+                                    modifier = Modifier.weight(1f).clickable { onOpenProfileRoom(room) },
                                     shape = RoundedCornerShape(11.dp),
                                     color = MaterialTheme.colorScheme.surface,
                                     border = BorderStroke(1.dp, VibeViolet.copy(alpha = 0.25f))
                                 ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        RoomCoverImage(
-                                            roomId = room.id,
-                                            coverUrl = room.coverUrl,
-                                            fallbackCoverKey = room.coverKey,
-                                            modifier = Modifier.fillMaxWidth().height(48.dp),
-                                            contentScale = ContentScale.Crop
-                                        )
-                                        Text(
-                                            room.title.ifBlank { "Voice Room" },
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp),
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 10.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            if (isMyRoom) "My Room" else "${room.listenerCount} listening",
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp).padding(bottom = 5.dp),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            fontSize = 9.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                                    RoomCoverImage(
+                                        roomId = room.id,
+                                        coverUrl = room.coverUrl,
+                                        fallbackCoverKey = room.coverKey,
+                                        modifier = Modifier.fillMaxWidth().height(76.dp),
+                                        contentScale = ContentScale.Crop
+                                    )
                                 }
                             }
                         }
