@@ -263,7 +263,7 @@ async function purchaseCoupleRing(request, env, uid) {
     const normalizedBalance = typeof rawBalance === "string"
       ? rawBalance.trim().replace(/,/g, "")
       : rawBalance;
-    if (typeof normalizedBalance === "string" && !/^\\d+$/.test(normalizedBalance)) {
+    if (typeof normalizedBalance === "string" && !/^\d+(?:\.\d+)?$/.test(normalizedBalance)) {
       throw new Error("Your Yuna wallet balance is stored in an unsupported format. No coins were deducted; please contact support.");
     }
     const current = Number(normalizedBalance);
