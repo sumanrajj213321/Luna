@@ -1414,19 +1414,29 @@ fun PublicProfileSheet(
     var publicProfileTags by remember(targetUser.userId, targetUser.profileTags) {
         mutableStateOf(targetUser.profileTags.map { it.trim() }.filter { it.isNotBlank() }.distinct())
     }
+    var publicCharmCoins by remember(targetUser.userId) { mutableLongStateOf(targetUser.totalGiftCoinsReceived) }
+    var publicEquippedTitleIds by remember(targetUser.userId) { mutableStateOf(targetUser.equippedTitleIds) }
     DisposableEffect(targetUser.userId) {
         val registration = FirebaseFirestore.getInstance()
             .collection("users")
             .document(targetUser.userId)
             .addSnapshotListener { snapshot, error ->
                 if (error == null && snapshot != null) {
-                    val savedTags = (snapshot.get("profileTags") as? List<*>)
+                    publicProfileTags = (snapshot.get("profileTags") as? List<*>)
                         ?.filterIsInstance<String>()
                         ?.map { it.trim() }
                         ?.filter { it.isNotBlank() }
                         ?.distinct()
                         .orEmpty()
-                    publicProfileTags = savedTags
+                    publicCharmCoins = snapshot.getLong("totalGiftCoinsReceived")
+                        ?: snapshot.getLong("totalGiftCoins")
+                        ?: publicCharmCoins
+                    publicEquippedTitleIds = (snapshot.get("equippedTitleIds") as? List<*>)
+                        ?.filterIsInstance<String>()
+                        ?.map { it.trim() }
+                        ?.filter { it.isNotBlank() }
+                        ?.distinct()
+                        ?: publicEquippedTitleIds
                 }
             }
         onDispose { registration.remove() }
@@ -1807,7 +1817,7 @@ fun PublicProfileSheet(
                 "vibe_master" to (R.drawable.vibe_master to "Vibe Master"),
                 "vip_member" to (R.drawable.vip_member to "VIP Member")
             )
-            val publicEquippedTitles = targetUser.equippedTitleIds
+            val publicEquippedTitles = publicEquippedTitleIds
                 .map { it.trim().lowercase() }
                 .distinct()
                 .mapNotNull { publicTitleArtworks[it] }
@@ -1885,7 +1895,7 @@ fun PublicProfileSheet(
                     ) {
                         BiologicalGenderBadge(gender = targetUser.gender, showGender = targetUser.showGender, compact = true)
                         LevelBadge(level = LevelProgression.levelForXp(targetUser.xp))
-                        val publicCharms = com.example.data.model.CharmProgression.fromReceivedGiftCoins(targetUser.totalGiftCoinsReceived)
+                        val publicCharms = com.example.data.model.CharmProgression.fromReceivedGiftCoins(publicCharmCoins)
                         val publicCharmLevel = com.example.data.model.CharmProgression.levelFor(publicCharms)
                         if (publicCharmLevel > 0) {
                             CharmProfileBanner(level = publicCharmLevel.toInt(), totalCharms = publicCharms)
