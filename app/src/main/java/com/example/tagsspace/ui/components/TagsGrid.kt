@@ -42,7 +42,8 @@ fun TagsGrid(
     tags: List<BondTag>,
     modifier: Modifier = Modifier,
     onTagClick: (BondTag) -> Unit,
-    owner: BondUser? = null
+    owner: BondUser? = null,
+    animateCoupleRing: Boolean = false
 ) {
     if (owner != null) {
         Column(
@@ -82,7 +83,7 @@ fun TagsGrid(
             ) {
                 rowTags.forEach { tag ->
                     Box(modifier = Modifier.weight(1f)) {
-                        TagCard(tag = tag, onClick = { onTagClick(tag) })
+                        TagCard(tag = tag, onClick = { onTagClick(tag) }, animateCoupleRing = animateCoupleRing)
                     }
                 }
                 // Fill empty slots if row has fewer than 3 items
@@ -101,7 +102,8 @@ fun TagsGrid(
 fun TagCard(
     tag: BondTag,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    animateCoupleRing: Boolean = false
 ) {
     val currentLevel = tag.level.coerceAtLeast(1)
     val gradient = BondThemes.getCardGradient(tag.bondType, currentLevel)
