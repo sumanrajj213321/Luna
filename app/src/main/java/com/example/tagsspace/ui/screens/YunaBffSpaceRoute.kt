@@ -178,10 +178,9 @@ fun YunaBffSpaceRoute(
                         try {
                             repository.breakRelationship(userId, tag.userId)
                             data = repository.load(userId)
-                            repository.loadRecentCoupleGifts(userId).getOrNull()?.let { history ->
-                                recentCoupleGifts = history.gifts
-                                coupleBlessingTotal = history.blessingTotal
-                            }
+                            val history = repository.loadRecentCoupleGifts(userId)
+                            recentCoupleGifts = history.gifts
+                            coupleBlessingTotal = history.blessingTotal
                             selectedTag = null
                             showCoupleHome = false
                             coupleCoverUrl = ""
