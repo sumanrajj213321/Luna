@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -192,10 +191,18 @@ fun CpBannerCard(
                         .height(76.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(id = if (bond.ringId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring),
-                        contentDescription = if (bond.ringId == "new_cp_ring") "Celestial Wings ring" else "Butterfly Love ring",
-                        modifier = Modifier.size(62.dp).then(Modifier),
+                    AsyncImage(
+                        model = if (bond.ringId == "new_cp_ring") {
+                            com.example.R.drawable.new_cp_ring
+                        } else {
+                            com.example.R.drawable.butterfly_love_ring
+                        },
+                        contentDescription = if (bond.ringId == "new_cp_ring") {
+                            "Celestial Wings ring"
+                        } else {
+                            "Butterfly Love ring"
+                        },
+                        modifier = Modifier.size(62.dp),
                         contentScale = ContentScale.Fit
                     )
                     CoupleRingSparkles(modifier = Modifier.size(62.dp))
