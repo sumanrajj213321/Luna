@@ -2173,33 +2173,7 @@ private fun ChatDetailScreen(
                 }
             }
         }
-        if (voiceRecording) {
-            Surface(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).testTag("chat_voice_recording_panel"),
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    IconButton(onClick = { cancelVoiceRecording() }, modifier = Modifier.size(44.dp).background(VibeCoral.copy(alpha = 0.14f), CircleShape)) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Discard voice note", tint = VibeCoral)
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                        Text(if (voicePaused) "Recording paused" else "Recording voice note…", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
-                        Text(String.format(Locale.US, "%d:%02d", voiceElapsedMs / 60000L, (voiceElapsedMs / 1000L) % 60L), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    IconButton(onClick = { toggleVoicePause() }, modifier = Modifier.size(44.dp)) {
-                        Icon(if (voicePaused) Icons.Filled.PlayArrow else Icons.Filled.Pause, contentDescription = if (voicePaused) "Resume recording" else "Pause recording", tint = VibeCyan)
-                    }
-                    IconButton(onClick = { stopAndSendVoice() }, modifier = Modifier.size(48.dp).background(VibeEmerald, CircleShape)) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send voice note", tint = Color.White)
-                    }
-                }
-            }
-        } else Column(
+        Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -2265,7 +2239,7 @@ private fun ChatDetailScreen(
                     modifier = Modifier.size(48.dp).clip(CircleShape)
                         .background(if (voiceRecording) VibeCoral.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant)
                         .testTag("chat_voice_note_button")
-                        .pointerInput(voiceRecording, voiceElapsedMs) {
+                        .pointerInput(Unit) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 val longPress = awaitLongPressOrCancellation(down.id)
@@ -2349,9 +2323,7 @@ private fun ChatDetailScreen(
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send message", tint = Color.White)
                 }
             }
-        }
     }
-
 
 
 
