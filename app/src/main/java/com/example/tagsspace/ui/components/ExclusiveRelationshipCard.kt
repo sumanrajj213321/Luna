@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.ExclusiveBond
+import com.example.tagsspace.ui.components.animatedBondWires
 import com.example.tagsspace.theme.BondThemes
 import com.example.ui.components.VibeAvatar
 
@@ -88,7 +89,7 @@ fun ExclusiveRelationshipCard(
             Spacer(Modifier.height(8.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().animatedBondWires(accent),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
