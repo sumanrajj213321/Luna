@@ -252,8 +252,12 @@ async function purchaseCoupleRing(request, env, uid) {
     const doc = await read.json();
     const current = Number(doc.fields?.coinBalance?.integerValue ??
       doc.fields?.coinBalance?.doubleValue ?? 0);
-    if (!Number.isSafeInteger(current) || current < price) {
-      throw new Error("You need " + price.toLocaleString("en-IN") + " coins to purchase this ring.");
+    if (!Number.isSafeInteger(current) || current < 0) {
+      throw new Error("Could not read a valid coin balance from your Yuna wallet. Please refresh your wallet and retry.");
+    }
+    if (current < price) {
+      throw new Error("Insufficient coins: your wallet has " + current.toLocaleString("en-IN") +
+        " coins, but this ring costs " + price.toLocaleString("en-IN") + " coins.");
     }
     if (!doc.updateTime) throw new Error("Wallet changed. Please retry the purchase.");
 
