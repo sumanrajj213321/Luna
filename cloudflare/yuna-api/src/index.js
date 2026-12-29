@@ -164,7 +164,7 @@ async function createInvite(request, env, uid) {
   const proposalMessage = typeof body.proposalMessage === "string" ? body.proposalMessage.trim().slice(0, 300) : "";
   if (!recipientId || recipientId === uid || recipientId.length > 128) return json({ error: "This user cannot receive an invitation." }, 400);
   if (!["COUPLE", "BRO", "BESTIE", "CONFIDANT"].includes(tagType)) return json({ error: "Unsupported relationship type." }, 400);
-  if (tagType === "COUPLE" && ringId !== "butterfly_love") return json({ error: "The Couple ring is required." }, 400);
+  if (tagType === "COUPLE" && !["butterfly_love", "new_cp_ring"].includes(ringId)) return json({ error: "Choose a valid Couple ring." }, 400);
 
   const pairId = await pairIdFor(uid, recipientId);
   const [sender, recipient, follow, pair, limit] = await Promise.all([
