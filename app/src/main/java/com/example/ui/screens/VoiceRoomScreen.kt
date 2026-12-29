@@ -2590,25 +2590,54 @@ internal fun VoiceRoomStageContent(
 
 
     if (showRoomControlMenu) {
-        Dialog(onDismissRequest = { showRoomControlMenu = false }) {
-            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Color(0xFF0B1230),
-                border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color(0xFF53DFFF), Color(0xFFB66BFF), Color(0xFFFF68C8)))),
-                shadowElevation = 22.dp) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("ROOM CONTROLS", color = Color(0xFFFFDFA3), fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        RoomControlMenuTile("♫", "MUSIC", Color(0xFFB83CFF), Color(0xFF35DFFF), Modifier.weight(1f)) { showRoomControlMenu = false; showRoomMusic = true }
-                        if (isManager) {
-                            RoomControlMenuTile("PK", "PK MODE", Color(0xFF168BFF), Color(0xFFFF673F), Modifier.weight(1f)) { showRoomControlMenu = false; showPkControls = true }
-                        }
+        ModalBottomSheet(
+            onDismissRequest = { showRoomControlMenu = false },
+            containerColor = Color(0xFF101018),
+            contentColor = Color.White,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            tonalElevation = 0.dp,
+            dragHandle = {
+                Surface(
+                    modifier = Modifier.padding(top = 10.dp, bottom = 6.dp).size(width = 38.dp, height = 4.dp),
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.35f)
+                ) {}
+            }
+        ) {
+            Column(
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    "ROOM CONTROLS",
+                    color = Color(0xFFFFDFA3),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    RoomControlMenuTile("♫", "MUSIC", Color(0xFFB83CFF), Color(0xFF35DFFF), Modifier.weight(1f)) {
+                        showRoomControlMenu = false
+                        showRoomMusic = true
                     }
                     if (isManager) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            RoomControlMenuTile("♡", "PARTNER SEAT", Color(0xFFFFB84D), Color(0xFFFFE8A6), Modifier.weight(1f)) { showRoomControlMenu = false; showPartnerSeatActions = true }
-                            RoomControlMenuTile("⚙", "ROOM SETTINGS", Color(0xFF8B57FF), Color(0xFF49DFFF), Modifier.weight(1f)) { showRoomControlMenu = false; showHostSettings = true }
+                        RoomControlMenuTile("PK", "PK MODE", Color(0xFF168BFF), Color(0xFFFF673F), Modifier.weight(1f)) {
+                            showRoomControlMenu = false
+                            showPkControls = true
                         }
                     }
-                    TextButton(onClick = { showRoomControlMenu = false }, modifier = Modifier.align(Alignment.End)) { Text("Close", color = Color(0xFF9FEAFF)) }
+                }
+                if (isManager) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        RoomControlMenuTile("♡", "PARTNER SEAT", Color(0xFFFFB84D), Color(0xFFFFE8A6), Modifier.weight(1f)) {
+                            showRoomControlMenu = false
+                            showPartnerSeatActions = true
+                        }
+                        RoomControlMenuTile("⚙", "ROOM SETTINGS", Color(0xFF8B57FF), Color(0xFF49DFFF), Modifier.weight(1f)) {
+                            showRoomControlMenu = false
+                            showHostSettings = true
+                        }
+                    }
                 }
             }
         }
