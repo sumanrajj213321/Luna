@@ -2083,7 +2083,7 @@ fun PublicProfileSheet(
                                     verticalArrangement = Arrangement.spacedBy(1.dp)
                                 ) {
                                     Text(
-                                        formatGiftCount(publicGiftWallCount),
+                                        formatProfileViewGiftCount(publicGiftWallCount),
                                         color = Color(0xFFFFE8B5),
                                         fontSize = 23.sp,
                                         fontWeight = FontWeight.Black,
@@ -2332,5 +2332,16 @@ fun ProfileBadgeStrip(badgeIds: List<String>, modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+}
+
+
+private fun formatProfileViewGiftCount(value: Long): String {
+    val count = value.coerceAtLeast(0L)
+    return when {
+        count >= 1_000_000_000L -> String.format(java.util.Locale.US, "%.1fB", count / 1_000_000_000.0)
+        count >= 1_000_000L -> String.format(java.util.Locale.US, "%.1fM", count / 1_000_000.0)
+        count >= 1_000L -> String.format(java.util.Locale.US, "%.1fK", count / 1_000.0)
+        else -> count.toString()
     }
 }
