@@ -111,6 +111,21 @@ fun ExclusiveRelationshipCard(
                             modifier = Modifier.fillMaxSize()
                         )
                     }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = bond.partnerA.name.trim().ifBlank { "Yuna user" },
+                        color = Color(0xFF26324A),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontStyle = FontStyle.Italic,
+                        fontFamily = FontFamily.Serif,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp),
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 14.sp
+                    )
                 }
 
                 Box(
