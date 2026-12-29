@@ -367,6 +367,12 @@ async function respondInvite(request, env, uid) {
       .bind(activated ? "ACTIVE" : "WAITING_FAMILIARITY", activated ? invite.tag_type : null, invite.tag_type, now, invite.pair_id, inviteId)
   );
   if (activated) {
+    if (invite.tag_type === "COUPLE") {
+      statements.push(
+        env.DB.prepare("UPDATE relationship_pairs SET total_gift_coins = 0, familiarity_points = 0, intimacy_level = 0 WHERE pair_id = ?").bind(invite.pair_id),
+        env.DB.prepare("DELETE FROM couple_blessing_events WHERE pair_id = ?").bind(invite.pair_id)
+      );
+    }
     statements.push(
       env.DB.prepare("INSERT INTO relationship_links (user_id, partner_id, tag_type, ring_id, started_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(user_id, partner_id, tag_type) DO UPDATE SET ring_id = excluded.ring_id, started_at = excluded.started_at, updated_at = excluded.updated_at")
         .bind(invite.user_a, invite.user_b, invite.tag_type, invite.ring_id, now, now),
@@ -434,11 +440,12 @@ async function breakRelationship(request, env, uid) {
   const officialBotId = String(env.OFFICIAL_BOT_USER_ID || "VIBEPLAY_OFFICIAL_BOT").slice(0, 128);
   const statements = [
     env.DB.prepare(
-      "UPDATE relationship_pairs SET tag_status = 'ENDED', active_tag_type = NULL, accepted_tag_type = NULL, ring_id = NULL, pending_invite_id = NULL, pending_inviter_id = NULL, pending_invited_to = NULL, updated_at = ? WHERE pair_id = ? AND tag_status = 'ACTIVE'"
+      "UPDATE relationship_pairs SET tag_status = 'ENDED', active_tag_type = NULL, accepted_tag_type = NULL, ring_id = NULL, total_gift_coins = CASE WHEN active_tag_type = 'COUPLE' THEN 0 ELSE total_gift_coins END, familiarity_points = CASE WHEN active_tag_type = 'COUPLE' THEN 0 ELSE familiarity_points END, intimacy_level = CASE WHEN active_tag_type = 'COUPLE' THEN 0 ELSE intimacy_level END, pending_invite_id = NULL, pending_inviter_id = NULL, pending_invited_to = NULL, updated_at = ? WHERE pair_id = ? AND tag_status = 'ACTIVE'"
     ).bind(now, pairId),
     env.DB.prepare("DELETE FROM relationship_links WHERE (user_id = ? AND partner_id = ?) OR (user_id = ? AND partner_id = ?)").bind(uid, partnerId, partnerId, uid),
     env.DB.prepare("UPDATE relationship_public_tags SET status = 'ENDED', updated_at = ? WHERE tag_id = ? AND status = 'ACTIVE'").bind(now, pairId),
     env.DB.prepare("DELETE FROM relationship_couple_locks WHERE pair_id = ?").bind(pairId),
+    ...(tagType === "COUPLE" ? [env.DB.prepare("DELETE FROM couple_blessing_events WHERE pair_id = ?").bind(pairId)] : []),
     env.DB.prepare("DELETE FROM relationship_proposal_limits WHERE (inviter_id = ? AND invited_to = ?) OR (inviter_id = ? AND invited_to = ?)").bind(uid, partnerId, partnerId, uid),
     env.DB.prepare(
       "INSERT INTO relationship_notification_outbox (notification_id, recipient_id, sender_id, notification_type, payload_json, created_at) VALUES (?, ?, ?, 'RELATIONSHIP_ENDED', ?, ?)"
