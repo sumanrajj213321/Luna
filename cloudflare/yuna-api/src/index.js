@@ -441,6 +441,7 @@ async function breakRelationship(request, env, uid) {
     env.DB.prepare("DELETE FROM relationship_links WHERE (user_id = ? AND partner_id = ?) OR (user_id = ? AND partner_id = ?)").bind(uid, partnerId, partnerId, uid),
     env.DB.prepare("UPDATE relationship_public_tags SET status = 'ENDED', updated_at = ? WHERE tag_id = ? AND status = 'ACTIVE'").bind(now, pairId),
     env.DB.prepare("DELETE FROM relationship_couple_locks WHERE pair_id = ?").bind(pairId),
+    env.DB.prepare("DELETE FROM relationship_proposal_limits WHERE (inviter_id = ? AND invited_to = ?) OR (inviter_id = ? AND invited_to = ?)").bind(uid, partnerId, partnerId, uid),
     env.DB.prepare(
       "INSERT INTO relationship_notification_outbox (notification_id, recipient_id, sender_id, notification_type, payload_json, created_at) VALUES (?, ?, ?, 'RELATIONSHIP_ENDED', ?, ?)"
     ).bind(crypto.randomUUID().replaceAll("-", ""), partnerId, officialBotId,
