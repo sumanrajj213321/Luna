@@ -1964,15 +1964,40 @@ fun PublicProfileSheet(
                     .filter { transaction ->
                         transaction.recipientId == targetUser.userId &&
                             transaction.giftName.isNotBlank()
-                    }.groupBy { it.giftId.ifBlank { it.giftName.trim().lowercase() } }
+                    }
+                    .groupBy { it.giftId.ifBlank { it.giftName.trim().lowercase() } }
                     .map { (_, transactions) ->
                         val first = transactions.first()
                         GiftCatalogItem(id = first.giftId, name = first.giftName, coinCost = first.coinCost) to
                             transactions.sumOf { it.quantity.coerceAtLeast(1L) }
-                    }.sortedByDescending { it.second }
+                    }
+                    .sortedWith(
+                        compareByDescending<Pair<GiftCatalogItem, Long>> { it.first.coinCost }
+                            .thenByDescending { it.second }
+                    )
+                    .take(5)
             }
+            val publicGiftWallCount = remember(giftHistory, publicGiftTransactions, targetUser.userId) {
+                publicGiftTransactions.distinctBy { it.id }
+                    .filter { it.recipientId == targetUser.userId && it.giftName.isNotBlank() }
+                    .sumOf { it.quantity.coerceAtLeast(1L) }
+            }
+            val profileSakuraTransition = rememberInfiniteTransition(label = "profile_view_gift_wall_sakura")
+            val profileSakuraDrift by profileSakuraTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(14000, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "profile_view_gift_wall_sakura_drift"
+            )
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text("Gift Wall", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
                     Text("${publicGiftWall.size} gifts", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -1985,22 +2010,86 @@ fun PublicProfileSheet(
                         Text("Gifts received will appear here", modifier = Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 } else {
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        publicGiftWall.forEach { (gift, quantity) ->
-                            Surface(
-                                modifier = Modifier.width(104.dp).clickable {
-                                    selectedGiftPrice = gift
-                                },
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f),
-                                border = BorderStroke(1.dp, VibeCyan.copy(alpha = 0.20f))
-                            ) {
-                                Column(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                                        GiftCatalogArtwork(gift = gift, modifier = Modifier.size(36.dp))
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().height(82.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        color = Color.Transparent,
+                        border = BorderStroke(1.dp, Color(0xFFB77A82).copy(alpha = 0.65f))
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxSize().background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0xFF351021), Color(0xFF64233F), Color(0xFF351021))
+                                )
+                            ).padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                // Soft, faded Sakura blossoms falling like a gentle shower.
+                                val blossomColor = Color(0xFFFFD6E6)
+                                val centerColor = Color(0xFFFFE8B8)
+                                repeat(13) { index ->
+                                    val phase = (profileSakuraDrift + index * 0.173f) % 1f
+                                    val baseX = ((index * 0.618f) % 1f) * size.width
+                                    val sway = kotlin.math.sin((phase * 6.28318f) + index * 1.9f) * 13.dp.toPx()
+                                    val x = (baseX + sway).coerceIn(7.dp.toPx(), size.width - 7.dp.toPx())
+                                    val y = phase * (size.height + 22.dp.toPx()) - 11.dp.toPx()
+                                    val scale = (0.55f + (index % 4) * 0.13f) * density
+                                    val alpha = 0.10f + (index % 3) * 0.025f
+                                    val petalRadius = 2.4f * scale
+                                    repeat(5) { petalIndex ->
+                                        val angle = petalIndex * (2f * Math.PI.toFloat() / 5f) - Math.PI.toFloat() / 2f
+                                        val px = x + kotlin.math.cos(angle) * petalRadius * 1.15f
+                                        val py = y + kotlin.math.sin(angle) * petalRadius * 1.15f
+                                        drawOval(
+                                            color = blossomColor.copy(alpha = alpha),
+                                            topLeft = Offset(px - petalRadius * 0.62f, py - petalRadius * 0.95f),
+                                            size = androidx.compose.ui.geometry.Size(petalRadius * 1.24f, petalRadius * 1.9f)
+                                        )
                                     }
-                                    Text(gift.name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("×$quantity", style = MaterialTheme.typography.labelSmall, color = VibeCyan, fontWeight = FontWeight.ExtraBold)
+                                    drawCircle(centerColor.copy(alpha = alpha * 0.8f), petalRadius * 0.42f, Offset(x, y))
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier.width(142.dp).fillMaxHeight(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    val fanOffsets = listOf(-42, -23, 0, 23, 42)
+                                    val fanScales = listOf(0.58f, 0.76f, 1f, 0.76f, 0.58f)
+                                    publicGiftWall.drop(1).take(4).forEachIndexed { index, entry ->
+                                        GiftCatalogArtwork(
+                                            gift = entry.first,
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .offset(x = fanOffsets[index].dp, y = if (index % 2 == 0) 3.dp else (-2).dp)
+                                                .graphicsLayer {
+                                                    scaleX = fanScales[index]
+                                                    scaleY = fanScales[index]
+                                                    alpha = 0.78f
+                                                }
+                                        )
+                                    }
+                                    publicGiftWall.firstOrNull()?.let { entry ->
+                                        GiftCatalogArtwork(gift = entry.first, modifier = Modifier.size(58.dp))
+                                    }
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                                ) {
+                                    Text(
+                                        formatGiftCount(publicGiftWallCount),
+                                        color = Color(0xFFFFE8B5),
+                                        fontSize = 23.sp,
+                                        fontWeight = FontWeight.Black,
+                                        maxLines = 1
+                                    )
+                                    Text("Top 5 Gifts", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
