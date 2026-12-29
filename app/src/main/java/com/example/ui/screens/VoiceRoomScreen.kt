@@ -1276,6 +1276,26 @@ internal fun VoiceRoomStageContent(
                                 modifier = Modifier.size(30.dp).testTag("report_room_button")
                             ) { Icon(Icons.Filled.Flag, contentDescription = "Report room", modifier = Modifier.size(17.dp)) }
                         }
+                        Surface(
+                            modifier = Modifier.clickable { showRoomMusic = true }.testTag("room_music_status_button"),
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (roomMusic?.status == "PLAYING" && !roomMusic.trackId.isBlank()) Color(0xFF35204A) else Color(0xFF211D2D),
+                            border = BorderStroke(1.dp, Color(0xFFB76BFF).copy(alpha = 0.55f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(Icons.Filled.MusicNote, contentDescription = null, tint = Color(0xFFE4B5FF), modifier = Modifier.size(13.dp))
+                                Text(
+                                    if (roomMusic?.status == "PLAYING" && !roomMusic.trackId.isBlank()) "Playing" else "No Songs",
+                                    color = Color.White,
+                                    fontSize = 10.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                         RoomGiftRankingStrip(giftTransactions, onOpenUserProfile, roomGiftCoins)
                     }
                 }
