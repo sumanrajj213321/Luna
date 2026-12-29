@@ -678,8 +678,18 @@ fun RelationshipScreen(
                     )
                     Text(if (purchaseRingId == "new_cp_ring") "20,000 Coins" else "10,000 Coins", fontWeight = FontWeight.Bold, color = Color(0xFF8B5B19))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { purchaseRingId = "butterfly_love" }, enabled = !purchasingRing) { Text("Butterfly Love · 10k") }
-                        OutlinedButton(onClick = { purchaseRingId = "new_cp_ring" }, enabled = !purchasingRing) { Text("Celestial Wings · 20k") }
+                        OutlinedButton(
+                            onClick = { purchaseRingId = "butterfly_love"; statusMessage = "" },
+                            enabled = !purchasingRing && "butterfly_love" !in ownedRingIds
+                        ) { Text(if ("butterfly_love" in ownedRingIds) "Butterfly Love · Owned" else "Butterfly Love · 10k") }
+                        OutlinedButton(
+                            onClick = { purchaseRingId = "new_cp_ring"; statusMessage = "" },
+                            enabled = !purchasingRing && "new_cp_ring" !in ownedRingIds
+                        ) { Text(if ("new_cp_ring" in ownedRingIds) "Celestial Wings · Owned" else "Celestial Wings · 20k") }
+                    }
+                    if (purchaseRingId in ownedRingIds) {
+                        Text("Already in your Ring Box. Select the other ring or send an invitation.",
+                            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
                     }
                     if (statusMessage.isNotBlank()) {
                         Text(statusMessage, color = MaterialTheme.colorScheme.error,
@@ -689,7 +699,7 @@ fun RelationshipScreen(
             },
             confirmButton = {
                 Button(
-                    enabled = !purchasingRing,
+                    enabled = !purchasingRing && purchaseRingId !in ownedRingIds,
                     onClick = {
                         purchasingRing = true
                         purchaseCoupleRing(
@@ -707,7 +717,7 @@ fun RelationshipScreen(
                             }
                         )
                     }
-                ) { Text(if (purchasingRing) "Purchasing…" else "Buy Ring") }
+                ) { Text(if (purchasingRing) "Purchasing…" else if (purchaseRingId in ownedRingIds) "Already Owned" else "Buy Ring") }
             },
             dismissButton = {
                 TextButton(onClick = { showRingPurchase = false }, enabled = !purchasingRing) {
