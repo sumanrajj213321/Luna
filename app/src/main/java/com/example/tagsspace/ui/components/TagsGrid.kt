@@ -277,33 +277,34 @@ fun TagCard(
                             modifier = Modifier.size(54.dp)
                         )
                         if (animateCoupleRing) Canvas(modifier = Modifier.fillMaxSize()) {
-                            val points = listOf(
-                                0.20f to 0.22f,
-                                0.79f to 0.19f,
-                                0.16f to 0.72f,
-                                0.83f to 0.76f
-                            )
-                            points.forEachIndexed { index, point ->
-                                val offset = (ringSparklePhase + index * 0.23f) % 1f
-                                val fade = (kotlin.math.sin(offset * Math.PI).toFloat() * ringSparklePulse)
+                            // Four sparkles are emitted from the ring edge, travel outward,
+                            // then fade away. Staggering creates a continuous gentle loop.
+                            val angles = listOf(-145.0, -35.0, 35.0, 145.0)
+                            angles.forEachIndexed { index, degrees ->
+                                val progress = (ringSparklePhase + index * 0.25f) % 1f
+                                val fade = (kotlin.math.sin(progress * Math.PI).toFloat() * ringSparklePulse)
                                     .coerceIn(0f, 1f)
+                                val angle = Math.toRadians(degrees)
+                                val innerRadius = 17.dp.toPx()
+                                val travel = 18.dp.toPx() * progress
+                                val distance = innerRadius + travel
                                 val center = androidx.compose.ui.geometry.Offset(
-                                    size.width * point.first,
-                                    size.height * point.second
+                                    size.width / 2f + kotlin.math.cos(angle).toFloat() * distance,
+                                    size.height / 2f + kotlin.math.sin(angle).toFloat() * distance
                                 )
-                                val radius = (2.0f + fade * 1.6f).dp.toPx()
+                                val radius = (1.8f + fade * 1.8f).dp.toPx()
                                 val sparkleColor = Color(0xFFFFE58A).copy(alpha = fade)
-                                drawCircle(sparkleColor, radius * 0.42f, center)
+                                drawCircle(sparkleColor, radius * 0.38f, center)
                                 drawLine(
                                     sparkleColor,
-                                    androidx.compose.ui.geometry.Offset(center.x - radius * 1.7f, center.y),
-                                    androidx.compose.ui.geometry.Offset(center.x + radius * 1.7f, center.y),
+                                    androidx.compose.ui.geometry.Offset(center.x - radius * 1.8f, center.y),
+                                    androidx.compose.ui.geometry.Offset(center.x + radius * 1.8f, center.y),
                                     strokeWidth = 1.dp.toPx()
                                 )
                                 drawLine(
                                     sparkleColor,
-                                    androidx.compose.ui.geometry.Offset(center.x, center.y - radius * 1.7f),
-                                    androidx.compose.ui.geometry.Offset(center.x, center.y + radius * 1.7f),
+                                    androidx.compose.ui.geometry.Offset(center.x, center.y - radius * 1.8f),
+                                    androidx.compose.ui.geometry.Offset(center.x, center.y + radius * 1.8f),
                                     strokeWidth = 1.dp.toPx()
                                 )
                             }
