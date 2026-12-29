@@ -281,6 +281,7 @@ fun RelationshipScreen(
     var selectedTagType by remember { mutableStateOf("CONFIDANT") }
     val selectedTagLabel = relationshipStyles.first { it.backendType == selectedTagType }.title
     var ownedRingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var ringOwnershipLoaded by remember { mutableStateOf(false) }
     var purchaseRingId by remember { mutableStateOf("butterfly_love") }
     var showRingPurchase by remember { mutableStateOf(false) }
     var showInviteFriends by remember { mutableStateOf(false) }
@@ -317,11 +318,17 @@ fun RelationshipScreen(
                         val ringIds = if (response.isSuccessful) runCatching {
                             val rings = org.json.JSONObject(body).optJSONArray("rings")
                             buildSet { if (rings != null) for (i in 0 until rings.length()) rings.optString(i).takeIf { it.isNotBlank() }?.let(::add) }
-                        }.getOrDefault(emptySet()) else emptySet()
+                        }.getOrNull() else null
                         response.close()
                         android.os.Handler(android.os.Looper.getMainLooper()).post { if (!cancelled) {
-                            ownedRingIds = ringIds
-                            if (selectedRingId !in ringIds) selectedRingId = ringIds.firstOrNull() ?: "butterfly_love"
+                            if (ringIds != null) {
+                                ownedRingIds = ringIds
+                                ringOwnershipLoaded = true
+                                if (selectedRingId !in ringIds) selectedRingId = ringIds.firstOrNull() ?: "butterfly_love"
+                            } else {
+                                ringOwnershipLoaded = false
+                                statusMessage = "Could not load Ring Box. Please retry; no purchase was made."
+                            }
                         } }
                     }
                 })
@@ -623,7 +630,7 @@ fun RelationshipScreen(
                             fontWeight = FontWeight.Bold, color = Color(0xFF6E2C83))
                         Text("10,000 Coins · Celestial Wings 20,000 Coins", style = MaterialTheme.typography.labelMedium,
                             color = Color(0xFF8B5B19))
-                        Text(if (ownedRingIds.isNotEmpty()) "Owned: " + ownedRingIds.joinToString { if (it == "new_cp_ring") "Celestial Wings" else "Butterfly Love" } else "Not owned",
+                        Text(if (!ringOwnershipLoaded) "Checking Ring Box…" else if (ownedRingIds.isNotEmpty()) "Owned: " + ownedRingIds.joinToString { if (it == "new_cp_ring") "Celestial Wings" else "Butterfly Love" } else "Not owned",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -641,7 +648,7 @@ fun RelationshipScreen(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !purchasingRing && (selectedTagType != "COUPLE" || activeRelationships.none { it.tagType == "COUPLE" })
+                    enabled = !purchasingRing && ringOwnershipLoaded && (selectedTagType != "COUPLE" || activeRelationships.none { it.tagType == "COUPLE" })
                 ) {
                     Text(if (selectedTagType == "COUPLE" && activeRelationships.any { it.tagType == "COUPLE" }) "Couple Active" else "Invite " + selectedTagLabel)
                 }
@@ -652,7 +659,7 @@ fun RelationshipScreen(
                         showRingPurchase = true
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !purchasingRing
+                    enabled = !purchasingRing && ringOwnershipLoaded
                 ) { Text(if (ownedRingIds.isEmpty()) "Open Ring Shop" else "Buy Another Ring") }
             }
         }
@@ -699,7 +706,7 @@ fun RelationshipScreen(
             },
             confirmButton = {
                 Button(
-                    enabled = !purchasingRing && purchaseRingId !in ownedRingIds,
+                    enabled = !purchasingRing && ringOwnershipLoaded && purchaseRingId !in ownedRingIds,
                     onClick = {
                         purchasingRing = true
                         purchaseCoupleRing(
@@ -717,7 +724,7 @@ fun RelationshipScreen(
                             }
                         )
                     }
-                ) { Text(if (purchasingRing) "Purchasing…" else if (purchaseRingId in ownedRingIds) "Already Owned" else "Buy Ring") }
+                ) { Text(if (purchasingRing) "Purchasing…" else if (!ringOwnershipLoaded) "Checking Ring Box…" else if (purchaseRingId in ownedRingIds) "Already Owned" else "Buy Ring") }
             },
             dismissButton = {
                 TextButton(onClick = { showRingPurchase = false }, enabled = !purchasingRing) {
