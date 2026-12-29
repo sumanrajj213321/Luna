@@ -4170,15 +4170,22 @@ fun FamilyInboxChatScreen(
             ) {
                 Icon(Icons.Filled.CardGiftcard, contentDescription = "Send Family gift", tint = Color(0xFFE0A52E))
             }
+            Column(
+                modifier = Modifier.width(64.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(1.dp)
+            ) {
             Box(
-                modifier = Modifier.size(48.dp).clip(CircleShape)
+                modifier = Modifier.size(44.dp).clip(CircleShape)
                     .background(if (recording) VibeCoral.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant)
                     .testTag("family_chat_voice_note_button")
                     .pointerInput(Unit) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             val longPress = awaitLongPressOrCancellation(down.id)
-                            if (longPress != null) {
+                            if (longPress == null) {
+                                sendError = "Hold the mic to record. Release to send; slide up to cancel."
+                            } else {
                                 val permitted = androidx.core.content.ContextCompat.checkSelfPermission(
                                     context, android.Manifest.permission.RECORD_AUDIO
                                 ) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -4207,6 +4214,8 @@ fun FamilyInboxChatScreen(
             ) {
                 Icon(Icons.Filled.Mic, contentDescription = "Hold to record, slide up to cancel, release to send",
                     tint = if (recording) VibeCoral else VibeCyan)
+            }
+            Text("Hold to record", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             IconButton(enabled = messageText.isNotBlank() && !sending, onClick = ::sendFamilyText) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send Family message", tint = VibeEmerald)
