@@ -1660,7 +1660,12 @@ exports.claimFamilyDailyTask = onCall({ region: "asia-south1" }, async (request)
     const count = Number(progress.data()?.counts?.[task] || 0);
     const target = task === "room" ? 5 : 1;
     if (count < target) throw new HttpsError("failed-precondition", "Complete the task before claiming.");
-    const balance = Number(user.get("coinBalance") || 0);
+    const rawBalance = user.get("coinBalance");
+    if (!Number.isSafeInteger(rawBalance) || rawBalance < 0 ||
+        rawBalance > Number.MAX_SAFE_INTEGER - reward) {
+      throw new HttpsError("failed-precondition", "Coin balance is invalid or exceeds the safe integer limit. No reward was credited.");
+    }
+    const balance = rawBalance;
     tx.update(userRef, { coinBalance: balance + reward, updatedAt: FieldValue.serverTimestamp() });
     tx.create(claimRef, { userId: uid, familyId, task, day, reward, claimedAt: FieldValue.serverTimestamp() });
   });
