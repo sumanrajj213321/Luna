@@ -1643,9 +1643,7 @@ fun PublicProfileSheet(
             // Public profile sheets must query the target user's public relationship
             // projection. The authenticated /v1/bff-space endpoint is scoped to the
             // signed-in account, so adding ?userId= here cannot load another user's tags.
-            val relationshipDb = FirebaseFirestore.getInstance(
-                relationshipContext.applicationContext.getString(R.string.firestore_database_id)
-            )
+            val relationshipDb = FirebaseFirestore.getInstance()
             var familiarityByPair = emptyMap<String, Long>()
             val registrations = mutableListOf<com.google.firebase.firestore.ListenerRegistration>()
             val familiarityRegistration = relationshipDb.collection("relationship_pairs")
