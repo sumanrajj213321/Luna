@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import android.net.Uri
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
@@ -29,6 +30,7 @@ fun YunaBffSpaceRoute(
     startOnTagsList: Boolean = false
 ) {
     val repository = remember { BffSpaceRepository() }
+    val appContext = LocalContext.current
     var data by remember(userId) { mutableStateOf<com.example.tagsspace.model.BffSpaceData?>(null) }
     var loading by remember(userId) { mutableStateOf(true) }
     var error by remember(userId) { mutableStateOf<String?>(null) }
@@ -49,6 +51,8 @@ fun YunaBffSpaceRoute(
             // Load the core BFF cards first; do not block the screen on wallet,
             // gifts history or couple-cover requests.
             val loadedSpace = repository.load(userId)
+            // Warm the exact same persistent cache consumed by own-profile BFF cards.
+            repository.saveCachedPublicTags(appContext, userId, userId, loadedSpace.tags)
             data = loadedSpace
             loading = false
 
