@@ -379,13 +379,16 @@ fun ProfileScreen(
     var relationshipFeatureStatus by remember(profile.userId) { mutableStateOf("") }
 
     val currentFeaturedPartnerId by rememberUpdatedState(selectedFeaturedPartnerId)
-    // The own profile must use the same D1-authoritative relationship feed as BFF Space.
-    // The legacy Firestore public-tag listener below is retained only for other users' profiles.
+    // Load the profile preview from the single public D1 read. The full BFF Space
+    // loader performs profile sync plus additional reads and is intentionally reserved
+    // for the dedicated BFF screen; doing that work here delayed profile cards.
     LaunchedEffect(profile.userId, isOwnProfile) {
         if (isOwnProfile) {
             runCatching {
-                val data = com.example.tagsspace.data.BffSpaceRepository().load(profile.userId)
-                val mapped = data.tags.map { tag ->
+                com.example.tagsspace.data.BffSpaceRepository()
+                    .loadPublicTags(profile.userId, profile.userId)
+            }.onSuccess { tags ->
+                val mapped = tags.map { tag ->
                     mapOf(
                         "partnerId" to tag.userId,
                         "partnerName" to tag.name,
