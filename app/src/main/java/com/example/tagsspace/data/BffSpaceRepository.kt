@@ -55,7 +55,10 @@ class BffSpaceRepository {
     companion object {
         private data class CachedBffSpace(val data: BffSpaceData, val savedAt: Long)
         private val spaceCache = java.util.concurrent.ConcurrentHashMap<String, CachedBffSpace>()
+        private data class CachedPublicTags(val tags: List<BondTag>, val savedAt: Long)
+        private val publicTagsCache = java.util.concurrent.ConcurrentHashMap<String, CachedPublicTags>()
         private const val SPACE_CACHE_TTL_MS = 12_000L
+        private const val PUBLIC_TAGS_CACHE_TTL_MS = 60_000L
         val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
 
         fun invalidateSpaceCache(userId: String) {
@@ -227,6 +230,11 @@ class BffSpaceRepository {
      * returns only active public relationship cards for the requested profile. */
     suspend fun loadPublicTags(viewerId: String, profileUserId: String): List<BondTag> {
         require(viewerId.isNotBlank() && profileUserId.isNotBlank()) { "Profile is unavailable." }
+        val cacheKey = "$viewerId:$profileUserId"
+        publicTagsCache[cacheKey]?.let { cached ->
+            if (System.currentTimeMillis() - cached.savedAt <= PUBLIC_TAGS_CACHE_TTL_MS) return cached.tags
+            publicTagsCache.remove(cacheKey, cached)
+        }
         val user = FirebaseAuth.getInstance().currentUser
             ?: error("Your session expired. Please sign in again.")
         check(user.uid == viewerId) { "Profile identity mismatch. Please sign in again." }
@@ -249,7 +257,7 @@ class BffSpaceRepository {
             }
         }
         val rows = payload.optJSONArray("tags") ?: return emptyList()
-        return buildList {
+        val loadedTags = buildList {
             for (index in 0 until rows.length()) {
                 val row = rows.optJSONObject(index) ?: continue
                 val type = when (row.optString("tag_type").uppercase()) {
@@ -279,6 +287,8 @@ class BffSpaceRepository {
                 ))
             }
         }
+        publicTagsCache[cacheKey] = CachedPublicTags(loadedTags, System.currentTimeMillis())
+        return loadedTags
     }
 
     suspend fun loadIncomingInvites(currentUserId: String): List<BffIncomingInvite> {
