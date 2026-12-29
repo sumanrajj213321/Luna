@@ -445,7 +445,8 @@ async function firestoreServiceToken(env) {
     iss:account.client_email,scope:"https://www.googleapis.com/auth/datastore",
     aud:account.token_uri || "https://oauth2.googleapis.com/token",iat:now,exp:now+3600
   }));
-  const pem = account.private_key.split("-----BEGIN PRIVATE KEY-----").join("").split("-----END PRIVATE KEY-----").join("").split(String.fromCharCode(10)).join("").split(String.fromCharCode(13)).join("");
+  const normalizedPrivateKey = String(account.private_key).replace(/\\n/g, "\n");
+  const pem = normalizedPrivateKey.split("-----BEGIN PRIVATE KEY-----").join("").split("-----END PRIVATE KEY-----").join("").split(String.fromCharCode(10)).join("").split(String.fromCharCode(13)).join("");
   const keyData = Uint8Array.from(atob(pem),c=>c.charCodeAt(0));
   const key = await crypto.subtle.importKey("pkcs8",keyData,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,new TextEncoder().encode(unsigned));
@@ -454,8 +455,14 @@ async function firestoreServiceToken(env) {
     method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},
     body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion})
   });
-  if(!tokenResponse.ok) throw new Error("Google OAuth token exchange failed: "+tokenResponse.status);
-  return (await tokenResponse.json()).access_token;
+  if(!tokenResponse.ok) {
+    const oauthError = await tokenResponse.json().catch(() => ({}));
+    const reason = [oauthError.error, oauthError.error_description].filter(Boolean).join(": ");
+    throw new Error("Google OAuth token exchange failed: " + tokenResponse.status + (reason ? " (" + reason.slice(0, 180) + ")" : ""));
+  }
+  const tokenPayload = await tokenResponse.json();
+  if (!tokenPayload.access_token) throw new Error("Google OAuth response did not contain an access token.");
+  return tokenPayload.access_token;
 }
 
 function firestoreValue(fields,key) {
