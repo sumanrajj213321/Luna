@@ -1733,7 +1733,7 @@ fun PublicProfileSheet(
                 .mapNotNull { publicTitleArtworks[it] }
                 .take(6)
             val publicTitleRows = (publicEquippedTitles.size + 2) / 3
-            val publicProfileHeaderHeight = 270.dp + (publicTitleRows * 46).dp + if (publicTitleRows == 0) 2.dp else 0.dp
+            val publicProfileHeaderHeight = 312.dp + (publicTitleRows * 46).dp
             Box(modifier = Modifier.fillMaxWidth().height(publicProfileHeaderHeight)) {
                 Box(Modifier.fillMaxWidth().height(142.dp)) {
                     when {
