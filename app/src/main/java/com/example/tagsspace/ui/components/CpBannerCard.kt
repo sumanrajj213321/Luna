@@ -205,7 +205,7 @@ fun CpBannerCard(
                         } else {
                             com.example.R.drawable.butterfly_love_ring
                         },
-                        contentDescription = if (bond.ringId == "new_cp_ring") {
+                        contentDescription = if (isNewCoupleRing) {
                             "Celestial Wings ring"
                         } else {
                             "Butterfly Love ring"
