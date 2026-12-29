@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
@@ -271,8 +270,14 @@ fun TagCard(
                         modifier = Modifier.size(76.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Image(
-                            painter = painterResource(id = if (tag.ringId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring),
+                        val normalizedRingId = tag.ringId?.trim()?.lowercase().orEmpty()
+                        val isNewCoupleRing = normalizedRingId.isNotBlank() && normalizedRingId !in setOf(
+                            "butterfly_love",
+                            "butterfly_love_ring"
+                        )
+                        AsyncImage(
+                            model = if (isNewCoupleRing) com.example.R.drawable.new_cp_ring
+                                else com.example.R.drawable.butterfly_love_ring,
                             contentDescription = "Equipped Couple ring",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.size(54.dp)
