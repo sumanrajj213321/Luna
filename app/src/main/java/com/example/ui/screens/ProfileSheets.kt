@@ -1427,26 +1427,32 @@ fun PublicProfileSheet(
     var publicCharmCoins by remember(targetUser.userId) { mutableStateOf(targetUser.totalGiftCoinsReceived) }
     var publicEquippedTitleIds by remember(targetUser.userId) { mutableStateOf(targetUser.equippedTitleIds) }
     DisposableEffect(targetUser.userId) {
-        val registration = FirebaseFirestore.getInstance()
-            .collection("users")
+        // Profile data is stored in the app's configured Firestore database.
+        // The default database can return an older/empty user document here.
+        val profileDb = FirebaseFirestore.getInstance(
+            relationshipContext.getString(R.string.firestore_database_id)
+        )
+        val registration = profileDb.collection("users")
             .document(targetUser.userId)
             .addSnapshotListener { snapshot, error ->
-                if (error == null && snapshot != null) {
-                    publicProfileTags = (snapshot.get("profileTags") as? List<*>)
+                if (error == null && snapshot != null && snapshot.exists()) {
+                    val storedTags = (snapshot.get("profileTags") as? List<*>)
                         ?.filterIsInstance<String>()
                         ?.map { it.trim() }
                         ?.filter { it.isNotBlank() }
                         ?.distinct()
-                        .orEmpty()
+                    if (storedTags != null) publicProfileTags = storedTags
                     publicCharmCoins = snapshot.getLong("totalGiftCoinsReceived")
                         ?: snapshot.getLong("totalGiftCoins")
                         ?: publicCharmCoins
-                    publicEquippedTitleIds = (snapshot.get("equippedTitleIds") as? List<*>)
-                        ?.filterIsInstance<String>()
-                        ?.map { it.trim() }
-                        ?.filter { it.isNotBlank() }
-                        ?.distinct()
-                        ?: publicEquippedTitleIds
+                    val activeTitles = (snapshot.get("activeTitleIds") as? List<*>)
+                        ?.filterIsInstance<String>().orEmpty()
+                    val legacyTitle = snapshot.getString("activeTitleId").orEmpty()
+                    publicEquippedTitleIds = (activeTitles + legacyTitle)
+                        .map { it.trim() }
+                        .filter { it.isNotBlank() }
+                        .distinct()
+                        .take(6)
                 }
             }
         onDispose { registration.remove() }
