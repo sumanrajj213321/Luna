@@ -91,6 +91,8 @@ fun YunaBffSpaceRoute(
             Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
         }
         data != null && showCoupleHome && coupleTag != null -> {
+            val selectedCoupleRingId = coupleTag.ringId?.takeIf { it == "butterfly_love" || it == "new_cp_ring" }
+                ?: ownedRingIds.firstOrNull { it == "new_cp_ring" || it == "butterfly_love" }
             val homeData = CoupleHomeData(
                 coupleId = coupleTag.id,
                 partnerA = data!!.user,
@@ -112,7 +114,7 @@ fun YunaBffSpaceRoute(
                             imageUrl = "android.resource://com.example/" + com.example.R.drawable.butterfly_love_ring,
                             tier = RingTier.LEGENDARY,
                             unlocked = true,
-                            equipped = false
+                            equipped = ringId == selectedCoupleRingId
                         )
                         "new_cp_ring" -> RingItem(
                             id = ringId,
@@ -120,12 +122,12 @@ fun YunaBffSpaceRoute(
                             imageUrl = "android.resource://com.example/" + com.example.R.drawable.new_cp_ring,
                             tier = RingTier.LEGENDARY,
                             unlocked = true,
-                            equipped = false
+                            equipped = ringId == selectedCoupleRingId
                         )
                         else -> null
                     }
                 },
-                equippedRing = ownedRingIds.firstOrNull { it == "butterfly_love" || it == "new_cp_ring" }?.let { ringId ->
+                equippedRing = selectedCoupleRingId?.let { ringId ->
                     RingItem(
                         id = ringId,
                         name = if (ringId == "new_cp_ring") "Celestial Wings" else "Butterfly Love",
