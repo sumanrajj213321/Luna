@@ -10,6 +10,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import android.net.Uri
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import com.example.tagsspace.data.BffSpaceRepository
 import com.example.tagsspace.model.BondTag
 import com.example.tagsspace.model.BondType
@@ -44,17 +46,34 @@ fun YunaBffSpaceRoute(
         loading = true
         error = null
         try {
-            data = repository.load(userId)
-            val wallet = repository.loadWallet(userId)
-            walletBalance = wallet.coinBalance
-            ownedRingIds = wallet.ownedRingIds
-            val coupleGiftHistory = repository.loadRecentCoupleGifts(userId)
-            recentCoupleGifts = coupleGiftHistory.gifts
-            coupleBlessingTotal = coupleGiftHistory.blessingTotal
-            coupleCoverUrl = if (data?.tags?.any { it.bondType == BondType.CP } == true) repository.loadCoupleCover(userId) else ""
+            // Load the core BFF cards first; do not block the screen on wallet,
+            // gifts history or couple-cover requests.
+            val loadedSpace = repository.load(userId)
+            data = loadedSpace
+            loading = false
+
+            // Independent secondary requests run together and update their own
+            // sections as soon as each response is ready.
+            coroutineScope {
+                val walletTask = async { runCatching { repository.loadWallet(userId) } }
+                val giftsTask = async { runCatching { repository.loadRecentCoupleGifts(userId) } }
+                val coverTask = async {
+                    if (loadedSpace.tags.any { it.bondType == BondType.CP }) {
+                        runCatching { repository.loadCoupleCover(userId) }
+                    } else null
+                }
+                walletTask.await().getOrNull()?.let { wallet ->
+                    walletBalance = wallet.coinBalance
+                    ownedRingIds = wallet.ownedRingIds
+                }
+                giftsTask.await().getOrNull()?.let { history ->
+                    recentCoupleGifts = history.gifts
+                    coupleBlessingTotal = history.blessingTotal
+                }
+                coverTask.await()?.getOrNull()?.let { coupleCoverUrl = it }
+            }
         } catch (e: Exception) {
             error = e.localizedMessage ?: "Unable to load BFF Space."
-        } finally {
             loading = false
         }
     }
