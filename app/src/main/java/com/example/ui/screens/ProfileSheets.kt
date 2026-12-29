@@ -1389,6 +1389,26 @@ fun PublicProfileSheet(
     val isSelf = currentUserId.isNotBlank() && targetUser.userId == currentUserId
     var activeUserRoom by remember(targetUser.userId) { mutableStateOf<VoiceRoom?>(null) }
     var publicCountry by remember(targetUser.userId, targetUser.location) { mutableStateOf(targetUser.location) }
+    var publicProfileTags by remember(targetUser.userId, targetUser.profileTags) {
+        mutableStateOf(targetUser.profileTags.map { it.trim() }.filter { it.isNotBlank() }.distinct())
+    }
+    DisposableEffect(targetUser.userId) {
+        val registration = FirebaseFirestore.getInstance()
+            .collection("users")
+            .document(targetUser.userId)
+            .addSnapshotListener { snapshot, error ->
+                if (error == null && snapshot != null) {
+                    val savedTags = (snapshot.get("profileTags") as? List<*>)
+                        ?.filterIsInstance<String>()
+                        ?.map { it.trim() }
+                        ?.filter { it.isNotBlank() }
+                        ?.distinct()
+                        .orEmpty()
+                    publicProfileTags = savedTags
+                }
+            }
+        onDispose { registration.remove() }
+    }
     DisposableEffect(targetUser.userId, targetUser.location) {
         if (targetUser.location.isNotBlank() || targetUser.userId.isBlank()) onDispose { }
         else {
@@ -1794,10 +1814,10 @@ fun PublicProfileSheet(
                             }
                         }
                     }
-                    if (targetUser.profileTags.isNotEmpty()) {
+                    if (publicProfileTags.isNotEmpty()) {
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            targetUser.profileTags.take(5).forEach { tag ->
+                            publicProfileTags.take(5).forEach { tag ->
                                 val titleStyle = when (tag.trim().lowercase()) {
                                     "vip member" -> Triple("♛", Color(0xFFE8E2D6), Color(0xFF66563B))
                                     "top gifters", "top gifter" -> Triple("✧", Color(0xFFE9E5F1), Color(0xFF55496D))
