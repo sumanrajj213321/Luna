@@ -1472,6 +1472,7 @@ private fun ChatDetailScreen(
         }
     }
     val voiceContext = androidx.compose.ui.platform.LocalContext.current
+    var voiceMode by remember { mutableStateOf(false) }
     var voiceRecording by remember { mutableStateOf(false) }
     var voicePaused by remember { mutableStateOf(false) }
     var voiceElapsedMs by remember { mutableStateOf(0L) }
@@ -2251,52 +2252,54 @@ private fun ChatDetailScreen(
                 IconButton(onClick = { showEmojiPicker = true }, modifier = Modifier.size(44.dp).testTag("chat_emoji_button")) {
                     Icon(Icons.Filled.Face, contentDescription = "Emoji", tint = Color.Black, modifier = Modifier.size(26.dp))
                 }
-                Column(
-                    modifier = Modifier.width(64.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(1.dp)
-                ) {
-                Box(
-                    modifier = Modifier.size(44.dp).clip(CircleShape)
-                        .background(if (voiceRecording) VibeCoral.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant)
-                        .testTag("chat_voice_note_button")
-                        .pointerInput(Unit) {
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                val longPress = awaitLongPressOrCancellation(down.id)
-                                if (longPress == null) {
-                                    voiceStatus = "Hold the mic to record. Release to send; slide up to cancel."
-                                } else {
-                                    val permitted = androidx.core.content.ContextCompat.checkSelfPermission(
-                                        voiceContext, android.Manifest.permission.RECORD_AUDIO
-                                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                                    if (!permitted) {
-                                        voicePermission.launch(android.Manifest.permission.RECORD_AUDIO)
-                                    } else if (!voiceRecording) {
-                                        startInboxVoiceRecording()
-                                    }
-                                    var cancelGesture = false
-                                    while (true) {
-                                        val event = awaitPointerEvent()
-                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                        if (change.position.y < down.position.y - 76.dp.toPx()) cancelGesture = true
-                                        if (!change.pressed) {
-                                            if (voiceRecording) {
-                                                if (cancelGesture) cancelVoiceRecording() else stopAndSendVoice()
+                if (!voiceMode) {
+                    IconButton(
+                        onClick = { voiceMode = true },
+                        modifier = Modifier.size(44.dp).testTag("chat_voice_note_button")
+                    ) {
+                        Icon(Icons.Filled.Mic, contentDescription = "Open voice recording", tint = VibeCyan)
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier.width(176.dp).height(40.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(if (voiceRecording) Color(0xFFE6E7E9) else MaterialTheme.colorScheme.surfaceVariant)
+                            .testTag("chat_voice_note_button")
+                            .pointerInput(Unit) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    val longPress = awaitLongPressOrCancellation(down.id)
+                                    if (longPress != null) {
+                                        val permitted = androidx.core.content.ContextCompat.checkSelfPermission(
+                                            voiceContext, android.Manifest.permission.RECORD_AUDIO
+                                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                                        if (!permitted) voicePermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                                        else if (!voiceRecording) startInboxVoiceRecording()
+                                        var cancelGesture = false
+                                        while (true) {
+                                            val event = awaitPointerEvent()
+                                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                            if (change.position.y < down.position.y - 76.dp.toPx()) cancelGesture = true
+                                            if (!change.pressed) {
+                                                if (voiceRecording) {
+                                                    if (cancelGesture) cancelVoiceRecording() else stopAndSendVoice()
+                                                }
+                                                break
                                             }
-                                            break
+                                            change.consume()
                                         }
-                                        change.consume()
                                     }
                                 }
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Filled.Mic, contentDescription = "Hold to record, slide up to cancel, release to send",
-                        tint = if (voiceRecording) VibeCoral else VibeCyan)
-                }
-                Text(if (voiceRecording) "RELEASE TO SEND" else "HOLD TO SPEAK", fontSize = 8.sp, color = if (voiceRecording) VibeCoral else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            if (voiceRecording) "RELEASE TO SEND" else "HOLD TO SPEAK",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
                 if (!isOfficialBot) {
                     IconButton(onClick = {
@@ -3700,6 +3703,7 @@ fun FamilyInboxChatScreen(
     var fullScreenFamilyImage by remember { mutableStateOf<String?>(null) }
     var replyTarget by remember { mutableStateOf<Map<String, Any>?>(null) }
     var activeMenuId by remember { mutableStateOf<String?>(null) }
+    var familyVoiceMode by remember { mutableStateOf(false) }
     var recording by remember { mutableStateOf(false) }
     var recordingPaused by remember { mutableStateOf(false) }
     var recordingElapsedMs by remember { mutableStateOf(0L) }
@@ -4202,52 +4206,54 @@ fun FamilyInboxChatScreen(
             ) {
                 Icon(Icons.Filled.CardGiftcard, contentDescription = "Send Family gift", tint = Color(0xFFE0A52E))
             }
-            Column(
-                modifier = Modifier.width(64.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(1.dp)
-            ) {
-            Box(
-                modifier = Modifier.size(44.dp).clip(CircleShape)
-                    .background(if (recording) VibeCoral.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant)
-                    .testTag("family_chat_voice_note_button")
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            val longPress = awaitLongPressOrCancellation(down.id)
-                            if (longPress == null) {
-                                sendError = "Hold the mic to record. Release to send; slide up to cancel."
-                            } else {
-                                val permitted = androidx.core.content.ContextCompat.checkSelfPermission(
-                                    context, android.Manifest.permission.RECORD_AUDIO
-                                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                                if (!permitted) {
-                                    recordPermission.launch(android.Manifest.permission.RECORD_AUDIO)
-                                } else if (!recording) {
-                                    startFamilyVoiceRecording()
-                                }
-                                var cancelGesture = false
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                    if (change.position.y < down.position.y - 76.dp.toPx()) cancelGesture = true
-                                    if (!change.pressed) {
-                                        if (recording) {
-                                            if (cancelGesture) discardFamilyRecording() else sendFamilyVoiceRecording()
+            if (!familyVoiceMode) {
+                IconButton(
+                    onClick = { familyVoiceMode = true },
+                    modifier = Modifier.size(44.dp).testTag("family_chat_voice_note_button")
+                ) {
+                    Icon(Icons.Filled.Mic, contentDescription = "Open voice recording", tint = VibeCyan)
+                }
+            } else {
+                Box(
+                    modifier = Modifier.width(176.dp).height(40.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(if (recording) Color(0xFFE6E7E9) else MaterialTheme.colorScheme.surfaceVariant)
+                        .testTag("family_chat_voice_note_button")
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val longPress = awaitLongPressOrCancellation(down.id)
+                                if (longPress != null) {
+                                    val permitted = androidx.core.content.ContextCompat.checkSelfPermission(
+                                        context, android.Manifest.permission.RECORD_AUDIO
+                                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                                    if (!permitted) recordPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                                    else if (!recording) startFamilyVoiceRecording()
+                                    var cancelGesture = false
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (change.position.y < down.position.y - 76.dp.toPx()) cancelGesture = true
+                                        if (!change.pressed) {
+                                            if (recording) {
+                                                if (cancelGesture) discardFamilyRecording() else sendFamilyVoiceRecording()
+                                            }
+                                            break
                                         }
-                                        break
+                                        change.consume()
                                     }
-                                    change.consume()
                                 }
                             }
-                        }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Filled.Mic, contentDescription = "Hold to record, slide up to cancel, release to send",
-                    tint = if (recording) VibeCoral else VibeCyan)
-            }
-            Text(if (recording) "RELEASE TO SEND" else "HOLD TO SPEAK", fontSize = 8.sp, color = if (recording) VibeCoral else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        if (recording) "RELEASE TO SEND" else "HOLD TO SPEAK",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
             IconButton(enabled = messageText.isNotBlank() && !sending, onClick = ::sendFamilyText) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send Family message", tint = VibeEmerald)
