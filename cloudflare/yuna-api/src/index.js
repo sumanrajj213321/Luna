@@ -268,7 +268,13 @@ async function purchaseCoupleRing(request, env, uid) {
     }
     const current = Number(normalizedBalance);
     if (!Number.isSafeInteger(current) || current < 0) {
-      throw new Error("Your Yuna wallet returned an invalid coin balance. No coins were deducted; please refresh your wallet.");
+      const balanceType = balanceField && typeof balanceField === "object"
+        ? Object.keys(balanceField).join(",") || "empty"
+        : typeof balanceField;
+      const safeValue = String(rawBalance).slice(0, 48);
+      throw new Error("Wallet balance diagnostic: fieldType=" + balanceType +
+        ", value=" + safeValue + ", parsed=" + String(current) +
+        ". No coins were deducted.");
     }
     if (current < price) {
       throw new Error("Insufficient coins: your wallet has " + current.toLocaleString("en-IN") +
