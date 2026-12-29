@@ -134,7 +134,11 @@ fun BffSpaceScreen(
                 Button(
                     onClick = onSendTagRequest,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF7C3AED),
+                        contentColor = Color.White
+                    )
                 ) {
                     Text("Send Tag Request")
                 }
