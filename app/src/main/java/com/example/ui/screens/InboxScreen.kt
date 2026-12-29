@@ -2222,6 +2222,22 @@ private fun ChatDetailScreen(
                     }
                 }
             }
+            if (voiceRecording) {
+                Surface(
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color.DarkGray.copy(alpha = 0.82f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(Icons.Filled.Mic, contentDescription = null, tint = Color.White)
+                        Text("%02d:%02d".format(voiceElapsedMs / 60000L, (voiceElapsedMs / 1000L) % 60L), color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("Slide up to cancel", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 verticalAlignment = Alignment.CenterVertically,
@@ -2280,7 +2296,7 @@ private fun ChatDetailScreen(
                     Icon(Icons.Filled.Mic, contentDescription = "Hold to record, slide up to cancel, release to send",
                         tint = if (voiceRecording) VibeCoral else VibeCyan)
                 }
-                Text("Hold to record", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(if (voiceRecording) "RELEASE TO SEND" else "HOLD TO SPEAK", fontSize = 8.sp, color = if (voiceRecording) VibeCoral else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
                 if (!isOfficialBot) {
                     IconButton(onClick = {
@@ -4154,6 +4170,22 @@ fun FamilyInboxChatScreen(
                 TextButton(onClick = { replyTarget = null }) { Text("Cancel") }
             }
         }
+        if (recording) {
+            Surface(
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = Color.DarkGray.copy(alpha = 0.82f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(Icons.Filled.Mic, contentDescription = null, tint = Color.White)
+                    Text("%02d:%02d".format(recordingElapsedMs / 60000L, (recordingElapsedMs / 1000L) % 60L), color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Slide up to cancel", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !sending) {
                 Icon(Icons.Default.Image, contentDescription = "Send photo", tint = VibeEmerald)
@@ -4215,7 +4247,7 @@ fun FamilyInboxChatScreen(
                 Icon(Icons.Filled.Mic, contentDescription = "Hold to record, slide up to cancel, release to send",
                     tint = if (recording) VibeCoral else VibeCyan)
             }
-            Text("Hold to record", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(if (recording) "RELEASE TO SEND" else "HOLD TO SPEAK", fontSize = 8.sp, color = if (recording) VibeCoral else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             IconButton(enabled = messageText.isNotBlank() && !sending, onClick = ::sendFamilyText) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send Family message", tint = VibeEmerald)
