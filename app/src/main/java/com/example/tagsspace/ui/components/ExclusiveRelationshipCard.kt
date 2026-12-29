@@ -1,5 +1,8 @@
 package com.example.tagsspace.ui.components
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -132,7 +135,19 @@ fun ExclusiveRelationshipCard(
                     modifier = Modifier.weight(1.2f).height(76.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    BondEmblemIcon(type = bond.bondType, size = 62.dp)
+                    if (bond.bondType == BondType.CP) {
+                        Image(
+                            painter = painterResource(
+                                id = if (bond.ringId == "new_cp_ring") com.example.R.drawable.new_cp_ring
+                                else com.example.R.drawable.butterfly_love_ring
+                            ),
+                            contentDescription = "Equipped Couple ring",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(62.dp)
+                        )
+                    } else {
+                        BondEmblemIcon(type = bond.bondType, size = 62.dp)
+                    }
                 }
 
                 Column(
