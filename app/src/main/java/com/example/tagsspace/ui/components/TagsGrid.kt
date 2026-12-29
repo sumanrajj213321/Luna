@@ -264,8 +264,8 @@ fun TagCard(
                 }
 
                 if (tag.bondType == com.example.tagsspace.model.BondType.CP) {
-                    // The ring stays still; four tiny starbursts continuously appear,
-                    // brighten, and fade around it without changing the ring artwork.
+                    // Keep the ring artwork completely still. Three small starbursts
+                    // gently appear just outside it, then fade away like the earlier version.
                     Box(
                         modifier = Modifier.size(76.dp),
                         contentAlignment = Alignment.Center
@@ -277,35 +277,31 @@ fun TagCard(
                             modifier = Modifier.size(54.dp)
                         )
                         if (animateCoupleRing) Canvas(modifier = Modifier.fillMaxSize()) {
-                            // Four sparkles are emitted from the ring edge, travel outward,
-                            // then fade away. Staggering creates a continuous gentle loop.
-                            val angles = listOf(-145.0, -35.0, 35.0, 145.0)
-                            angles.forEachIndexed { index, degrees ->
-                                val progress = (ringSparklePhase + index * 0.25f) % 1f
+                            val sparkleAngles = listOf(-145.0, -35.0, 90.0)
+                            sparkleAngles.forEachIndexed { index, degrees ->
+                                val progress = (ringSparklePhase + index / 3f) % 1f
                                 val fade = (kotlin.math.sin(progress * Math.PI).toFloat() * ringSparklePulse)
                                     .coerceIn(0f, 1f)
                                 val angle = Math.toRadians(degrees)
-                                val innerRadius = 17.dp.toPx()
-                                val travel = 18.dp.toPx() * progress
-                                val distance = innerRadius + travel
+                                val distance = 22.dp.toPx() + 8.dp.toPx() * progress
                                 val center = androidx.compose.ui.geometry.Offset(
                                     size.width / 2f + kotlin.math.cos(angle).toFloat() * distance,
                                     size.height / 2f + kotlin.math.sin(angle).toFloat() * distance
                                 )
-                                val radius = (1.8f + fade * 1.8f).dp.toPx()
-                                val sparkleColor = Color(0xFFFFE58A).copy(alpha = fade)
-                                drawCircle(sparkleColor, radius * 0.38f, center)
+                                val radius = (1.5f + fade * 1.1f).dp.toPx()
+                                val sparkleColor = Color(0xFFFFE58A).copy(alpha = fade * 0.9f)
+                                drawCircle(sparkleColor, radius * 0.32f, center)
                                 drawLine(
                                     sparkleColor,
-                                    androidx.compose.ui.geometry.Offset(center.x - radius * 1.8f, center.y),
-                                    androidx.compose.ui.geometry.Offset(center.x + radius * 1.8f, center.y),
-                                    strokeWidth = 1.dp.toPx()
+                                    androidx.compose.ui.geometry.Offset(center.x - radius * 1.7f, center.y),
+                                    androidx.compose.ui.geometry.Offset(center.x + radius * 1.7f, center.y),
+                                    strokeWidth = 0.8.dp.toPx()
                                 )
                                 drawLine(
                                     sparkleColor,
-                                    androidx.compose.ui.geometry.Offset(center.x, center.y - radius * 1.8f),
-                                    androidx.compose.ui.geometry.Offset(center.x, center.y + radius * 1.8f),
-                                    strokeWidth = 1.dp.toPx()
+                                    androidx.compose.ui.geometry.Offset(center.x, center.y - radius * 1.7f),
+                                    androidx.compose.ui.geometry.Offset(center.x, center.y + radius * 1.7f),
+                                    strokeWidth = 0.8.dp.toPx()
                                 )
                             }
                         }
