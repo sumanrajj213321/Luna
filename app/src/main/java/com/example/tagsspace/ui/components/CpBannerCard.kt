@@ -40,6 +40,14 @@ fun CpBannerCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    // Preserve known Butterfly IDs; treat any other persisted non-empty ring ID
+    // as the newer Couple ring so API/catalogue ID aliases do not silently fall back.
+    val normalizedRingId = bond.ringId?.trim()?.lowercase().orEmpty()
+    val isNewCoupleRing = normalizedRingId.isNotBlank() && normalizedRingId !in setOf(
+        "butterfly_love",
+        "butterfly_love_ring"
+    )
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -192,7 +200,7 @@ fun CpBannerCard(
                     contentAlignment = Alignment.Center
                 ) {
                     AsyncImage(
-                        model = if (bond.ringId == "new_cp_ring") {
+                        model = if (isNewCoupleRing) {
                             com.example.R.drawable.new_cp_ring
                         } else {
                             com.example.R.drawable.butterfly_love_ring
