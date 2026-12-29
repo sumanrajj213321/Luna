@@ -2339,7 +2339,7 @@ private fun ChatDetailScreen(
             }
     }
 
-
+        }
 
     if (showEmojiPicker) {
         val emojiItems = listOf(
@@ -4247,6 +4247,8 @@ fun FamilyInboxChatScreen(
             IconButton(enabled = messageText.isNotBlank() && !sending, onClick = ::sendFamilyText) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send Family message", tint = VibeEmerald)
             }
+    }
+        }
     }
     fullScreenFamilyImage?.let { imageData ->
         Dialog(
