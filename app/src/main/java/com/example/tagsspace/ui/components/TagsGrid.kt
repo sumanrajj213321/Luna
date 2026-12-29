@@ -276,7 +276,7 @@ fun TagCard(
                             "butterfly_love_ring"
                         )
                         AsyncImage(
-                            model = if (isNewCoupleRing) com.example.R.drawable.new_cp_ring
+                            model = if (isNewCoupleRing) com.example.R.drawable.new_cp_ring_thumbnail_thumbnail
                                 else com.example.R.drawable.butterfly_love_ring,
                             contentDescription = "Equipped Couple ring",
                             contentScale = ContentScale.Fit,
