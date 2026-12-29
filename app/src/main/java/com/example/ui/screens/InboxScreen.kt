@@ -1908,58 +1908,43 @@ private fun ChatDetailScreen(
                                 val voiceContext = androidx.compose.ui.platform.LocalContext.current
                                 val voiceBubbleRes = if (voiceBubbleName.isBlank()) 0 else voiceContext.resources.getIdentifier(voiceBubbleName, "drawable", voiceContext.packageName)
                                 val useVoiceBubble = voiceBubbleRes != 0
-                                val bubblePanelColor = when (msg.chatBubbleId) {
-                                    "star_witch" -> Color(0xFFECE3F5)
-                                    "fire_dragon" -> Color(0xFF9B351F)
-                                    "neon_diamonds" -> Color(0xFF32105F)
-                                    "cute_chick_kitty" -> Color(0xFFFFF3D6)
-                                    "cyber_mecha" -> Color(0xFF163B50)
-                                    "steampunk_brass" -> Color(0xFFE8D2AA)
-                                    else -> Color.Transparent
-                                }
-                                val voiceTint = if (useVoiceBubble) Color.White else if (isMine) Color.White else VibeCyan
+                                val totalSeconds = ((msg.voiceDurationMs + 999L) / 1000L).coerceAtLeast(1L)
                                 Box(
-                                    modifier = if (useVoiceBubble) Modifier.width(220.dp).height(68.dp) else Modifier.widthIn(min = 220.dp, max = 290.dp).padding(vertical = 2.dp),
+                                    modifier = Modifier
+                                        .width(if (useVoiceBubble) 220.dp else 116.dp)
+                                        .height(if (useVoiceBubble) 68.dp else 54.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (useVoiceBubble) {
                                         Image(painter = painterResource(voiceBubbleRes), contentDescription = null,
                                             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                                         ChatBubbleCornerMotion(msg.chatBubbleId, Modifier.align(Alignment.TopEnd).padding(end = 5.dp, top = 3.dp))
-    
+                                    } else {
+                                        Box(
+                                            Modifier.fillMaxSize()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(if (isMine) Color(0xFFD9F0F5) else MaterialTheme.colorScheme.surfaceVariant)
+                                        )
                                     }
                                     Row(
-                                        modifier = if (useVoiceBubble) Modifier.fillMaxSize().padding(horizontal = 42.dp, vertical = 22.dp)
-                                            else Modifier.fillMaxWidth(),
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = if (useVoiceBubble) 42.dp else 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                        horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
+                                        Text(
+                                            text = if (totalSeconds < 60L) "${totalSeconds}″" else String.format(Locale.US, "%d:%02d", totalSeconds / 60L, totalSeconds % 60L),
+                                            color = if (useVoiceBubble) Color.White else Color(0xFF27313A),
+                                            fontWeight = FontWeight.Medium,
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
                                         IconButton(
                                             onClick = { if (playingVoice == msg.id) { voicePlayer?.pause(); playingVoice = null } else playVoice(msg) },
-                                            modifier = Modifier.size(if (useVoiceBubble) 28.dp else 42.dp)
-                                                .background(voiceTint.copy(alpha = 0.12f), CircleShape)
+                                            modifier = Modifier.size(if (useVoiceBubble) 28.dp else 30.dp)
                                         ) {
                                             Icon(if (playingVoice == msg.id) Icons.Filled.Stop else Icons.Filled.PlayArrow,
                                                 contentDescription = if (playingVoice == msg.id) "Pause voice note" else "Play voice note",
-                                                tint = voiceTint)
-                                        }
-                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth().height(if (useVoiceBubble) 20.dp else 28.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                listOf(8, 15, 11, 21, 13, 25, 17, 10, 22, 14, 8, 19, 24, 12, 17, 9, 21, 13, 7, 16).forEach { bar ->
-                                                    Box(Modifier.weight(1f).height((bar * if (useVoiceBubble) 0.72f else 1f).dp).clip(CircleShape).background(voiceTint.copy(alpha = 0.85f)))
-                                                }
-                                            }
-                                            val totalMs = msg.voiceDurationMs.coerceAtLeast(1000L)
-                                            val elapsedMs = if (playingVoice == msg.id) voiceProgressMs.coerceAtMost(totalMs) else 0L
-                                            val remainingMs = (totalMs - elapsedMs).coerceAtLeast(0L)
-                                            LinearProgressIndicator(progress = { (elapsedMs.toFloat() / totalMs).coerceIn(0f, 1f) },
-                                                modifier = Modifier.fillMaxWidth().height(2.dp), color = voiceTint, trackColor = voiceTint.copy(alpha = .2f))
-                                            Text(String.format(Locale.US, "%d:%02d", remainingMs / 60000L, (remainingMs / 1000L) % 60L),
-                                                style = MaterialTheme.typography.labelSmall, color = voiceTint.copy(alpha = 0.85f))
+                                                tint = if (useVoiceBubble) Color.White else Color(0xFF27313A),
+                                                modifier = Modifier.size(22.dp))
                                         }
                                     }
                                 }
@@ -4074,9 +4059,21 @@ fun FamilyInboxChatScreen(
                                         }
                                     }
                                     item["type"] == "VOICE" -> {
-                                        val voiceColor = if (mine) Color.White else VibeEmerald
-                                        Row(Modifier.widthIn(min = 190.dp, max = 250.dp).padding(vertical = 2.dp),
-                                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        val totalSeconds = ((((item["voiceDurationMs"] as? Number)?.toLong() ?: 0L) + 999L) / 1000L).coerceAtLeast(1L)
+                                        Row(
+                                            Modifier.width(116.dp).height(54.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(if (mine) Color(0xFFD9F0F5) else MaterialTheme.colorScheme.surfaceVariant)
+                                                .padding(horizontal = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                if (totalSeconds < 60L) "${totalSeconds}″" else String.format(Locale.US, "%d:%02d", totalSeconds / 60L, totalSeconds % 60L),
+                                                color = Color(0xFF27313A),
+                                                fontWeight = FontWeight.Medium,
+                                                style = MaterialTheme.typography.bodyMedium
+                                            )
                                             IconButton(onClick = {
                                                 try {
                                                     if (playingMessageId == id) { player?.stop(); player?.release(); player = null; playingMessageId = null }
@@ -4093,19 +4090,10 @@ fun FamilyInboxChatScreen(
                                                         playingMessageId = id
                                                     }
                                                 } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not play voice note." }
-                                            }, modifier = Modifier.size(42.dp).background(voiceColor.copy(alpha = .14f), CircleShape)) {
+                                            }, modifier = Modifier.size(30.dp)) {
                                                 Icon(if (playingMessageId == id) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-                                                    contentDescription = if (playingMessageId == id) "Stop voice note" else "Play voice note", tint = voiceColor)
-                                            }
-                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                                Row(Modifier.fillMaxWidth().height(28.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                    listOf(8, 15, 11, 21, 13, 25, 17, 10, 22, 14, 8, 19, 24, 12, 17, 9, 21, 13, 7, 16).forEach { bar ->
-                                                        Box(Modifier.weight(1f).height(bar.dp).clip(CircleShape).background(voiceColor.copy(alpha = .85f)))
-                                                    }
-                                                }
-                                                val duration = ((item["voiceDurationMs"] as? Number)?.toLong() ?: 0L).coerceAtLeast(1000L)
-                                                Text(String.format(Locale.US, "%d:%02d", duration / 60000L, (duration / 1000L) % 60L),
-                                                    style = MaterialTheme.typography.labelSmall, color = voiceColor.copy(alpha = .85f))
+                                                    contentDescription = if (playingMessageId == id) "Stop voice note" else "Play voice note",
+                                                    tint = Color(0xFF27313A), modifier = Modifier.size(22.dp))
                                             }
                                         }
                                     }
