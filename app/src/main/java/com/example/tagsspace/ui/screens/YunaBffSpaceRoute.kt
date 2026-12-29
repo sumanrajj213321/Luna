@@ -82,14 +82,35 @@ fun YunaBffSpaceRoute(
                 lovePoints = coupleTag.intimacyPoints * 5L,
                 blessingPoints = coupleBlessingTotal,
                 rings = ownedRingIds.mapNotNull { ringId ->
-                    if (ringId == "butterfly_love") RingItem(
+                    when (ringId) {
+                        "butterfly_love" -> RingItem(
+                            id = ringId,
+                            name = "Butterfly Love",
+                            imageUrl = "android.resource://com.example/" + com.example.R.drawable.butterfly_love_ring,
+                            tier = RingTier.LEGENDARY,
+                            unlocked = true,
+                            equipped = false
+                        )
+                        "new_cp_ring" -> RingItem(
+                            id = ringId,
+                            name = "Celestial Wings",
+                            imageUrl = "android.resource://com.example/" + com.example.R.drawable.new_cp_ring,
+                            tier = RingTier.LEGENDARY,
+                            unlocked = true,
+                            equipped = false
+                        )
+                        else -> null
+                    }
+                },
+                equippedRing = ownedRingIds.firstOrNull { it == "butterfly_love" || it == "new_cp_ring" }?.let { ringId ->
+                    RingItem(
                         id = ringId,
-                        name = "Butterfly Love",
-                        imageUrl = "android.resource://com.example/" + com.example.R.drawable.butterfly_love_ring,
+                        name = if (ringId == "new_cp_ring") "Celestial Wings" else "Butterfly Love",
+                        imageUrl = "android.resource://com.example/" + if (ringId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring,
                         tier = RingTier.LEGENDARY,
                         unlocked = true,
-                        equipped = coupleTag.id.isNotBlank()
-                    ) else null
+                        equipped = true
+                    )
                 },
                 recentGifts = recentCoupleGifts,
                 coverImageUrl = coupleCoverUrl,
