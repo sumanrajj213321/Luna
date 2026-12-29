@@ -1744,7 +1744,8 @@ fun PublicProfileSheet(
                 .mapNotNull { publicTitleArtworks[it] }
                 .take(6)
             val publicTitleRows = (publicEquippedTitles.size + 2) / 3
-            Box(modifier = Modifier.fillMaxWidth().height(310.dp + (publicTitleRows * 40).dp)) {
+            val publicProfileHeaderHeight = 270.dp + (publicTitleRows * 46).dp + if (publicTitleRows == 0) 2.dp else 0.dp
+            Box(modifier = Modifier.fillMaxWidth().height(publicProfileHeaderHeight)) {
                 Box(Modifier.fillMaxWidth().height(142.dp)) {
                     when {
                         usesFirestoreCover && firestoreCoverBitmap != null -> AsyncImage(
@@ -1823,7 +1824,7 @@ fun PublicProfileSheet(
                     }
                     if (publicEquippedTitles.isNotEmpty()) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, end = 8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, start = 0.dp, end = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(1.dp)
                         ) {
                             publicEquippedTitles.chunked(3).forEach { titleRow ->
