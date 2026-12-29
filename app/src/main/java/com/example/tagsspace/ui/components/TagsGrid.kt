@@ -276,7 +276,7 @@ fun TagCard(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.size(54.dp)
                         )
-                        Canvas(modifier = Modifier.fillMaxSize()) {
+                        if (animateCoupleRing) Canvas(modifier = Modifier.fillMaxSize()) {
                             val points = listOf(
                                 0.20f to 0.22f,
                                 0.79f to 0.19f,
