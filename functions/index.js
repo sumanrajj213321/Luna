@@ -19,7 +19,7 @@ const MAX_WALLET_BALANCE = 9223372036854775807n;
 
 function walletBalanceAboveLimit(rawBalance) {
   if (typeof rawBalance === "bigint") return rawBalance > MAX_WALLET_BALANCE;
-  if (typeof rawBalance === "string" && /^\\d+$/.test(rawBalance)) {
+  if (typeof rawBalance === "string" && /^\d+$/.test(rawBalance)) {
     return BigInt(rawBalance) > MAX_WALLET_BALANCE;
   }
   if (typeof rawBalance === "number" && Number.isFinite(rawBalance) && rawBalance >= 0) {
