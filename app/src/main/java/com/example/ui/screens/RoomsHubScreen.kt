@@ -159,10 +159,16 @@ fun RoomsHubScreen(
     val myRoom = remember(liveRooms, myCreatedLiveRoom, currentUser.userId) {
         liveRooms.firstOrNull { it.isOwner(currentUser.userId) } ?: myCreatedLiveRoom
     }
-    val selectedRooms = when (selectedRoomTab) {
-        "Following" -> followingRooms
-        "Admin" -> adminRooms
-        else -> recentlyJoinedRooms
+    val joinedRooms = remember(liveRooms, recentRoomIds, myRoom) {
+        recentRoomIds.mapNotNull { roomId -> liveRooms.firstOrNull { it.id == roomId } }
+            .filterNot { it.id == myRoom?.id }
+            .distinctBy { it.id }
+    }
+    val discoverRooms = remember(liveRooms, joinedRooms, myRoom) {
+        val excluded = joinedRooms.map { it.id }.toSet() + listOfNotNull(myRoom?.id)
+        liveRooms.filter { it.id !in excluded }
+            .distinctBy { it.id }
+            .sortedByDescending { it.listenerCount + it.activeSpeakersCount }
     }
 
     LazyColumn(
@@ -287,86 +293,98 @@ fun RoomsHubScreen(
             }
         }
 
-        // Three room feeds only: Following, Admin and Recent. No extra Me/Popular
-        // header tabs or duplicate section heading.
-        item(key = "room_membership_tabs") {
+        item(key = "joined_rooms_header") {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                listOf("Following", "Admin", "Recent").forEach { tab ->
-                    val selected = selectedRoomTab == tab
-                    Column(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { selectedRoomTab = tab }
-                            .testTag("rooms_tab_${tab.lowercase()}")
-                            .padding(horizontal = 3.dp, vertical = 7.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Text(
-                            tab,
-                            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Box(
-                            Modifier
-                                .width(if (selected) 34.dp else 0.dp)
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(if (selected) VibeCyan else Color.Transparent)
-                        )
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                Text(
-                    "${selectedRooms.size}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = VibeCyan
-                )
+                Text("The Voice Rooms I Joined", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("${joinedRooms.size}", color = VibeViolet, style = MaterialTheme.typography.labelMedium)
             }
         }
-
-        if (selectedRooms.isNotEmpty()) {
-            items(selectedRooms.chunked(2), key = { row -> "rooms_${selectedRoomTab.lowercase()}_${row.first().id}" }) { roomRow ->
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    roomRow.forEach { room ->
-                        VoiceRoomCard(
-                            room = room,
-                            onClick = { onOpenRoom(room) },
-                            modifier = Modifier.weight(1f),
-                            isLiveHot = room.featured
+        if (joinedRooms.isNotEmpty()) {
+            items(joinedRooms, key = { "joined_${it.id}" }) { room ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth().clickable { onOpenRoom(room) }.testTag("joined_room_${room.id}"),
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        RoomCoverImage(
+                            roomId = room.id,
+                            coverUrl = room.coverUrl,
+                            fallbackCoverKey = room.coverKey,
+                            modifier = Modifier.size(58.dp).clip(RoundedCornerShape(13.dp)),
+                            contentScale = ContentScale.Crop
                         )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(room.title.ifBlank { "Voice Room" }, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${room.category} · ${room.listenerCount + room.activeSpeakersCount} listening", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (room.status.equals("LIVE", true)) "● LIVE" else "○ Offline", style = MaterialTheme.typography.labelSmall, color = if (room.status.equals("LIVE", true)) Color(0xFF19B77A) else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.Filled.GraphicEq, contentDescription = "Join room", tint = VibeViolet)
                     }
-                    if (roomRow.size == 1) Spacer(modifier = Modifier.weight(1f))
                 }
             }
         } else {
-            item(key = "selected_rooms_empty") {
+            item(key = "joined_rooms_empty") {
+                Text("Rooms you join will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 4.dp))
+            }
+        }
+
+        item(key = "all_rooms_header") {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Rooms", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("${discoverRooms.size}", color = VibeViolet, style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        if (discoverRooms.isNotEmpty()) {
+            items(discoverRooms, key = { "discover_${it.id}" }) { room ->
                 Surface(
-                    modifier = Modifier.fillMaxWidth().height(240.dp),
-                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier.fillMaxWidth().clickable { onOpenRoom(room) }.testTag("discover_room_${room.id}"),
+                    shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
                 ) {
-                    Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = VibeCyan.copy(alpha = 0.65f), modifier = Modifier.size(44.dp))
-                            Text(
-                                when (selectedRoomTab) {
-                                    "Following" -> "No rooms from people you follow are live"
-                                    "Admin" -> "No rooms where you are an admin"
-                                    else -> "No recently visited rooms"
-                                },
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        RoomCoverImage(
+                            roomId = room.id,
+                            coverUrl = room.coverUrl,
+                            fallbackCoverKey = room.coverKey,
+                            modifier = Modifier.size(58.dp).clip(RoundedCornerShape(13.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(room.title.ifBlank { "Voice Room" }, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${room.category} · ${room.listenerCount + room.activeSpeakersCount} listening", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (room.status.equals("LIVE", true)) "● LIVE" else "○ Offline", style = MaterialTheme.typography.labelSmall, color = if (room.status.equals("LIVE", true)) Color(0xFF19B77A) else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        Button(
+                            onClick = { onOpenRoom(room) },
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = VibeViolet)
+                        ) { Text("Join") }
                     }
                 }
+            }
+        } else {
+            item(key = "all_rooms_empty") {
+                Text("No other rooms are available right now.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 4.dp))
             }
         }
 
