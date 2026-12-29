@@ -391,7 +391,8 @@ fun ProfileScreen(
                     "pairId" to tag.id,
                     "tagPairId" to tag.id,
                     "familiarityPoints" to tag.intimacyPoints.toString(),
-                    "daysTogether" to tag.daysTogether.toString()
+                    "daysTogether" to tag.daysTogether.toString(),
+                    "ringId" to tag.ringId.orEmpty()
                 )
             }
     }
@@ -428,7 +429,8 @@ fun ProfileScreen(
                         "pairId" to tag.id,
                         "tagPairId" to tag.id,
                         "familiarityPoints" to tag.intimacyPoints.toString(),
-                        "daysTogether" to tag.daysTogether.toString()
+                        "daysTogether" to tag.daysTogether.toString(),
+                    "ringId" to tag.ringId.orEmpty()
                     )
                 }
                 allRelationshipTags = mapped
@@ -894,7 +896,8 @@ fun ProfileScreen(
                             intimacyPoints = points,
                             nextLevelPoints = points,
                             startedAt = "Recently",
-                            daysTogether = activeTag["daysTogether"]?.toIntOrNull() ?: 0
+                            daysTogether = activeTag["daysTogether"]?.toIntOrNull() ?: 0,
+                            ringId = activeTag["ringId"]?.takeIf { it.isNotBlank() }
                         )
                     }
                 if (relationshipTags.isEmpty()) {
