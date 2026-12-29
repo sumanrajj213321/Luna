@@ -260,6 +260,23 @@ class BffSpaceRepository {
         }.getOrDefault(emptyList())
     }
 
+    fun saveCachedPublicTags(context: Context, viewerId: String, profileUserId: String, tags: List<BondTag>) {
+        if (viewerId.isBlank() || profileUserId.isBlank()) return
+        val cacheKey = "$viewerId:$profileUserId"
+        publicTagsCache[cacheKey] = CachedPublicTags(tags, System.currentTimeMillis())
+        val rows = JSONArray()
+        tags.forEach { tag ->
+            rows.put(JSONObject()
+                .put("id", tag.id).put("userId", tag.userId).put("name", tag.name)
+                .put("avatarUrl", tag.avatarUrl).put("type", tag.bondType.name)
+                .put("level", tag.level).put("points", tag.intimacyPoints)
+                .put("startedAt", tag.startedAt).put("daysTogether", tag.daysTogether)
+                .put("isTopLevel", tag.isTopLevel))
+        }
+        context.applicationContext.getSharedPreferences("yuna_relationship_cache", Context.MODE_PRIVATE)
+            .edit().putString("public_relationship_tags_${viewerId}_${profileUserId}", rows.toString()).apply()
+    }
+
     suspend fun loadPublicTags(context: Context, viewerId: String, profileUserId: String, forceRefresh: Boolean = false): List<BondTag> {
         require(viewerId.isNotBlank() && profileUserId.isNotBlank()) { "Profile is unavailable." }
         val cacheKey = "$viewerId:$profileUserId"
@@ -319,18 +336,7 @@ class BffSpaceRepository {
                 ))
             }
         }
-        publicTagsCache[cacheKey] = CachedPublicTags(loadedTags, System.currentTimeMillis())
-        val cacheRows = JSONArray()
-        loadedTags.forEach { tag ->
-            cacheRows.put(JSONObject()
-                .put("id", tag.id).put("userId", tag.userId).put("name", tag.name)
-                .put("avatarUrl", tag.avatarUrl).put("type", tag.bondType.name)
-                .put("level", tag.level).put("points", tag.intimacyPoints)
-                .put("startedAt", tag.startedAt).put("daysTogether", tag.daysTogether)
-                .put("isTopLevel", tag.isTopLevel))
-        }
-        context.applicationContext.getSharedPreferences("yuna_relationship_cache", Context.MODE_PRIVATE)
-            .edit().putString("public_relationship_tags_${viewerId}_${profileUserId}", cacheRows.toString()).apply()
+        saveCachedPublicTags(context, viewerId, profileUserId, loadedTags)
         return loadedTags
     }
 
