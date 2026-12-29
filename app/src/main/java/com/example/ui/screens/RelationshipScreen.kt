@@ -614,16 +614,16 @@ fun RelationshipScreen(
                 ) {
                     AsyncImage(
                         model = if (purchaseRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring,
-                        contentDescription = if (purchaseRingId == "new_cp_ring") "New CP Ring" else "Butterfly Love ring",
+                        contentDescription = if (purchaseRingId == "new_cp_ring") "Celestial Wings" else "Butterfly Love ring",
                         modifier = Modifier.size(width = 82.dp, height = 74.dp),
                         contentScale = ContentScale.Fit
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(if (purchaseRingId == "new_cp_ring") "New CP Ring" else "Butterfly Love", style = MaterialTheme.typography.titleMedium,
+                        Text(if (purchaseRingId == "new_cp_ring") "Celestial Wings" else "Butterfly Love", style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold, color = Color(0xFF6E2C83))
-                        Text("10,000 Coins · New CP Ring 20,000 Coins", style = MaterialTheme.typography.labelMedium,
+                        Text("10,000 Coins · Celestial Wings 20,000 Coins", style = MaterialTheme.typography.labelMedium,
                             color = Color(0xFF8B5B19))
-                        Text(if (ownedRingIds.isNotEmpty()) "Owned: " + ownedRingIds.joinToString { if (it == "new_cp_ring") "New CP Ring" else "Butterfly Love" } else "Not owned",
+                        Text(if (ownedRingIds.isNotEmpty()) "Owned: " + ownedRingIds.joinToString { if (it == "new_cp_ring") "Celestial Wings" else "Butterfly Love" } else "Not owned",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -672,14 +672,14 @@ fun RelationshipScreen(
                     Text("Choose a ring to purchase. You can own multiple rings and select one for each Couple invitation.")
                     AsyncImage(
                         model = if (purchaseRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring,
-                        contentDescription = if (purchaseRingId == "new_cp_ring") "New CP Ring" else "Butterfly Love ring",
+                        contentDescription = if (purchaseRingId == "new_cp_ring") "Celestial Wings" else "Butterfly Love ring",
                         modifier = Modifier.size(120.dp).align(Alignment.CenterHorizontally),
                         contentScale = ContentScale.Fit
                     )
                     Text(if (purchaseRingId == "new_cp_ring") "20,000 Coins" else "10,000 Coins", fontWeight = FontWeight.Bold, color = Color(0xFF8B5B19))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { purchaseRingId = "butterfly_love" }, enabled = !purchasingRing) { Text("Butterfly Love · 10k") }
-                        OutlinedButton(onClick = { purchaseRingId = "new_cp_ring" }, enabled = !purchasingRing) { Text("New CP Ring · 20k") }
+                        OutlinedButton(onClick = { purchaseRingId = "new_cp_ring" }, enabled = !purchasingRing) { Text("Celestial Wings · 20k") }
                     }
                     if (statusMessage.isNotBlank()) {
                         Text(statusMessage, color = MaterialTheme.colorScheme.error,
@@ -780,12 +780,12 @@ fun RelationshipScreen(
                         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             AsyncImage(
                                 model = if (selectedRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring,
-                                contentDescription = if (selectedRingId == "new_cp_ring") "New CP Ring" else "Butterfly Love ring",
+                                contentDescription = if (selectedRingId == "new_cp_ring") "Celestial Wings" else "Butterfly Love ring",
                                 modifier = Modifier.size(86.dp),
                                 contentScale = ContentScale.Fit
                             )
                             Column(Modifier.weight(1f)) {
-                                Text(if (selectedRingId == "new_cp_ring") "New CP Ring" else "Butterfly Love", fontWeight = FontWeight.Bold, color = Color(0xFF713A79))
+                                Text(if (selectedRingId == "new_cp_ring") "Celestial Wings" else "Butterfly Love", fontWeight = FontWeight.Bold, color = Color(0xFF713A79))
                                 Text("Selected for this proposal", color = Color(0xFF8B5B19),
                                     style = MaterialTheme.typography.labelSmall)
                             }
@@ -801,7 +801,7 @@ fun RelationshipScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ownedRingIds.forEach { ring ->
                                 OutlinedButton(onClick = { selectedRingId = ring }) {
-                                    Text(if (ring == "new_cp_ring") "New CP Ring" else "Butterfly Love")
+                                    Text(if (ring == "new_cp_ring") "Celestial Wings" else "Butterfly Love")
                                 }
                             }
                         }
