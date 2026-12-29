@@ -28,6 +28,8 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.VolumeUp
@@ -141,6 +143,18 @@ internal fun RoomMusicPanel(
     var pendingUploadUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var uploadTitle by remember { mutableStateOf("") }
     var uploadArtist by remember { mutableStateOf("") }
+    var selectedLibraryTab by remember { mutableStateOf("Shared") }
+    val musicPrefs = remember { context.getSharedPreferences("yuna_room_music_library", Context.MODE_PRIVATE) }
+    var favoriteTrackIds by remember { mutableStateOf(musicPrefs.getStringSet("favorites", emptySet())?.toSet().orEmpty()) }
+    var recentTrackIds by remember { mutableStateOf(musicPrefs.getString("recent", "").orEmpty().split("|").filter { it.isNotBlank() }) }
+    fun rememberRecent(trackId: String) {
+        recentTrackIds = (listOf(trackId) + recentTrackIds.filterNot { it == trackId }).take(40)
+        musicPrefs.edit().putString("recent", recentTrackIds.joinToString("|")).apply()
+    }
+    fun toggleFavorite(trackId: String) {
+        favoriteTrackIds = if (trackId in favoriteTrackIds) favoriteTrackIds - trackId else favoriteTrackIds + trackId
+        musicPrefs.edit().putStringSet("favorites", favoriteTrackIds).apply()
+    }
 
     // Advance the shared queue when the current track finishes. Only a room music
     // controller writes the next shared state, so listeners do not race one another.
@@ -527,10 +541,30 @@ internal fun RoomMusicPanel(
                     label = { Text("Search public songs") },
                     placeholder = { Text("Song title, artist or contributor") }
                 )
-                val visibleTracks = tracks.filter {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(22.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf("Favorite", "Shared", "Recent").forEach { tab ->
+                        Column(
+                            modifier = Modifier.clickable { selectedLibraryTab = tab }.padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(tab, color = if (selectedLibraryTab == tab) Color(0xFFFF3F75) else Color(0xFF85818D), style = MaterialTheme.typography.labelLarge)
+                            if (selectedLibraryTab == tab) Box(Modifier.padding(top = 4.dp).width(28.dp).height(2.dp).background(Color(0xFFFF3F75), RoundedCornerShape(2.dp)))
+                        }
+                    }
+                }
+                val searchedTracks = tracks.filter {
                     search.isBlank() || it.title.contains(search, ignoreCase = true) ||
                         it.artist.contains(search, ignoreCase = true) ||
                         it.contributorName.contains(search, ignoreCase = true)
+                }
+                val visibleTracks = when (selectedLibraryTab) {
+                    "Favorite" -> searchedTracks.filter { it.id in favoriteTrackIds }
+                    "Recent" -> recentTrackIds.mapNotNull { id -> searchedTracks.firstOrNull { it.id == id } }
+                    else -> searchedTracks
                 }
                 if (visibleTracks.isEmpty() && !loading) {
                     Column(
@@ -569,7 +603,7 @@ internal fun RoomMusicPanel(
                                         try {
                                             onEnqueueTrackToQueue(track.id, track.title, track.artist, track.contentType).onFailure { failure ->
                                                 error = roomMusicFailureMessage(failure)
-                                            }
+                                            }.onSuccess { rememberRecent(track.id) }
                                         } finally {
                                             addingTrackId = null
                                         }
@@ -597,7 +631,7 @@ internal fun RoomMusicPanel(
                                             try {
                                                 onAddTrackToQueue(track.id, track.title, track.artist, track.contentType).onFailure { failure ->
                                                     error = roomMusicFailureMessage(failure)
-                                                }
+                                                }.onSuccess { rememberRecent(track.id) }
                                             } catch (failure: Exception) {
                                                 error = roomMusicFailureMessage(failure)
                                             } finally {
@@ -606,6 +640,11 @@ internal fun RoomMusicPanel(
                                         }
                                     }
                                 ) { Text(if (addingTrackId == track.id) "ADDING…" else "ADD", color = Color(0xFFFF3F75)) }
+                                IconButton(onClick = { toggleFavorite(track.id) }, modifier = Modifier.size(38.dp)) {
+                                    Icon(if (track.id in favoriteTrackIds) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                                        contentDescription = if (track.id in favoriteTrackIds) "Remove from favorites" else "Add to favorites",
+                                        tint = Color(0xFFFF3F75))
+                                }
                                 if (!track.id.startsWith("community_") && track.uploadedBy == FirebaseAuth.getInstance().currentUser?.uid) {
                                     IconButton(onClick = {
                                         scope.launch {
