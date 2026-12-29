@@ -414,85 +414,93 @@ fun ProfileScreen(
         }
     }
 
-    DisposableEffect(profile.userId) {
+    DisposableEffect(profile.userId, isOwnProfile) {
         val relationshipDb = FirebaseFirestore.getInstance(
             profileContext.applicationContext.getString(R.string.firestore_database_id)
         )
+        // The signed-in user's profile already receives the complete relationship list
+        // from the D1-backed BffSpaceRepository above. Do not also fan out one Firestore
+        // user-profile read per tag: those late callbacks caused cards to appear one by one.
         val selectionRegistration = relationshipDb
             .collection("relationship_profile_selection")
             .document(profile.userId)
             .addSnapshotListener { snapshot, _ ->
                 selectedFeaturedPartnerId = snapshot?.getString("partnerId").orEmpty()
             }
-        val firestore = relationshipDb
-        var familiarityByPair = emptyMap<String, Long>()
-        val tagsRegistration = firestore.collection("relationship_public_tags")
-            .whereArrayContains("userIds", profile.userId)
-            .addSnapshotListener { snapshot, _ ->
-                val activeDocs = snapshot?.documents.orEmpty().filter { doc ->
-                    val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
-                    val status = doc.getString("status")?.uppercase()
-                    profile.userId in ids && ids.size == 2 &&
-                        (status == null || status in setOf("ACTIVE", "ACCEPTED")) &&
-                        doc.getString("tagType")?.uppercase() in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")
-                }
-                if (activeDocs.isEmpty()) {
-                    allRelationshipTags = emptyList()
-                    linkedPartnerId = ""
-                    linkedPartnerName = ""
-                    linkedPartnerAvatar = ""
-                    linkedTagType = ""
-                } else {
-                    activeDocs.forEach { doc ->
+
+        var tagsRegistration: com.google.firebase.firestore.ListenerRegistration? = null
+        var familiarityRegistration: com.google.firebase.firestore.ListenerRegistration? = null
+        if (!isOwnProfile) {
+            var familiarityByPair = emptyMap<String, Long>()
+            tagsRegistration = relationshipDb.collection("relationship_public_tags")
+                .whereArrayContains("userIds", profile.userId)
+                .addSnapshotListener { snapshot, _ ->
+                    val activeDocs = snapshot?.documents.orEmpty().filter { doc ->
                         val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
-                        val partnerId = ids.firstOrNull { it != profile.userId } ?: return@forEach
-                        firestore.collection("users").document(partnerId).get()
-                            .addOnSuccessListener { partner ->
-                                if (!partner.exists()) return@addOnSuccessListener
-                                val tag = mapOf(
-                                    "partnerId" to partnerId,
-                                    "partnerName" to partner.getString("username").orEmpty(),
-                                    "partnerAvatarUrl" to partner.getString("avatarUrl").orEmpty(),
-                                    "tagType" to doc.getString("tagType").orEmpty().uppercase(),
-                                    "pairId" to doc.getString("pairId").orEmpty(),
-                                    "tagPairId" to doc.id,
-                                    "familiarityPoints" to (familiarityByPair[doc.getString("pairId").orEmpty()] ?: 0L).toString()
-                                )
-                                val updated = (allRelationshipTags.filterNot { it["tagPairId"] == doc.id } + tag)
-                                    .sortedWith(
-                                        compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
-                                            .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
+                        val status = doc.getString("status")?.uppercase()
+                        profile.userId in ids && ids.size == 2 &&
+                            (status == null || status in setOf("ACTIVE", "ACCEPTED")) &&
+                            doc.getString("tagType")?.uppercase() in setOf("COUPLE", "BRO", "BESTIE", "CONFIDANT")
+                    }
+                    if (activeDocs.isEmpty()) {
+                        allRelationshipTags = emptyList()
+                        linkedPartnerId = ""
+                        linkedPartnerName = ""
+                        linkedPartnerAvatar = ""
+                        linkedTagType = ""
+                    } else {
+                        activeDocs.forEach { doc ->
+                            val ids = (doc.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
+                            val partnerId = ids.firstOrNull { it != profile.userId } ?: return@forEach
+                            relationshipDb.collection("users").document(partnerId).get()
+                                .addOnSuccessListener { partner ->
+                                    if (!partner.exists()) return@addOnSuccessListener
+                                    val tag = mapOf(
+                                        "partnerId" to partnerId,
+                                        "partnerName" to partner.getString("username").orEmpty(),
+                                        "partnerAvatarUrl" to partner.getString("avatarUrl").orEmpty(),
+                                        "tagType" to doc.getString("tagType").orEmpty().uppercase(),
+                                        "pairId" to doc.getString("pairId").orEmpty(),
+                                        "tagPairId" to doc.id,
+                                        "familiarityPoints" to (familiarityByPair[doc.getString("pairId").orEmpty()] ?: 0L).toString()
                                     )
-                                allRelationshipTags = updated
-                                val featured = updated.firstOrNull { it["partnerId"] == currentFeaturedPartnerId }
-                                    ?: updated.firstOrNull { it["tagType"] == "COUPLE" }
-                                    ?: updated.firstOrNull()
-                                linkedPartnerId = featured?.get("partnerId").orEmpty()
-                                linkedPartnerName = featured?.get("partnerName").orEmpty()
-                                linkedPartnerAvatar = featured?.get("partnerAvatarUrl").orEmpty()
-                                linkedTagType = featured?.get("tagType").orEmpty()
-                            }
-                            .addOnFailureListener {
-                                // A failed partner profile read must not restore legacy public-tag cards.
-                            }
+                                    val updated = (allRelationshipTags.filterNot { it["tagPairId"] == doc.id } + tag)
+                                        .sortedWith(
+                                            compareBy<Map<String, String>> { if (it["tagType"] == "COUPLE") 0 else 1 }
+                                                .thenByDescending { it["familiarityPoints"]?.toLongOrNull() ?: 0L }
+                                        )
+                                    allRelationshipTags = updated
+                                    val featured = updated.firstOrNull { it["partnerId"] == currentFeaturedPartnerId }
+                                        ?: updated.firstOrNull { it["tagType"] == "COUPLE" }
+                                        ?: updated.firstOrNull()
+                                    linkedPartnerId = featured?.get("partnerId").orEmpty()
+                                    linkedPartnerName = featured?.get("partnerName").orEmpty()
+                                    linkedPartnerAvatar = featured?.get("partnerAvatarUrl").orEmpty()
+                                    linkedTagType = featured?.get("tagType").orEmpty()
+                                }
+                                .addOnFailureListener {
+                                    // A failed partner profile read must not restore legacy public-tag cards.
+                                }
+                        }
                     }
                 }
-            }
-        val familiarityRegistration = firestore.collection("relationship_pairs")
-            .whereArrayContains("userIds", profile.userId)
-            .addSnapshotListener { snapshot, _ ->
-                familiarityByPair = snapshot?.documents.orEmpty().associate {
-                    it.id to (it.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
+            familiarityRegistration = relationshipDb.collection("relationship_pairs")
+                .whereArrayContains("userIds", profile.userId)
+                .addSnapshotListener { snapshot, _ ->
+                    familiarityByPair = snapshot?.documents.orEmpty().associate {
+                        it.id to (it.getLong("familiarityPoints") ?: 0L).coerceAtLeast(0L)
+                    }
+                    allRelationshipTags = allRelationshipTags.map { tag ->
+                        val points = familiarityByPair[tag["pairId"]] ?: tag["familiarityPoints"]?.toLongOrNull() ?: 0L
+                        tag.toMutableMap().apply { this["familiarityPoints"] = points.toString() }
+                    }
                 }
-                allRelationshipTags = allRelationshipTags.map { tag ->
-                    val points = familiarityByPair[tag["pairId"]] ?: tag["familiarityPoints"]?.toLongOrNull() ?: 0L
-                    tag.toMutableMap().apply { this["familiarityPoints"] = points.toString() }
-                }
-            }
+        }
+
         onDispose {
             selectionRegistration.remove()
-            tagsRegistration.remove()
-            familiarityRegistration.remove()
+            tagsRegistration?.remove()
+            familiarityRegistration?.remove()
         }
     }
 
