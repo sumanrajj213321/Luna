@@ -193,8 +193,8 @@ fun CpBannerCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
-                        contentDescription = "Butterfly Love ring",
+                        painter = painterResource(id = if (bond.ringId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring),
+                        contentDescription = if (bond.ringId == "new_cp_ring") "Celestial Wings ring" else "Butterfly Love ring",
                         modifier = Modifier.size(62.dp).then(Modifier),
                         contentScale = ContentScale.Fit
                     )
