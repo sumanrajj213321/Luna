@@ -59,7 +59,7 @@ class BffSpaceRepository {
         private val spaceCache = java.util.concurrent.ConcurrentHashMap<String, CachedBffSpace>()
         private data class CachedPublicTags(val tags: List<BondTag>, val savedAt: Long)
         private val publicTagsCache = java.util.concurrent.ConcurrentHashMap<String, CachedPublicTags>()
-        private const val SPACE_CACHE_TTL_MS = 12_000L
+        private const val SPACE_CACHE_TTL_MS = 60_000L
         private const val PUBLIC_TAGS_CACHE_TTL_MS = 60_000L
         val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
 
