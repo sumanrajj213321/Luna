@@ -430,6 +430,8 @@ class BffSpaceRepository {
                 JSONObject(body)
             }
         }
+        // Keep the server's exact integer string intact until the checked Long conversion.
+        // Never use optLong here: JSONObject would silently round a large numeric token.
         val balance = if (payload.isNull("coinBalance")) null else
             payload.optString("coinBalance").toLongOrNull()?.coerceAtLeast(0L)
                 ?: error("The Yuna wallet balance is outside the supported app range. No coins were changed.")
