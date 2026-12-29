@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.tagsspace.model.ExclusiveBond
+import com.example.tagsspace.ui.components.animatedBondWires
 import com.example.tagsspace.theme.BondThemes
 import com.example.ui.components.VibeAvatar
 
@@ -101,7 +102,7 @@ fun CpBannerCard(
             // Keep the original avatar-name-column layout. Give both partner
             // columns enough width so long names wrap instead of disappearing.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().animatedBondWires(Color(0xFFFFC857)),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
