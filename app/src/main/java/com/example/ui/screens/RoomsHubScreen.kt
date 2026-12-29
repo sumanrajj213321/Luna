@@ -176,6 +176,14 @@ fun RoomsHubScreen(
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        item(key = "my_room_header") {
+            Text(
+                "My Room",
+                modifier = Modifier.fillMaxWidth().padding(start = 3.dp, bottom = 1.dp),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        }
         item(key = "my_room_entry") {
             Surface(
                 modifier = Modifier.fillMaxWidth().testTag("my_room_entry_card"),
