@@ -54,7 +54,7 @@ enum class CoupleHomeTab {
 fun CoupleHomeScreen(
     data: CoupleHomeData,
     userCoinBalance: Long,
-    onSendGift: (CoinGift) -> Unit,
+    onSendGift: suspend (CoinGift) -> Unit,
     onTopUpCoins: () -> Unit,
     onCoverSelected: (Uri) -> Unit,
     onBack: () -> Unit,
