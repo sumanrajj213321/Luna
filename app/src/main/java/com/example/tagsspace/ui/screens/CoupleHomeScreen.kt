@@ -63,7 +63,7 @@ fun CoupleHomeScreen(
     BackHandler { onBack() }
 
     var selectedTab by remember { mutableStateOf(CoupleHomeTab.RING_BOX) }
-    var ringsList by remember { mutableStateOf(data.rings) }
+    var ringsList by remember(data.rings) { mutableStateOf(data.rings) }
     var showSendGiftDialog by remember { mutableStateOf(false) }
     var coverScale by remember { mutableFloatStateOf(1f) }
     var coverOffsetX by remember { mutableFloatStateOf(0f) }
