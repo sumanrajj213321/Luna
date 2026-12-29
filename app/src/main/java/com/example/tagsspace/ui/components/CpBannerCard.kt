@@ -125,20 +125,6 @@ fun CpBannerCard(
                             modifier = Modifier.fillMaxSize()
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = bond.partnerA.name,
-                        color = Color(0xFF26324A),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontStyle = FontStyle.Italic,
-                        fontFamily = FontFamily.Serif,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        lineHeight = 14.sp
-                    )
                 }
 
                 Box(
