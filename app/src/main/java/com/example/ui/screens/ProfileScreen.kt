@@ -216,6 +216,7 @@ fun ProfileScreen(
     onOpenRelationships: () -> Unit = {},
     onViewAllRelationshipTags: () -> Unit = {},
     onOpenCharmLevels: () -> Unit = {},
+    onOpenAllRooms: () -> Unit = {},
     isOfficialAdmin: Boolean = false,
     onOpenAdmin: () -> Unit = {}
 ) {
@@ -345,6 +346,7 @@ fun ProfileScreen(
     }
 
     var ownProfileRooms by remember(profile.userId) { mutableStateOf<List<VoiceRoom>>(emptyList()) }
+    var joinedProfileRooms by remember(profile.userId) { mutableStateOf<List<VoiceRoom>>(emptyList()) }
     DisposableEffect(profile.userId, isOwnProfile) {
         if (!isOwnProfile || profile.userId.isBlank()) onDispose { }
         else {
@@ -357,8 +359,20 @@ fun ProfileScreen(
                 .addSnapshotListener { snapshot, error ->
                     if (error == null) ownProfileRooms = (ownProfileRooms.filter { it.effectiveOwnerId == profile.userId } + snapshot?.documents.orEmpty().mapNotNull { doc -> doc.toObject(VoiceRoom::class.java)?.copy(id = doc.id) }).distinctBy { it.id }
                 }
-            onDispose { ownerRegistration.remove(); hostRegistration.remove() }
+            val joinedRegistration = db.collection("rooms").whereArrayContains("activeMemberIds", profile.userId)
+                .addSnapshotListener { snapshot, error ->
+                    if (error == null) joinedProfileRooms = snapshot?.documents.orEmpty()
+                        .mapNotNull { doc -> doc.toObject(VoiceRoom::class.java)?.copy(id = doc.id) }
+                        .filterNot { it.isOwner(profile.userId) }
+                        .distinctBy { it.id }
+                }
+            onDispose { ownerRegistration.remove(); hostRegistration.remove(); joinedRegistration.remove() }
         }
+    }
+    val profileRoomPreview = remember(ownProfileRooms, joinedProfileRooms) {
+        (ownProfileRooms.sortedByDescending { it.status.equals("LIVE", true) } +
+            joinedProfileRooms.sortedByDescending { it.status.equals("LIVE", true) })
+            .distinctBy { it.id }.take(3)
     }
 
     val (xpInLevel, xpNeededForNextLevel) = LevelProgression.progressInLevel(profile.xp)
@@ -1141,44 +1155,46 @@ fun ProfileScreen(
             }
         }
 
-        item(key = "profile_owned_rooms") {
-            if (isOwnProfile && ownProfileRooms.isNotEmpty()) {
+        item(key = "profile_advanced_rooms") {
+            if (isOwnProfile) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("My Rooms", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-                        Text("${ownProfileRooms.size} rooms", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onOpenAllRooms() },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Rooms", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("${(ownProfileRooms + joinedProfileRooms).distinctBy { it.id }.size}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                            Text("›", color = VibeViolet, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
-                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(ownProfileRooms, key = { it.id }) { room ->
-                            Surface(Modifier.width(190.dp), shape = RoundedCornerShape(16.dp), color = Color(0xFFFFF9FC), border = BorderStroke(1.dp, Color(0xFFE8C7DE))) {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    if (room.coverUrl.isNotBlank()) {
-                                        AsyncImage(model = room.coverUrl, contentDescription = room.title, modifier = Modifier.fillMaxWidth().height(82.dp), contentScale = ContentScale.Crop)
-                                    } else {
-                                        Box(Modifier.fillMaxWidth().height(82.dp).background(Brush.horizontalGradient(listOf(Color(0xFFE5DDF5), Color(0xFFF6DCE8)))), contentAlignment = Alignment.Center) {
-                                            val avatar = room.hostAvatarUrl.ifBlank { profile.avatarUrl }
-                                            if (avatar.isNotBlank()) AsyncImage(model = avatar, contentDescription = "${room.title} room image", modifier = Modifier.size(54.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
-                                            else Text("🎙️", fontSize = 30.sp)
-                                        }
-                                    }
-                                    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                        val roomDp = room.roomAvatarUrl.ifBlank { room.hostAvatarUrl.ifBlank { profile.avatarUrl } }
-                                        if (roomDp.isNotBlank()) {
-                                            RoomAvatarImage(roomId = room.id, avatarUrl = roomDp, modifier = Modifier.size(46.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                                        } else {
-                                            Box(Modifier.size(46.dp).clip(CircleShape).background(Brush.horizontalGradient(listOf(Color(0xFFE5DDF5), Color(0xFFF6DCE8)))), contentAlignment = Alignment.Center) {
-                                                Text("🎙️", fontSize = 22.sp)
+                    if (profileRoomPreview.isNotEmpty()) {
+                        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(profileRoomPreview, key = { it.id }) { room ->
+                                Surface(
+                                    Modifier.width(190.dp).clickable { onOpenAllRooms() },
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, VibeViolet.copy(alpha = 0.28f))
+                                ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        RoomCoverImage(roomId = room.id, coverUrl = room.coverUrl, fallbackCoverKey = room.coverKey, modifier = Modifier.fillMaxWidth().height(92.dp), contentScale = ContentScale.Crop)
+                                        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                            val roomDp = room.roomAvatarUrl.ifBlank { room.hostAvatarUrl.ifBlank { profile.avatarUrl } }
+                                            RoomAvatarImage(roomId = room.id, avatarUrl = roomDp, modifier = Modifier.size(42.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                Text(room.title.ifBlank { "Voice Room" }, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(if (ownProfileRooms.any { it.id == room.id }) "My Room · ${room.listenerCount} listening" else "${room.category} · ${room.listenerCount} listening", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
+                                                Text(if (room.status.equals("LIVE", true)) "● LIVE" else "Room", color = if (room.status.equals("LIVE", true)) Color(0xFF10A875) else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                             }
-                                        }
-                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                            Text(room.title.ifBlank { "Voice Room" }, color = Color(0xFF2D2438), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text("${room.category} · ${room.listenerCount} listening", color = Color(0xFF6E657A), fontSize = 11.sp, maxLines = 1)
-                                            Text(if (room.status == "LIVE") "● LIVE" else "Room", color = if (room.status == "LIVE") Color(0xFF10A875) else Color(0xFF6E657A), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                         }
                                     }
                                 }
                             }
                         }
+                    } else {
+                        Text("Your room and joined rooms will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
