@@ -3758,27 +3758,29 @@ fun FamilyInboxChatScreen(
             }
         }
     }
+    fun startFamilyVoiceRecording() {
+        try {
+            val file = java.io.File(context.cacheDir, "family_voice_${System.currentTimeMillis()}.m4a")
+            val mediaRecorder = android.media.MediaRecorder()
+            mediaRecorder.setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
+            mediaRecorder.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
+            mediaRecorder.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
+            mediaRecorder.setAudioEncodingBitRate(32000)
+            mediaRecorder.setAudioSamplingRate(22050)
+            mediaRecorder.setOutputFile(file.absolutePath)
+            mediaRecorder.prepare()
+            mediaRecorder.start()
+            recorder = mediaRecorder
+            recordingFile = file
+            recordingStartedAt = android.os.SystemClock.elapsedRealtime()
+            recordingElapsedMs = 0L
+            recordingPaused = false
+            recording = true
+        } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not start voice recording." }
+    }
     val recordPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) {
-            try {
-                val file = java.io.File(context.cacheDir, "family_voice_${System.currentTimeMillis()}.m4a")
-                val mediaRecorder = android.media.MediaRecorder()
-                mediaRecorder.setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
-                mediaRecorder.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
-                mediaRecorder.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
-                mediaRecorder.setAudioEncodingBitRate(32000)
-                mediaRecorder.setAudioSamplingRate(22050)
-                mediaRecorder.setOutputFile(file.absolutePath)
-                mediaRecorder.prepare()
-                mediaRecorder.start()
-                recorder = mediaRecorder
-                recordingFile = file
-                recordingStartedAt = android.os.SystemClock.elapsedRealtime()
-                recordingElapsedMs = 0L
-                recordingPaused = false
-                recording = true
-            } catch (e: Exception) { sendError = e.localizedMessage ?: "Could not start voice recording." }
-        } else sendError = "Microphone permission is required to record a voice note."
+        if (granted) sendError = "Hold the mic to record a voice note."
+        else sendError = "Microphone permission is required to record a voice note."
     }
 
     LaunchedEffect(recording, recordingPaused) {
@@ -4209,9 +4211,43 @@ fun FamilyInboxChatScreen(
             ) {
                 Icon(Icons.Filled.CardGiftcard, contentDescription = "Send Family gift", tint = Color(0xFFE0A52E))
             }
-            IconButton(onClick = { recordPermission.launch(android.Manifest.permission.RECORD_AUDIO) },
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("family_chat_voice_note_button")) {
-                Icon(Icons.Filled.Mic, contentDescription = "Record voice note", tint = VibeCyan)
+            Box(
+                modifier = Modifier.size(48.dp).clip(CircleShape)
+                    .background(if (recording) VibeCoral.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant)
+                    .testTag("family_chat_voice_note_button")
+                    .pointerInput(recording, recordingElapsedMs) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val longPress = awaitLongPressOrCancellation(down.id)
+                            if (longPress != null) {
+                                val permitted = androidx.core.content.ContextCompat.checkSelfPermission(
+                                    context, android.Manifest.permission.RECORD_AUDIO
+                                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                                if (!permitted) {
+                                    recordPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                                } else if (!recording) {
+                                    startFamilyVoiceRecording()
+                                }
+                                var cancelGesture = false
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (change.position.y < down.position.y - 76.dp.toPx()) cancelGesture = true
+                                    if (!change.pressed) {
+                                        if (recording) {
+                                            if (cancelGesture) discardFamilyRecording() else sendFamilyVoiceRecording()
+                                        }
+                                        break
+                                    }
+                                    change.consume()
+                                }
+                            }
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Filled.Mic, contentDescription = "Hold to record, slide up to cancel, release to send",
+                    tint = if (recording) VibeCoral else VibeCyan)
             }
             IconButton(enabled = messageText.isNotBlank() && !sending, onClick = ::sendFamilyText) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send Family message", tint = VibeEmerald)
