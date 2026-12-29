@@ -126,7 +126,7 @@ fun TagCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(176.dp)
+            .height(164.dp)
             .shadow(4.dp, RoundedCornerShape(16.dp), spotColor = BondThemes.getPrimaryColor(tag.bondType, currentLevel))
             .clip(RoundedCornerShape(16.dp))
             .background(gradient)
