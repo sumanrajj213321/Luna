@@ -2235,15 +2235,22 @@ private fun ChatDetailScreen(
                 IconButton(onClick = { showEmojiPicker = true }, modifier = Modifier.size(44.dp).testTag("chat_emoji_button")) {
                     Icon(Icons.Filled.Face, contentDescription = "Emoji", tint = Color.Black, modifier = Modifier.size(26.dp))
                 }
+                Column(
+                    modifier = Modifier.width(64.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                ) {
                 Box(
-                    modifier = Modifier.size(48.dp).clip(CircleShape)
+                    modifier = Modifier.size(44.dp).clip(CircleShape)
                         .background(if (voiceRecording) VibeCoral.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant)
                         .testTag("chat_voice_note_button")
                         .pointerInput(Unit) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 val longPress = awaitLongPressOrCancellation(down.id)
-                                if (longPress != null) {
+                                if (longPress == null) {
+                                    voiceStatus = "Hold the mic to record. Release to send; slide up to cancel."
+                                } else {
                                     val permitted = androidx.core.content.ContextCompat.checkSelfPermission(
                                         voiceContext, android.Manifest.permission.RECORD_AUDIO
                                     ) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -2272,6 +2279,8 @@ private fun ChatDetailScreen(
                 ) {
                     Icon(Icons.Filled.Mic, contentDescription = "Hold to record, slide up to cancel, release to send",
                         tint = if (voiceRecording) VibeCoral else VibeCyan)
+                }
+                Text("Hold to record", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
                 if (!isOfficialBot) {
                     IconButton(onClick = {
