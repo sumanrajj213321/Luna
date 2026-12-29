@@ -1366,6 +1366,7 @@ fun PublicProfileSheet(
     onInspectUserById: ((String) -> Unit)? = null,
     onSubmitReport: (reason: String, details: String) -> Unit
 ) {
+    val relationshipContext = LocalContext.current
     var showReport by remember { mutableStateOf(false) }
     var showProfileMenu by remember { mutableStateOf(false) }
     var selectedGiftPrice by remember { mutableStateOf<GiftCatalogItem?>(null) }
@@ -1643,7 +1644,7 @@ fun PublicProfileSheet(
             // projection. The authenticated /v1/bff-space endpoint is scoped to the
             // signed-in account, so adding ?userId= here cannot load another user's tags.
             val relationshipDb = FirebaseFirestore.getInstance(
-                context.applicationContext.getString(R.string.firestore_database_id)
+                relationshipContext.applicationContext.getString(R.string.firestore_database_id)
             )
             var familiarityByPair = emptyMap<String, Long>()
             val registrations = mutableListOf<com.google.firebase.firestore.ListenerRegistration>()
