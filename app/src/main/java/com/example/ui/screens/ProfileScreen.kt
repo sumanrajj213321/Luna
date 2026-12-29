@@ -979,14 +979,13 @@ fun ProfileScreen(
             }
         }
 
-        // Gift Wall: rotate through received gifts with a gentle pulse and per-gift quantity.
+        // Gift Wall: show a stable top-five ranking by coin value. No cycling or per-open reads.
         item {
             val receivedGiftWall = remember(giftHistory, profile.userId) {
                 val roomGiftCatalog = VibeCatalogDefaults.defaultGifts
                     .filter { it.active }
                     .associateBy { it.id }
-                giftHistory
-                    .asSequence()
+                giftHistory.asSequence()
                     .filter { transaction ->
                         transaction.recipientId == profile.userId &&
                             transaction.giftId.isNotBlank() &&
@@ -997,56 +996,28 @@ fun ProfileScreen(
                         val catalogGift = roomGiftCatalog[giftId] ?: return@mapNotNull null
                         catalogGift to transactions.sumOf { it.quantity.coerceAtLeast(1L) }
                     }
-                    .sortedByDescending { it.second }
+                    .sortedWith(
+                        compareByDescending<Pair<GiftCatalogItem, Long>> { it.first.coinCost }
+                            .thenByDescending { it.second }
+                    )
+                    .take(5)
             }
             val totalReceivedGiftCount = remember(giftHistory, profile.userId) {
                 giftHistory.asSequence()
                     .filter { it.recipientId == profile.userId && it.giftId.isNotBlank() }
                     .sumOf { it.quantity.coerceAtLeast(1L) }
             }
-            val giftCycle = rememberInfiniteTransition(label = "profile_gift_wall_cycle")
-            val giftCyclePosition by giftCycle.animateFloat(
-                initialValue = 0f,
-                targetValue = receivedGiftWall.size.coerceAtLeast(1).toFloat(),
-                animationSpec = infiniteRepeatable(
-                    animation = tween(
-                        durationMillis = (receivedGiftWall.size.coerceAtLeast(1) * 2200).coerceAtLeast(2200),
-                        easing = LinearEasing
-                    ),
-                    repeatMode = RepeatMode.Restart
-                ),
-                label = "profile_gift_wall_rotation"
-            )
-            val giftPulse by giftCycle.animateFloat(
-                initialValue = 0.94f,
-                targetValue = 1.04f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(850, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "profile_gift_wall_pulse"
-            )
-            val starTwinkle by giftCycle.animateFloat(
+            val sakuraTransition = rememberInfiniteTransition(label = "profile_gift_wall_sakura")
+            val sakuraDrift by sakuraTransition.animateFloat(
                 initialValue = 0f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(700, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "profile_gift_wall_star_twinkle"
-            )
-            val starDrift by giftCycle.animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(2600, easing = LinearEasing),
+                    animation = tween(14000, easing = LinearEasing),
                     repeatMode = RepeatMode.Restart
                 ),
-                label = "profile_gift_wall_star_drift"
+                label = "profile_gift_wall_sakura_drift"
             )
-            val featuredGiftEntry = receivedGiftWall.getOrNull(
-                giftCyclePosition.toInt().coerceIn(0, receivedGiftWall.lastIndex.coerceAtLeast(0))
-            )
+
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -1073,59 +1044,64 @@ fun ProfileScreen(
                         ).padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
-                            val gold = Color(0xFFFFD987)
-                            val points = listOf(
-                                Offset(size.width * .12f, size.height * .22f),
-                                Offset(size.width * .22f, size.height * .76f),
-                                Offset(size.width * .30f, size.height * .22f),
-                                Offset(size.width * .38f, size.height * .78f),
-                                Offset(size.width * .49f, size.height * .38f),
-                                Offset(size.width * .57f, size.height * .18f),
-                                Offset(size.width * .68f, size.height * .82f),
-                                Offset(size.width * .78f, size.height * .30f),
-                                Offset(size.width * .88f, size.height * .24f),
-                                Offset(size.width * .94f, size.height * .72f)
+                            // Soft, low-opacity Sakura petals drifting across the background.
+                            val petalColor = Color(0xFFFFD8E8).copy(alpha = 0.22f)
+                            val flowerCenters = listOf(
+                                Offset(size.width * .12f, ((sakuraDrift * size.height * 1.25f + size.height * .05f) % size.height)),
+                                Offset(size.width * .32f, ((sakuraDrift * size.height * 1.1f + size.height * .48f) % size.height)),
+                                Offset(size.width * .68f, ((sakuraDrift * size.height * 1.18f + size.height * .18f) % size.height)),
+                                Offset(size.width * .88f, ((sakuraDrift * size.height * 1.05f + size.height * .62f) % size.height))
                             )
-                            points.forEachIndexed { index, point ->
-                                val radius = if (index % 3 == 0) 3.5.dp.toPx() else 2.5.dp.toPx()
-                                val phase = (starTwinkle + index * 0.17f) % 1f
-                                val pulse = 0.5f + 0.5f * kotlin.math.sin(phase * 6.28318f)
-                                val alpha = 0.35f + pulse * 0.65f
-                                val driftX = kotlin.math.sin((starDrift * 6.28318f) + index * 1.7f) * 7.dp.toPx()
-                                val driftY = kotlin.math.cos((starDrift * 6.28318f) + index * 1.3f) * 4.dp.toPx()
-                                val animatedPoint = Offset(point.x + driftX, point.y + driftY)
-                                val animatedRadius = radius * (0.75f + pulse * 0.65f)
-                                drawCircle(gold.copy(alpha = alpha * 0.22f), animatedRadius * 2.2f, animatedPoint)
-                                drawCircle(gold.copy(alpha = alpha), animatedRadius, animatedPoint)
-                                drawLine(gold.copy(alpha = alpha * 0.9f), Offset(animatedPoint.x - animatedRadius * 2.8f, animatedPoint.y), Offset(animatedPoint.x + animatedRadius * 2.8f, animatedPoint.y), strokeWidth = 1.2.dp.toPx())
-                                drawLine(gold.copy(alpha = alpha * 0.9f), Offset(animatedPoint.x, animatedPoint.y - animatedRadius * 2.8f), Offset(animatedPoint.x, animatedPoint.y + animatedRadius * 2.8f), strokeWidth = 1.2.dp.toPx())
+                            flowerCenters.forEachIndexed { index, center ->
+                                val radius = (2.2f + (index % 2) * 0.7f).dp.toPx()
+                                repeat(5) { petal ->
+                                    val angle = petal * (2f * Math.PI.toFloat() / 5f)
+                                    val px = center.x + kotlin.math.cos(angle) * radius * 1.35f
+                                    val py = center.y + kotlin.math.sin(angle) * radius * 1.35f
+                                    drawCircle(petalColor, radius, Offset(px, py))
+                                }
+                                drawCircle(Color(0xFFFFE9B7).copy(alpha = 0.20f), radius * 0.48f, center)
                             }
                         }
                         Row(
                             modifier = Modifier.fillMaxSize(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Box(
-                                modifier = Modifier.size(width = 76.dp, height = 60.dp)
-                                    .clip(RoundedCornerShape(13.dp))
-                                    .background(Color(0xFFFFF0F5).copy(alpha = .96f))
-                                    .border(1.dp, Color(0xFFFFD88C), RoundedCornerShape(13.dp)),
+                                modifier = Modifier.width(142.dp).fillMaxHeight(),
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (featuredGiftEntry != null) {
-                                    key(featuredGiftEntry.first.id) {
-                                        GiftCatalogArtwork(
-                                            gift = featuredGiftEntry.first,
-                                            modifier = Modifier.size(58.dp).graphicsLayer {
-                                                scaleX = giftPulse
-                                                scaleY = giftPulse
+                                val fanOffsets = listOf(-42, -23, 0, 23, 42)
+                                val fanScales = listOf(0.58f, 0.76f, 1f, 0.76f, 0.58f)
+                                // Back gifts first, highest-value gift in front at the center.
+                                receivedGiftWall.drop(1).take(4).forEachIndexed { index, entry ->
+                                    GiftCatalogArtwork(
+                                        gift = entry.first,
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .offset(x = fanOffsets[index].dp, y = if (index % 2 == 0) 3.dp else (-2).dp)
+                                            .graphicsLayer {
+                                                scaleX = fanScales[index]
+                                                scaleY = fanScales[index]
+                                                alpha = 0.78f
                                             }
-                                        )
-                                    }
-                                } else {
-                                    Icon(Icons.Filled.CardGiftcard, contentDescription = null, tint = Color(0xFF8B3156), modifier = Modifier.size(35.dp))
+                                    )
                                 }
+                                receivedGiftWall.firstOrNull()?.let { entry ->
+                                    GiftCatalogArtwork(
+                                        gift = entry.first,
+                                        modifier = Modifier.size(58.dp).graphicsLayer {
+                                            scaleX = 1f
+                                            scaleY = 1f
+                                        }
+                                    )
+                                } ?: Icon(
+                                    Icons.Filled.CardGiftcard,
+                                    contentDescription = null,
+                                    tint = Color(0xFF8B3156),
+                                    modifier = Modifier.size(35.dp)
+                                )
                             }
                             Column(
                                 modifier = Modifier.weight(1f),
@@ -1139,20 +1115,12 @@ fun ProfileScreen(
                                     fontWeight = FontWeight.Black,
                                     maxLines = 1
                                 )
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
-                                ) {
-                                    Text("Gifts", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    if (featuredGiftEntry != null) {
-                                        Text(
-                                            "×${formatGiftCount(featuredGiftEntry.second)}",
-                                            color = Color(0xFFFFE8B5),
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.ExtraBold
-                                        )
-                                    }
-                                }
+                                Text(
+                                    "Top 5 Gifts",
+                                    color = Color.White,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
                     }
