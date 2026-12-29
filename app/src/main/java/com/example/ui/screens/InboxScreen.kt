@@ -28,6 +28,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -1484,18 +1488,20 @@ private fun ChatDetailScreen(
         }
     }
     var voiceStatus by remember { mutableStateOf("") }
+    fun startInboxVoiceRecording() {
+        try {
+            val file = java.io.File(voiceContext.cacheDir, "inbox_voice_" + System.currentTimeMillis() + ".m4a")
+            val rec = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(voiceContext) else MediaRecorder()
+            rec.setAudioSource(MediaRecorder.AudioSource.MIC); rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC); rec.setAudioEncodingBitRate(24000); rec.setAudioSamplingRate(22050)
+            rec.setOutputFile(file.absolutePath); rec.prepare(); rec.start()
+            voiceRecorder = rec; voiceFile = file; voiceStart = android.os.SystemClock.elapsedRealtime(); voiceElapsedMs = 0L; voicePaused = false; voiceRecording = true
+            voiceStatus = ""
+        } catch (e: Exception) { voiceStatus = e.localizedMessage ?: "Recording failed." }
+    }
     val voicePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) {
-            try {
-                val file = java.io.File(voiceContext.cacheDir, "inbox_voice_" + System.currentTimeMillis() + ".m4a")
-                val rec = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(voiceContext) else MediaRecorder()
-                rec.setAudioSource(MediaRecorder.AudioSource.MIC); rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-                rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC); rec.setAudioEncodingBitRate(24000); rec.setAudioSamplingRate(22050)
-                rec.setOutputFile(file.absolutePath); rec.prepare(); rec.start()
-                voiceRecorder = rec; voiceFile = file; voiceStart = android.os.SystemClock.elapsedRealtime(); voiceElapsedMs = 0L; voicePaused = false; voiceRecording = true
-                voiceStatus = ""
-            } catch (e: Exception) { voiceStatus = e.localizedMessage ?: "Recording failed." }
-        } else voiceStatus = "Microphone permission is required."
+        if (granted) voiceStatus = "Hold the mic to record a voice note."
+        else voiceStatus = "Microphone permission is required."
     }
     fun stopAndSendVoice() {
         val rec = voiceRecorder ?: return
@@ -2255,9 +2261,43 @@ private fun ChatDetailScreen(
                 IconButton(onClick = { showEmojiPicker = true }, modifier = Modifier.size(44.dp).testTag("chat_emoji_button")) {
                     Icon(Icons.Filled.Face, contentDescription = "Emoji", tint = Color.Black, modifier = Modifier.size(26.dp))
                 }
-                IconButton(onClick = { voicePermission.launch(android.Manifest.permission.RECORD_AUDIO) },
-                    modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).testTag("chat_voice_note_button")) {
-                    Icon(Icons.Filled.Mic, contentDescription = "Record voice note", tint = VibeCyan)
+                Box(
+                    modifier = Modifier.size(48.dp).clip(CircleShape)
+                        .background(if (voiceRecording) VibeCoral.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant)
+                        .testTag("chat_voice_note_button")
+                        .pointerInput(voiceRecording, voiceElapsedMs) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val longPress = awaitLongPressOrCancellation(down.id)
+                                if (longPress != null) {
+                                    val permitted = androidx.core.content.ContextCompat.checkSelfPermission(
+                                        voiceContext, android.Manifest.permission.RECORD_AUDIO
+                                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                                    if (!permitted) {
+                                        voicePermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                                    } else if (!voiceRecording) {
+                                        startInboxVoiceRecording()
+                                    }
+                                    var cancelGesture = false
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (change.position.y < down.position.y - 76.dp.toPx()) cancelGesture = true
+                                        if (!change.pressed) {
+                                            if (voiceRecording) {
+                                                if (cancelGesture) cancelVoiceRecording() else stopAndSendVoice()
+                                            }
+                                            break
+                                        }
+                                        change.consume()
+                                    }
+                                }
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.Mic, contentDescription = "Hold to record, slide up to cancel, release to send",
+                        tint = if (voiceRecording) VibeCoral else VibeCyan)
                 }
                 if (!isOfficialBot) {
                     IconButton(onClick = {
