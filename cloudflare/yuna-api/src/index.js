@@ -363,8 +363,8 @@ async function respondInvite(request, env, uid) {
   }
   statements.push(
     env.DB.prepare("UPDATE relationship_invites SET status = 'ACCEPTED', responded_at = ? WHERE invite_id = ? AND status = 'PENDING'").bind(now, inviteId),
-    env.DB.prepare("UPDATE relationship_pairs SET tag_status = ?, active_tag_type = ?, accepted_tag_type = ?, pending_invite_id = NULL, pending_inviter_id = NULL, pending_invited_to = NULL, updated_at = ? WHERE pair_id = ? AND pending_invite_id = ?")
-      .bind(activated ? "ACTIVE" : "WAITING_FAMILIARITY", activated ? invite.tag_type : null, invite.tag_type, now, invite.pair_id, inviteId)
+    env.DB.prepare("UPDATE relationship_pairs SET tag_status = ?, active_tag_type = ?, accepted_tag_type = ?, ring_id = CASE WHEN ? = 'COUPLE' THEN ? ELSE NULL END, pending_invite_id = NULL, pending_inviter_id = NULL, pending_invited_to = NULL, updated_at = ? WHERE pair_id = ? AND pending_invite_id = ?")
+      .bind(activated ? "ACTIVE" : "WAITING_FAMILIARITY", activated ? invite.tag_type : null, invite.tag_type, invite.tag_type, invite.ring_id || null, now, invite.pair_id, inviteId)
   );
   if (activated) {
     if (invite.tag_type === "COUPLE") {
