@@ -1925,16 +1925,7 @@ fun PublicProfileSheet(
                     PublicProfileStat(value = publicProfileCount(targetUser.followingCount), label = "Following", modifier = Modifier.weight(1f))
                 }
             }
-            if (targetUser.bio.isNotBlank()) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("❝", color = Color(0xFFEA4B9A), fontSize = 27.sp, fontWeight = FontWeight.Black)
-                        Spacer(Modifier.width(7.dp))
-                        Text("Signature", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Text(targetUser.bio, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, modifier = Modifier.padding(start = 12.dp))
-                }
-            }
+
 
 
 
@@ -1958,7 +1949,18 @@ fun PublicProfileSheet(
                 }
             }
 
-            val publicGiftWall = remember(giftHistory, publicGiftTransactions, targetUser.userId) {
+            if (targetUser.bio.isNotBlank()) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("❝", color = Color(0xFFEA4B9A), fontSize = 27.sp, fontWeight = FontWeight.Black)
+                        Spacer(Modifier.width(7.dp))
+                        Text("Signature", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Text(targetUser.bio, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, modifier = Modifier.padding(start = 12.dp))
+                }
+            }
+
+                        val publicGiftWall = remember(giftHistory, publicGiftTransactions, targetUser.userId) {
                 publicGiftTransactions
                     .distinctBy { it.id }
                     .filter { transaction ->
