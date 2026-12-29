@@ -445,7 +445,7 @@ async function firestoreServiceToken(env) {
     iss:account.client_email,scope:"https://www.googleapis.com/auth/datastore",
     aud:account.token_uri || "https://oauth2.googleapis.com/token",iat:now,exp:now+3600
   }));
-  const normalizedPrivateKey = String(account.private_key).replace(/\\n/g, "\n");
+  const normalizedPrivateKey = String(account.private_key).replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").replace(/\r\n/g, "\n").trim();
   const pem = normalizedPrivateKey.split("-----BEGIN PRIVATE KEY-----").join("").split("-----END PRIVATE KEY-----").join("").split(String.fromCharCode(10)).join("").split(String.fromCharCode(13)).join("");
   const keyData = Uint8Array.from(atob(pem),c=>c.charCodeAt(0));
   const key = await crypto.subtle.importKey("pkcs8",keyData,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
