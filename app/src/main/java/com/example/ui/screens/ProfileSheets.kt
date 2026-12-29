@@ -1669,7 +1669,26 @@ fun PublicProfileSheet(
             }
             // Public profile header mirrors the signed-in ProfileScreen geometry:
             // cover, overlapping avatar, country, identity and current progression row.
-            Box(modifier = Modifier.fillMaxWidth().height(310.dp)) {
+            val publicTitleArtworks = mapOf(
+                "boss" to (R.drawable.boss to "Boss"),
+                "diamond_duchess" to (R.drawable.diamond_duchess to "Diamond Duchess"),
+                "elite_ruler" to (R.drawable.elite_ruler to "Elite Ruler"),
+                "pk_king" to (R.drawable.pk_king to "PK King"),
+                "pk_queen" to (R.drawable.pk_queen to "PK Queen"),
+                "pure_love" to (R.drawable.pure_love to "Pure Love"),
+                "royal_phantom" to (R.drawable.royal_phantom to "Royal Phantom"),
+                "singer" to (R.drawable.singer to "Singer"),
+                "super_rich" to (R.drawable.super_rich to "Super Rich"),
+                "vibe_master" to (R.drawable.vibe_master to "Vibe Master"),
+                "vip_member" to (R.drawable.vip_member to "VIP Member")
+            )
+            val publicEquippedTitles = targetUser.equippedTitleIds
+                .map { it.trim().lowercase() }
+                .distinct()
+                .mapNotNull { publicTitleArtworks[it] }
+                .take(6)
+            val publicTitleRows = (publicEquippedTitles.size + 2) / 3
+            Box(modifier = Modifier.fillMaxWidth().height(310.dp + (publicTitleRows * 40).dp)) {
                 Box(Modifier.fillMaxWidth().height(142.dp)) {
                     when {
                         usesFirestoreCover && firestoreCoverBitmap != null -> AsyncImage(
@@ -1744,6 +1763,35 @@ fun PublicProfileSheet(
                         val publicCharmLevel = com.example.data.model.CharmProgression.levelFor(publicCharms)
                         if (publicCharmLevel > 0) {
                             CharmProfileBanner(level = publicCharmLevel.toInt(), totalCharms = publicCharms)
+                        }
+                    }
+                    if (publicEquippedTitles.isNotEmpty()) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, end = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                        ) {
+                            publicEquippedTitles.chunked(3).forEach { titleRow ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    titleRow.forEach { (artwork, titleName) ->
+                                        Box(
+                                            modifier = Modifier.weight(1f).height(38.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Image(
+                                                painter = painterResource(artwork),
+                                                contentDescription = titleName,
+                                                modifier = Modifier.fillMaxWidth().height(38.dp),
+                                                contentScale = ContentScale.FillBounds
+                                            )
+                                        }
+                                    }
+                                    repeat(3 - titleRow.size) { Spacer(Modifier.weight(1f)) }
+                                }
+                            }
                         }
                     }
                     if (targetUser.profileTags.isNotEmpty()) {
