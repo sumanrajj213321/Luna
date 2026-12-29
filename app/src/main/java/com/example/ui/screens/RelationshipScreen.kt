@@ -645,6 +645,15 @@ fun RelationshipScreen(
                 ) {
                     Text(if (selectedTagType == "COUPLE" && activeRelationships.any { it.tagType == "COUPLE" }) "Couple Active" else "Invite " + selectedTagLabel)
                 }
+                OutlinedButton(
+                    onClick = {
+                        purchaseRingId = if ("butterfly_love" in ownedRingIds && "new_cp_ring" !in ownedRingIds) "new_cp_ring" else "butterfly_love"
+                        statusMessage = ""
+                        showRingPurchase = true
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !purchasingRing
+                ) { Text(if (ownedRingIds.isEmpty()) "Open Ring Shop" else "Buy Another Ring") }
             }
         }
         if (statusMessage.isNotBlank()) {
@@ -657,10 +666,10 @@ fun RelationshipScreen(
     if (showRingPurchase) {
         AlertDialog(
             onDismissRequest = { if (!purchasingRing) showRingPurchase = false },
-            title = { Text("Ring Required", fontWeight = FontWeight.Bold) },
+            title = { Text("Couple Ring Shop", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("You need to purchase a ring before sending an invitation.")
+                    Text("Choose a ring to purchase. You can own multiple rings and select one for each Couple invitation.")
                     AsyncImage(
                         model = if (purchaseRingId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring,
                         contentDescription = if (purchaseRingId == "new_cp_ring") "New CP Ring" else "Butterfly Love ring",
