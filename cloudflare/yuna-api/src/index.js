@@ -118,14 +118,12 @@ async function syncRelationshipGift(request, env) {
       env.DB.prepare(
         `INSERT INTO relationship_links (user_id, partner_id, tag_type, ring_id, started_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?)
-         ON CONFLICT(user_id) DO UPDATE SET partner_id = excluded.partner_id,
-          tag_type = excluded.tag_type, ring_id = excluded.ring_id, updated_at = excluded.updated_at`
+         ON CONFLICT(user_id, partner_id, tag_type) DO UPDATE SET ring_id = excluded.ring_id, updated_at = excluded.updated_at`
       ).bind(userA, userB, activeType, ringId || null, now, now),
       env.DB.prepare(
         `INSERT INTO relationship_links (user_id, partner_id, tag_type, ring_id, started_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?)
-         ON CONFLICT(user_id) DO UPDATE SET partner_id = excluded.partner_id,
-          tag_type = excluded.tag_type, ring_id = excluded.ring_id, updated_at = excluded.updated_at`
+         ON CONFLICT(user_id, partner_id, tag_type) DO UPDATE SET ring_id = excluded.ring_id, updated_at = excluded.updated_at`
       ).bind(userB, userA, activeType, ringId || null, now, now),
       env.DB.prepare(
         `INSERT INTO relationship_public_tags
@@ -370,9 +368,9 @@ async function respondInvite(request, env, uid) {
   );
   if (activated) {
     statements.push(
-      env.DB.prepare("INSERT INTO relationship_links (user_id, partner_id, tag_type, ring_id, started_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET partner_id = excluded.partner_id, tag_type = excluded.tag_type, ring_id = excluded.ring_id, started_at = excluded.started_at, updated_at = excluded.updated_at")
+      env.DB.prepare("INSERT INTO relationship_links (user_id, partner_id, tag_type, ring_id, started_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(user_id, partner_id, tag_type) DO UPDATE SET ring_id = excluded.ring_id, started_at = excluded.started_at, updated_at = excluded.updated_at")
         .bind(invite.user_a, invite.user_b, invite.tag_type, invite.ring_id, now, now),
-      env.DB.prepare("INSERT INTO relationship_links (user_id, partner_id, tag_type, ring_id, started_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET partner_id = excluded.partner_id, tag_type = excluded.tag_type, ring_id = excluded.ring_id, started_at = excluded.started_at, updated_at = excluded.updated_at")
+      env.DB.prepare("INSERT INTO relationship_links (user_id, partner_id, tag_type, ring_id, started_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(user_id, partner_id, tag_type) DO UPDATE SET ring_id = excluded.ring_id, started_at = excluded.started_at, updated_at = excluded.updated_at")
         .bind(invite.user_b, invite.user_a, invite.tag_type, invite.ring_id, now, now),
       env.DB.prepare(
         `INSERT INTO relationship_public_tags
