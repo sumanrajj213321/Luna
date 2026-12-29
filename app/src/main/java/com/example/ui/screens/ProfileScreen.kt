@@ -373,7 +373,31 @@ fun ProfileScreen(
     var linkedPartnerName by remember(profile.userId) { mutableStateOf("") }
     var linkedPartnerAvatar by remember(profile.userId) { mutableStateOf("") }
     var linkedTagType by remember(profile.userId) { mutableStateOf("") }
-    var allRelationshipTags by remember(profile.userId) { mutableStateOf<List<Map<String, String>>>(emptyList()) }
+    val relationshipViewerId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+    val cachedRelationshipTags = remember(profile.userId, relationshipViewerId) {
+        com.example.tagsspace.data.BffSpaceRepository()
+            .readCachedPublicTags(profileContext, relationshipViewerId, profile.userId)
+            .map { tag ->
+                mapOf(
+                    "partnerId" to tag.userId,
+                    "partnerName" to tag.name,
+                    "partnerAvatarUrl" to tag.avatarUrl,
+                    "tagType" to when (tag.bondType) {
+                        BondType.CP -> "COUPLE"
+                        BondType.BRO -> "BRO"
+                        BondType.BESTIE -> "BESTIE"
+                        BondType.CONFIDENT, BondType.LUCKY -> "CONFIDANT"
+                    },
+                    "pairId" to tag.id,
+                    "tagPairId" to tag.id,
+                    "familiarityPoints" to tag.intimacyPoints.toString(),
+                    "daysTogether" to tag.daysTogether.toString()
+                )
+            }
+    }
+    var allRelationshipTags by remember(profile.userId, relationshipViewerId) {
+        mutableStateOf(cachedRelationshipTags)
+    }
     var showAllRelationshipTags by remember(profile.userId) { mutableStateOf(false) }
     var selectedFeaturedPartnerId by remember(profile.userId) { mutableStateOf("") }
     var relationshipFeatureStatus by remember(profile.userId) { mutableStateOf("") }
@@ -383,12 +407,12 @@ fun ProfileScreen(
     // Load every profile's relationship preview from one authenticated D1 response.
     // Avoid the old Firestore listener + one partner-profile read per card, which
     // caused public profile cards to appear several seconds late and one-by-one.
-    LaunchedEffect(profile.userId) {
-        val viewerId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+    LaunchedEffect(profile.userId, relationshipViewerId) {
+        val viewerId = relationshipViewerId
         if (viewerId.isNotBlank() && profile.userId.isNotBlank()) {
             runCatching {
                 com.example.tagsspace.data.BffSpaceRepository()
-                    .loadPublicTags(viewerId, profile.userId)
+                    .loadPublicTags(profileContext, viewerId, profile.userId, forceRefresh = true)
             }.onSuccess { tags ->
                 val mapped = tags.map { tag ->
                     mapOf(
@@ -416,11 +440,7 @@ fun ProfileScreen(
                 linkedPartnerAvatar = featured?.get("partnerAvatarUrl").orEmpty()
                 linkedTagType = featured?.get("tagType").orEmpty()
             }.onFailure {
-                allRelationshipTags = emptyList()
-                linkedPartnerId = ""
-                linkedPartnerName = ""
-                linkedPartnerAvatar = ""
-                linkedTagType = ""
+                // Keep the last persisted cards visible if the network is slow or unavailable.
             }
         }
     }
