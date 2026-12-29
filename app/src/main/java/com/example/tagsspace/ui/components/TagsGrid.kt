@@ -61,7 +61,8 @@ fun TagsGrid(
                         level = tag.level,
                         bondType = tag.bondType,
                         intimacyPoints = tag.intimacyPoints,
-                        title = tag.bondType.label
+                        title = tag.bondType.label,
+                        ringId = tag.ringId
                     ),
                     onClick = { onTagClick(tag) }
                 )
@@ -271,7 +272,7 @@ fun TagCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            painter = painterResource(id = com.example.R.drawable.butterfly_love_ring),
+                            painter = painterResource(id = if (tag.ringId == "new_cp_ring") com.example.R.drawable.new_cp_ring else com.example.R.drawable.butterfly_love_ring),
                             contentDescription = "Equipped Couple ring",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.size(54.dp)
