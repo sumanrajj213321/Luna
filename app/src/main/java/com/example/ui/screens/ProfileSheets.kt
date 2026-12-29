@@ -46,6 +46,10 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.onFocusChanged
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -196,6 +200,8 @@ fun EditProfileSheet(
         mutableStateOf(if (profile.age > 0L) profile.age.toString() else "")
     }
     var ageError by remember { mutableStateOf<String?>(null) }
+    val ageBringIntoViewRequester = remember { BringIntoViewRequester() }
+    val ageScrollScope = rememberCoroutineScope()
     var saveError by remember { mutableStateOf<String?>(null) }
     var isSaving by remember { mutableStateOf(false) }
     var showAge by remember(profile.showAge) { mutableStateOf(profile.showAge) }
@@ -490,11 +496,22 @@ fun EditProfileSheet(
                 supportingText = ageError?.let { err -> { Text(err) } },
                 modifier = Modifier
                     .fillMaxWidth()
+                    .bringIntoViewRequester(ageBringIntoViewRequester)
+                    .onFocusChanged { focusState ->
+                        if (focusState.isFocused) {
+                            ageScrollScope.launch {
+                                delay(180)
+                                ageBringIntoViewRequester.bringIntoView()
+                            }
+                        }
+                    }
                     .testTag("edit_profile_age_input")
             )
 
 
-            Spacer(modifier = Modifier.height(16.dp))
+            // Keep a generous scroll tail so the age field can always move
+            // above the keyboard/navigation area, even when it is the last field.
+            Spacer(modifier = Modifier.height(140.dp))
                 }
 
             }
