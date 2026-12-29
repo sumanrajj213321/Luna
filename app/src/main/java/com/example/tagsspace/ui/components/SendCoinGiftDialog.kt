@@ -8,8 +8,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,6 +23,8 @@ import com.example.data.model.VibeCatalogDefaults
 import com.example.tagsspace.model.CoinGift
 import com.example.tagsspace.theme.BondThemes
 import com.example.ui.components.GiftCatalogArtwork
+import com.example.ui.components.VibeCoinIcon
+import com.example.ui.util.formatCoinBalance
 import kotlinx.coroutines.launch
 
 @Composable
@@ -79,10 +79,10 @@ fun SendCoinGiftDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
-                    Icon(Icons.Default.MonetizationOn, contentDescription = null, tint = Color(0xFFB45309))
+                    VibeCoinIcon(modifier = Modifier.size(30.dp))
                     Column {
                         Text("COIN BALANCE", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB45309))
-                        Text(BondThemes.formatIntimacyNumber(userCoinBalance), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF92400E))
+                        Text(formatCoinBalance(userCoinBalance), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF92400E))
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
