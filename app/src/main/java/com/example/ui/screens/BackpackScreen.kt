@@ -81,7 +81,10 @@ fun BackpackScreen(
                 familyGifts = snapshot?.documents?.map { doc -> (doc.data ?: emptyMap<String, Any>()) + ("_bagItemId" to doc.id) }?.filter { ((it["quantity"] as? Number)?.toLong() ?: 0L) > 0L } ?: emptyList()
             }
             dailyRegistration = userRef.collection("dailyGiftBag").addSnapshotListener { snapshot, _ ->
-                dailyGifts = snapshot?.documents?.map { doc -> (doc.data ?: emptyMap<String, Any>()) + ("_bagItemId" to doc.id) } ?: emptyList()
+                val now = com.google.firebase.Timestamp.now()
+                dailyGifts = snapshot?.documents?.map { doc -> (doc.data ?: emptyMap<String, Any>()) + ("_bagItemId" to doc.id) }
+                    ?.filter { (it["expiresAt"] as? com.google.firebase.Timestamp)?.let { expiry -> expiry > now } == true }
+                    ?: emptyList()
             }
         }
         onDispose { familyRegistration?.remove(); dailyRegistration?.remove() }
@@ -177,6 +180,10 @@ fun BackpackScreen(
                             Text(gift["giftName"]?.toString() ?: "Mystery Gift", style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
                             Text("Value: ${gift["coinValue"] ?: 0}", style = MaterialTheme.typography.bodySmall)
                             Text("Qty: ${gift["quantity"] ?: 1}", style = MaterialTheme.typography.bodySmall)
+                            (gift["expiresAt"] as? com.google.firebase.Timestamp)?.let { expiry ->
+                                val remainingDays = (((expiry.toDate().time - System.currentTimeMillis()).coerceAtLeast(0L)) / 86_400_000L) + 1L
+                                Text("Expires in ${remainingDays} day(s)", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                            }
                         }
                     }
                 }
