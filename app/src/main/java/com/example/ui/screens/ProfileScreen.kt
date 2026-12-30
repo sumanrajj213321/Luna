@@ -936,8 +936,7 @@ fun ProfileScreen(
                     TagsGrid(
                         tags = relationshipTags,
                         onTagClick = onOpenRelationshipTag,
-                        animateCoupleRing = true,
-                        compactCards = true
+                        animateCoupleRing = true
                     )
                 }
             }
