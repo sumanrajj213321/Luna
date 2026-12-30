@@ -1954,7 +1954,7 @@ fun PublicProfileSheet(
                         modifier = Modifier.clickable(onClick = onViewAllRelationshipTags))
                 }
                 if (publicRelationshipTags.isNotEmpty()) {
-                    TagsGrid(tags = publicRelationshipTags, onTagClick = onOpenRelationshipTag, compactCards = true)
+                    TagsGrid(tags = publicRelationshipTags, onTagClick = onOpenRelationshipTag)
                 } else {
                     Text(
                         "No active tags yet. Open BFF Space to create a bond.",
