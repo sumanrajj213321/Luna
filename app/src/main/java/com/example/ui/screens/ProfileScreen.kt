@@ -215,6 +215,7 @@ fun ProfileScreen(
     onSignOut: () -> Unit,
     onOpenShop: () -> Unit = {},
     onOpenRelationships: () -> Unit = {},
+    onOpenRelationshipTag: (BondTag) -> Unit = {},
     onViewAllRelationshipTags: () -> Unit = {},
     onOpenCharmLevels: () -> Unit = {},
     onOpenAllRooms: () -> Unit = {},
@@ -933,7 +934,7 @@ fun ProfileScreen(
                 } else {
                     TagsGrid(
                         tags = relationshipTags,
-                        onTagClick = { onOpenRelationships() },
+                        onTagClick = onOpenRelationshipTag,
                         animateCoupleRing = true
                     )
                 }
