@@ -37,7 +37,7 @@ fun SendCoinGiftDialog(
     onSendGift: suspend (CoinGift) -> Unit,
     onDismiss: () -> Unit,
     bagGifts: List<BagGiftItem> = emptyList(),
-    onSendBagGift: suspend (BagGiftItem) -> Unit = {}
+    onSendBagGift: (suspend (BagGiftItem) -> Unit)? = null
 ) {
     val catalog = remember {
         VibeCatalogDefaults.defaultGifts.map { item ->
@@ -181,7 +181,7 @@ fun SendCoinGiftDialog(
         },
         confirmButton = {
             Button(
-                enabled = (selectedGift != null || selectedBagGift != null) && !isSending && (selectedBagGift != null || userCoinBalance >= (selectedGift?.coinCost ?: Long.MAX_VALUE)),
+                enabled = (selectedGift != null || (selectedBagGift != null && onSendBagGift != null)) && !isSending && (selectedBagGift != null || userCoinBalance >= (selectedGift?.coinCost ?: Long.MAX_VALUE)),
                 onClick = {
                     val item = selectedGift
                     val bagItem = selectedBagGift
@@ -190,7 +190,7 @@ fun SendCoinGiftDialog(
                         isSending = true
                         errorMessage = null
                         try {
-                            if (bagItem != null) onSendBagGift(bagItem) else {
+                            if (bagItem != null) (onSendBagGift ?: return@launch)(bagItem) else {
                                 val gift = item ?: return@launch
                                 onSendGift(CoinGift(
                                     id = gift.id, name = gift.name, emoji = gift.emoji,
