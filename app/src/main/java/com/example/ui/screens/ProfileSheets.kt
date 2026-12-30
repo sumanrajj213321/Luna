@@ -2121,7 +2121,7 @@ fun PublicProfileSheet(
                     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         items(ownedRooms, key = { it.id }) { ownedRoom ->
                             Surface(
-                                modifier = Modifier.size(88.dp).clickable { onJoinUserRoom(ownedRoom) },
+                                modifier = Modifier.fillMaxWidth().height(142.dp).clickable { onJoinUserRoom(ownedRoom) },
                                 shape = RoundedCornerShape(11.dp),
                                 color = MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(1.dp, Color(0xFF8C72C8).copy(alpha = 0.25f))
