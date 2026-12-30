@@ -28,12 +28,17 @@ import com.example.ui.util.formatCoinBalance
 import kotlinx.coroutines.launch
 
 @Composable
+data class BagGiftItem(val id: String, val name: String, val coinValue: Long, val expiresLabel: String)
+
+@Composable
 fun SendCoinGiftDialog(
     partnerName: String,
     userCoinBalance: Long,
     onTopUpCoins: () -> Unit,
     onSendGift: suspend (CoinGift) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    bagGifts: List<BagGiftItem> = emptyList(),
+    onSendBagGift: suspend (BagGiftItem) -> Unit = {}
 ) {
     val catalog = remember {
         VibeCatalogDefaults.defaultGifts.map { item ->
@@ -48,12 +53,14 @@ fun SendCoinGiftDialog(
             )
         }
     }
-    val categories = remember(catalog) { listOf("All") + catalog.map { it.category }.distinct() }
+    val categories = remember(catalog, bagGifts) { listOf("All") + catalog.map { it.category }.distinct() + if (bagGifts.isNotEmpty()) listOf("Bag") else emptyList() }
     var selectedCategory by remember { mutableStateOf("All") }
     val visibleGifts = remember(catalog, selectedCategory) {
-        if (selectedCategory == "All") catalog else catalog.filter { it.category == selectedCategory }
+        if (selectedCategory == "All") catalog else if (selectedCategory == "Bag") emptyList() else catalog.filter { it.category == selectedCategory }
     }
+    val visibleBagGifts = if (selectedCategory == "Bag") bagGifts else emptyList()
     var selectedGift by remember { mutableStateOf(catalog.firstOrNull()) }
+    var selectedBagGift by remember { mutableStateOf<BagGiftItem?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isSending by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -111,6 +118,32 @@ fun SendCoinGiftDialog(
                     Text(errorMessage.orEmpty(), color = Color(0xFFDC2626), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
                 }
+                if (selectedCategory == "Bag") {
+                    if (visibleBagGifts.isEmpty()) {
+                        Text("No daily gifts available", color = Color(0xFF6B6478), modifier = Modifier.padding(16.dp))
+                    } else {
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(3),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 190.dp, max = 340.dp),
+                            verticalArrangement = Arrangement.spacedBy(9.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(visibleBagGifts, key = { it.id }) { gift ->
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                        .background(Color.White).border(1.dp, Color(0xFFE5DCEC), RoundedCornerShape(14.dp))
+                                        .clickable { selectedBagGift = gift; selectedGift = null; errorMessage = null }
+                                        .padding(6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(gift.name, color = Color(0xFF29243A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text("${BondThemes.formatIntimacyNumber(gift.coinValue)} coins", color = Color(0xFFB45309), fontSize = 9.sp)
+                                    Text("Expires ${gift.expiresLabel}", color = Color(0xFFDC2626), fontSize = 8.sp)
+                                }
+                            }
+                        }
+                    }
+                } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 190.dp, max = 340.dp),
@@ -144,25 +177,27 @@ fun SendCoinGiftDialog(
                         }
                     }
                 }
+                }
             }
         },
         confirmButton = {
             Button(
-                enabled = selectedGift != null && !isSending && userCoinBalance >= (selectedGift?.coinCost ?: Long.MAX_VALUE),
+                enabled = (selectedGift != null || selectedBagGift != null) && !isSending && (selectedBagGift != null || userCoinBalance >= (selectedGift?.coinCost ?: Long.MAX_VALUE)),
                 onClick = {
-                    val item = selectedGift ?: return@Button
+                    val item = selectedGift
+                    val bagItem = selectedBagGift
+                    if (item == null && bagItem == null) return@Button
                     scope.launch {
                         isSending = true
                         errorMessage = null
                         try {
-                            onSendGift(CoinGift(
-                                id = item.id,
-                                name = item.name,
-                                emoji = item.emoji,
-                                coinCost = item.coinCost,
-                                intimacyGain = item.coinCost,
-                                imageUrl = ""
-                            ))
+                            if (bagItem != null) onSendBagGift(bagItem) else {
+                                val gift = item ?: return@launch
+                                onSendGift(CoinGift(
+                                    id = gift.id, name = gift.name, emoji = gift.emoji,
+                                    coinCost = gift.coinCost, intimacyGain = gift.coinCost, imageUrl = ""
+                                ))
+                            }
                             onDismiss()
                         } catch (e: Exception) {
                             errorMessage = e.localizedMessage ?: "Gift could not be sent. Please try again."
