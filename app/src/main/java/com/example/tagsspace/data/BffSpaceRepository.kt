@@ -634,16 +634,18 @@ class BffSpaceRepository {
         val user = FirebaseAuth.getInstance().currentUser ?: error("Please sign in again.")
         check(user.uid == currentUserId) { "Couple cover identity mismatch." }
         val safePair = coupleId.replace(Regex("[^A-Za-z0-9_-]"), "_")
-        // Use the project's configured Firebase Storage bucket explicitly. The
-        // default app bucket can otherwise resolve to a stale/nonexistent location
-        // on installations where Storage was initialized separately.
-        val storage = FirebaseStorage.getInstance("gs://vibeplay-anshu.firebasestorage.app")
-        val fileRef = storage.reference
-            .child("profile-covers/$currentUserId/couple_$safePair.jpg")
-        val uploadSnapshot = fileRef.putFile(imageUri).await()
-        check(uploadSnapshot.metadata != null) { "Cover upload did not return file metadata." }
-        // Confirm that the object is visible before requesting its download URL.
-        fileRef.metadata.await()
+        // Use the bucket configured by google-services.json instead of a hard-coded
+        // bucket URL, and a unique object name so old cached/deleted cover objects
+        // cannot leave a stale download token behind.
+        val storage = FirebaseStorage.getInstance()
+        val objectName = "couple_${safePair}_${java.util.UUID.randomUUID()}.jpg"
+        val fileRef = storage.reference.child("profile-covers/$currentUserId/$objectName")
+        val uploadSnapshot = fileRef.putFile(
+            imageUri,
+            com.google.firebase.storage.storageMetadata { contentType = "image/jpeg" }
+        ).await()
+        val uploadedMetadata = uploadSnapshot.metadata ?: fileRef.metadata.await()
+        check(uploadedMetadata.sizeBytes > 0L) { "Uploaded cover image is empty." }
         val downloadUrl = fileRef.downloadUrl.await().toString()
         check(downloadUrl.startsWith("https://")) { "Firebase Storage returned an invalid cover URL." }
         val token = user.getIdToken(false).await().token ?: error("Could not verify your session.")
