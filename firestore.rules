@@ -1164,9 +1164,11 @@ service cloud.firestore {
       match /dailyGiftBag/{bagItemId} {
         allow read: if isSignedIn() && request.auth.uid == userId;
         allow create: if isSignedIn() && request.auth.uid == userId &&
-          request.resource.data.keys().hasOnly(['giftId', 'giftName', 'coinValue', 'quantity', 'source', 'claimDay', 'claimedAt']) &&
-          request.resource.data.giftId in ['gift_enchanted_heart', 'gift_sakura_moon', 'gift_royal_romance', 'gift_royal_cruise', 'gift_ocean_mermaid', 'gift_royal_vows', 'gift_eternal_trinity'] &&
-          request.resource.data.coinValue in [50000, 52000, 55000, 69999, 70000, 99999, 180000] &&
+          request.resource.data.keys().hasOnly(['giftId', 'giftName', 'coinValue', 'quantity', 'source', 'claimDay', 'claimedAt', 'expiresAt']) &&
+          request.resource.data.giftId in ['gift_royal_romance', 'gift_royal_cruise', 'gift_ocean_mermaid', 'gift_royal_vows', 'gift_eternal_trinity'] &&
+          request.resource.data.coinValue in [55000, 69999, 70000, 99999, 180000] &&
+          request.resource.data.expiresAt is timestamp &&
+          request.resource.data.expiresAt == request.time + duration.value(7, 'd') &&
           request.resource.data.quantity == 1 &&
           request.resource.data.source == 'DAILY_LOGIN_DAY_7' &&
           request.resource.data.claimDay is string &&
