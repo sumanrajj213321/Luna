@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 import com.example.tagsspace.model.CoinGift
 import com.example.tagsspace.model.CoupleHomeData
 import com.example.tagsspace.model.GiftItem
@@ -66,6 +67,7 @@ fun CoupleHomeScreen(
 ) {
     BackHandler { onBack() }
 
+    val screenScope = rememberCoroutineScope()
     var selectedTab by remember { mutableStateOf(CoupleHomeTab.RING_BOX) }
     var ringsList by remember(data.rings) { mutableStateOf(data.rings) }
     var showSendGiftDialog by remember { mutableStateOf(false) }
@@ -418,7 +420,7 @@ fun CoupleHomeScreen(
                                                 }
                                                 // Persist the equipped ring so every Couple Home/profile
                                                 // surface resolves the same active ring after refresh.
-                                                LaunchedEffect(ring.id) {
+                                                screenScope.launch {
                                                     runCatching { onEquipRing(ring.id) }
                                                 }
                                             }
