@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import com.example.util.safeUserErrorMessage
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -189,7 +190,7 @@ fun DailyLoginRewardDialog(
                             onClaim { result ->
                                 claiming = false
                                 result.onSuccess { (_, coins) -> playRewardClaimSound(context); onClaimed(coins.toInt()) }
-                                    .onFailure { errorText = it.localizedMessage ?: "Unable to claim. Please try again." }
+                                    .onFailure { errorText = safeUserErrorMessage(it.localizedMessage, "Unable to claim. Please try again.") }
                             }
                         }
                     },
