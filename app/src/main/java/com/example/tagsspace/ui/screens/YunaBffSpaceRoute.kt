@@ -206,7 +206,7 @@ fun YunaBffSpaceRoute(
                 onCoverSelected = { uri ->
                     scope.launch {
                         try { coupleCoverUrl = repository.uploadAndSaveCoupleCover(userId, coupleTag.id, uri) }
-                        catch (e: Exception) { error = e.localizedMessage ?: "Could not save cover." }
+                        catch (e: Exception) { error = safeUserErrorMessage(e.localizedMessage, "Could not save cover. Please try again.") }
                     }
                 },
                 onBack = { showCoupleHome = false }
