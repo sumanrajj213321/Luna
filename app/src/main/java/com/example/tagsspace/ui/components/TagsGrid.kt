@@ -73,29 +73,30 @@ fun TagsGrid(
         }
         return
     }
-    // 2 columns layout using Column and Rows, matching the All-tags screen reference.
-    val chunkedTags = tags.chunked(2)
+    // Three cards per row so all three profile relationship cards fit together.
+    val chunkedTags = tags.chunked(3)
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         chunkedTags.forEach { rowTags ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 rowTags.forEach { tag ->
                     Box(modifier = Modifier.weight(1f)) {
-                        TagCard(tag = tag, onClick = { onTagClick(tag) }, animateCoupleRing = animateCoupleRing)
+                        TagCard(
+                            tag = tag,
+                            onClick = { onTagClick(tag) },
+                            animateCoupleRing = animateCoupleRing
+                        )
                     }
                 }
-                // Fill the second column when the final row has one card.
-                val remaining = 2 - rowTags.size
-                if (remaining > 0) {
-                    repeat(remaining) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
+                val remaining = 3 - rowTags.size
+                repeat(remaining) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
