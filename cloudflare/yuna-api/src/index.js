@@ -882,7 +882,13 @@ export default {
           } else if (![409, 412].includes(commitResponse.status)) {
             const failureBody = await commitResponse.text();
             console.error("Couple gift Firestore commit rejected", commitResponse.status, failureBody.slice(0, 1200));
-            return json({ error: "Gift payment could not be confirmed (wallet service " + commitResponse.status + "). Please refresh and try again." }, 409);
+            let serviceMessage = "";
+            try {
+              const parsedFailure = JSON.parse(failureBody);
+              serviceMessage = typeof parsedFailure.error?.message === "string" ? parsedFailure.error.message.slice(0, 240) : "";
+            } catch {}
+            return json({ error: "Gift payment could not be confirmed (wallet service " + commitResponse.status + ")." +
+              (serviceMessage ? " " + serviceMessage : " Please refresh and try again.") }, 409);
           }
         }
         if (!paymentConfirmed) {
