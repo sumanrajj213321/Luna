@@ -995,6 +995,25 @@ private fun AuthenticatedVibePlayApp(
                                         startOnTagsList = true
                                     )
                                 }
+                                composable("bff_profile_tags/{profileUserId}") { entry ->
+                                    val profileUserId = entry.arguments?.getString("profileUserId").orEmpty()
+                                    YunaBffSpaceRoute(
+                                        userId = profileUserId,
+                                        onBack = { navController.popBackStack() },
+                                        onOpenRelationshipInvites = { },
+                                        startOnTagsList = true
+                                    )
+                                }
+                                composable("bff_profile/{profileUserId}/tag/{tagId}") { entry ->
+                                    val profileUserId = entry.arguments?.getString("profileUserId").orEmpty()
+                                    val tagId = entry.arguments?.getString("tagId")
+                                    YunaBffSpaceRoute(
+                                        userId = profileUserId,
+                                        onBack = { navController.popBackStack() },
+                                        onOpenRelationshipInvites = { },
+                                        initialSelectedTagId = tagId
+                                    )
+                                }
 
                                 composable("relationships") {
                                     RelationshipScreen(
@@ -1221,6 +1240,16 @@ private fun AuthenticatedVibePlayApp(
                     },
                     onBlockUser = { viewModel.toggleBlockUser(target.userId, block = true) },
                     onInspectUserById = inspectUserById,
+                    onOpenRelationshipTag = { tag ->
+                        inspectedUser = null
+                        viewModel.clearInspectedUser()
+                        navController.navigate("bff_profile/${target.userId}/tag/${tag.id}")
+                    },
+                    onViewAllRelationshipTags = {
+                        inspectedUser = null
+                        viewModel.clearInspectedUser()
+                        navController.navigate("bff_profile_tags/${target.userId}")
+                    },
                     onSubmitReport = { reason, details ->
                         viewModel.submitReport(currentUser, "USER", target.userId, target.username, reason, details)
                     }
