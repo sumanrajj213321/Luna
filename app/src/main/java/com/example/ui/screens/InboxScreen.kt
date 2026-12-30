@@ -4199,7 +4199,7 @@ fun FamilyInboxChatScreen(
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { showFamilyEmojiPicker = true }, enabled = !sending) {
+            IconButton(onClick = { messageText = messageText + "😊" }, enabled = !sending) {
                 Icon(Icons.Default.Face, contentDescription = "Emoji", tint = Color.Black)
             }
             OutlinedTextField(value = messageText, onValueChange = { messageText = it.take(1000) },
