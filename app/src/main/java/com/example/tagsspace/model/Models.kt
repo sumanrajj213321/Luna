@@ -13,7 +13,8 @@ data class BondUser(
     val name: String,
     val avatarUrl: String,
     val initials: String = name.take(1).uppercase(),
-    val badgeTitle: String? = null
+    val badgeTitle: String? = null,
+    val gender: String = ""
 )
 
 data class BondTag(
@@ -29,7 +30,8 @@ data class BondTag(
     val daysTogether: Int,
     val isTopLevel: Boolean = false,
     val note: String? = null,
-    val ringId: String? = null
+    val ringId: String? = null,
+    val partnerGender: String = ""
 )
 
 data class ExclusiveBond(
