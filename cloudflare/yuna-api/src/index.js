@@ -867,6 +867,28 @@ export default {
         const coinBalance = walletField?.integerValue ?? walletField?.doubleValue ?? walletField?.stringValue ?? null;
         return json({ coinBalance: coinBalance === null ? null : String(coinBalance), rings: (rings.results || []).map(row => row.ring_id) });
       }
+      if (request.method === "POST" && url.pathname === "/v1/bff/rings/equip") {
+        let body;
+        try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+        const coupleId = typeof body.coupleId === "string" ? body.coupleId.trim() : "";
+        const ringId = typeof body.ringId === "string" ? body.ringId.trim() : "";
+        if (!coupleId || !ringId || ringId.length > 120) return json({ error: "Invalid ring selection." }, 400);
+        const pair = await env.DB.prepare(
+          "SELECT pair_id FROM relationship_pairs WHERE pair_id = ? AND (user_a = ? OR user_b = ?) AND tag_status = 'ACTIVE' AND active_tag_type = 'COUPLE' LIMIT 1"
+        ).bind(coupleId, uid, uid).first();
+        if (!pair) return json({ error: "Active Couple relationship not found." }, 403);
+        const owned = await env.DB.prepare(
+          "SELECT ring_id FROM user_relationship_rings WHERE user_id = ? AND ring_id = ? LIMIT 1"
+        ).bind(uid, ringId).first();
+        if (!owned) return json({ error: "This ring is not in your collection." }, 403);
+        await env.DB.prepare(
+          "UPDATE relationship_pairs SET ring_id = ?, updated_at = ? WHERE pair_id = ? AND (user_a = ? OR user_b = ?)"
+        ).bind(ringId, Math.floor(Date.now() / 1000), pair.pair_id, uid, uid).run();
+        await env.DB.prepare(
+          "UPDATE relationship_links SET ring_id = ?, updated_at = ? WHERE tag_type = 'COUPLE' AND ((user_id = ? AND partner_id = (SELECT CASE WHEN user_a = ? THEN user_b ELSE user_a END FROM relationship_pairs WHERE pair_id = ?)) OR (user_id = (SELECT CASE WHEN user_a = ? THEN user_b ELSE user_a END FROM relationship_pairs WHERE pair_id = ?) AND partner_id = ?))"
+        ).bind(ringId, Math.floor(Date.now() / 1000), uid, uid, pair.pair_id, uid, pair.pair_id, uid).run();
+        return json({ ok: true, ringId });
+      }
       if (request.method === "POST" && url.pathname === "/v1/bff/rings/purchase") {
         return await purchaseCoupleRing(request, env, uid);
       }
