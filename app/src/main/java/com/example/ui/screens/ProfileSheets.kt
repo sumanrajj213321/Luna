@@ -150,6 +150,7 @@ import com.example.data.model.GiftTransaction
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.VibeCatalogDefaults
 import com.example.ui.components.RoomAvatarImage
+import com.example.ui.components.RoomCoverImage
 import com.example.ui.components.CharmEmblem
 import com.example.ui.components.GiftCatalogArtwork
 import com.example.data.model.UserProfile
@@ -2006,101 +2007,94 @@ fun PublicProfileSheet(
                     Text("Gift Wall", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
                     Text("${publicGiftWall.size} gifts", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (publicGiftWall.isEmpty()) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                Surface(
+                    modifier = Modifier.fillMaxWidth().height(82.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, Color(0xFFB77A82).copy(alpha = 0.65f))
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xFF351021), Color(0xFF64233F), Color(0xFF351021))
+                            )
+                        ).padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
-                        Text("Gifts received will appear here", modifier = Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    }
-                } else {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().height(82.dp),
-                        shape = RoundedCornerShape(18.dp),
-                        color = Color.Transparent,
-                        border = BorderStroke(1.dp, Color(0xFFB77A82).copy(alpha = 0.65f))
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize().background(
-                                Brush.horizontalGradient(
-                                    listOf(Color(0xFF351021), Color(0xFF64233F), Color(0xFF351021))
-                                )
-                            ).padding(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                // Soft, faded Sakura blossoms falling like a gentle shower.
-                                val blossomColor = Color(0xFFFFD6E6)
-                                val centerColor = Color(0xFFFFE8B8)
-                                repeat(13) { index ->
-                                    val phase = (profileSakuraDrift + index * 0.173f) % 1f
-                                    val baseX = ((index * 0.618f) % 1f) * size.width
-                                    val sway = kotlin.math.sin((phase * 6.28318f) + index * 1.9f) * 13.dp.toPx()
-                                    val x = (baseX + sway).coerceIn(7.dp.toPx(), size.width - 7.dp.toPx())
-                                    val y = phase * (size.height + 22.dp.toPx()) - 11.dp.toPx()
-                                    val scale = (0.55f + (index % 4) * 0.13f) * density
-                                    val alpha = 0.10f + (index % 3) * 0.025f
-                                    val petalRadius = 2.4f * scale
-                                    repeat(5) { petalIndex ->
-                                        val angle = petalIndex * (2f * Math.PI.toFloat() / 5f) - Math.PI.toFloat() / 2f
-                                        val px = x + kotlin.math.cos(angle) * petalRadius * 1.15f
-                                        val py = y + kotlin.math.sin(angle) * petalRadius * 1.15f
-                                        drawOval(
-                                            color = blossomColor.copy(alpha = alpha),
-                                            topLeft = Offset(px - petalRadius * 0.62f, py - petalRadius * 0.95f),
-                                            size = androidx.compose.ui.geometry.Size(petalRadius * 1.24f, petalRadius * 1.9f)
-                                        )
-                                    }
-                                    drawCircle(centerColor.copy(alpha = alpha * 0.8f), petalRadius * 0.42f, Offset(x, y))
-                                }
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxSize(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier.width(142.dp).fillMaxHeight(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    val fanOffsets = listOf(-42, -23, 0, 23, 42)
-                                    val fanScales = listOf(0.58f, 0.76f, 1f, 0.76f, 0.58f)
-                                    publicGiftWall.drop(1).take(4).forEachIndexed { index, entry ->
-                                        GiftCatalogArtwork(
-                                            gift = entry.first,
-                                            modifier = Modifier
-                                                .size(48.dp)
-                                                .offset(x = fanOffsets[index].dp, y = if (index % 2 == 0) 3.dp else (-2).dp)
-                                                .graphicsLayer {
-                                                    scaleX = fanScales[index]
-                                                    scaleY = fanScales[index]
-                                                    alpha = 0.78f
-                                                }
-                                        )
-                                    }
-                                    publicGiftWall.firstOrNull()?.let { entry ->
-                                        GiftCatalogArtwork(gift = entry.first, modifier = Modifier.size(58.dp))
-                                    }
-                                }
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(1.dp)
-                                ) {
-                                    Text(
-                                        formatProfileViewGiftCount(publicGiftWallCount),
-                                        color = Color(0xFFFFE8B5),
-                                        fontSize = 23.sp,
-                                        fontWeight = FontWeight.Black,
-                                        maxLines = 1
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val blossomColor = Color(0xFFFFD6E6)
+                            val centerColor = Color(0xFFFFE8B8)
+                            repeat(13) { index ->
+                                val phase = (profileSakuraDrift + index * 0.173f) % 1f
+                                val baseX = ((index * 0.618f) % 1f) * size.width
+                                val sway = kotlin.math.sin((phase * 6.28318f) + index * 1.9f) * 13.dp.toPx()
+                                val x = (baseX + sway).coerceIn(7.dp.toPx(), size.width - 7.dp.toPx())
+                                val y = phase * (size.height + 22.dp.toPx()) - 11.dp.toPx()
+                                val scale = (0.55f + (index % 4) * 0.13f) * density
+                                val alpha = 0.10f + (index % 3) * 0.025f
+                                val petalRadius = 2.4f * scale
+                                repeat(5) { petalIndex ->
+                                    val angle = petalIndex * (2f * Math.PI.toFloat() / 5f) - Math.PI.toFloat() / 2f
+                                    val px = x + kotlin.math.cos(angle) * petalRadius * 1.15f
+                                    val py = y + kotlin.math.sin(angle) * petalRadius * 1.15f
+                                    drawOval(
+                                        color = blossomColor.copy(alpha = alpha),
+                                        topLeft = Offset(px - petalRadius * 0.62f, py - petalRadius * 0.95f),
+                                        size = androidx.compose.ui.geometry.Size(petalRadius * 1.24f, petalRadius * 1.9f)
                                     )
-                                    Text("Top 5 Gifts", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 }
+                                drawCircle(centerColor.copy(alpha = alpha * 0.8f), petalRadius * 0.42f, Offset(x, y))
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.width(142.dp).fillMaxHeight(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val fanOffsets = listOf(-42, -23, 0, 23, 42)
+                                val fanScales = listOf(0.58f, 0.76f, 1f, 0.76f, 0.58f)
+                                publicGiftWall.drop(1).take(4).forEachIndexed { index, entry ->
+                                    GiftCatalogArtwork(
+                                        gift = entry.first,
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .offset(x = fanOffsets[index].dp, y = if (index % 2 == 0) 3.dp else (-2).dp)
+                                            .graphicsLayer {
+                                                scaleX = fanScales[index]
+                                                scaleY = fanScales[index]
+                                                alpha = 0.78f
+                                            }
+                                    )
+                                }
+                                publicGiftWall.firstOrNull()?.let { entry ->
+                                    GiftCatalogArtwork(gift = entry.first, modifier = Modifier.size(58.dp))
+                                } ?: Icon(
+                                    Icons.Filled.CardGiftcard,
+                                    contentDescription = null,
+                                    tint = Color(0xFFFFD6E6),
+                                    modifier = Modifier.size(35.dp)
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                Text(
+                                    formatProfileViewGiftCount(targetUser.totalGiftCoinsReceived),
+                                    color = Color(0xFFFFE8B5),
+                                    fontSize = 23.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1
+                                )
+                                Text("Gifts", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
                 }
-            }
 
             val ownedRooms = (ownerRoomsByOwnerId + ownerRoomsByHostId + liveRooms.filter {
                 it.effectiveOwnerId == targetUser.userId || it.hostId == targetUser.userId
@@ -2111,40 +2105,21 @@ fun PublicProfileSheet(
                         Text("Rooms", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                         Text("${ownedRooms.size} rooms", color = Color(0xFF85808A), fontSize = 12.sp)
                     }
-                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         items(ownedRooms, key = { it.id }) { ownedRoom ->
                             Surface(
-                                modifier = Modifier.width(190.dp).clickable { onJoinUserRoom(ownedRoom) },
-                                shape = RoundedCornerShape(16.dp),
-                                color = Color(0xFF1B2948),
-                                border = BorderStroke(1.dp, Color(0xFFE8C7DE))
+                                modifier = Modifier.width(112.dp).aspectRatio(1f).clickable { onJoinUserRoom(ownedRoom) },
+                                shape = RoundedCornerShape(11.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, Color(0xFF8C72C8).copy(alpha = 0.25f))
                             ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    if (ownedRoom.coverUrl.isNotBlank()) {
-                                        AsyncImage(model = ownedRoom.coverUrl, contentDescription = ownedRoom.title, modifier = Modifier.fillMaxWidth().height(82.dp), contentScale = ContentScale.Crop)
-                                    } else {
-                                        Box(Modifier.fillMaxWidth().height(82.dp).background(Brush.horizontalGradient(listOf(Color(0xFFE5DDF5), Color(0xFFF6DCE8)))), contentAlignment = Alignment.Center) {
-                                            val roomAvatar = ownedRoom.hostAvatarUrl.ifBlank { targetUser.avatarUrl }
-                                            if (roomAvatar.isNotBlank()) AsyncImage(model = roomAvatar, contentDescription = "${ownedRoom.title} room avatar", modifier = Modifier.size(54.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                                            else Text("🎙️", fontSize = 30.sp)
-                                        }
-                                    }
-                                    Column(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            val roomDp = ownedRoom.roomAvatarUrl.ifBlank { ownedRoom.hostAvatarUrl.ifBlank { targetUser.avatarUrl } }
-                                            if (roomDp.isNotBlank()) {
-                                                RoomAvatarImage(roomId = ownedRoom.id, avatarUrl = roomDp, modifier = Modifier.size(42.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                                            } else {
-                                                Box(Modifier.size(42.dp).clip(CircleShape).background(Brush.horizontalGradient(listOf(Color(0xFFE5DDF5), Color(0xFFF6DCE8)))), contentAlignment = Alignment.Center) {
-                                                    Text("🎙️", fontSize = 22.sp)
-                                                }
-                                            }
-                                            Text(ownedRoom.title.ifBlank { "Voice Room" }, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                        }
-                                        Text("${ownedRoom.category} · ${ownedRoom.listenerCount} listening", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
-                                        Text(if (ownedRoom.status == "LIVE") "● LIVE · Tap to join" else "Room", color = if (ownedRoom.status == "LIVE") Color(0xFF10A875) else Color(0xFF6E657A), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                                    }
-                                }
+                                RoomCoverImage(
+                                    roomId = ownedRoom.id,
+                                    coverUrl = ownedRoom.coverUrl,
+                                    fallbackCoverKey = ownedRoom.coverKey,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
                             }
                         }
                     }
