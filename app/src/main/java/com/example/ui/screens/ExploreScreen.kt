@@ -285,7 +285,6 @@ fun ExploreScreen(
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-        }
         } else if (selectedExploreTab == "Following") {
             item { Text("Following", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
             val followedUsers = filteredUsers.filter { it.userId in followingIds }
