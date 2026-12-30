@@ -22,6 +22,7 @@ import com.example.data.repository.InboxRepository
 import com.example.data.repository.NotificationRepository
 import com.example.data.repository.RoomRepository
 import com.example.data.repository.UserRepository
+import com.example.util.safeUserErrorMessage
 import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.Job
@@ -96,7 +97,7 @@ class VibePlayViewModel(
                     .catch { error ->
                         val root = unwrapFirestoreError(error)
                         Log.w(TAG, "Error observing current profile", root)
-                        emit(UiState.Error(root.message ?: "Unable to load profile"))
+                        emit(UiState.Error(safeUserErrorMessage(root.message, "Unable to load profile.")))
                     }
             },
             _profileInitError,
@@ -266,7 +267,7 @@ class VibePlayViewModel(
                     }
                     .onFailure { error ->
                         val root = unwrapFirestoreError(error)
-                        val msg = root.localizedMessage ?: "Unable to initialize VibePlay profile."
+                        val msg = safeUserErrorMessage(root.localizedMessage, "Unable to initialize your profile.")
                         _profileInitError.value = msg
                         _statusMessage.value = msg
                     }
