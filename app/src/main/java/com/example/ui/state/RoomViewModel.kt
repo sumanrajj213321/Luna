@@ -4,6 +4,7 @@ import android.util.Log
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.util.safeUserErrorMessage
 import com.example.data.firebase.unwrapFirestoreError
 import com.example.data.agora.AgoraVoiceEngine
 import com.example.data.agora.VoiceConnectionState
@@ -63,7 +64,7 @@ class RoomViewModel(
     fun updateRoomMusic(trackId: String, status: String, positionMs: Long = 0L, queueTrackIds: List<String> = emptyList()) {
         viewModelScope.launch {
             roomRepository.updateRoomMusic(roomId, trackId, status, positionMs, queueTrackIds)
-                .onFailure { error -> _roomError.value = error.localizedMessage ?: "Music control failed." }
+                .onFailure { error -> _roomError.value = safeUserErrorMessage(error.localizedMessage, "Music control failed.") }
         }
     }
 
