@@ -207,20 +207,51 @@ fun IntimateSpaceScreen(
 
                             Spacer(modifier = Modifier.height(24.dp))
 
-                            // "Become CP already / 20 days"
-                            Text(
-                                text = "Become CP already",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Black,
-                                color = Color(0xFF0F172A)
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "$daysTogether days",
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0F172A)
-                            )
+                            // Match the standard Intimate Space hero: relationship emblem
+                            // in a soft circular medallion, followed by the time together.
+                            Box(
+                                modifier = Modifier
+                                    .size(176.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFE8EDFF))
+                                    .border(2.dp, Color(0xFFB9C8F4), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(144.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            Brush.radialGradient(
+                                                listOf(Color.White, Color(0xFFD9E2FF), Color(0xFFB9C8F4))
+                                            )
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    BondEmblemIcon(type = BondType.CP, size = 96.dp)
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(18.dp))
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = Color.White,
+                                shadowElevation = 4.dp,
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text("💙", fontSize = 18.sp)
+                                    Text(
+                                        text = "$daysTogether days together",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFF1E293B)
+                                    )
+                                }
+                            }
                         }
 
                         // Bottom CP Level Card
