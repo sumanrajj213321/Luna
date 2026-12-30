@@ -190,9 +190,11 @@ fun CoupleHomeScreen(
 
                             // Keep the ring smaller and fully visible between both DPs.
                             AsyncImage(
-                                model = ringsList.firstOrNull { it.equipped }?.imageUrl
-                                    ?: data.equippedRing?.imageUrl
-                                    ?: com.example.R.drawable.butterfly_love_ring,
+                                model = when (ringsList.firstOrNull { it.equipped }?.id ?: data.equippedRing?.id) {
+                                    "new_cp_ring" -> com.example.R.drawable.new_cp_ring
+                                    "butterfly_love", "butterfly_love_ring" -> com.example.R.drawable.butterfly_love_ring
+                                    else -> com.example.R.drawable.butterfly_love_ring
+                                },
                                 contentDescription = ringsList.firstOrNull { it.equipped }?.name
                                     ?: data.equippedRing?.name ?: "Couple ring",
                                 contentScale = ContentScale.Fit,
@@ -475,7 +477,7 @@ fun CoupleHomeScreen(
     // Send Coin Gift Interactive Modal
     if (showSendGiftDialog) {
         SendCoinGiftDialog(
-            partnerName = data.partnerB.name,
+            partnerName = "Couple Blessings",
             userCoinBalance = userCoinBalance,
             onTopUpCoins = onTopUpCoins,
             onSendGift = { gift ->
@@ -516,7 +518,11 @@ fun RingItemCard(
             verticalArrangement = Arrangement.Center
         ) {
             AsyncImage(
-                model = ring.imageUrl,
+                model = when (ring.id.trim().lowercase()) {
+                    "new_cp_ring" -> com.example.R.drawable.new_cp_ring
+                    "butterfly_love", "butterfly_love_ring" -> com.example.R.drawable.butterfly_love_ring
+                    else -> com.example.R.drawable.butterfly_love_ring
+                },
                 contentDescription = ring.name,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(52.dp)
