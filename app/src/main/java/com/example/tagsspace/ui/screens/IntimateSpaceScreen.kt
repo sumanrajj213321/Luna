@@ -49,6 +49,7 @@ fun IntimateSpaceScreen(
     partnerA: BondUser,
     partnerBName: String,
     partnerBAvatarUrl: String,
+    partnerBUserId: String = "",
     bondType: BondType,
     level: Int,
     intimacyPoints: Long,
@@ -493,7 +494,7 @@ fun IntimateSpaceScreen(
                                                 .background(Color(0xFFFDF2F8))
                                         ) {
                                             VibeAvatar(
-                                                avatarUrl = partnerBAvatarUrl.ifBlank { "firestore-avatar://${partnerA.id}" },
+                                                avatarUrl = partnerBAvatarUrl.ifBlank { "firestore-avatar://${partnerBUserId}" },
                                                 username = partnerBName,
                                                 size = 64.dp
                                             )
@@ -775,7 +776,7 @@ fun IntimateSpaceScreen(
                                                 .background(lightBg)
                                         ) {
                                             VibeAvatar(
-                                                avatarUrl = partnerBAvatarUrl.ifBlank { "firestore-avatar://${partnerA.id}" },
+                                                avatarUrl = partnerBAvatarUrl.ifBlank { "firestore-avatar://${partnerBUserId}" },
                                                 username = partnerBName,
                                                 size = 60.dp
                                             )
