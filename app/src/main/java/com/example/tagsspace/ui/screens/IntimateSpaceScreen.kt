@@ -77,13 +77,17 @@ fun IntimateSpaceScreen(
 
     val dynamicLevel = BondThemes.calculateLevelFromPoints(intimacyPoints).coerceAtLeast(level)
 
-    val genderA = partnerA.gender.trim().lowercase()
-    val genderB = partnerBGender.trim().lowercase()
+    fun normalizedGender(value: String): String = when (value.trim().lowercase()) {
+        "male", "m", "man", "boy" -> "male"
+        "female", "f", "woman", "girl" -> "female"
+        else -> ""
+    }
+    val genderA = normalizedGender(partnerA.gender)
+    val genderB = normalizedGender(partnerBGender)
     val isMaleFemaleCouple = bondType == BondType.CP &&
-        ((genderA in setOf("male", "m") && genderB in setOf("female", "f")) ||
-         (genderA in setOf("female", "f") && genderB in setOf("male", "m")))
+        ((genderA == "male" && genderB == "female") ||
+         (genderA == "female" && genderB == "male"))
     val variant = when {
-        isMaleFemaleCouple -> IntimateSpaceVariant.GALAXY
         bondType == BondType.CP -> IntimateSpaceVariant.CP
         bondType == BondType.CONFIDENT || !backgroundImageUrl.isNullOrEmpty() -> IntimateSpaceVariant.GALAXY
         else -> IntimateSpaceVariant.STANDARD
@@ -169,6 +173,18 @@ fun IntimateSpaceScreen(
                 // VARIANT 3: CP INTIMACY BOND (Screenshot 3)
                 // ==========================================
                 IntimateSpaceVariant.CP -> {
+                    if (isMaleFemaleCouple) {
+                        AsyncImage(
+                            model = com.example.R.drawable.eee939dc8136221d7367206f6529768f,
+                            contentDescription = "Couple intimate-space background",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Box(
+                            modifier = Modifier.fillMaxSize()
+                                .background(Color(0x66F6F0FD))
+                        )
+                    }
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -270,7 +286,12 @@ fun IntimateSpaceScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            Text(text = if (dynamicLevel >= 16) "💎" else "💖", fontSize = 11.sp)
+                                            AsyncImage(
+                                                model = if (dynamicLevel >= 16) com.example.R.drawable.diamond_soul else com.example.R.drawable.pure_love,
+                                                contentDescription = if (dynamicLevel >= 16) "Diamond level emblem" else "Love level emblem",
+                                                modifier = Modifier.size(18.dp),
+                                                contentScale = ContentScale.Fit
+                                            )
                                             Text(
                                                 text = "LV $dynamicLevel",
                                                 color = Color.White,
@@ -290,7 +311,12 @@ fun IntimateSpaceScreen(
                                             .clickable { heartCount++ },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text(text = "💛", fontSize = 22.sp)
+                                        AsyncImage(
+                                            model = com.example.R.drawable.heart_keeper,
+                                            contentDescription = "Custom heart emblem",
+                                            modifier = Modifier.size(28.dp),
+                                            contentScale = ContentScale.Fit
+                                        )
                                     }
                                 }
 
