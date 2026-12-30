@@ -949,7 +949,7 @@ private fun AuthenticatedVibePlayApp(
                                         onOpenRelationshipTag = { tag ->
                                             navController.navigate("bff_space/tag/${tag.id}")
                                         },
-                                        onViewAllRelationshipTags = { navController.navigate("bff_space") },
+                                        onViewAllRelationshipTags = { navController.navigate("bff_tags") },
                                         onOpenCharmLevels = { navController.navigate("charm-levels") },
                                         onOpenAllRooms = { navController.navigate(MainTab.Rooms.route) },
                                         onOpenProfileRoom = tryOpenRoom,
