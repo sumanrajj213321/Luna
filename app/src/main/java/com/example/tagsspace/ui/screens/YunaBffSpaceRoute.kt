@@ -185,6 +185,10 @@ fun YunaBffSpaceRoute(
                     coupleBlessingTotal = history.blessingTotal
                 },
                 onTopUpCoins = { },
+                onEquipRing = { ringId ->
+                    repository.equipCoupleRing(userId, coupleTag.id, ringId)
+                    data = repository.load(userId)
+                },
                 onCoverSelected = { uri ->
                     scope.launch {
                         try { coupleCoverUrl = repository.uploadAndSaveCoupleCover(userId, coupleTag.id, uri) }
