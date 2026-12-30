@@ -60,6 +60,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -2315,21 +2316,50 @@ private fun ChatDetailScreen(
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
-                    value = inputText,
-                    onValueChange = { inputText = it.take(1000) },
-                    placeholder = { Text("Write a message....") },
-                    singleLine = true,
-                    minLines = 1,
-                    maxLines = 1,
-                    trailingIcon = {
-                        IconButton(onClick = { voiceMode = !voiceMode }, modifier = Modifier.size(38.dp).testTag("chat_voice_note_button")) {
-                            Icon(Icons.Filled.Mic, contentDescription = "Voice message", tint = VibeCyan)
+                Surface(
+                    modifier = Modifier.weight(1f).height(44.dp).testTag("chat_message_input"),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxSize().padding(start = 14.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BasicTextField(
+                            value = inputText,
+                            onValueChange = { inputText = it.take(1000) },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.onSurface
+                            ),
+                            decorationBox = { innerTextField ->
+                                Box(contentAlignment = Alignment.CenterStart) {
+                                    if (inputText.isEmpty()) {
+                                        Text(
+                                            "Write a message...",
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    }
+                                    innerTextField()
+                                }
+                            }
+                        )
+                        IconButton(
+                            onClick = { voiceMode = !voiceMode },
+                            modifier = Modifier.size(36.dp).testTag("chat_voice_note_button")
+                        ) {
+                            Icon(
+                                Icons.Filled.Mic,
+                                contentDescription = "Voice message",
+                                tint = VibeCyan,
+                                modifier = Modifier.size(22.dp)
+                            )
                         }
-                    },
-                    shape = RoundedCornerShape(28.dp),
-                    modifier = Modifier.weight(1f).height(54.dp).testTag("chat_message_input")
-                )
+                    }
+                }
                 IconButton(
                     enabled = !sendingMessage,
                     onClick = {
