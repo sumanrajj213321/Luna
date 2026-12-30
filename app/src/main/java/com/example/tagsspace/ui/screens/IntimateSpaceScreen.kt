@@ -301,8 +301,7 @@ fun IntimateSpaceScreen(
                                         }
                                     }
 
-                                    // Removed the unrelated title emblem from beneath the partner names.
-
+                                }
 
                                 Spacer(modifier = Modifier.height(18.dp))
 
