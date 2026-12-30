@@ -758,34 +758,42 @@ export default {
         const project = env.FIREBASE_PROJECT_ID || PROJECT_ID;
         const userUrl = "https://firestore.googleapis.com/v1/projects/" + project +
           "/databases/(default)/documents/users/" + encodeURIComponent(uid);
-        const userResponse = await fetch(userUrl, { headers: { authorization: "Bearer " + token } });
-        if (!userResponse.ok) return json({ error: "Could not load your coin balance." }, 503);
-        const userDoc = await userResponse.json();
-        const balance = Number(userDoc.fields?.coinBalance?.integerValue ?? userDoc.fields?.coinBalance?.doubleValue ?? userDoc.fields?.coinBalance?.stringValue ?? 0);
-        if (!Number.isSafeInteger(balance) || balance < coinCost) return json({ error: "Not enough coins." }, 400);
-        const senderName = String(userDoc.fields?.username?.stringValue || userDoc.fields?.displayName?.stringValue || "Yuna user").slice(0, 60);
-        const now = new Date().toISOString();
         const markerUrl = "https://firestore.googleapis.com/v1/projects/" + project +
           "/databases/(default)/documents/couple_blessing_requests/" + encodeURIComponent(giftId);
-        const commitUrl = "https://firestore.googleapis.com/v1/projects/" + project + "/databases/(default)/documents:commit";
-        const commitResponse = await fetch(commitUrl, {
-          method: "POST",
-          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-          body: JSON.stringify({ writes: [
-            { update: { name: userUrl, fields: {
-              coinBalance: { integerValue: String(balance - coinCost) },
-              totalGiftsSent: { integerValue: String(Number(userDoc.fields?.totalGiftsSent?.integerValue || 0) + 1) },
-              totalGiftCoinsSent: { integerValue: String(Number(userDoc.fields?.totalGiftCoinsSent?.integerValue || 0) + coinCost) },
-              lastGiftTransactionId: { stringValue: giftId },
-              updatedAt: { timestampValue: now }
-            } }, updateMask: { fieldPaths: ["coinBalance", "totalGiftsSent", "totalGiftCoinsSent", "lastGiftTransactionId", "updatedAt"] }, currentDocument: { updateTime: userDoc.updateTime } },
-            { update: { name: markerUrl, fields: {
-              senderId: { stringValue: uid }, pairId: { stringValue: pair.pair_id },
-              coinCost: { integerValue: String(coinCost) }, giftName: { stringValue: giftName }
-            } }, currentDocument: { exists: false } }
-          ] })
-        });
-        if (!commitResponse.ok) return json({ error: "Gift payment could not be confirmed. Please refresh and try again." }, 409);
+        const markerCheck = await fetch(markerUrl, { headers: { authorization: "Bearer " + token } });
+        if (!markerCheck.ok) {
+          const userResponse = await fetch(userUrl, { headers: { authorization: "Bearer " + token } });
+          if (!userResponse.ok) return json({ error: "Could not load your coin balance." }, 503);
+          const userDoc = await userResponse.json();
+          const balance = Number(userDoc.fields?.coinBalance?.integerValue ?? userDoc.fields?.coinBalance?.doubleValue ?? userDoc.fields?.coinBalance?.stringValue ?? 0);
+          if (!Number.isSafeInteger(balance) || balance < coinCost) return json({ error: "Not enough coins." }, 400);
+          const commitUrl = "https://firestore.googleapis.com/v1/projects/" + project + "/databases/(default)/documents:commit";
+          const commitResponse = await fetch(commitUrl, {
+            method: "POST",
+            headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+            body: JSON.stringify({ writes: [
+              { update: { name: userUrl, fields: {
+                coinBalance: { integerValue: String(balance - coinCost) },
+                totalGiftsSent: { integerValue: String(Number(userDoc.fields?.totalGiftsSent?.integerValue || 0) + 1) },
+                totalGiftCoinsSent: { integerValue: String(Number(userDoc.fields?.totalGiftCoinsSent?.integerValue || 0) + coinCost) },
+                lastGiftTransactionId: { stringValue: giftId },
+                updatedAt: { timestampValue: new Date().toISOString() }
+              } }, updateMask: { fieldPaths: ["coinBalance", "totalGiftsSent", "totalGiftCoinsSent", "lastGiftTransactionId", "updatedAt"] }, currentDocument: { updateTime: userDoc.updateTime } },
+              { update: { name: markerUrl, fields: {
+                senderId: { stringValue: uid }, pairId: { stringValue: pair.pair_id },
+                coinCost: { integerValue: String(coinCost) }, giftName: { stringValue: giftName }
+              } }, currentDocument: { exists: false } }
+            ] })
+          });
+          if (!commitResponse.ok) return json({ error: "Gift payment could not be confirmed. Please refresh and try again." }, 409);
+        } else {
+          const marker = await markerCheck.json();
+          if (marker.fields?.senderId?.stringValue !== uid ||
+              marker.fields?.pairId?.stringValue !== pair.pair_id ||
+              Number(marker.fields?.coinCost?.integerValue) !== coinCost) {
+            return json({ error: "Gift request ID has already been used." }, 409);
+          }
+        }
         const nowSeconds = Math.floor(Date.now() / 1000);
         await env.DB.prepare(
           "INSERT OR IGNORE INTO couple_blessing_events (gift_id, pair_id, sender_id, recipient_id, coin_cost, gift_name, gift_image_url, processed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
