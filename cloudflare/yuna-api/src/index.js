@@ -748,8 +748,9 @@ export default {
         const recipientId = pair.user_a === uid ? pair.user_b : pair.user_a;
         const token = await firestoreServiceToken(env);
         const project = env.FIREBASE_PROJECT_ID || PROJECT_ID;
-        const itemUrl = "https://firestore.googleapis.com/v1/projects/" + project +
-          "/databases/(default)/documents/users/" + encodeURIComponent(uid) + "/dailyGiftBag/" + encodeURIComponent(itemId);
+        const itemDocumentName = "projects/" + project + "/databases/(default)/documents/users/" + encodeURIComponent(uid) + "/dailyGiftBag/" + encodeURIComponent(itemId);
+        const markerDocumentName = "projects/" + project + "/databases/(default)/documents/couple_blessing_requests/" + encodeURIComponent("dailybag_" + uid + "_" + itemId);
+        const itemUrl = "https://firestore.googleapis.com/v1/" + itemDocumentName;
         const itemResponse = await fetch(itemUrl, { headers: { authorization: "Bearer " + token } });
         if (itemResponse.status === 404) return json({ error: "This Bag gift is no longer available." }, 404);
         if (!itemResponse.ok) return json({ error: "Could not verify your Bag gift." }, 503);
@@ -773,8 +774,7 @@ export default {
           return json({ error: "Bag gift validation failed." }, 409);
         }
         const requestId = "dailybag_" + uid + "_" + itemId;
-        const markerUrl = "https://firestore.googleapis.com/v1/projects/" + project +
-          "/databases/(default)/documents/couple_blessing_requests/" + encodeURIComponent(requestId);
+        const markerUrl = "https://firestore.googleapis.com/v1/" + markerDocumentName;
         const prior = await fetch(markerUrl, { headers: { authorization: "Bearer " + token } });
         if (prior.ok) return json({ error: "This Bag gift was already sent." }, 409);
         if (prior.status !== 404) return json({ error: "Could not verify Bag gift status." }, 503);
@@ -783,7 +783,7 @@ export default {
           method: "POST",
           headers: { authorization: "Bearer " + token, "content-type": "application/json" },
           body: JSON.stringify({ writes: [
-            { delete: itemUrl, currentDocument: { updateTime: itemDoc.updateTime } },
+            { delete: itemDocumentName, currentDocument: { updateTime: itemDoc.updateTime } },
             { update: { name: markerDocumentName, fields: {
               senderId: { stringValue: uid }, pairId: { stringValue: pair.pair_id },
               recipientId: { stringValue: recipientId }, giftName: { stringValue: giftName },
