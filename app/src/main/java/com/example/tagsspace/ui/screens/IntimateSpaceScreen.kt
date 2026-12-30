@@ -386,7 +386,7 @@ fun IntimateSpaceScreen(
                 IntimateSpaceVariant.GALAXY -> {
                     // Space Wallpaper
                     AsyncImage(
-                        model = if (isMaleFemaleCouple) com.example.R.drawable.intimate_couple_bg else backgroundImageUrl ?: "https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?w=1200",
+                        model = if (isMaleFemaleCouple) com.example.R.drawable.eee939dc8136221d7367206f6529768f else backgroundImageUrl ?: "https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?w=1200",
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
