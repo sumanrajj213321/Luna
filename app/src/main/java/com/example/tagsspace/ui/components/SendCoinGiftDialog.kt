@@ -27,7 +27,7 @@ import com.example.ui.components.VibeCoinIcon
 import com.example.ui.util.formatCoinBalance
 import kotlinx.coroutines.launch
 
-data class BagGiftItem(val id: String, val name: String, val coinValue: Long, val expiresLabel: String)
+data class BagGiftItem(val id: String, val giftId: String, val name: String, val coinValue: Long, val expiresLabel: String)
 
 @Composable
 fun SendCoinGiftDialog(
