@@ -154,7 +154,8 @@ class BffSpaceRepository {
         val currentUser = BondUser(
             id = userJson.optString("id", currentUserId),
             name = userJson.optString("name").ifBlank { "Yuna user" },
-            avatarUrl = userJson.optString("avatarUrl")
+            avatarUrl = userJson.optString("avatarUrl"),
+            gender = userJson.optString("gender").ifBlank { userJson.optString("sex") }
         )
         val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
         val rows = payload.optJSONArray("tags")
@@ -187,7 +188,8 @@ class BffSpaceRepository {
                     startedAt = started?.let { dateFormat.format(it) } ?: "Recently",
                     daysTogether = started?.let { ((System.currentTimeMillis() - it.time).coerceAtLeast(0L) / 86_400_000L).toInt() } ?: 0,
                     isTopLevel = points >= BondThemes.LEVEL_THRESHOLDS.last().minPoints,
-                    ringId = row.optString("ring_id").takeIf { it.isNotBlank() }
+                    ringId = row.optString("ring_id").takeIf { it.isNotBlank() },
+                    partnerGender = row.optString("partner_gender").ifBlank { row.optString("gender") }
                 ))
             }
         }
@@ -205,7 +207,8 @@ class BffSpaceRepository {
                 partnerB = BondUser(
                     id = tag.userId,
                     name = tag.name,
-                    avatarUrl = tag.avatarUrl
+                    avatarUrl = tag.avatarUrl,
+                    gender = tag.partnerGender
                 ),
                 bannerImageUrl = "",
                 daysTogether = tag.daysTogether,
