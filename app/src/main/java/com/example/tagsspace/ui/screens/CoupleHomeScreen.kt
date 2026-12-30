@@ -47,6 +47,7 @@ import com.example.ui.components.GiftCatalogArtwork
 import com.example.tagsspace.model.RingItem
 import com.example.tagsspace.theme.BondThemes
 import com.example.tagsspace.ui.components.SendCoinGiftDialog
+import com.example.tagsspace.ui.components.BagGiftItem
 import com.example.ui.components.VibeAvatar
 
 enum class CoupleHomeTab {
@@ -62,6 +63,8 @@ fun CoupleHomeScreen(
     onTopUpCoins: () -> Unit,
     onCoverSelected: (Uri) -> Unit,
     onEquipRing: suspend (String) -> Unit,
+    bagGifts: List<BagGiftItem> = emptyList(),
+    onSendBagGift: suspend (BagGiftItem) -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -494,7 +497,12 @@ fun CoupleHomeScreen(
                 onSendGift(gift)
                 showSendGiftDialog = false
             },
-            onDismiss = { showSendGiftDialog = false }
+            onDismiss = { showSendGiftDialog = false },
+            bagGifts = bagGifts,
+            onSendBagGift = { item ->
+                onSendBagGift(item)
+                showSendGiftDialog = false
+            }
         )
     }
 }
