@@ -2118,7 +2118,7 @@ fun PublicProfileSheet(
                                     coverUrl = ownedRoom.coverUrl,
                                     fallbackCoverKey = ownedRoom.coverKey,
                                     modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
+                                    contentScale = ContentScale.Fit
                                 )
                             }
                         }
