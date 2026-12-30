@@ -35,6 +35,7 @@ import com.example.tagsspace.theme.BondThemes
 import com.example.tagsspace.ui.components.BondEmblemIcon
 import com.example.tagsspace.ui.components.CpBannerCard
 import com.example.tagsspace.ui.components.SendCoinGiftDialog
+import com.example.ui.components.VibeAvatar
 
 enum class IntimateSpaceVariant {
     STANDARD,  // Red Bow, Blue Glove, Green Clover
@@ -205,6 +206,30 @@ fun IntimateSpaceScreen(
                                     .fillMaxWidth()
                                     .padding(20.dp)
                             ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceAround,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        VibeAvatar(
+                                            avatarUrl = partnerA.avatarUrl.ifBlank { "firestore-avatar://${partnerA.id}" },
+                                            username = partnerA.name,
+                                            size = 58.dp
+                                        )
+                                        Text(partnerA.name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1E293B), maxLines = 1)
+                                    }
+                                    BondEmblemIcon(type = BondType.CP, size = 34.dp)
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        VibeAvatar(
+                                            avatarUrl = partnerBAvatarUrl.ifBlank { "firestore-avatar://${partnerA.id}" },
+                                            username = partnerBName,
+                                            size = 58.dp
+                                        )
+                                        Text(partnerBName, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1E293B), maxLines = 1)
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(16.dp))
                                 // Top row: Level Pill (Left) and Yellow Heart (Right)
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -432,21 +457,12 @@ fun IntimateSpaceScreen(
                                 ) {
                                     // User A (Vivan)
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(64.dp)
-                                                .border(2.dp, Color(0xFFC084FC), CircleShape)
-                                                .clip(CircleShape)
-                                                .background(Color(0xFFF3E8FF)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = partnerA.initials,
-                                                fontSize = 24.sp,
-                                                fontWeight = FontWeight.Black,
-                                                color = Color(0xFF1E293B)
-                                            )
-                                        }
+                                        VibeAvatar(
+                                            avatarUrl = partnerA.avatarUrl.ifBlank { "firestore-avatar://${partnerA.id}" },
+                                            username = partnerA.name,
+                                            size = 64.dp,
+                                            modifier = Modifier.border(2.dp, Color(0xFFC084FC), CircleShape)
+                                        )
                                         Spacer(modifier = Modifier.height(6.dp))
                                         Text(
                                             text = partnerA.name,
@@ -476,11 +492,10 @@ fun IntimateSpaceScreen(
                                                 .clip(CircleShape)
                                                 .background(Color(0xFFFDF2F8))
                                         ) {
-                                            AsyncImage(
-                                                model = partnerBAvatarUrl,
-                                                contentDescription = partnerBName,
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier.fillMaxSize()
+                                            VibeAvatar(
+                                                avatarUrl = partnerBAvatarUrl.ifBlank { "firestore-avatar://${partnerA.id}" },
+                                                username = partnerBName,
+                                                size = 64.dp
                                             )
                                         }
                                         Spacer(modifier = Modifier.height(6.dp))
@@ -724,11 +739,10 @@ fun IntimateSpaceScreen(
                                                 .background(lightBg),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Text(
-                                                text = partnerA.initials,
-                                                fontSize = 24.sp,
-                                                fontWeight = FontWeight.Black,
-                                                color = Color(0xFF1E293B)
+                                            VibeAvatar(
+                                                avatarUrl = partnerA.avatarUrl.ifBlank { "firestore-avatar://${partnerA.id}" },
+                                                username = partnerA.name,
+                                                size = 60.dp
                                             )
                                         }
                                         Spacer(modifier = Modifier.height(6.dp))
@@ -760,11 +774,10 @@ fun IntimateSpaceScreen(
                                                 .clip(CircleShape)
                                                 .background(lightBg)
                                         ) {
-                                            AsyncImage(
-                                                model = partnerBAvatarUrl,
-                                                contentDescription = partnerBName,
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier.fillMaxSize()
+                                            VibeAvatar(
+                                                avatarUrl = partnerBAvatarUrl.ifBlank { "firestore-avatar://${partnerA.id}" },
+                                                username = partnerBName,
+                                                size = 60.dp
                                             )
                                         }
                                         Spacer(modifier = Modifier.height(6.dp))
