@@ -1365,6 +1365,8 @@ fun PublicProfileSheet(
     onInviteToRoom: (VoiceRoom) -> Unit,
     onBlockUser: () -> Unit,
     onInspectUserById: ((String) -> Unit)? = null,
+    onOpenRelationshipTag: (BondTag) -> Unit = {},
+    onViewAllRelationshipTags: () -> Unit = {},
     onSubmitReport: (reason: String, details: String) -> Unit
 ) {
     val relationshipContext = LocalContext.current
@@ -1935,10 +1937,11 @@ fun PublicProfileSheet(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("BFF Space", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                    Text("View all", color = Color(0xFF8170B9), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("View all", color = Color(0xFF8170B9), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable(onClick = onViewAllRelationshipTags))
                 }
                 if (publicRelationshipTags.isNotEmpty()) {
-                    TagsGrid(tags = publicRelationshipTags, onTagClick = { })
+                    TagsGrid(tags = publicRelationshipTags, onTagClick = onOpenRelationshipTag)
                 } else {
                     Text(
                         "No active tags yet. Open BFF Space to create a bond.",
