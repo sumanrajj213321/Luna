@@ -301,24 +301,8 @@ fun IntimateSpaceScreen(
                                         }
                                     }
 
-                                    // Yellow Heart in circle
-                                    Box(
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .shadow(2.dp, CircleShape)
-                                            .clip(CircleShape)
-                                            .background(Color(0xFFFEF3C7))
-                                            .clickable { heartCount++ },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        AsyncImage(
-                                            model = com.example.R.drawable.heart_keeper,
-                                            contentDescription = "Custom heart emblem",
-                                            modifier = Modifier.size(28.dp),
-                                            contentScale = ContentScale.Fit
-                                        )
-                                    }
-                                }
+                                    // Removed the unrelated title emblem from beneath the partner names.
+
 
                                 Spacer(modifier = Modifier.height(18.dp))
 
