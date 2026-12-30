@@ -175,7 +175,7 @@ fun SendCoinGiftDialog(
                 shape = RoundedCornerShape(22.dp)
             ) {
                 if (isSending) CircularProgressIndicator(modifier = Modifier.size(17.dp), color = Color.White, strokeWidth = 2.dp)
-                else Text("Send Gift 🎁", fontWeight = FontWeight.Bold, color = Color.White)
+                else Text("Send Gift", fontWeight = FontWeight.Bold, color = Color.White)
             }
         },
         dismissButton = {
