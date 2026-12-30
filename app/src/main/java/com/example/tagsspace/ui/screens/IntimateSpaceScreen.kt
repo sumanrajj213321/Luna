@@ -96,6 +96,7 @@ fun IntimateSpaceScreen(
     var currentNote by remember { mutableStateOf(note ?: "⚡") }
     var showEditNoteDialog by remember { mutableStateOf(false) }
     var showSendGiftDialog by remember { mutableStateOf(false) }
+    var showBreakRelationshipConfirmation by remember { mutableStateOf(false) }
     var heartCount by remember { mutableIntStateOf(0) }
 
     val themePrimary = BondThemes.getPrimaryColor(bondType, dynamicLevel)
@@ -153,7 +154,7 @@ fun IntimateSpaceScreen(
             if (onBreakRelationship != null) {
                 Surface(color = if (variant == IntimateSpaceVariant.GALAXY) Color(0xFF0F0B1E) else Color.Transparent) {
                     OutlinedButton(
-                        onClick = onBreakRelationship,
+                        onClick = { showBreakRelationshipConfirmation = true },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp).height(48.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFB42318)),
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFDC6B65)),
@@ -922,6 +923,36 @@ fun IntimateSpaceScreen(
                 }
             }
         }
+    }
+
+    // Confirm before permanently breaking the relationship.
+    if (showBreakRelationshipConfirmation && onBreakRelationship != null) {
+        AlertDialog(
+            onDismissRequest = { showBreakRelationshipConfirmation = false },
+            title = {
+                Text("Break Relationship?")
+            },
+            text = {
+                Text("Are you sure you want to break this relationship? This action will remove the tag.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showBreakRelationshipConfirmation = false
+                        onBreakRelationship.invoke()
+                    }
+                ) {
+                    Text("OK", color = Color(0xFFB42318))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showBreakRelationshipConfirmation = false }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 
     // Dialog to edit note in Galaxy bond
