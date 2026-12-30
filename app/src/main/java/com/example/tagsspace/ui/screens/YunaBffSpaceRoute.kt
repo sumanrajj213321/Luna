@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import com.example.tagsspace.data.BffSpaceRepository
+import com.example.util.safeUserErrorMessage
 import com.example.data.repository.UserRepository
 import com.example.tagsspace.ui.components.BagGiftItem
 import com.example.tagsspace.model.BondTag
@@ -113,7 +114,7 @@ fun YunaBffSpaceRoute(
                 }
             }
         } catch (e: Exception) {
-            error = e.localizedMessage ?: "Unable to load BFF Space."
+            error = safeUserErrorMessage(e.localizedMessage, "Unable to load this space.")
             loading = false
         }
     }
