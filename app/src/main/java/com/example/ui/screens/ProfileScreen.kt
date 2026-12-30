@@ -1180,16 +1180,16 @@ fun ProfileScreen(
                         }
                     }
                     if (profileRoomPreview.isNotEmpty()) {
+                        val totalRooms = (ownProfileRooms + joinedProfileRooms).distinctBy { it.id }.size
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp),
-                            verticalAlignment = Alignment.Top
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            profileRoomPreview.forEach { room ->
-                                val isMyRoom = ownProfileRooms.any { it.id == room.id }
+                            profileRoomPreview.take(2).forEach { room ->
                                 Surface(
-                                    modifier = Modifier.width(112.dp).aspectRatio(1f).clickable { onOpenProfileRoom(room) },
-                                    shape = RoundedCornerShape(11.dp),
+                                    modifier = Modifier.size(88.dp).clickable { onOpenProfileRoom(room) },
+                                    shape = RoundedCornerShape(13.dp),
                                     color = MaterialTheme.colorScheme.surface,
                                     border = BorderStroke(1.dp, VibeViolet.copy(alpha = 0.25f))
                                 ) {
@@ -1198,8 +1198,19 @@ fun ProfileScreen(
                                         coverUrl = room.coverUrl,
                                         fallbackCoverKey = room.coverKey,
                                         modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Fit
+                                        contentScale = ContentScale.Crop
                                     )
+                                }
+                            }
+                            if (totalRooms > 2) {
+                                Surface(
+                                    modifier = Modifier.size(88.dp).clickable { onOpenAllRooms() },
+                                    shape = RoundedCornerShape(13.dp),
+                                    color = Color(0xFF075B70)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text("+${totalRooms - 2}", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
                         }
