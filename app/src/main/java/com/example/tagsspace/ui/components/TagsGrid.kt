@@ -46,8 +46,7 @@ fun TagsGrid(
     modifier: Modifier = Modifier,
     onTagClick: (BondTag) -> Unit,
     owner: BondUser? = null,
-    animateCoupleRing: Boolean = false,
-    compactCards: Boolean = false
+    animateCoupleRing: Boolean = false
 ) {
     if (owner != null) {
         Column(
@@ -88,7 +87,7 @@ fun TagsGrid(
             ) {
                 rowTags.forEach { tag ->
                     Box(modifier = Modifier.weight(1f)) {
-                        TagCard(tag = tag, onClick = { onTagClick(tag) }, animateCoupleRing = animateCoupleRing, compact = compactCards)
+                        TagCard(tag = tag, onClick = { onTagClick(tag) }, animateCoupleRing = animateCoupleRing)
                     }
                 }
                 // Fill the second column when the final row has one card.
@@ -108,8 +107,7 @@ fun TagCard(
     tag: BondTag,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
-    animateCoupleRing: Boolean = false,
-    compact: Boolean = false
+    animateCoupleRing: Boolean = false
 ) {
     val context = LocalContext.current
     val ringImageLoader = remember { ImageLoader.Builder(context).components { add(GifDecoder.Factory()) }.build() }
@@ -128,7 +126,7 @@ fun TagCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(if (compact) 112.dp else 164.dp)
+            .height(164.dp)
             .shadow(4.dp, RoundedCornerShape(16.dp), spotColor = BondThemes.getPrimaryColor(tag.bondType, currentLevel))
             .clip(RoundedCornerShape(16.dp))
             .background(gradient)
@@ -244,7 +242,7 @@ fun TagCard(
                         Text(
                             text = "LV$currentLevel",
                             color = Color(0xFF334155),
-                            fontSize = if (compact) 9.sp else 11.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             fontStyle = FontStyle.Italic,
                             textAlign = TextAlign.Center
@@ -265,10 +263,10 @@ fun TagCard(
                         imageLoader = ringImageLoader,
                         contentDescription = "Equipped Couple ring",
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(if (compact) 34.dp else 48.dp)
+                        modifier = Modifier.size(48.dp)
                     )
                 } else {
-                    BondEmblemIcon(type = tag.bondType, size = if (compact) 34.dp else 48.dp)
+                    BondEmblemIcon(type = tag.bondType, size = 48.dp)
                 }
 
                 Column(
@@ -277,7 +275,7 @@ fun TagCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(if (compact) 30.dp else 36.dp)
+                            .size(36.dp)
                             .shadow(2.dp, CircleShape)
                             .border(2.dp, Color.White, CircleShape)
                             .clip(CircleShape)
@@ -286,7 +284,7 @@ fun TagCard(
                         VibeAvatar(
                             avatarUrl = tag.avatarUrl.ifBlank { "firestore-avatar://${tag.userId}" },
                             username = tag.name,
-                            size = if (compact) 26.dp else 32.dp,
+                            size = 32.dp,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -294,7 +292,7 @@ fun TagCard(
                     Text(
                         text = tag.name.trim().ifBlank { "Yuna user" },
                         color = Color(0xFF18233B),
-                        fontSize = if (compact) 10.sp else 12.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
