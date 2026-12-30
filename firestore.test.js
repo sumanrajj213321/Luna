@@ -93,6 +93,37 @@ beforeEach(async () => {
 });
 
 
+test("Day 7 daily reward atomically grants one premium Bag gift without coin credit", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const userRef = aliceDb.collection("users").doc(ALICE_UID);
+  const today = indiaDay();
+  const yesterdayDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  await assertSucceeds(userRef.set({
+    ...makeUserPayload(ALICE_UID, "Alice", "VP-100001"),
+    lastDailyClaimDay: indiaDay(yesterdayDate),
+    lastDailyClaimAt: yesterdayDate,
+    loginRewardStreakDay: 6,
+    loginRewardLastDay: indiaDay(yesterdayDate),
+  }));
+  const gift = {
+    giftId: "gift_eternal_trinity", giftName: "Eternal Trinity", coinValue: 180000,
+    quantity: 1, source: "DAILY_LOGIN_DAY_7", claimDay: today,
+    claimedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+  };
+  await assertSucceeds(aliceDb.runTransaction(async (tx) => {
+    const profile = await tx.get(userRef);
+    tx.update(userRef, {
+      coinBalance: profile.get("coinBalance"), lastDailyClaimDay: today,
+      lastDailyClaimAt: firebase.firestore.FieldValue.serverTimestamp(),
+      loginRewardStreakDay: 7, loginRewardLastDay: today,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    });
+    tx.set(userRef.collection("dailyGiftBag").doc(today), gift);
+  }));
+  const claimed = await userRef.collection("dailyGiftBag").doc(today).get();
+  if (!claimed.exists) throw new Error("Day 7 Bag gift was not saved.");
+});
 test("Visitors subscriptions charge the exact price and visitor history is owner-only", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
