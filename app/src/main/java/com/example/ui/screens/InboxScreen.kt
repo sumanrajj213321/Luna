@@ -2318,12 +2318,17 @@ private fun ChatDetailScreen(
                 OutlinedTextField(
                     value = inputText,
                     onValueChange = { inputText = it.take(1000) },
-                    placeholder = { Text("Message $headerTitle...") },
-                    singleLine = false,
+                    placeholder = { Text("Write a message....") },
+                    singleLine = true,
                     minLines = 1,
-                    maxLines = 4,
-                    shape = RoundedCornerShape(24.dp),
-                    modifier = Modifier.weight(1f).testTag("chat_message_input")
+                    maxLines = 1,
+                    trailingIcon = {
+                        IconButton(onClick = { voiceMode = !voiceMode }, modifier = Modifier.size(38.dp).testTag("chat_voice_note_button")) {
+                            Icon(Icons.Filled.Mic, contentDescription = "Voice message", tint = VibeCyan)
+                        }
+                    },
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier.weight(1f).height(54.dp).testTag("chat_message_input")
                 )
                 IconButton(
                     enabled = !sendingMessage,
@@ -4193,13 +4198,18 @@ fun FamilyInboxChatScreen(
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !sending) {
-                Icon(Icons.Default.Image, contentDescription = "Send photo", tint = VibeEmerald)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { showFamilyEmojiPicker = true }, enabled = !sending) {
+                Icon(Icons.Default.Face, contentDescription = "Emoji", tint = Color.Black)
             }
             OutlinedTextField(value = messageText, onValueChange = { messageText = it.take(1000) },
-                modifier = Modifier.weight(1f), placeholder = { Text("Message your Family...") },
-                shape = RoundedCornerShape(24.dp), maxLines = 4)
+                modifier = Modifier.weight(1f).height(54.dp), placeholder = { Text("Write a message....") },
+                shape = RoundedCornerShape(28.dp), singleLine = true, maxLines = 1,
+                trailingIcon = {
+                    IconButton(onClick = { familyVoiceMode = !familyVoiceMode }, modifier = Modifier.testTag("family_chat_voice_note_button")) {
+                        Icon(Icons.Default.Mic, contentDescription = "Voice message", tint = VibeCyan)
+                    }
+                })
             IconButton(
                 onClick = { showFamilyGiftPicker = true; sendError = null },
                 enabled = !sendingFamilyGift,
