@@ -859,6 +859,12 @@ export default {
           };
           const totalGiftsSent = toBigInt(userDoc.fields?.totalGiftsSent?.integerValue);
           const totalGiftCoinsSent = toBigInt(userDoc.fields?.totalGiftCoinsSent?.integerValue);
+          const maxFirestoreInt = BigInt("9223372036854775807");
+          if (balance < 0n || balance > maxFirestoreInt || totalGiftsSent < 0n ||
+              totalGiftsSent >= maxFirestoreInt || totalGiftCoinsSent < 0n ||
+              totalGiftCoinsSent > maxFirestoreInt - cost) {
+            return json({ error: "Your wallet or gift totals exceed the supported coin range. Please contact support; no coins were deducted." }, 409);
+          }
           const commitUrl = "https://firestore.googleapis.com/v1/projects/" + project + "/databases/(default)/documents:commit";
           const commitResponse = await fetch(commitUrl, {
             method: "POST",
