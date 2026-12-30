@@ -27,7 +27,8 @@ fun YunaBffSpaceRoute(
     userId: String,
     onBack: () -> Unit,
     onOpenRelationshipInvites: () -> Unit,
-    startOnTagsList: Boolean = false
+    startOnTagsList: Boolean = false,
+    initialSelectedTagId: String? = null
 ) {
     val repository = remember { BffSpaceRepository() }
     val appContext = LocalContext.current
@@ -44,6 +45,10 @@ fun YunaBffSpaceRoute(
     var showTagsList by remember(userId, startOnTagsList) { mutableStateOf(startOnTagsList) }
     var showProfile by remember(userId) { mutableStateOf(false) }
     var showCoupleHome by remember(userId) { mutableStateOf(false) }
+    LaunchedEffect(data?.tags, initialSelectedTagId) {
+        val requestedTagId = initialSelectedTagId?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        selectedTag = data?.tags?.firstOrNull { it.id == requestedTagId }
+    }
     LaunchedEffect(userId, repository) {
         loading = true
         error = null
