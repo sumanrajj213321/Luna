@@ -877,7 +877,7 @@ export default {
                 lastGiftTransactionId: { stringValue: giftId },
                 updatedAt: { timestampValue: new Date().toISOString() }
               } }, updateMask: { fieldPaths: ["coinBalance", "totalGiftsSent", "totalGiftCoinsSent", "lastGiftTransactionId", "updatedAt"] }, currentDocument: { updateTime: userDoc.updateTime } },
-              { update: { name: markerUrl, fields: {
+              { update: { name: markerDocumentName, fields: {
                 senderId: { stringValue: uid }, pairId: { stringValue: pair.pair_id },
                 coinCost: { integerValue: String(coinCost) }, giftName: { stringValue: giftName }
               } }, currentDocument: { exists: false } }
