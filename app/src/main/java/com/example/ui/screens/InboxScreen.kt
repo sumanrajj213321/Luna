@@ -1118,12 +1118,15 @@ fun InboxScreen(
                                 )
                             }
                             if (isUnread) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(VibePink)
-                                )
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = VibePink,
+                                    modifier = Modifier.padding(end = 2.dp)
+                                ) {
+                                    Text("1", color = Color.White, fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
+                                }
                             }
                             Column(
                                 modifier = Modifier.width(92.dp).fillMaxHeight(),
@@ -1560,6 +1563,11 @@ private fun ChatDetailScreen(
 
     fun playVoice(message: DirectMessage) {
         try {
+            if (!message.read && message.senderId != currentUser.userId) {
+                FirebaseFirestore.getInstance().collection("conversations").document(conversation.id)
+                    .collection("messages").document(message.id).update("read", true)
+                    .addOnFailureListener { error -> android.util.Log.w("InboxVoice", "Unable to mark voice note as listened", error) }
+            }
             voicePlayer?.release()
             val file = java.io.File(voiceContext.cacheDir, "voice_play_" + message.id + ".m4a")
             file.writeBytes(Base64.decode(message.voiceData, Base64.DEFAULT))
@@ -1916,6 +1924,12 @@ private fun ChatDetailScreen(
                                         .height(if (useVoiceBubble) 68.dp else 42.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
+                                    if (!isMine && !msg.read) {
+                                        Box(
+                                            modifier = Modifier.align(Alignment.CenterStart).offset(x = (-5).dp)
+                                                .size(11.dp).clip(CircleShape).background(VibePink)
+                                        )
+                                    }
                                     if (useVoiceBubble) {
                                         Image(painter = painterResource(voiceBubbleRes), contentDescription = null,
                                             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
