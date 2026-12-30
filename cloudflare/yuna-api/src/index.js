@@ -713,7 +713,7 @@ export default {
       }
       if (url.pathname === "/v1/bff/couple-cover") {
         const pair = await env.DB.prepare(
-          "SELECT pair_id FROM relationship_pairs WHERE (user_a = ? OR user_b = ?) AND tag_status = 'ACTIVE' AND active_tag_type = 'COUPLE' LIMIT 1"
+          "SELECT pair_id, user_a, user_b FROM relationship_pairs WHERE (user_a = ? OR user_b = ?) AND tag_status = 'ACTIVE' AND active_tag_type = 'COUPLE' LIMIT 1"
         ).bind(uid, uid).first();
         if (!pair) return json({ error: "Active couple relationship not found." }, 404);
         if (request.method === "GET") {
@@ -903,7 +903,7 @@ export default {
         const nowSeconds = Math.floor(Date.now() / 1000);
         await env.DB.prepare(
           "INSERT OR IGNORE INTO couple_blessing_events (gift_id, pair_id, sender_id, recipient_id, coin_cost, gift_name, gift_image_url, processed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-        ).bind(giftId, pair.pair_id, uid, pair.pair_id, coinCost, giftName, giftImageUrl, nowSeconds).run();
+        ).bind(giftId, pair.pair_id, uid, pair.user_a === uid ? pair.user_b : pair.user_a, coinCost, giftName, giftImageUrl, nowSeconds).run();
         return json({ ok: true, blessingAdded: coinCost });
       }
       if (request.method === "GET" && url.pathname === "/v1/bff/couple-gifts") {
