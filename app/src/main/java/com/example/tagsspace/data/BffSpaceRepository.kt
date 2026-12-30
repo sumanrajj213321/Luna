@@ -640,7 +640,7 @@ class BffSpaceRepository {
         val storage = FirebaseStorage.getInstance("gs://vibeplay-anshu.firebasestorage.app")
         val objectName = "couple_${safePair}_${java.util.UUID.randomUUID()}.jpg"
         val fileRef = storage.reference.child("profile-covers/$currentUserId/$objectName")
-        val contentType = appContext.contentResolver.getType(imageUri) ?: "image/jpeg"
+        val contentType = "image/jpeg"
         val uploadMetadata = com.google.firebase.storage.StorageMetadata.Builder()
             .setContentType(contentType)
             .build()
