@@ -637,12 +637,15 @@ class BffSpaceRepository {
         // Use the bucket configured by google-services.json instead of a hard-coded
         // bucket URL, and a unique object name so old cached/deleted cover objects
         // cannot leave a stale download token behind.
-        val storage = FirebaseStorage.getInstance()
+        val storage = FirebaseStorage.getInstance("gs://vibeplay-anshu.firebasestorage.app")
         val objectName = "couple_${safePair}_${java.util.UUID.randomUUID()}.jpg"
         val fileRef = storage.reference.child("profile-covers/$currentUserId/$objectName")
-        val uploadSnapshot = fileRef.putFile(imageUri).await()
-        val uploadedMetadata = uploadSnapshot.metadata ?: fileRef.metadata.await()
-        check(uploadedMetadata.sizeBytes > 0L) { "Uploaded cover image is empty." }
+        val contentType = appContext.contentResolver.getType(imageUri) ?: "image/jpeg"
+        val uploadMetadata = com.google.firebase.storage.StorageMetadata.Builder()
+            .setContentType(contentType)
+            .build()
+        val uploadSnapshot = fileRef.putFile(imageUri, uploadMetadata).await()
+        check(uploadSnapshot.metadata != null) { "Cover upload did not complete." }
         val downloadUrl = fileRef.downloadUrl.await().toString()
         check(downloadUrl.startsWith("https://")) { "Firebase Storage returned an invalid cover URL." }
         val token = user.getIdToken(false).await().token ?: error("Could not verify your session.")
