@@ -1035,7 +1035,6 @@ private fun AuthenticatedVibePlayApp(
                                     )
                                 ) { entry ->
                                     val profileUserId = entry.arguments?.getString("profileUserId").orEmpty()
-                                    val tagId = entry.arguments?.getString("tagId")
                                     YunaBffSpaceRoute(
                                         userId = profileUserId,
                                         viewerId = uid,
