@@ -580,6 +580,31 @@ class BffSpaceRepository {
         }
     }
 
+    suspend fun equipCoupleRing(currentUserId: String, coupleId: String, ringId: String) {
+        val user = FirebaseAuth.getInstance().currentUser ?: error("Please sign in again.")
+        check(user.uid == currentUserId) { "Couple ring identity mismatch." }
+        require(coupleId.isNotBlank() && ringId.isNotBlank()) { "Invalid ring selection." }
+        val token = user.getIdToken(false).await().token ?: error("Could not verify your session.")
+        val body = JSONObject().put("coupleId", coupleId).put("ringId", ringId).toString()
+        val request = Request.Builder()
+            .url(BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/rings/equip")
+            .header("Authorization", "Bearer $token")
+            .header("Content-Type", "application/json")
+            .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val responseBody = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val message = runCatching { JSONObject(responseBody).optString("error") }.getOrNull()
+                    throw IllegalStateException(message?.takeIf { it.isNotBlank() }
+                        ?: "Could not equip this couple ring (HTTP ${response.code}).")
+                }
+            }
+        }
+        invalidateSpaceCache(currentUserId)
+    }
+
     suspend fun uploadAndSaveCoupleCover(currentUserId: String, coupleId: String, imageUri: Uri): String {
         val user = FirebaseAuth.getInstance().currentUser ?: error("Please sign in again.")
         check(user.uid == currentUserId) { "Couple cover identity mismatch." }
