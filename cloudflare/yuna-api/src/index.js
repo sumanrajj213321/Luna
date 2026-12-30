@@ -784,7 +784,7 @@ export default {
           headers: { authorization: "Bearer " + token, "content-type": "application/json" },
           body: JSON.stringify({ writes: [
             { delete: itemUrl, currentDocument: { updateTime: itemDoc.updateTime } },
-            { update: { name: markerUrl, fields: {
+            { update: { name: markerDocumentName, fields: {
               senderId: { stringValue: uid }, pairId: { stringValue: pair.pair_id },
               recipientId: { stringValue: recipientId }, giftName: { stringValue: giftName },
               coinCost: { integerValue: String(coinValue) }, source: { stringValue: "DAILY_LOGIN_DAY_7" }
@@ -818,10 +818,10 @@ export default {
         if (existing) return json({ ok: true, alreadyProcessed: true });
         const token = await firestoreServiceToken(env);
         const project = env.FIREBASE_PROJECT_ID || PROJECT_ID;
-        const userUrl = "https://firestore.googleapis.com/v1/projects/" + project +
-          "/databases/(default)/documents/users/" + encodeURIComponent(uid);
-        const markerUrl = "https://firestore.googleapis.com/v1/projects/" + project +
-          "/databases/(default)/documents/couple_blessing_requests/" + encodeURIComponent(giftId);
+        const userDocumentName = "projects/" + project + "/databases/(default)/documents/users/" + encodeURIComponent(uid);
+        const markerDocumentName = "projects/" + project + "/databases/(default)/documents/couple_blessing_requests/" + encodeURIComponent(giftId);
+        const userUrl = "https://firestore.googleapis.com/v1/" + userDocumentName;
+        const markerUrl = "https://firestore.googleapis.com/v1/" + markerDocumentName;
 
         // Retry a stale-wallet precondition once or twice. The marker and wallet
         // debit are committed atomically, so retrying cannot charge twice.
@@ -870,7 +870,7 @@ export default {
             method: "POST",
             headers: { authorization: "Bearer " + token, "content-type": "application/json" },
             body: JSON.stringify({ writes: [
-              { update: { name: userUrl, fields: {
+              { update: { name: userDocumentName, fields: {
                 coinBalance: { integerValue: String(balance - cost) },
                 totalGiftsSent: { integerValue: String(totalGiftsSent + 1n) },
                 totalGiftCoinsSent: { integerValue: String(totalGiftCoinsSent + cost) },
@@ -888,13 +888,7 @@ export default {
           } else if (![409, 412].includes(commitResponse.status)) {
             const failureBody = await commitResponse.text();
             console.error("Couple gift Firestore commit rejected", commitResponse.status, failureBody.slice(0, 1200));
-            let serviceMessage = "";
-            try {
-              const parsedFailure = JSON.parse(failureBody);
-              serviceMessage = typeof parsedFailure.error?.message === "string" ? parsedFailure.error.message.slice(0, 240) : "";
-            } catch {}
-            return json({ error: "Gift payment could not be confirmed (wallet service " + commitResponse.status + ")." +
-              (serviceMessage ? " " + serviceMessage : " Please refresh and try again.") }, 409);
+            return json({ error: "Gift payment could not be confirmed. Please try again later." }, 409);
           }
         }
         if (!paymentConfirmed) {
