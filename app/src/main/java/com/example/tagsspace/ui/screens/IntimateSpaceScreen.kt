@@ -220,7 +220,7 @@ fun IntimateSpaceScreen(
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         VibeAvatar(
-                                            avatarUrl = partnerA.avatarUrl.ifBlank { "firestore-avatar://${partnerA.id}" },
+                                            avatarUrl = partnerA.avatarUrl.takeIf { it.startsWith("https://", ignoreCase = true) } ?: "firestore-avatar://${partnerA.id}",
                                             username = partnerA.name,
                                             size = 58.dp
                                         )
@@ -235,7 +235,7 @@ fun IntimateSpaceScreen(
                                     )
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         VibeAvatar(
-                                            avatarUrl = partnerBAvatarUrl.ifBlank { "firestore-avatar://${partnerBUserId}" },
+                                            avatarUrl = partnerBAvatarUrl.takeIf { it.startsWith("https://", ignoreCase = true) } ?: "firestore-avatar://${partnerBUserId}",
                                             username = partnerBName,
                                             size = 58.dp
                                         )
@@ -471,7 +471,7 @@ fun IntimateSpaceScreen(
                                     // User A (Vivan)
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         VibeAvatar(
-                                            avatarUrl = partnerA.avatarUrl.ifBlank { "firestore-avatar://${partnerA.id}" },
+                                            avatarUrl = partnerA.avatarUrl.takeIf { it.startsWith("https://", ignoreCase = true) } ?: "firestore-avatar://${partnerA.id}",
                                             username = partnerA.name,
                                             size = 64.dp,
                                             modifier = Modifier.border(2.dp, Color(0xFFC084FC), CircleShape)
@@ -506,7 +506,7 @@ fun IntimateSpaceScreen(
                                                 .background(Color(0xFFFDF2F8))
                                         ) {
                                             VibeAvatar(
-                                                avatarUrl = partnerBAvatarUrl.ifBlank { "firestore-avatar://${partnerBUserId}" },
+                                                avatarUrl = partnerBAvatarUrl.takeIf { it.startsWith("https://", ignoreCase = true) } ?: "firestore-avatar://${partnerBUserId}",
                                                 username = partnerBName,
                                                 size = 64.dp
                                             )
@@ -753,7 +753,7 @@ fun IntimateSpaceScreen(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             VibeAvatar(
-                                                avatarUrl = partnerA.avatarUrl.ifBlank { "firestore-avatar://${partnerA.id}" },
+                                                avatarUrl = partnerA.avatarUrl.takeIf { it.startsWith("https://", ignoreCase = true) } ?: "firestore-avatar://${partnerA.id}",
                                                 username = partnerA.name,
                                                 size = 60.dp
                                             )
@@ -788,7 +788,7 @@ fun IntimateSpaceScreen(
                                                 .background(lightBg)
                                         ) {
                                             VibeAvatar(
-                                                avatarUrl = partnerBAvatarUrl.ifBlank { "firestore-avatar://${partnerBUserId}" },
+                                                avatarUrl = partnerBAvatarUrl.takeIf { it.startsWith("https://", ignoreCase = true) } ?: "firestore-avatar://${partnerBUserId}",
                                                 username = partnerBName,
                                                 size = 60.dp
                                             )
