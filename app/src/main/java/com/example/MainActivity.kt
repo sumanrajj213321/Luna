@@ -1033,6 +1033,7 @@ private fun AuthenticatedVibePlayApp(
                                         publicProfileGender = entry.arguments?.getString("gender").orEmpty(),
                                         onBack = { navController.popBackStack() },
                                         onOpenRelationshipInvites = { },
+                                        startOnTagsList = true,
                                         initialSelectedTagId = tagId
                                     )
                                 }
