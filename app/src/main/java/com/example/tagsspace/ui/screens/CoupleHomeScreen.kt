@@ -64,7 +64,7 @@ fun CoupleHomeScreen(
     onCoverSelected: (Uri) -> Unit,
     onEquipRing: suspend (String) -> Unit,
     bagGifts: List<BagGiftItem> = emptyList(),
-    onSendBagGift: suspend (BagGiftItem) -> Unit = {},
+    onSendBagGift: (suspend (BagGiftItem) -> Unit)? = null,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -499,10 +499,7 @@ fun CoupleHomeScreen(
             },
             onDismiss = { showSendGiftDialog = false },
             bagGifts = bagGifts,
-            onSendBagGift = { item ->
-                onSendBagGift(item)
-                showSendGiftDialog = false
-            }
+            onSendBagGift = onSendBagGift
         )
     }
 }
