@@ -246,6 +246,7 @@ fun EditProfileSheet(
             imageUri = selectedUri,
             title = "Adjust Cover Photo",
             aspectRatio = 2.55f,
+            preserveFullImage = true,
             onCancel = { pendingCoverUri = null },
             onApply = { croppedUri ->
                 coverUrl = croppedUri.toString()
@@ -448,7 +449,7 @@ fun EditProfileSheet(
                                 model = coverUrl,
                                 contentDescription = "Selected cover photo preview",
                                 modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
+                                contentScale = ContentScale.Fit
                             )
                         } else {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -530,6 +531,7 @@ fun ImageCropDialog(
     imageUri: Uri,
     title: String = "Adjust Photo",
     aspectRatio: Float = 1f,
+    preserveFullImage: Boolean = false,
     onCancel: () -> Unit,
     onApply: (Uri) -> Unit
 ) {
@@ -565,15 +567,23 @@ fun ImageCropDialog(
             try {
                 val croppedUri = withContext(Dispatchers.IO) {
                     val outputWidth = 1200
-                    val outputHeight = (outputWidth / aspectRatio).toInt().coerceAtLeast(1)
+                    val swapped = turn % 180 != 0
+                    val visualW = if (swapped) original.height else original.width
+                    val visualH = if (swapped) original.width else original.height
+                    val outputHeight = if (preserveFullImage) {
+                        (outputWidth.toFloat() * visualH / visualW).toInt().coerceAtLeast(1)
+                    } else {
+                        (outputWidth / aspectRatio).toInt().coerceAtLeast(1)
+                    }
                     val result = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
                     val canvas = AndroidCanvas(result)
                     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
                     canvas.drawColor(android.graphics.Color.BLACK)
-                    val swapped = turn % 180 != 0
-                    val visualW = if (swapped) original.height else original.width
-                    val visualH = if (swapped) original.width else original.height
-                    val fitScale = (if (aspectRatio > 1f) max(outputWidth.toFloat() / visualW, outputHeight.toFloat() / visualH) else min(outputWidth.toFloat() / visualW, outputHeight.toFloat() / visualH)) * z
+                    val fitScale = if (preserveFullImage) {
+                        min(outputWidth.toFloat() / visualW, outputHeight.toFloat() / visualH) * z
+                    } else {
+                        (if (aspectRatio > 1f) max(outputWidth.toFloat() / visualW, outputHeight.toFloat() / visualH) else min(outputWidth.toFloat() / visualW, outputHeight.toFloat() / visualH)) * z
+                    }
                     val drawW = original.width * fitScale
                     val drawH = original.height * fitScale
                     val sx = outputWidth.toFloat() / size.width
@@ -641,7 +651,8 @@ fun ImageCropDialog(
                                     val swapped = rotation % 180 != 0
                                     val imageW = if (swapped) bitmap.height else bitmap.width
                                     val imageH = if (swapped) bitmap.width else bitmap.height
-                                    val base = if (aspectRatio > 1f) max(w / imageW, h / imageH) else min(w / imageW, h / imageH)
+                                    val base = if (preserveFullImage) min(w / imageW, h / imageH)
+                                        else if (aspectRatio > 1f) max(w / imageW, h / imageH) else min(w / imageW, h / imageH)
                                     val maxX = ((imageW * base * zoom - w) / 2f).coerceAtLeast(0f)
                                     val maxY = ((imageH * base * zoom - h) / 2f).coerceAtLeast(0f)
                                     offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
@@ -650,7 +661,7 @@ fun ImageCropDialog(
                             }
                         }, contentAlignment = Alignment.Center) {
                         Image(bitmap.asImageBitmap(), contentDescription = "Photo crop preview",
-                            contentScale = if (aspectRatio > 1f) ContentScale.Crop else ContentScale.Fit,
+                            contentScale = if (aspectRatio > 1f && !preserveFullImage) ContentScale.Crop else ContentScale.Fit,
                             modifier = Modifier.fillMaxSize().graphicsLayer {
                                 rotationZ = rotation.toFloat()
                                 scaleX = zoom * if (flipped) -1f else 1f
@@ -1197,7 +1208,7 @@ fun RoomQuickProfileDialog(
                             model = targetUser.coverUrl,
                             contentDescription = "Profile cover photo",
                             modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
+                            contentScale = ContentScale.Fit
                         )
                     } else {
                         Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFDDE5FF), Color(0xFFF5E6F1)))))
@@ -1742,11 +1753,11 @@ fun PublicProfileSheet(
                     when {
                         usesFirestoreCover && firestoreCoverBitmap != null -> AsyncImage(
                             model = firestoreCoverBitmap, contentDescription = "Profile cover",
-                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop
+                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit
                         )
                         !usesFirestoreCover && targetUser.coverUrl.isNotBlank() -> AsyncImage(
                             model = targetUser.coverUrl, contentDescription = "Profile cover",
-                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop
+                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit
                         )
                         else -> Image(
                             painter = painterResource(id = R.drawable.img_hero_party_stage),
