@@ -772,7 +772,7 @@ export default {
             !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
           return json({ error: "Bag gift validation failed." }, 409);
         }
-        const requestId = "dailybag_" + itemId;
+        const requestId = "dailybag_" + uid + "_" + itemId;
         const markerUrl = "https://firestore.googleapis.com/v1/projects/" + project +
           "/databases/(default)/documents/couple_blessing_requests/" + encodeURIComponent(requestId);
         const prior = await fetch(markerUrl, { headers: { authorization: "Bearer " + token } });
