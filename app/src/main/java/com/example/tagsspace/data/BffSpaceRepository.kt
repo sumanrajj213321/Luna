@@ -484,66 +484,30 @@ class BffSpaceRepository {
     suspend fun sendCoupleGift(currentUserId: String, partnerId: String, partnerName: String, gift: CoinGift) {
         invalidateSpaceCache(currentUserId)
         val user = FirebaseAuth.getInstance().currentUser ?: error("Please sign in again.")
-        check(user.uid == currentUserId && partnerId.isNotBlank() && partnerId != currentUserId) {
-            "Invalid couple gift recipient."
-        }
+        check(user.uid == currentUserId) { "Couple blessing identity mismatch." }
         require(gift.id.startsWith("gift_") && gift.coinCost > 0L) { "Invalid gift selection." }
-
-        val db = FirebaseFirestore.getInstance()
-        val senderRef = db.collection("users").document(currentUserId)
-        val recipientRef = db.collection("users").document(partnerId)
-        val giftRef = db.collection("gift_transactions").document()
-
-        db.runTransaction { transaction ->
-            val sender = transaction.get(senderRef)
-            val recipient = transaction.get(recipientRef)
-            require(sender.exists() && recipient.exists()) { "Couple profile not found." }
-            val balance = sender.getLong("coinBalance") ?: 0L
-            require(balance >= gift.coinCost) { "Not enough coins for ${gift.name}." }
-
-            val senderName = (sender.getString("username")
-                ?: sender.getString("displayName")
-                ?: user.displayName
-                ?: "Yuna user").take(60)
-            val safePartnerName = (recipient.getString("username")
-                ?: recipient.getString("displayName")
-                ?: partnerName).take(60)
-
-            val giftXp = gift.coinCost - (gift.coinCost % 5L)
-            val newSenderXp = (sender.getLong("xp") ?: 0L) + giftXp / 5L
-            val newRecipientXp = (recipient.getLong("xp") ?: 0L) + giftXp / 5L
-
-            transaction.update(senderRef, mapOf(
-                "coinBalance" to balance - gift.coinCost,
-                "totalGiftsSent" to ((sender.getLong("totalGiftsSent") ?: 0L) + 1L),
-                "totalGiftCoinsSent" to ((sender.getLong("totalGiftCoinsSent") ?: 0L) + gift.coinCost),
-                "lastGiftTransactionId" to giftRef.id,
-                "xp" to newSenderXp,
-                "level" to LevelProgression.levelForXp(newSenderXp),
-                "updatedAt" to FieldValue.serverTimestamp()
-            ))
-            transaction.update(recipientRef, mapOf(
-                "totalGiftsReceived" to ((recipient.getLong("totalGiftsReceived") ?: 0L) + 1L),
-                "totalGiftCoinsReceived" to ((recipient.getLong("totalGiftCoinsReceived") ?: 0L) + gift.coinCost),
-                "lastGiftTransactionId" to giftRef.id,
-                "xp" to newRecipientXp,
-                "level" to LevelProgression.levelForXp(newRecipientXp),
-                "updatedAt" to FieldValue.serverTimestamp()
-            ))
-            transaction.set(giftRef, mapOf(
-                "senderId" to currentUserId,
-                "senderName" to senderName,
-                "recipientId" to partnerId,
-                "recipientName" to safePartnerName,
-                "giftId" to gift.id,
-                "giftName" to gift.name.take(60),
-                "coinCost" to gift.coinCost,
-                "quantity" to 1L,
-                "participantIds" to listOf(currentUserId, partnerId),
-                "createdAt" to FieldValue.serverTimestamp()
-            ))
-            null
-        }.await()
+        val token = user.getIdToken(false).await().token ?: error("Could not verify your session.")
+        val payload = JSONObject()
+            .put("giftId", "couple_" + java.util.UUID.randomUUID().toString())
+            .put("giftName", gift.name.take(60))
+            .put("coinCost", gift.coinCost)
+            .put("giftImageUrl", gift.imageUrl)
+        val request = Request.Builder()
+            .url(BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/couple-gifts")
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val message = runCatching { JSONObject(body).optString("error") }.getOrNull()
+                    throw IllegalStateException(message?.takeIf { it.isNotBlank() }
+                        ?: "Couple blessing gift could not be sent (HTTP ${response.code}).")
+                }
+            }
+        }
     }
 
     suspend fun loadRecentCoupleGifts(currentUserId: String): CoupleGiftHistory {
