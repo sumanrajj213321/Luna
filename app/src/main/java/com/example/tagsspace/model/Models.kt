@@ -72,7 +72,8 @@ data class GiftItem(
     val giftName: String,
     val giftImageUrl: String,
     val sentAt: String,
-    val giftValue: Long = 50000L
+    val giftValue: Long = 50000L,
+    val senderId: String = ""
 )
 
 data class CoinGift(
