@@ -27,6 +27,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.ImageLoader
+import coil.decode.GifDecoder
+import androidx.compose.ui.platform.LocalContext
 import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.BondUser
 import com.example.tagsspace.model.CoinGift
@@ -66,6 +69,9 @@ fun IntimateSpaceScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val coupleRingLoader = remember(context) { ImageLoader.Builder(context).components { add(GifDecoder.Factory()) }.build() }
+
     BackHandler { onBack() }
 
     val dynamicLevel = BondThemes.calculateLevelFromPoints(intimacyPoints).coerceAtLeast(level)
@@ -220,10 +226,16 @@ fun IntimateSpaceScreen(
                                         )
                                         Text(partnerA.name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1E293B), maxLines = 1)
                                     }
-                                    BondEmblemIcon(type = BondType.CP, size = 34.dp)
+                                    AsyncImage(
+                                        model = com.example.R.drawable.new_cp_ring,
+                                        imageLoader = coupleRingLoader,
+                                        contentDescription = "Couple ring with wings",
+                                        modifier = Modifier.size(58.dp),
+                                        contentScale = ContentScale.Fit
+                                    )
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         VibeAvatar(
-                                            avatarUrl = partnerBAvatarUrl.ifBlank { "firestore-avatar://${partnerA.id}" },
+                                            avatarUrl = partnerBAvatarUrl.ifBlank { "firestore-avatar://${partnerBUserId}" },
                                             username = partnerBName,
                                             size = 58.dp
                                         )
