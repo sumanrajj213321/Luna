@@ -40,6 +40,9 @@ import coil.compose.AsyncImage
 import com.example.tagsspace.model.CoinGift
 import com.example.tagsspace.model.CoupleHomeData
 import com.example.tagsspace.model.GiftItem
+import com.example.data.model.GiftCatalogItem
+import com.example.data.model.VibeCatalogDefaults
+import com.example.ui.components.GiftCatalogArtwork
 import com.example.tagsspace.model.RingItem
 import com.example.tagsspace.theme.BondThemes
 import com.example.tagsspace.ui.components.SendCoinGiftDialog
@@ -152,13 +155,6 @@ fun CoupleHomeScreen(
                     )
             )
 
-            TextButton(
-                onClick = { coverPicker.launch("image/*") },
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 12.dp)
-            ) {
-                Text("Change cover", color = Color.White, fontWeight = FontWeight.Bold)
-            }
-
             Column(modifier = Modifier.fillMaxSize()) {
                 // Couple Top Overview Header
                 Row(
@@ -191,7 +187,7 @@ fun CoupleHomeScreen(
                             // Keep the ring smaller and fully visible between both DPs.
                             AsyncImage(
                                 model = when (ringsList.firstOrNull { it.equipped }?.id ?: data.equippedRing?.id) {
-                                    "new_cp_ring" -> com.example.R.drawable.new_cp_ring
+                                    "new_cp_ring" -> com.example.R.drawable.new_cp_ring_thumbnail
                                     "butterfly_love", "butterfly_love_ring" -> com.example.R.drawable.butterfly_love_ring
                                     else -> com.example.R.drawable.butterfly_love_ring
                                 },
@@ -224,6 +220,12 @@ fun CoupleHomeScreen(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
+                        TextButton(
+                            onClick = { coverPicker.launch("image/*") },
+                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
+                        ) {
+                            Text("✦ Change cover", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
 
                     // Right: LOVE LV10 & BLESSING Stat Pills
@@ -519,9 +521,10 @@ fun RingItemCard(
         ) {
             AsyncImage(
                 model = when (ring.id.trim().lowercase()) {
-                    "new_cp_ring" -> com.example.R.drawable.new_cp_ring
+                    "new_cp_ring" -> com.example.R.drawable.new_cp_ring_thumbnail
                     "butterfly_love", "butterfly_love_ring" -> com.example.R.drawable.butterfly_love_ring
-                    else -> com.example.R.drawable.butterfly_love_ring
+                    else -> ring.imageUrl.takeIf { it.startsWith("https://", ignoreCase = true) }
+                        ?: com.example.R.drawable.butterfly_love_ring
                 },
                 contentDescription = ring.name,
                 contentScale = ContentScale.Fit,
@@ -563,7 +566,8 @@ fun GiftItemRow(gift: GiftItem) {
                     .background(Color(0xFFE2E8F0))
             ) {
                 VibeAvatar(
-                    avatarUrl = gift.senderAvatar,
+                    avatarUrl = gift.senderAvatar.takeIf { it.startsWith("https://", ignoreCase = true) }
+                        ?: "firestore-avatar://${gift.senderId}",
                     username = gift.senderName,
                     size = 44.dp,
                     modifier = Modifier.fillMaxSize()
@@ -605,12 +609,21 @@ fun GiftItemRow(gift: GiftItem) {
                     .clip(RoundedCornerShape(10.dp))
                     .background(Color(0xFF1E1035))
             ) {
-                AsyncImage(
-                    model = gift.giftImageUrl,
-                    contentDescription = gift.giftName,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
+                val catalogGift = remember(gift.giftName) {
+                    VibeCatalogDefaults.defaultGifts.firstOrNull {
+                        it.name.equals(gift.giftName, ignoreCase = true)
+                    } ?: GiftCatalogItem(id = "gift_unknown", name = gift.giftName)
+                }
+                if (gift.giftImageUrl.startsWith("https://", ignoreCase = true)) {
+                    AsyncImage(
+                        model = gift.giftImageUrl,
+                        contentDescription = gift.giftName,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    GiftCatalogArtwork(gift = catalogGift, modifier = Modifier.fillMaxSize())
+                }
             }
         }
     }
