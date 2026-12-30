@@ -2327,7 +2327,6 @@ fun ProfileBadgeStrip(badgeIds: List<String>, modifier: Modifier = Modifier) {
         }
     }
 }
-}
 
 private fun formatProfileViewGiftCount(value: Long): String {
     val count = value.coerceAtLeast(0L)
