@@ -552,6 +552,31 @@ class UserRepository(
         }
     }
 
+    suspend fun loadDailyGiftBag(): Result<List<com.example.tagsspace.ui.components.BagGiftItem>> {
+        return try {
+            val uid = requireUserId()
+            val now = Timestamp.now()
+            val snapshot = db.collection("users").document(uid)
+                .collection("dailyGiftBag").get().await()
+            val items = snapshot.documents.mapNotNull { doc ->
+                val expiresAt = doc.getTimestamp("expiresAt") ?: return@mapNotNull null
+                if (expiresAt <= now) return@mapNotNull null
+                val giftId = doc.getString("giftId") ?: return@mapNotNull null
+                val name = doc.getString("giftName") ?: return@mapNotNull null
+                val value = doc.getLong("coinValue") ?: return@mapNotNull null
+                val remaining = (expiresAt.toDate().time - System.currentTimeMillis()).coerceAtLeast(0L)
+                val days = (remaining + 86_399_999L) / 86_400_000L
+                com.example.tagsspace.ui.components.BagGiftItem(
+                    id = doc.id, giftId = giftId, name = name, coinValue = value,
+                    expiresLabel = "$days day(s)"
+                )
+            }.sortedBy { it.name }
+            Result.success(items)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun claimDailyLoginReward(profile: UserProfile): Result<Pair<Int, Long>> {
         val docPath = "users/${profile.userId}"
         return try {
