@@ -946,8 +946,12 @@ private fun AuthenticatedVibePlayApp(
                                         onSignOut = signOutAction,
                                         onOpenShop = { navController.navigate("shop") },
                                         onOpenRelationships = { navController.navigate("bff_space") },
-                                        onOpenRelationshipTag = { tag ->
-                                            navController.navigate("bff_space/tag/${tag.id}")
+                                        onOpenRelationshipTag = { _ ->
+                                            // Profile relationship cards open the full BFF Space overview,
+                                            // not a tag-specific Intimate Space screen.
+                                            navController.navigate("bff_space") {
+                                                launchSingleTop = true
+                                            }
                                         },
                                         onViewAllRelationshipTags = { navController.navigate("bff_tags") },
                                         onOpenCharmLevels = { navController.navigate("charm-levels") },
