@@ -768,15 +768,21 @@ export default {
           const userResponse = await fetch(userUrl, { headers: { authorization: "Bearer " + token } });
           if (!userResponse.ok) return json({ error: "Could not load your coin balance." }, 503);
           const userDoc = await userResponse.json();
-          const balance = Number(userDoc.fields?.coinBalance?.integerValue ?? userDoc.fields?.coinBalance?.doubleValue ?? userDoc.fields?.coinBalance?.stringValue ?? 0);
-          if (!Number.isSafeInteger(balance) || balance < coinCost) return json({ error: "Not enough coins." }, 400);
+          const balanceRaw = userDoc.fields?.coinBalance?.integerValue ??
+            userDoc.fields?.coinBalance?.doubleValue ??
+            userDoc.fields?.coinBalance?.stringValue ?? "0";
+          let balance;
+          try { balance = BigInt(String(balanceRaw)); }
+          catch { return json({ error: "Your coin balance could not be verified. Please refresh and try again." }, 503); }
+          const cost = BigInt(coinCost);
+          if (balance < cost) return json({ error: "Not enough coins." }, 400);
           const commitUrl = "https://firestore.googleapis.com/v1/projects/" + project + "/databases/(default)/documents:commit";
           const commitResponse = await fetch(commitUrl, {
             method: "POST",
             headers: { authorization: "Bearer " + token, "content-type": "application/json" },
             body: JSON.stringify({ writes: [
               { update: { name: userUrl, fields: {
-                coinBalance: { integerValue: String(balance - coinCost) },
+                coinBalance: { integerValue: String(balance - cost) },
                 totalGiftsSent: { integerValue: String(Number(userDoc.fields?.totalGiftsSent?.integerValue || 0) + 1) },
                 totalGiftCoinsSent: { integerValue: String(Number(userDoc.fields?.totalGiftCoinsSent?.integerValue || 0) + coinCost) },
                 lastGiftTransactionId: { stringValue: giftId },
