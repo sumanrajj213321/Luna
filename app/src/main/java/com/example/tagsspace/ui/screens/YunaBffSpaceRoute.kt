@@ -14,6 +14,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import com.example.tagsspace.data.BffSpaceRepository
+import com.example.data.repository.UserRepository
+import com.example.tagsspace.ui.components.BagGiftItem
 import com.example.tagsspace.model.BondTag
 import com.example.tagsspace.model.BondType
 import com.example.tagsspace.model.CoupleHomeData
@@ -36,10 +38,12 @@ fun YunaBffSpaceRoute(
 ) {
     val repository = remember { BffSpaceRepository() }
     val appContext = LocalContext.current
+    val dailyGiftRepository = remember(appContext) { UserRepository(appContext) }
     var data by remember(userId) { mutableStateOf<com.example.tagsspace.model.BffSpaceData?>(null) }
     var loading by remember(userId) { mutableStateOf(true) }
     var error by remember(userId) { mutableStateOf<String?>(null) }
     var walletBalance by remember(userId) { mutableStateOf<Long?>(null) }
+    var dailyBagGifts by remember(userId) { mutableStateOf<List<BagGiftItem>>(emptyList()) }
     var ownedRingIds by remember(userId) { mutableStateOf<Set<String>>(emptySet()) }
     var recentCoupleGifts by remember(userId) { mutableStateOf<List<GiftItem>>(emptyList()) }
     var coupleBlessingTotal by remember(userId) { mutableStateOf(0L) }
@@ -85,6 +89,7 @@ fun YunaBffSpaceRoute(
                 repository.saveCachedPublicTags(appContext, userId, userId, loadedSpace.tags)
                 data = loadedSpace
                 loading = false
+                dailyBagGifts = dailyGiftRepository.loadDailyGiftBag().getOrNull().orEmpty()
 
                 // Independent secondary requests run together and update their own
                 // sections as soon as each response is ready.
@@ -177,6 +182,7 @@ fun YunaBffSpaceRoute(
             CoupleHomeScreen(
                 data = homeData,
                 userCoinBalance = walletBalance ?: 0L,
+                bagGifts = dailyBagGifts,
                 onSendGift = { gift ->
                     repository.sendCoupleGift(userId, coupleTag.userId, coupleTag.name, gift)
                     walletBalance = repository.loadWallet(userId).coinBalance
