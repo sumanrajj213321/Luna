@@ -513,6 +513,31 @@ class BffSpaceRepository {
         }
     }
 
+    suspend fun sendCoupleBagGift(currentUserId: String, itemId: String) {
+        invalidateSpaceCache(currentUserId)
+        val user = FirebaseAuth.getInstance().currentUser ?: error("Please sign in again.")
+        check(user.uid == currentUserId) { "Couple blessing identity mismatch." }
+        require(itemId.isNotBlank() && itemId.length <= 180) { "Invalid Bag item." }
+        val token = user.getIdToken(false).await().token ?: error("Could not verify your session.")
+        val payload = JSONObject().put("itemId", itemId)
+        val request = Request.Builder()
+            .url(BuildConfig.YUNA_API_BASE_URL.trimEnd('/') + "/v1/bff/couple-gifts/bag")
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val message = runCatching { JSONObject(body).optString("error") }.getOrNull()
+                    throw IllegalStateException(message?.takeIf { it.isNotBlank() }
+                        ?: "Bag gift could not be sent (HTTP ${response.code}).")
+                }
+            }
+        }
+    }
+
     suspend fun loadRecentCoupleGifts(currentUserId: String): CoupleGiftHistory {
         val user = FirebaseAuth.getInstance().currentUser
             ?: error("Your session expired. Please sign in again.")
