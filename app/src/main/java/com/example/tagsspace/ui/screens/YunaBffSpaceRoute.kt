@@ -28,7 +28,11 @@ fun YunaBffSpaceRoute(
     onBack: () -> Unit,
     onOpenRelationshipInvites: () -> Unit,
     startOnTagsList: Boolean = false,
-    initialSelectedTagId: String? = null
+    initialSelectedTagId: String? = null,
+    viewerId: String? = null,
+    publicProfileName: String = "",
+    publicProfileAvatarUrl: String = "",
+    publicProfileGender: String = ""
 ) {
     val repository = remember { BffSpaceRepository() }
     val appContext = LocalContext.current
@@ -49,37 +53,59 @@ fun YunaBffSpaceRoute(
         val requestedTagId = initialSelectedTagId?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
         selectedTag = data?.tags?.firstOrNull { it.id == requestedTagId }
     }
-    LaunchedEffect(userId, repository) {
+    LaunchedEffect(userId, viewerId, repository) {
         loading = true
         error = null
         try {
-            // Load the core BFF cards first; do not block the screen on wallet,
-            // gifts history or couple-cover requests.
-            val loadedSpace = repository.load(userId)
-            // Warm the exact same persistent cache consumed by own-profile BFF cards.
-            repository.saveCachedPublicTags(appContext, userId, userId, loadedSpace.tags)
-            data = loadedSpace
-            loading = false
+            if (!viewerId.isNullOrBlank()) {
+                // Public profiles must use the authenticated viewer's public-tags
+                // endpoint; repository.load(userId) is intentionally owner-only.
+                val publicTags = repository.loadPublicTags(
+                    appContext, viewerId, userId, forceRefresh = true
+                )
+                data = com.example.tagsspace.model.BffSpaceData(
+                    user = com.example.tagsspace.model.BondUser(
+                        id = userId,
+                        name = publicProfileName.ifBlank { "Yuna user" },
+                        avatarUrl = publicProfileAvatarUrl,
+                        gender = publicProfileGender
+                    ),
+                    totalBondsCount = publicTags.size,
+                    totalCpCount = publicTags.count { it.bondType == BondType.CP },
+                    cpBond = null,
+                    exclusiveBond = null,
+                    tags = publicTags
+                )
+                loading = false
+            } else {
+                // Load the core BFF cards first; do not block the screen on wallet,
+                // gifts history or couple-cover requests.
+                val loadedSpace = repository.load(userId)
+                // Warm the exact same persistent cache consumed by own-profile BFF cards.
+                repository.saveCachedPublicTags(appContext, userId, userId, loadedSpace.tags)
+                data = loadedSpace
+                loading = false
 
-            // Independent secondary requests run together and update their own
-            // sections as soon as each response is ready.
-            coroutineScope {
-                val walletTask = async { runCatching { repository.loadWallet(userId) } }
-                val giftsTask = async { runCatching { repository.loadRecentCoupleGifts(userId) } }
-                val coverTask = async {
-                    if (loadedSpace.tags.any { it.bondType == BondType.CP }) {
-                        runCatching { repository.loadCoupleCover(userId) }
-                    } else null
+                // Independent secondary requests run together and update their own
+                // sections as soon as each response is ready.
+                coroutineScope {
+                    val walletTask = async { runCatching { repository.loadWallet(userId) } }
+                    val giftsTask = async { runCatching { repository.loadRecentCoupleGifts(userId) } }
+                    val coverTask = async {
+                        if (loadedSpace.tags.any { it.bondType == BondType.CP }) {
+                            runCatching { repository.loadCoupleCover(userId) }
+                        } else null
+                    }
+                    walletTask.await().getOrNull()?.let { wallet ->
+                        walletBalance = wallet.coinBalance
+                        ownedRingIds = wallet.ownedRingIds
+                    }
+                    giftsTask.await().getOrNull()?.let { history ->
+                        recentCoupleGifts = history.gifts
+                        coupleBlessingTotal = history.blessingTotal
+                    }
+                    coverTask.await()?.getOrNull()?.let { coupleCoverUrl = it }
                 }
-                walletTask.await().getOrNull()?.let { wallet ->
-                    walletBalance = wallet.coinBalance
-                    ownedRingIds = wallet.ownedRingIds
-                }
-                giftsTask.await().getOrNull()?.let { history ->
-                    recentCoupleGifts = history.gifts
-                    coupleBlessingTotal = history.blessingTotal
-                }
-                coverTask.await()?.getOrNull()?.let { coupleCoverUrl = it }
             }
         } catch (e: Exception) {
             error = e.localizedMessage ?: "Unable to load BFF Space."
@@ -183,7 +209,7 @@ fun YunaBffSpaceRoute(
                 startedAt = tag.startedAt,
                 isTopLevel = tag.isTopLevel,
                 note = tag.note,
-                onBreakRelationship = {
+                onBreakRelationship = if (viewerId.isNullOrBlank()) ({
                     scope.launch {
                         try {
                             repository.breakRelationship(userId, tag.userId)
@@ -198,7 +224,7 @@ fun YunaBffSpaceRoute(
                             error = e.localizedMessage ?: "Could not end relationship."
                         }
                     }
-                },
+                }) else null,
                 onBack = { selectedTag = null }
             )
         }
