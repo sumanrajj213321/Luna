@@ -485,7 +485,7 @@ class BffSpaceRepository {
         invalidateSpaceCache(currentUserId)
         val user = FirebaseAuth.getInstance().currentUser ?: error("Please sign in again.")
         check(user.uid == currentUserId) { "Couple blessing identity mismatch." }
-        require(gift.id.startsWith("gift_") && gift.coinCost > 0L) { "Invalid gift selection." }
+        require(gift.id.isNotBlank() && gift.id.length <= 160 && gift.coinCost > 0L) { "Invalid gift selection." }
         val token = user.getIdToken(false).await().token ?: error("Could not verify your session.")
         val payload = JSONObject()
             .put("giftId", "couple_" + java.util.UUID.randomUUID().toString())
