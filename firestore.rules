@@ -373,7 +373,7 @@ service cloud.firestore {
           newData.vipLevel == oldData.vipLevel &&
           oldData.coinBalance is int && newData.coinBalance is int &&
           newData.coinBalance >= oldData.coinBalance &&
-          (expectedDay == 7 ? (coinDelta >= 400 && coinDelta <= 1000) : coinDelta == expectedCoins) &&
+          (expectedDay == 7 ? coinDelta == 0 : coinDelta == expectedCoins) &&
           newData.loginRewardStreakDay is int && newData.loginRewardStreakDay == expectedDay &&
           newData.loginRewardLastDay is string && newData.loginRewardLastDay == newData.lastDailyClaimDay &&
           newData.lastDailyClaimDay is string && newData.lastDailyClaimDay.size() == 10 &&
