@@ -1180,20 +1180,28 @@ fun ProfileScreen(
                         }
                     }
                     if (profileRoomPreview.isNotEmpty()) {
-                        val room = profileRoomPreview.first()
-                        Surface(
-                            modifier = Modifier.fillMaxWidth().height(142.dp).clickable { onOpenProfileRoom(room) },
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, VibeViolet.copy(alpha = 0.25f))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalAlignment = Alignment.Top
                         ) {
-                            RoomCoverImage(
-                                roomId = room.id,
-                                coverUrl = room.coverUrl,
-                                fallbackCoverKey = room.coverKey,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
+                            profileRoomPreview.forEach { room ->
+                                val isMyRoom = ownProfileRooms.any { it.id == room.id }
+                                Surface(
+                                    modifier = Modifier.weight(1f).aspectRatio(1f).clickable { onOpenProfileRoom(room) },
+                                    shape = RoundedCornerShape(11.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, VibeViolet.copy(alpha = 0.25f))
+                                ) {
+                                    RoomCoverImage(
+                                        roomId = room.id,
+                                        coverUrl = room.coverUrl,
+                                        fallbackCoverKey = room.coverKey,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Fit
+                                    )
+                                }
+                            }
                         }
                     } else {
                         Text("Create your room to show it here.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
