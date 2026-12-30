@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.GiftCatalogItem
 import com.example.data.model.VibeCatalogDefaults
 import com.example.tagsspace.model.CoinGift
+import com.example.util.safeUserErrorMessage
 import com.example.tagsspace.theme.BondThemes
 import com.example.ui.components.GiftCatalogArtwork
 import com.example.ui.components.VibeCoinIcon
@@ -199,7 +200,7 @@ fun SendCoinGiftDialog(
                             }
                             onDismiss()
                         } catch (e: Exception) {
-                            errorMessage = e.localizedMessage ?: "Gift could not be sent. Please try again."
+                            errorMessage = safeUserErrorMessage(e.localizedMessage, "Gift could not be sent. Please try again.")
                         } finally {
                             isSending = false
                         }
