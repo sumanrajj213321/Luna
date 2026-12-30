@@ -53,6 +53,7 @@ fun IntimateSpaceScreen(
     partnerBName: String,
     partnerBAvatarUrl: String,
     partnerBUserId: String = "",
+    partnerBGender: String = "",
     bondType: BondType,
     level: Int,
     intimacyPoints: Long,
@@ -76,7 +77,13 @@ fun IntimateSpaceScreen(
 
     val dynamicLevel = BondThemes.calculateLevelFromPoints(intimacyPoints).coerceAtLeast(level)
 
+    val genderA = partnerA.gender.trim().lowercase()
+    val genderB = partnerBGender.trim().lowercase()
+    val isMaleFemaleCouple = bondType == BondType.CP &&
+        ((genderA in setOf("male", "m") && genderB in setOf("female", "f")) ||
+         (genderA in setOf("female", "f") && genderB in setOf("male", "m")))
     val variant = when {
+        isMaleFemaleCouple -> IntimateSpaceVariant.GALAXY
         bondType == BondType.CP -> IntimateSpaceVariant.CP
         bondType == BondType.CONFIDENT || !backgroundImageUrl.isNullOrEmpty() -> IntimateSpaceVariant.GALAXY
         else -> IntimateSpaceVariant.STANDARD
@@ -379,7 +386,7 @@ fun IntimateSpaceScreen(
                 IntimateSpaceVariant.GALAXY -> {
                     // Space Wallpaper
                     AsyncImage(
-                        model = backgroundImageUrl ?: "https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?w=1200",
+                        model = if (isMaleFemaleCouple) com.example.R.drawable.intimate_couple_bg else backgroundImageUrl ?: "https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?w=1200",
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
