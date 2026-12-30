@@ -243,7 +243,7 @@ fun IntimateSpaceScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text("💙", fontSize = 18.sp)
+                                    Text("❤️", fontSize = 18.sp)
                                     Text(
                                         text = "$daysTogether days together",
                                         fontSize = 16.sp,
