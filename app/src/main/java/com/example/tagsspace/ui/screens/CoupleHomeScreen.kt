@@ -60,6 +60,7 @@ fun CoupleHomeScreen(
     onSendGift: suspend (CoinGift) -> Unit,
     onTopUpCoins: () -> Unit,
     onCoverSelected: (Uri) -> Unit,
+    onEquipRing: suspend (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -414,6 +415,11 @@ fun CoupleHomeScreen(
                                             onEquip = {
                                                 ringsList = ringsList.map {
                                                     it.copy(equipped = it.id == ring.id)
+                                                }
+                                                // Persist the equipped ring so every Couple Home/profile
+                                                // surface resolves the same active ring after refresh.
+                                                LaunchedEffect(ring.id) {
+                                                    runCatching { onEquipRing(ring.id) }
                                                 }
                                             }
                                         )
