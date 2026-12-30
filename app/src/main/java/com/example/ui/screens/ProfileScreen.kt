@@ -1187,7 +1187,7 @@ fun ProfileScreen(
                             profileRoomPreview.forEach { room ->
                                 val isMyRoom = ownProfileRooms.any { it.id == room.id }
                                 Surface(
-                                    modifier = Modifier.weight(1f).clickable { onOpenProfileRoom(room) },
+                                    modifier = Modifier.weight(1f).aspectRatio(1f).clickable { onOpenProfileRoom(room) },
                                     shape = RoundedCornerShape(11.dp),
                                     color = MaterialTheme.colorScheme.surface,
                                     border = BorderStroke(1.dp, VibeViolet.copy(alpha = 0.25f))
@@ -1196,7 +1196,7 @@ fun ProfileScreen(
                                         roomId = room.id,
                                         coverUrl = room.coverUrl,
                                         fallbackCoverKey = room.coverKey,
-                                        modifier = Modifier.fillMaxWidth().height(76.dp),
+                                        modifier = Modifier.fillMaxSize(),
                                         contentScale = ContentScale.Crop
                                     )
                                 }
