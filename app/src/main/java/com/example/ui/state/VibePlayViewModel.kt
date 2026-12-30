@@ -329,7 +329,7 @@ class VibePlayViewModel(
                         recordRoomVisited(roomId)
                         onCreated(roomId)
                     }
-                    .onFailure { _statusMessage.value = it.localizedMessage ?: "Failed to create room" }
+                    .onFailure { _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "Failed to create room") }
             } finally {
                 _isCreatingRoom.value = false
             }
@@ -353,7 +353,7 @@ class VibePlayViewModel(
         viewModelScope.launch {
             val result = userRepository.updateProfile(username, bio, avatarUrl, coverUrl, gender, age, showAge, showGender, showOnlineStatus, profileTags, country)
             result.onSuccess { _statusMessage.value = "Profile updated" }
-                .onFailure { _statusMessage.value = it.localizedMessage ?: "Profile update failed" }
+                .onFailure { _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "Profile update failed") }
             onComplete(result)
         }
     }
@@ -370,7 +370,7 @@ class VibePlayViewModel(
         viewModelScope.launch {
             val result = userRepository.completeProfileSetup(username, gender, location, dateOfBirth, avatarUri)
             result.onSuccess { retryProfileInit() }
-                .onFailure { _statusMessage.value = it.localizedMessage ?: "Profile setup failed." }
+                .onFailure { _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "Profile setup failed.") }
             onComplete(result)
         }
     }
@@ -445,7 +445,7 @@ class VibePlayViewModel(
                 _statusMessage.value = "+$coins daily login coins claimed!"
                 onResult(Result.success(day to coins))
             }.onFailure { error ->
-                _statusMessage.value = error.localizedMessage ?: "Already claimed today"
+                _statusMessage.value = safeUserErrorMessage(error.localizedMessage, "Already claimed today")
                 onResult(Result.failure(error))
             }
         }
@@ -475,7 +475,7 @@ class VibePlayViewModel(
         viewModelScope.launch {
             userRepository.equipShopCosmetic(category, itemId)
                 .onSuccess { _statusMessage.value = if (itemId.isNullOrBlank()) "Item removed from profile." else "Item equipped on profile!" }
-                .onFailure { _statusMessage.value = it.localizedMessage ?: "Unable to equip item." }
+                .onFailure { _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "Unable to equip item.") }
         }
     }
 
@@ -483,7 +483,7 @@ class VibePlayViewModel(
         viewModelScope.launch {
             userRepository.upgradeVipTier(profile, targetTier)
                 .onSuccess { _statusMessage.value = "Upgraded to VIP $targetTier!" }
-                .onFailure { _statusMessage.value = it.localizedMessage ?: "Upgrade failed" }
+                .onFailure { _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "Upgrade failed") }
         }
     }
 
@@ -509,7 +509,7 @@ class VibePlayViewModel(
         viewModelScope.launch {
             inboxRepository.getOrCreateConversation(currentUser, peer)
                 .onSuccess(onOpened)
-                .onFailure { _statusMessage.value = it.localizedMessage ?: "Unable to open chat" }
+                .onFailure { _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "Unable to open chat") }
         }
     }
 
@@ -526,7 +526,7 @@ class VibePlayViewModel(
                     _statusMessage.value = "Group \"$groupName\" created!"
                     onCreated(convId)
                 }
-                .onFailure { _statusMessage.value = it.localizedMessage ?: "Unable to create group" }
+                .onFailure { _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "Unable to create group") }
         }
     }
 
@@ -545,7 +545,7 @@ class VibePlayViewModel(
         viewModelScope.launch {
             val result = inboxRepository.sendGifMessage(conversation, sender, gifUrl, gifId, replyTo)
             result.onSuccess { onComplete(true) }
-                .onFailure { _statusMessage.value = it.localizedMessage ?: "GIF send failed"; onComplete(false) }
+                .onFailure { _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "GIF send failed"); onComplete(false) }
         }
     }
 
@@ -568,7 +568,7 @@ class VibePlayViewModel(
             result.onSuccess {
                 onComplete(true)
             }.onFailure {
-                _statusMessage.value = it.localizedMessage ?: "Failed to send message"
+                _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "Failed to send message")
                 onComplete(false)
             }
         }
@@ -578,7 +578,7 @@ class VibePlayViewModel(
         viewModelScope.launch {
             inboxRepository.sendInboxGift(conversation, sender, gift, quantity, recipientId)
                 .onSuccess { _statusMessage.value = "Gift sent successfully" }
-                .onFailure { _statusMessage.value = it.localizedMessage ?: "Failed to send gift" }
+                .onFailure { _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "Failed to send gift") }
         }
     }
 
@@ -586,7 +586,7 @@ class VibePlayViewModel(
         viewModelScope.launch {
             inboxRepository.addGroupMembers(conversation, actor, newMembers)
                 .onSuccess { _statusMessage.value = "Members added to group" }
-                .onFailure { _statusMessage.value = it.localizedMessage ?: "Unable to add members" }
+                .onFailure { _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "Unable to add members") }
         }
     }
 
@@ -594,7 +594,7 @@ class VibePlayViewModel(
         viewModelScope.launch {
             inboxRepository.removeGroupMember(conversation, actor, targetUserId)
                 .onSuccess { _statusMessage.value = "Member removed from group" }
-                .onFailure { _statusMessage.value = it.localizedMessage ?: "Unable to remove member" }
+                .onFailure { _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "Unable to remove member") }
         }
     }
 
@@ -602,7 +602,7 @@ class VibePlayViewModel(
         viewModelScope.launch {
             inboxRepository.updateGroupDetails(conversation, groupName, groupAvatarUrl)
                 .onSuccess { _statusMessage.value = "Group updated" }
-                .onFailure { _statusMessage.value = it.localizedMessage ?: "Unable to update group" }
+                .onFailure { _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "Unable to update group") }
         }
     }
 
@@ -613,7 +613,7 @@ class VibePlayViewModel(
                     _statusMessage.value = "Left group ${conversation.groupName}"
                     onLeft()
                 }
-                .onFailure { _statusMessage.value = it.localizedMessage ?: "Unable to leave group" }
+                .onFailure { _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "Unable to leave group") }
         }
     }
 
@@ -623,7 +623,7 @@ class VibePlayViewModel(
                 .onSuccess {
                     _statusMessage.value = if (pin) "Chat pinned" else "Chat unpinned"
                 }
-                .onFailure { _statusMessage.value = it.localizedMessage ?: "Unable to update pin" }
+                .onFailure { _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "Unable to update pin") }
         }
     }
 
