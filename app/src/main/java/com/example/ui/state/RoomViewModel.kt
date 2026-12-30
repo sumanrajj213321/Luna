@@ -79,7 +79,7 @@ class RoomViewModel(
                 positionMs = positionMs.coerceAtLeast(0L),
                 queueTrackIds = current?.queueTrackIds.orEmpty()
             ).onFailure { error ->
-                _roomError.value = error.localizedMessage ?: "Loop setting failed."
+                _roomError.value = safeUserErrorMessage(error.localizedMessage, "Loop setting failed.")
             }
         }
     }
@@ -93,7 +93,7 @@ class RoomViewModel(
     fun advanceRoomMusicQueue(expectedTrackId: String) {
         viewModelScope.launch {
             roomRepository.advanceRoomMusicQueue(roomId, expectedTrackId)
-                .onFailure { error -> _roomError.value = error.localizedMessage ?: "Could not advance room music queue." }
+                .onFailure { error -> _roomError.value = safeUserErrorMessage(error.localizedMessage, "Could not advance room music queue.") }
         }
     }
 
@@ -389,7 +389,7 @@ class RoomViewModel(
                         canPublish = loadedRoom.isOwner(currentUser.userId)
                     )
                 }
-                .onFailure { _roomError.value = it.localizedMessage ?: "Unable to join room" }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Unable to join room") }
             roomJoinInProgress = false
         }
     }
@@ -483,7 +483,7 @@ class RoomViewModel(
         viewModelScope.launch {
             roomRepository.joinSpeakerSeat(room, seatIndex, user)
                 .onSuccess { voiceEngine.setMicPublished(true) }
-                .onFailure { _roomError.value = it.localizedMessage ?: "Unable to take seat" }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Unable to take seat") }
         }
     }
 
@@ -491,7 +491,7 @@ class RoomViewModel(
         viewModelScope.launch {
             roomRepository.joinPartnerSeat(room, user)
                 .onSuccess { voiceEngine.setMicPublished(true) }
-                .onFailure { _roomError.value = it.localizedMessage ?: "Unable to join Partner Seat" }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Unable to join Partner Seat") }
         }
     }
 
@@ -508,7 +508,7 @@ class RoomViewModel(
                         else -> "Partner Seat updated"
                     }
                 }
-                .onFailure { _roomError.value = it.localizedMessage ?: "Unable to moderate Partner Seat" }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Unable to moderate Partner Seat") }
         }
     }
 
@@ -516,7 +516,7 @@ class RoomViewModel(
         viewModelScope.launch {
             roomRepository.leavePartnerSeat(roomId, user)
                 .onSuccess { voiceEngine.setMicPublished(false) }
-                .onFailure { _roomError.value = it.localizedMessage ?: "Unable to leave Partner Seat" }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Unable to leave Partner Seat") }
         }
     }
 
@@ -553,7 +553,7 @@ class RoomViewModel(
                 .onSuccess {
                     _roomError.value = if (locked) "Seat ${seat.seatIndex} locked" else "Seat ${seat.seatIndex} unlocked"
                 }
-                .onFailure { _roomError.value = it.localizedMessage ?: "Unable to update seat lock" }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Unable to update seat lock") }
         }
     }
 
@@ -561,7 +561,7 @@ class RoomViewModel(
         viewModelScope.launch {
             roomRepository.muteAllSpeakers(roomId)
                 .onSuccess { _roomError.value = "All speaker mics muted" }
-                .onFailure { _roomError.value = it.localizedMessage ?: "Unable to mute all speakers" }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Unable to mute all speakers") }
         }
     }
 
@@ -569,7 +569,7 @@ class RoomViewModel(
         viewModelScope.launch {
             roomRepository.hostRemoveSpeaker(roomId, seatIndex)
                 .onSuccess { _roomError.value = "Speaker moved to listeners." }
-                .onFailure { _roomError.value = it.localizedMessage ?: "Could not lift this speaker from the seat." }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Could not lift this speaker from the seat.") }
         }
     }
 
@@ -585,7 +585,7 @@ class RoomViewModel(
         viewModelScope.launch {
             roomRepository.sendSeatInvitation(room, seatIndex, userId, username, avatarUrl, vipLevel, gender)
                 .onSuccess { _roomError.value = "Seat $seatIndex invitation sent to $username. They must accept it first." }
-                .onFailure { _roomError.value = it.localizedMessage ?: "Unable to send seat invitation" }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Unable to send seat invitation") }
         }
     }
 
@@ -596,7 +596,7 @@ class RoomViewModel(
                     if (accept) voiceEngine.setMicPublished(true)
                     _roomError.value = if (accept) "Seat invitation accepted." else "Seat invitation declined."
                 }
-                .onFailure { _roomError.value = it.localizedMessage ?: "Unable to respond to seat invitation" }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Unable to respond to seat invitation") }
         }
     }
 
@@ -610,7 +610,7 @@ class RoomViewModel(
                         "Removed $targetUsername from Room Admins"
                     }
                 }
-                .onFailure { _roomError.value = it.localizedMessage ?: "Unable to update Room Admin" }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Unable to update Room Admin") }
         }
     }
 
@@ -645,7 +645,7 @@ class RoomViewModel(
         viewModelScope.launch {
             roomRepository.saveRoomCover(roomId, uri)
                 .onSuccess { _roomError.value = "Room cover saved. It is now visible to everyone." }
-                .onFailure { _roomError.value = it.localizedMessage ?: "Room cover upload failed." }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Room cover upload failed.") }
         }
     }
 
@@ -653,7 +653,7 @@ class RoomViewModel(
         viewModelScope.launch {
             roomRepository.saveRoomAvatar(roomId, uri)
                 .onSuccess { _roomError.value = "Room DP saved. It is now visible on your public profile." }
-                .onFailure { _roomError.value = it.localizedMessage ?: "Room DP upload failed." }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Room DP upload failed.") }
         }
     }
 
@@ -668,7 +668,7 @@ class RoomViewModel(
     fun sendRoomEmoji(sender: UserProfile, targetSeatUserId: String, emojiId: String) {
         viewModelScope.launch {
             roomRepository.sendRoomEmoji(roomId, sender, targetSeatUserId, emojiId)
-                .onFailure { _roomError.value = it.localizedMessage ?: "Could not send emoji." }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Could not send emoji.") }
         }
     }
 
@@ -706,7 +706,7 @@ class RoomViewModel(
             roomRepository.sendVirtualGift(roomId, sender, recipientId, recipientName, gift, safeQuantity)
                 .onFailure {
                     removeGiftBurst(localGiftEvent.id)
-                    _roomError.value = it.localizedMessage ?: "Gift send failed"
+                    _roomError.value = safeUserErrorMessage(it.localizedMessage, "Gift send failed")
                 }
         }
     }
@@ -724,14 +724,14 @@ class RoomViewModel(
         viewModelScope.launch {
             roomRepository.kickRoomMember(roomId, targetUserId)
                 .onSuccess { _roomError.value = "Member kicked from the room." }
-                .onFailure { _roomError.value = it.localizedMessage ?: "Could not remove this member." }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Could not remove this member.") }
         }
     }
 
     fun unblockRoomMember(targetUserId: String) {
         viewModelScope.launch {
             roomRepository.unblockRoomMember(roomId, targetUserId)
-                .onFailure { _roomError.value = it.localizedMessage ?: "Could not unblock this member." }
+                .onFailure { _roomError.value = safeUserErrorMessage(it.localizedMessage, "Could not unblock this member.") }
         }
     }
 
