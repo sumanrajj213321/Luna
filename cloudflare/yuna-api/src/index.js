@@ -736,6 +736,68 @@ export default {
       if (request.method === "POST" && url.pathname === "/v1/bff/relationship/break") {
         return await breakRelationship(request, env, uid);
       }
+      if (request.method === "POST" && url.pathname === "/v1/bff/couple-gifts/bag") {
+        let body;
+        try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+        const itemId = typeof body.itemId === "string" ? body.itemId.trim() : "";
+        if (!itemId || itemId.length > 180) return json({ error: "Invalid Bag item." }, 400);
+        const pair = await env.DB.prepare(
+          "SELECT pair_id, user_a, user_b FROM relationship_pairs WHERE (user_a = ? OR user_b = ?) AND tag_status = 'ACTIVE' AND active_tag_type = 'COUPLE' LIMIT 1"
+        ).bind(uid, uid).first();
+        if (!pair) return json({ error: "An active Couple relationship is required." }, 403);
+        const recipientId = pair.user_a === uid ? pair.user_b : pair.user_a;
+        const token = await firestoreServiceToken(env);
+        const project = env.FIREBASE_PROJECT_ID || PROJECT_ID;
+        const itemUrl = "https://firestore.googleapis.com/v1/projects/" + project +
+          "/databases/(default)/documents/users/" + encodeURIComponent(uid) + "/dailyGiftBag/" + encodeURIComponent(itemId);
+        const itemResponse = await fetch(itemUrl, { headers: { authorization: "Bearer " + token } });
+        if (itemResponse.status === 404) return json({ error: "This Bag gift is no longer available." }, 404);
+        if (!itemResponse.ok) return json({ error: "Could not verify your Bag gift." }, 503);
+        const itemDoc = await itemResponse.json();
+        const fields = itemDoc.fields || {};
+        const giftId = fields.giftId?.stringValue || "";
+        const giftName = fields.giftName?.stringValue || "";
+        const coinValue = Number(fields.coinValue?.integerValue || 0);
+        const expiresAt = Date.parse(fields.expiresAt?.timestampValue || "");
+        const allowed = {
+          gift_eternal_trinity: ["Eternal Trinity", 180000],
+          gift_royal_vows: ["Royal Vows", 99999],
+          gift_ocean_mermaid: ["Ocean Mermaid", 70000],
+          gift_royal_cruise: ["Royal Cruise", 69999],
+          gift_royal_romance: ["Royal Romance", 55000]
+        };
+        const expected = allowed[giftId];
+        if (!expected || giftName !== expected[0] || coinValue !== expected[1] ||
+            fields.source?.stringValue !== "DAILY_LOGIN_DAY_7" ||
+            !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+          return json({ error: "Bag gift validation failed." }, 409);
+        }
+        const requestId = "dailybag_" + itemId;
+        const markerUrl = "https://firestore.googleapis.com/v1/projects/" + project +
+          "/databases/(default)/documents/couple_blessing_requests/" + encodeURIComponent(requestId);
+        const prior = await fetch(markerUrl, { headers: { authorization: "Bearer " + token } });
+        if (prior.ok) return json({ error: "This Bag gift was already sent." }, 409);
+        if (prior.status !== 404) return json({ error: "Could not verify Bag gift status." }, 503);
+        const commitUrl = "https://firestore.googleapis.com/v1/projects/" + project + "/databases/(default)/documents:commit";
+        const commit = await fetch(commitUrl, {
+          method: "POST",
+          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+          body: JSON.stringify({ writes: [
+            { delete: itemUrl, currentDocument: { updateTime: itemDoc.updateTime } },
+            { update: { name: markerUrl, fields: {
+              senderId: { stringValue: uid }, pairId: { stringValue: pair.pair_id },
+              recipientId: { stringValue: recipientId }, giftName: { stringValue: giftName },
+              coinCost: { integerValue: String(coinValue) }, source: { stringValue: "DAILY_LOGIN_DAY_7" }
+            } }, currentDocument: { exists: false } }
+          ] })
+        });
+        if (!commit.ok) return json({ error: "Bag gift was not consumed or delivered. Refresh and try again." }, 409);
+        const now = Math.floor(Date.now() / 1000);
+        await env.DB.prepare(
+          "INSERT OR IGNORE INTO couple_blessing_events (gift_id, pair_id, sender_id, recipient_id, coin_cost, gift_name, gift_image_url, processed_at) VALUES (?, ?, ?, ?, ?, ?, '', ?)"
+        ).bind(requestId, pair.pair_id, uid, recipientId, coinValue, giftName, now).run();
+        return json({ ok: true, giftId: requestId, recipientId, coinDeducted: 0, bagItemConsumed: true });
+      }
       if (request.method === "POST" && url.pathname === "/v1/bff/couple-gifts") {
         let body;
         try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
