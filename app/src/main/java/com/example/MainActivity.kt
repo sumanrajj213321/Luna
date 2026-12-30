@@ -995,20 +995,42 @@ private fun AuthenticatedVibePlayApp(
                                         startOnTagsList = true
                                     )
                                 }
-                                composable("bff_profile_tags/{profileUserId}") { entry ->
+                                composable(
+                                    route = "bff_profile_tags/{profileUserId}?profileName={profileName}&avatar={avatar}&gender={gender}",
+                                    arguments = listOf(
+                                        navArgument("profileName") { type = NavType.StringType; defaultValue = "" },
+                                        navArgument("avatar") { type = NavType.StringType; defaultValue = "" },
+                                        navArgument("gender") { type = NavType.StringType; defaultValue = "" }
+                                    )
+                                ) { entry ->
                                     val profileUserId = entry.arguments?.getString("profileUserId").orEmpty()
                                     YunaBffSpaceRoute(
                                         userId = profileUserId,
+                                        viewerId = uid,
+                                        publicProfileName = entry.arguments?.getString("profileName").orEmpty(),
+                                        publicProfileAvatarUrl = entry.arguments?.getString("avatar").orEmpty(),
+                                        publicProfileGender = entry.arguments?.getString("gender").orEmpty(),
                                         onBack = { navController.popBackStack() },
                                         onOpenRelationshipInvites = { },
                                         startOnTagsList = true
                                     )
                                 }
-                                composable("bff_profile/{profileUserId}/tag/{tagId}") { entry ->
+                                composable(
+                                    route = "bff_profile/{profileUserId}/tag/{tagId}?profileName={profileName}&avatar={avatar}&gender={gender}",
+                                    arguments = listOf(
+                                        navArgument("profileName") { type = NavType.StringType; defaultValue = "" },
+                                        navArgument("avatar") { type = NavType.StringType; defaultValue = "" },
+                                        navArgument("gender") { type = NavType.StringType; defaultValue = "" }
+                                    )
+                                ) { entry ->
                                     val profileUserId = entry.arguments?.getString("profileUserId").orEmpty()
                                     val tagId = entry.arguments?.getString("tagId")
                                     YunaBffSpaceRoute(
                                         userId = profileUserId,
+                                        viewerId = uid,
+                                        publicProfileName = entry.arguments?.getString("profileName").orEmpty(),
+                                        publicProfileAvatarUrl = entry.arguments?.getString("avatar").orEmpty(),
+                                        publicProfileGender = entry.arguments?.getString("gender").orEmpty(),
                                         onBack = { navController.popBackStack() },
                                         onOpenRelationshipInvites = { },
                                         initialSelectedTagId = tagId
@@ -1243,12 +1265,22 @@ private fun AuthenticatedVibePlayApp(
                     onOpenRelationshipTag = { tag ->
                         inspectedUser = null
                         viewModel.clearInspectedUser()
-                        navController.navigate("bff_profile/${target.userId}/tag/${tag.id}")
+                        navController.navigate(
+                            "bff_profile/${target.userId}/tag/${tag.id}" +
+                                "?profileName=${android.net.Uri.encode(target.username)}" +
+                                "&avatar=${android.net.Uri.encode(target.avatarUrl)}" +
+                                "&gender=${android.net.Uri.encode(target.gender)}"
+                        )
                     },
                     onViewAllRelationshipTags = {
                         inspectedUser = null
                         viewModel.clearInspectedUser()
-                        navController.navigate("bff_profile_tags/${target.userId}")
+                        navController.navigate(
+                            "bff_profile_tags/${target.userId}" +
+                                "?profileName=${android.net.Uri.encode(target.username)}" +
+                                "&avatar=${android.net.Uri.encode(target.avatarUrl)}" +
+                                "&gender=${android.net.Uri.encode(target.gender)}"
+                        )
                     },
                     onSubmitReport = { reason, details ->
                         viewModel.submitReport(currentUser, "USER", target.userId, target.username, reason, details)
