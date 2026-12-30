@@ -640,10 +640,7 @@ class BffSpaceRepository {
         val storage = FirebaseStorage.getInstance()
         val objectName = "couple_${safePair}_${java.util.UUID.randomUUID()}.jpg"
         val fileRef = storage.reference.child("profile-covers/$currentUserId/$objectName")
-        val uploadSnapshot = fileRef.putFile(
-            imageUri,
-            com.google.firebase.storage.storageMetadata { contentType = "image/jpeg" }
-        ).await()
+        val uploadSnapshot = fileRef.putFile(imageUri).await()
         val uploadedMetadata = uploadSnapshot.metadata ?: fileRef.metadata.await()
         check(uploadedMetadata.sizeBytes > 0L) { "Uploaded cover image is empty." }
         val downloadUrl = fileRef.downloadUrl.await().toString()
