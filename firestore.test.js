@@ -25,13 +25,13 @@ function pastDate(msOffset = 2000) {
   return new Date(Date.now() - msOffset);
 }
 
-function indiaDay() {
+function indiaDay(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).formatToParts(new Date());
+  }).formatToParts(date);
   const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
   return `${values.year}-${values.month}-${values.day}`;
 }
