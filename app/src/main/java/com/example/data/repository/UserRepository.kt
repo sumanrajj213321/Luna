@@ -571,14 +571,14 @@ class UserRepository(
             val userRef = db.collection("users").document(uid)
             var claimedDay = 0
             var claimedCoins = 0L
+            // Day 7 randomly awards one of the five highest-value gifts in the
+            // daily mystery pool. The gift is an expiring bag item, not coin credit.
             val premiumDailyGifts = listOf(
-                Triple("gift_enchanted_heart", "Enchanted Heart", 50_000L),
-                Triple("gift_sakura_moon", "Sakura Moon", 52_000L),
-                Triple("gift_royal_romance", "Royal Romance", 55_000L),
-                Triple("gift_royal_cruise", "Royal Cruise", 69_999L),
-                Triple("gift_ocean_mermaid", "Ocean Mermaid", 70_000L),
+                Triple("gift_eternal_trinity", "Eternal Trinity", 180_000L),
                 Triple("gift_royal_vows", "Royal Vows", 99_999L),
-                Triple("gift_eternal_trinity", "Eternal Trinity", 180_000L)
+                Triple("gift_ocean_mermaid", "Ocean Mermaid", 70_000L),
+                Triple("gift_royal_cruise", "Royal Cruise", 69_999L),
+                Triple("gift_royal_romance", "Royal Romance", 55_000L)
             )
             val dailyGiftRef = userRef.collection("dailyGiftBag").document(today)
             db.runTransaction { transaction ->
@@ -623,7 +623,8 @@ class UserRepository(
                         "quantity" to 1L,
                         "source" to "DAILY_LOGIN_DAY_7",
                         "claimDay" to today,
-                        "claimedAt" to FieldValue.serverTimestamp()
+                        "claimedAt" to FieldValue.serverTimestamp(),
+                        "expiresAt" to Timestamp(Date(System.currentTimeMillis() + 7L * 24L * 60L * 60L * 1000L))
                     ))
                 }
                 claimedDay = day
