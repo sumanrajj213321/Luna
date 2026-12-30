@@ -547,6 +547,7 @@ class BffSpaceRepository {
                     senderName = row.optString("sender_name").ifBlank { "Yuna user" },
                     senderAvatar = row.optString("sender_avatar_url"),
                     giftName = row.optString("gift_name").ifBlank { "Gift" },
+                    senderId = row.optString("sender_id"),
                     giftImageUrl = row.optString("gift_image_url"),
                     sentAt = sentAt,
                     giftValue = coins
