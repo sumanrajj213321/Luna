@@ -73,8 +73,8 @@ fun TagsGrid(
         }
         return
     }
-    // 3 columns layout using Column and Rows
-    val chunkedTags = tags.chunked(3)
+    // 2 columns layout using Column and Rows, matching the All-tags screen reference.
+    val chunkedTags = tags.chunked(2)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -90,8 +90,8 @@ fun TagsGrid(
                         TagCard(tag = tag, onClick = { onTagClick(tag) }, animateCoupleRing = animateCoupleRing)
                     }
                 }
-                // Fill empty slots if row has fewer than 3 items
-                val remaining = 3 - rowTags.size
+                // Fill the second column when the final row has one card.
+                val remaining = 2 - rowTags.size
                 if (remaining > 0) {
                     repeat(remaining) {
                         Spacer(modifier = Modifier.weight(1f))
