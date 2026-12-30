@@ -761,7 +761,10 @@ export default {
         const markerUrl = "https://firestore.googleapis.com/v1/projects/" + project +
           "/databases/(default)/documents/couple_blessing_requests/" + encodeURIComponent(giftId);
         const markerCheck = await fetch(markerUrl, { headers: { authorization: "Bearer " + token } });
-        if (!markerCheck.ok) {
+        if (!markerCheck.ok && markerCheck.status !== 404) {
+          return json({ error: "Could not verify the previous gift request." }, 503);
+        }
+        if (markerCheck.status === 404) {
           const userResponse = await fetch(userUrl, { headers: { authorization: "Bearer " + token } });
           if (!userResponse.ok) return json({ error: "Could not load your coin balance." }, 503);
           const userDoc = await userResponse.json();
