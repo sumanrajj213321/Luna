@@ -995,7 +995,7 @@ private fun AuthenticatedVibePlayApp(
                                         userId = uid,
                                         onBack = { navController.popBackStack() },
                                         onOpenRelationshipInvites = { navController.navigate("relationships") },
-                                        initialSelectedTagId = tagId
+                                        initialSelectedTagId = entry.arguments?.getString("tagId")
                                     )
                                 }
                                 composable("bff_tags") {
