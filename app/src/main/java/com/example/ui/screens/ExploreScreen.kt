@@ -71,7 +71,8 @@ fun ExploreScreen(
     onToggleFollow: (UserProfile, Boolean) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
-    var selectedExploreTab by remember { mutableStateOf("Trending Creators & Users") }
+    var selectedExploreTab by remember { mutableStateOf("Recommended") }
+    var showSearch by remember { mutableStateOf(false) }
 
     val searchText = query.trim()
     val followingIds = remember(followingList) { followingList.map { it.peerId }.toSet() }
@@ -120,8 +121,8 @@ fun ExploreScreen(
         rooms.sortedByDescending { it.listenerCount + it.activeSpeakersCount }
     }
 
-    if (selectedExploreTab == "My Family") {
-        FamilyScreen(currentUser = currentUser, onBack = { selectedExploreTab = "Trending Creators & Users" })
+    if (selectedExploreTab == "Family") {
+        FamilyScreen(currentUser = currentUser, onBack = { selectedExploreTab = "Recommended" })
         return
     }
     LazyColumn(
@@ -130,43 +131,56 @@ fun ExploreScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "Explore VibePlay",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text("Search users, Vibe ID (VP-...), or rooms...") },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (query.isNotBlank()) {
-                            IconButton(
-                                onClick = { query = "" },
-                                modifier = Modifier.testTag("explore_clear_search_button")
-                            ) {
-                                Icon(Icons.Filled.Close, contentDescription = "Clear search")
-                            }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf("Recommended", "Game", "Family", "Following").forEach { tab ->
+                        Column(
+                            modifier = Modifier.weight(1f).clickable { selectedExploreTab = tab }.padding(vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                text = tab,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = if (selectedExploreTab == tab) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selectedExploreTab == tab) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.width(if (selectedExploreTab == tab) 28.dp else 0.dp).height(3.dp)
+                                    .background(if (selectedExploreTab == tab) VibePink else Color.Transparent, RoundedCornerShape(50))
+                            )
                         }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("explore_search_input")
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf("Trending Creators & Users", "Game", "My Family")) { tab ->
-                        FilterChip(selected = selectedExploreTab == tab, onClick = { selectedExploreTab = tab }, label = { Text(tab, maxLines = 1) })
+                    }
+                    IconButton(onClick = { showSearch = !showSearch; if (!showSearch) query = "" }) {
+                        Icon(Icons.Filled.Search, contentDescription = "Search")
                     }
                 }
-
+                if (showSearch) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text("Search users, Vibe ID (VP-...), or rooms...") },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (query.isNotBlank()) IconButton(onClick = { query = "" }, modifier = Modifier.testTag("explore_clear_search_button")) {
+                                Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("explore_search_input")
+                    )
+                }
             }
         }
 
-        if (selectedExploreTab == "Trending Creators & Users") {
+        if (selectedExploreTab == "Recommended") {
         // Trending Users
         item {
             Row(
@@ -272,8 +286,39 @@ fun ExploreScreen(
                 }
             }
         }
+        } else if (selectedExploreTab == "Following") {
+            item { Text("Following", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+            val followedUsers = filteredUsers.filter { it.userId in followingIds }
+            if (followedUsers.isEmpty()) {
+                item { Text("You are not following anyone yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            } else {
+                items(followedUsers, key = { "following_" + it.userId }) { user ->
+                    val isFollowing = true
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                        modifier = Modifier.fillMaxWidth().clickable { onOpenUserProfile(user) }
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            VibeAvatar(avatarUrl = user.avatarUrl, username = user.username, size = 52.dp, vipLevel = if (user.isVipActive) user.vipLevel else 0L, online = user.online && user.showOnlineStatus, frameColorArgb = VibeShopCatalog.frames.firstOrNull { it.id == user.activeFrameId && user.isFrameActive(it.id) }?.colorArgb, userId = user.userId)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    VipShiningNameText(text = user.username, vipLevel = if (user.isVipActive) user.vipLevel else 0L, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    LevelBadge(user.level)
+                                    if (user.isVipActive) VipMiniBadge(user.vipLevel)
+                                }
+                                Text("${user.vibeId} · ${user.followersCount} followers", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Button(onClick = { onToggleFollow(user, isFollowing) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface), contentPadding = PaddingValues(horizontal = 14.dp), modifier = Modifier.height(40.dp)) { Text("Following", style = MaterialTheme.typography.labelMedium) }
+                        }
+                    }
+                }
+            }
+        }
+
         // New Rooms
-        if (selectedExploreTab == "Trending Creators & Users" && newRooms.isNotEmpty()) {
+        if (selectedExploreTab == "Recommended" && newRooms.isNotEmpty()) {
             item {
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(
@@ -302,7 +347,7 @@ fun ExploreScreen(
         }
 
         // Popular Rooms
-        if (selectedExploreTab == "Trending Creators & Users" && popularRooms.isNotEmpty()) {
+        if (selectedExploreTab == "Recommended" && popularRooms.isNotEmpty()) {
             item {
                 Text(
                     text = "Popular & Recommended",
