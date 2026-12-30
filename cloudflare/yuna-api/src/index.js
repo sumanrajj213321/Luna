@@ -760,11 +760,26 @@ export default {
           "/databases/(default)/documents/users/" + encodeURIComponent(uid);
         const markerUrl = "https://firestore.googleapis.com/v1/projects/" + project +
           "/databases/(default)/documents/couple_blessing_requests/" + encodeURIComponent(giftId);
-        const markerCheck = await fetch(markerUrl, { headers: { authorization: "Bearer " + token } });
-        if (!markerCheck.ok && markerCheck.status !== 404) {
-          return json({ error: "Could not verify the previous gift request." }, 503);
-        }
-        if (markerCheck.status === 404) {
+
+        // Retry a stale-wallet precondition once or twice. The marker and wallet
+        // debit are committed atomically, so retrying cannot charge twice.
+        let paymentConfirmed = false;
+        for (let attempt = 0; attempt < 3 && !paymentConfirmed; attempt++) {
+          const markerCheck = await fetch(markerUrl, { headers: { authorization: "Bearer " + token } });
+          if (!markerCheck.ok && markerCheck.status !== 404) {
+            return json({ error: "Could not verify the previous gift request." }, 503);
+          }
+          if (markerCheck.status !== 404) {
+            const marker = await markerCheck.json();
+            if (marker.fields?.senderId?.stringValue !== uid ||
+                marker.fields?.pairId?.stringValue !== pair.pair_id ||
+                Number(marker.fields?.coinCost?.integerValue) !== coinCost) {
+              return json({ error: "Gift request ID has already been used." }, 409);
+            }
+            paymentConfirmed = true;
+            break;
+          }
+
           const userResponse = await fetch(userUrl, { headers: { authorization: "Bearer " + token } });
           if (!userResponse.ok) return json({ error: "Could not load your coin balance." }, 503);
           const userDoc = await userResponse.json();
@@ -776,6 +791,12 @@ export default {
           catch { return json({ error: "Your coin balance could not be verified. Please refresh and try again." }, 503); }
           const cost = BigInt(coinCost);
           if (balance < cost) return json({ error: "Not enough coins." }, 400);
+
+          const toBigInt = (value) => {
+            try { return BigInt(String(value ?? "0")); } catch { return 0n; }
+          };
+          const totalGiftsSent = toBigInt(userDoc.fields?.totalGiftsSent?.integerValue);
+          const totalGiftCoinsSent = toBigInt(userDoc.fields?.totalGiftCoinsSent?.integerValue);
           const commitUrl = "https://firestore.googleapis.com/v1/projects/" + project + "/databases/(default)/documents:commit";
           const commitResponse = await fetch(commitUrl, {
             method: "POST",
@@ -783,8 +804,8 @@ export default {
             body: JSON.stringify({ writes: [
               { update: { name: userUrl, fields: {
                 coinBalance: { integerValue: String(balance - cost) },
-                totalGiftsSent: { integerValue: String(Number(userDoc.fields?.totalGiftsSent?.integerValue || 0) + 1) },
-                totalGiftCoinsSent: { integerValue: String(Number(userDoc.fields?.totalGiftCoinsSent?.integerValue || 0) + coinCost) },
+                totalGiftsSent: { integerValue: String(totalGiftsSent + 1n) },
+                totalGiftCoinsSent: { integerValue: String(totalGiftCoinsSent + cost) },
                 lastGiftTransactionId: { stringValue: giftId },
                 updatedAt: { timestampValue: new Date().toISOString() }
               } }, updateMask: { fieldPaths: ["coinBalance", "totalGiftsSent", "totalGiftCoinsSent", "lastGiftTransactionId", "updatedAt"] }, currentDocument: { updateTime: userDoc.updateTime } },
@@ -794,14 +815,16 @@ export default {
               } }, currentDocument: { exists: false } }
             ] })
           });
-          if (!commitResponse.ok) return json({ error: "Gift payment could not be confirmed. Please refresh and try again." }, 409);
-        } else {
-          const marker = await markerCheck.json();
-          if (marker.fields?.senderId?.stringValue !== uid ||
-              marker.fields?.pairId?.stringValue !== pair.pair_id ||
-              Number(marker.fields?.coinCost?.integerValue) !== coinCost) {
-            return json({ error: "Gift request ID has already been used." }, 409);
+          if (commitResponse.ok) {
+            paymentConfirmed = true;
+          } else if (![409, 412].includes(commitResponse.status)) {
+            const failureBody = await commitResponse.text();
+            console.error("Couple gift Firestore commit rejected", commitResponse.status, failureBody.slice(0, 1200));
+            return json({ error: "Gift payment could not be confirmed (wallet service " + commitResponse.status + "). Please refresh and try again." }, 409);
           }
+        }
+        if (!paymentConfirmed) {
+          return json({ error: "Your coin balance changed during payment. Please refresh and try again." }, 409);
         }
         const nowSeconds = Math.floor(Date.now() / 1000);
         await env.DB.prepare(
