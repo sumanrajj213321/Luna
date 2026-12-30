@@ -626,7 +626,7 @@ private fun AuthenticatedVibePlayApp(
                     contentWindowInsets = WindowInsets.systemBars,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     bottomBar = {
-                        if (showTopLevelNav && !isVoiceRoomScreen && !useNavigationRail && !isImeVisible) {
+                        if (showTopLevelNav && !isVoiceRoomScreen && !useNavigationRail && !isImeVisible && !(currentRoute == MainTab.Inbox.route && selectedConversationId != null)) {
                             NavigationBar(
                                 containerColor = MaterialTheme.colorScheme.surface,
                                 contentColor = MaterialTheme.colorScheme.onSurface,
