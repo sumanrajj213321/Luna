@@ -946,6 +946,9 @@ private fun AuthenticatedVibePlayApp(
                                         onSignOut = signOutAction,
                                         onOpenShop = { navController.navigate("shop") },
                                         onOpenRelationships = { navController.navigate("bff_space") },
+                                        onOpenRelationshipTag = { tag ->
+                                            navController.navigate("bff_space/tag/${tag.id}")
+                                        },
                                         onViewAllRelationshipTags = { navController.navigate("bff_tags") },
                                         onOpenCharmLevels = { navController.navigate("charm-levels") },
                                         onOpenAllRooms = { navController.navigate(MainTab.Rooms.route) },
@@ -985,6 +988,15 @@ private fun AuthenticatedVibePlayApp(
                                         userId = uid,
                                         onBack = { navController.popBackStack() },
                                         onOpenRelationshipInvites = { navController.navigate("relationships") }
+                                    )
+                                }
+                                composable("bff_space/tag/{tagId}") { entry ->
+                                    val tagId = entry.arguments?.getString("tagId")
+                                    YunaBffSpaceRoute(
+                                        userId = uid,
+                                        onBack = { navController.popBackStack() },
+                                        onOpenRelationshipInvites = { navController.navigate("relationships") },
+                                        initialSelectedTagId = tagId
                                     )
                                 }
                                 composable("bff_tags") {
