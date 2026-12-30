@@ -183,6 +183,13 @@ fun YunaBffSpaceRoute(
                 data = homeData,
                 userCoinBalance = walletBalance ?: 0L,
                 bagGifts = dailyBagGifts,
+                onSendBagGift = { item ->
+                    repository.sendCoupleBagGift(userId, item.id)
+                    dailyBagGifts = dailyGiftRepository.loadDailyGiftBag().getOrNull().orEmpty()
+                    val history = repository.loadRecentCoupleGifts(userId)
+                    recentCoupleGifts = history.gifts
+                    coupleBlessingTotal = history.blessingTotal
+                },
                 onSendGift = { gift ->
                     repository.sendCoupleGift(userId, coupleTag.userId, coupleTag.name, gift)
                     walletBalance = repository.loadWallet(userId).coinBalance
