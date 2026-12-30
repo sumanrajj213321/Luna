@@ -170,6 +170,7 @@ fun YunaBffSpaceRoute(
                 partnerBName = tag.name,
                 partnerBAvatarUrl = tag.avatarUrl,
                 partnerBUserId = tag.userId,
+                partnerBGender = tag.partnerGender,
                 bondType = tag.bondType,
                 level = if (tag.bondType == BondType.CP) maxOf(1, tag.level) else tag.level,
                 intimacyPoints = tag.intimacyPoints,
