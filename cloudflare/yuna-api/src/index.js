@@ -300,8 +300,8 @@ async function listInvites(env, uid) {
   // Persist expiry before listing so the chat can keep the invitation card
   // and render its final EXPIRED state instead of silently losing the invite.
   const expired = await env.DB.prepare(
-    "SELECT invite_id, pair_id FROM relationship_invites WHERE invited_to = ? AND status = 'PENDING' AND expires_at <= ? LIMIT 100"
-  ).bind(uid, now).all();
+    "SELECT invite_id, pair_id FROM relationship_invites WHERE (invited_to = ? OR inviter_id = ?) AND status = 'PENDING' AND expires_at <= ? LIMIT 100"
+  ).bind(uid, uid, now).all();
   if (expired.results?.length) {
     const updates = [];
     for (const invite of expired.results) {
