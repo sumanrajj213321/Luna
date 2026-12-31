@@ -118,13 +118,13 @@ async function main() {
       status, created, expires: epoch(x.expiresAt) || created + 48 * 60 * 60,
       responded: epoch(x.respondedAt)
     };
-  }).filter(x => x && x.pair && ["COUPLE", "BRO", "BESTIE", "CONFIDENT"].includes(x.type));
+  }).filter(x => x && x.pair && ["COUPLE", "BRO", "BESTIE", "CONFIDANT"].includes(x.type));
 
   const linkSnapshot = await db.collection("relationship_links").get();
   const linkRows = linkSnapshot.docs.map(doc => {
     const x = doc.data();
     if (!profiles.has(doc.id) || !profiles.has(safeText(x.partnerId)) ||
-        !["COUPLE", "BRO", "BESTIE", "CONFIDENT"].includes(safeText(x.tagType).toUpperCase())) return null;
+        !["COUPLE", "BRO", "BESTIE", "CONFIDANT"].includes(safeText(x.tagType).toUpperCase())) return null;
     const updated = epoch(x.updatedAt) || Math.floor(Date.now() / 1000);
     return { user: doc.id, partner: safeText(x.partnerId), type: safeText(x.tagType).toUpperCase(),
       ring: safeText(x.ringId) || null, started: epoch(x.startedAt) || updated, updated };
