@@ -296,17 +296,38 @@ async function purchaseCoupleRing(request, env, uid) {
 }
 
 async function listInvites(env, uid) {
+  const now = Math.floor(Date.now() / 1000);
+  // Persist expiry before listing so the chat can keep the invitation card
+  // and render its final EXPIRED state instead of silently losing the invite.
+  const expired = await env.DB.prepare(
+    "SELECT invite_id, pair_id FROM relationship_invites WHERE invited_to = ? AND status = 'PENDING' AND expires_at <= ? LIMIT 100"
+  ).bind(uid, now).all();
+  if (expired.results?.length) {
+    const updates = [];
+    for (const invite of expired.results) {
+      updates.push(
+        env.DB.prepare(
+          "UPDATE relationship_invites SET status = 'EXPIRED', responded_at = ? WHERE invite_id = ? AND status = 'PENDING' AND expires_at <= ?"
+        ).bind(now, invite.invite_id, now),
+        env.DB.prepare(
+          "UPDATE relationship_pairs SET tag_status = 'NONE', pending_invite_id = NULL, pending_inviter_id = NULL, pending_invited_to = NULL, accepted_tag_type = NULL, ring_id = NULL, updated_at = ? WHERE pair_id = ? AND pending_invite_id = ?"
+        ).bind(now, invite.pair_id, invite.invite_id)
+      );
+    }
+    await env.DB.batch(updates);
+  }
+
   const rows = await env.DB.prepare(
     `SELECT i.invite_id, i.pair_id, i.inviter_id, i.invited_to, i.tag_type,
             i.ring_id, i.proposal_message, i.status, i.created_at, i.expires_at,
             p.familiarity_points,
-            sender.username AS inviter_name, sender.avatar_url AS inviter_avatar_url
+            sender.username AS inviter_name
      FROM relationship_invites i
      JOIN relationship_pairs p ON p.pair_id = i.pair_id
      LEFT JOIN public_profiles sender ON sender.user_id = i.inviter_id
-     WHERE i.invited_to = ? AND i.status = 'PENDING' AND i.expires_at > ?
-     ORDER BY i.created_at DESC LIMIT 50`
-  ).bind(uid, Math.floor(Date.now() / 1000)).all();
+     WHERE (i.invited_to = ? OR i.inviter_id = ?)
+     ORDER BY i.created_at DESC LIMIT 100`
+  ).bind(uid, uid).all();
   return json({ invites: rows.results || [] });
 }
 
