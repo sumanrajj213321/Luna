@@ -49,6 +49,7 @@ fun YunaBffSpaceRoute(
     var recentCoupleGifts by remember(userId) { mutableStateOf<List<GiftItem>>(emptyList()) }
     var coupleBlessingTotal by remember(userId) { mutableStateOf(0L) }
     var coupleCoverUrl by remember(userId) { mutableStateOf("") }
+    var coupleCoverError by remember(userId) { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     var selectedTag by remember(userId) { mutableStateOf<BondTag?>(null) }
     var showTagsList by remember(userId, startOnTagsList) { mutableStateOf(startOnTagsList) }
@@ -110,7 +111,10 @@ fun YunaBffSpaceRoute(
                         recentCoupleGifts = history.gifts
                         coupleBlessingTotal = history.blessingTotal
                     }
-                    coverTask.await()?.getOrNull()?.let { coupleCoverUrl = it }
+                    coverTask.await()?.let { result ->
+                        result.onSuccess { coupleCoverUrl = it; coupleCoverError = "" }
+                            .onFailure { coupleCoverError = safeUserErrorMessage(it.localizedMessage, "Could not load Couple cover.") }
+                    }
                 }
             }
         } catch (e: Exception) {
@@ -203,10 +207,12 @@ fun YunaBffSpaceRoute(
                     repository.equipCoupleRing(userId, coupleTag.id, ringId)
                     data = repository.load(userId)
                 },
+                coverError = coupleCoverError,
                 onCoverSelected = { uri ->
                     scope.launch {
+                        coupleCoverError = ""
                         try { coupleCoverUrl = repository.uploadAndSaveCoupleCover(userId, coupleTag.id, uri) }
-                        catch (e: Exception) { error = safeUserErrorMessage(e.localizedMessage, "Could not save cover. Please try again.") }
+                        catch (e: Exception) { coupleCoverError = safeUserErrorMessage(e.localizedMessage, "Could not save cover. Please try again.") }
                     }
                 },
                 onBack = { showCoupleHome = false }
