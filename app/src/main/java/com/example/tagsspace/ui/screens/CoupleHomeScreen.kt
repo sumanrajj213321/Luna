@@ -66,6 +66,7 @@ fun CoupleHomeScreen(
     bagGifts: List<BagGiftItem> = emptyList(),
     onSendBagGift: (suspend (BagGiftItem) -> Unit)? = null,
     onBack: () -> Unit,
+    coverError: String = "",
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBack() }
@@ -231,6 +232,15 @@ fun CoupleHomeScreen(
                             contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
                         ) {
                             Text("✦ Change cover", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        if (coverError.isNotBlank()) {
+                            Text(
+                                text = coverError,
+                                color = Color(0xFFFFB4AB),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.widthIn(max = 190.dp)
+                            )
                         }
                     }
 
