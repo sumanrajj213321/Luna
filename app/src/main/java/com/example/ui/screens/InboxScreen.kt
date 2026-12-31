@@ -776,7 +776,7 @@ fun InboxScreen(
                                     onClick = {
                                         respondingInboxInviteId = invite.inviteId
                                         relationshipInviteStatus = ""
-                                        inboxInviteScope.launch {
+                                        chatInviteScope.launch {
                                             try {
                                                 bffInviteRepository.respondToIncomingInvite(currentUser.userId, invite.inviteId, true)
                                                 incomingRelationshipInvites = incomingRelationshipInvites.filterNot { it.inviteId == invite.inviteId }
@@ -1376,6 +1376,7 @@ private fun ChatDetailScreen(
     }
 
     val chatInviteRepository = remember { BffSpaceRepository() }
+    val chatInviteScope = rememberCoroutineScope()
     var chatRelationshipInvites by remember(conversation.id, currentUser.userId) {
         mutableStateOf<List<BffIncomingInvite>>(emptyList())
     }
