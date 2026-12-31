@@ -1861,7 +1861,7 @@ private fun ChatDetailScreen(
                                         onClick = {
                                             chatInviteBusyId = invite.inviteId
                                             chatInviteError = ""
-                                            inboxInviteScope.launch {
+                                            chatInviteScope.launch {
                                                 runCatching {
                                                     chatInviteRepository.respondToIncomingInvite(
                                                         currentUser.userId, invite.inviteId, true
@@ -1883,7 +1883,7 @@ private fun ChatDetailScreen(
                                         onClick = {
                                             chatInviteBusyId = invite.inviteId
                                             chatInviteError = ""
-                                            inboxInviteScope.launch {
+                                            chatInviteScope.launch {
                                                 runCatching {
                                                     chatInviteRepository.respondToIncomingInvite(
                                                         currentUser.userId, invite.inviteId, false
