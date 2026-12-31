@@ -3,6 +3,10 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -125,28 +129,49 @@ fun ExploreScreen(
         FamilyScreen(currentUser = currentUser, onBack = { selectedExploreTab = "Recommended" })
         return
     }
+    val exploreTabs = listOf("Recommended", "Game", "Family", "Following")
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(exploreCanvasColor),
+        modifier = Modifier.fillMaxSize()
+            .background(exploreCanvasColor)
+            .pointerInput(selectedExploreTab) {
+                var horizontalDistance = 0f
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { change, dragAmount ->
+                        horizontalDistance += dragAmount
+                        change.consume()
+                    },
+                    onDragEnd = {
+                        val currentIndex = exploreTabs.indexOf(selectedExploreTab).coerceAtLeast(0)
+                        if (horizontalDistance <= -60f && currentIndex < exploreTabs.lastIndex) {
+                            selectedExploreTab = exploreTabs[currentIndex + 1]
+                        } else if (horizontalDistance >= 60f && currentIndex > 0) {
+                            selectedExploreTab = exploreTabs[currentIndex - 1]
+                        }
+                        horizontalDistance = 0f
+                    },
+                    onDragCancel = { horizontalDistance = 0f }
+                )
+            },
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    listOf("Recommended", "Game", "Family", "Following").forEach { tab ->
+                    exploreTabs.forEach { tab ->
                         Column(
-                            modifier = Modifier.weight(1f).clickable { selectedExploreTab = tab }.padding(vertical = 10.dp),
+                            modifier = Modifier.clickable { selectedExploreTab = tab }
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Text(
                                 text = tab,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = if (selectedExploreTab == tab) FontWeight.Bold else FontWeight.Medium,
                                 color = if (selectedExploreTab == tab) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
