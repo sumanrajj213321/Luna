@@ -47,8 +47,12 @@ data class BffIncomingInvite(
     val inviterId: String,
     val inviterName: String,
     val inviterAvatarUrl: String,
+    val invitedTo: String,
     val tagType: String,
+    val ringId: String,
     val proposalMessage: String,
+    val status: String,
+    val createdAt: Long,
     val familiarityPoints: Long,
     val expiresAt: Long
 )
@@ -388,9 +392,13 @@ class BffSpaceRepository {
                     inviteId = id,
                     inviterId = row.optString("inviter_id"),
                     inviterName = row.optString("inviter_name").ifBlank { "Friend" },
-                    inviterAvatarUrl = row.optString("inviter_avatar_url"),
+                    inviterAvatarUrl = "",
+                    invitedTo = row.optString("invited_to"),
                     tagType = row.optString("tag_type").uppercase(),
+                    ringId = row.optString("ring_id"),
                     proposalMessage = row.optString("proposal_message"),
+                    status = row.optString("status", "PENDING").uppercase(),
+                    createdAt = row.optLong("created_at", 0L),
                     familiarityPoints = row.optLong("familiarity_points", 0L).coerceAtLeast(0L),
                     expiresAt = row.optLong("expires_at", 0L)
                 ))
