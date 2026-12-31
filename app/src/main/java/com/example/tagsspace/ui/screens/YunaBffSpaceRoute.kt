@@ -157,7 +157,7 @@ fun YunaBffSpaceRoute(
                 anniversaryDate = coupleTag.startedAt,
                 daysTogether = coupleTag.daysTogether,
                 loveLevel = maxOf(1, coupleTag.level),
-                lovePoints = coupleTag.intimacyPoints * 5L,
+                lovePoints = coupleTag.intimacyPoints / 2L,
                 blessingPoints = coupleBlessingTotal,
                 rings = ownedRingIds.mapNotNull { rawRingId ->
                     val ringId = normalizedCoupleRingId(rawRingId) ?: return@mapNotNull null
