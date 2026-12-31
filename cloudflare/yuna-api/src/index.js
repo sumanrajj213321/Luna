@@ -763,17 +763,9 @@ export default {
         // Resolve the active couple from the canonical directional relationship
         // links, not the legacy relationship_pairs projection. Both members must
         // have the reciprocal COUPLE link before sharing the same cover record.
-        const ownLink = await env.DB.prepare(
-          "SELECT partner_id FROM relationship_links WHERE user_id = ? AND tag_type = 'COUPLE' LIMIT 1"
-        ).bind(uid).first();
-        if (!ownLink?.partner_id || ownLink.partner_id === uid) {
-          return json({ error: "Active couple relationship not found." }, 404);
-        }
-        const reciprocal = await env.DB.prepare(
-          "SELECT 1 AS ok FROM relationship_links WHERE user_id = ? AND partner_id = ? AND tag_type = 'COUPLE' LIMIT 1"
-        ).bind(ownLink.partner_id, uid).first();
-        if (!reciprocal) return json({ error: "Couple relationship is not synchronized yet." }, 409);
-        const pairId = await pairIdFor(uid, ownLink.partner_id);
+        const couple = await activeCoupleForUser(env, uid);
+        if (!couple) return json({ error: "Active couple relationship not found or not synchronized yet." }, 409);
+        const pairId = couple.pair_id;
         if (request.method === "GET") {
           const settings = await env.DB.prepare(
             "SELECT cover_image_url FROM couple_home_settings WHERE pair_id = ? LIMIT 1"
