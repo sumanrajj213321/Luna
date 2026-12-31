@@ -1386,10 +1386,11 @@ private fun ChatDetailScreen(
         if (!isGroup && peerId.isNotBlank() && !isOfficialBot) {
             runCatching { chatInviteRepository.loadIncomingInvites(currentUser.userId) }
                 .onSuccess { all ->
+                    chatInviteError = ""
                     chatRelationshipInvites = all.filter {
                         (it.inviterId == peerId && it.invitedTo == currentUser.userId) ||
                         (it.inviterId == currentUser.userId && it.invitedTo == peerId)
-                    }
+                    }.sortedBy { it.createdAt }
                 }
                 .onFailure { chatInviteError = it.localizedMessage ?: "Could not load relationship invitations." }
         }
