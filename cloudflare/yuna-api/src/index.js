@@ -50,7 +50,7 @@ async function activeCoupleForUser(env, uid) {
   ).bind(uid, uid).first();
   if (!own?.partner_id) return null;
   const reciprocal = await env.DB.prepare(
-    `SELECT 1 AS ok
+    `SELECT c.pair_id
      FROM relationship_couple_locks c
      JOIN relationship_links l
        ON l.user_id = c.user_id
@@ -59,7 +59,9 @@ async function activeCoupleForUser(env, uid) {
      WHERE c.user_id = ? AND c.partner_id = ?
      LIMIT 1`
   ).bind(own.partner_id, uid).first();
-  if (!reciprocal) return null;
+  // Both directional locks must describe the same couple; otherwise a stale
+  // lock could make one user's cover or gifts attach to somebody else's pair.
+  if (!reciprocal?.pair_id || reciprocal.pair_id !== own.pair_id) return null;
   return { pair_id: own.pair_id, user_a: uid < own.partner_id ? uid : own.partner_id,
     user_b: uid < own.partner_id ? own.partner_id : uid, partner_id: own.partner_id };
 }
