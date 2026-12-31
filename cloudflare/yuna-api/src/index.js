@@ -195,7 +195,7 @@ async function createInvite(request, env, uid) {
 
   const inviteId = crypto.randomUUID().replaceAll("-", "");
   const notificationId = crypto.randomUUID().replaceAll("-", "");
-  const expiresAt = now + 48 * 60 * 60;
+  const expiresAt = now + 7 * 24 * 60 * 60;
   const write = await env.DB.batch([
     env.DB.prepare(
       "UPDATE relationship_pairs SET tag_status = 'PENDING', pending_invite_id = ?, pending_inviter_id = ?, pending_invited_to = ?, accepted_tag_type = ?, ring_id = ?, updated_at = ? WHERE pair_id = ? AND tag_status <> 'ACTIVE' AND pending_invite_id IS NULL AND (cooldown_until IS NULL OR cooldown_until <= ?)"
