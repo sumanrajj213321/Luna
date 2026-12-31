@@ -37,6 +37,33 @@ async function authenticate(request, projectId) {
   return payload.sub;
 }
 
+async function activeCoupleForUser(env, uid) {
+  const own = await env.DB.prepare(
+    `SELECT c.pair_id, c.partner_id
+     FROM relationship_couple_locks c
+     JOIN relationship_links l
+       ON l.user_id = c.user_id
+      AND l.partner_id = c.partner_id
+      AND l.tag_type = 'COUPLE'
+     WHERE c.user_id = ? AND c.partner_id <> ?
+     LIMIT 1`
+  ).bind(uid, uid).first();
+  if (!own?.partner_id) return null;
+  const reciprocal = await env.DB.prepare(
+    `SELECT 1 AS ok
+     FROM relationship_couple_locks c
+     JOIN relationship_links l
+       ON l.user_id = c.user_id
+      AND l.partner_id = c.partner_id
+      AND l.tag_type = 'COUPLE'
+     WHERE c.user_id = ? AND c.partner_id = ?
+     LIMIT 1`
+  ).bind(own.partner_id, uid).first();
+  if (!reciprocal) return null;
+  return { pair_id: own.pair_id, user_a: uid < own.partner_id ? uid : own.partner_id,
+    user_b: uid < own.partner_id ? own.partner_id : uid, partner_id: own.partner_id };
+}
+
 async function pairIdFor(a, b) {
   const ordered = [a, b].sort().join(":");
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ordered));
@@ -773,9 +800,7 @@ export default {
         try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
         const itemId = typeof body.itemId === "string" ? body.itemId.trim() : "";
         if (!itemId || itemId.length > 180) return json({ error: "Invalid Bag item." }, 400);
-        const pair = await env.DB.prepare(
-          "SELECT pair_id, user_a, user_b FROM relationship_pairs WHERE (user_a = ? OR user_b = ?) AND tag_status = 'ACTIVE' AND active_tag_type = 'COUPLE' LIMIT 1"
-        ).bind(uid, uid).first();
+        const pair = await activeCoupleForUser(env, uid);
         if (!pair) return json({ error: "An active Couple relationship is required." }, 403);
         const recipientId = pair.user_a === uid ? pair.user_b : pair.user_a;
         const token = await firestoreServiceToken(env);
@@ -840,9 +865,7 @@ export default {
         if (!giftId || giftId.length > 160 || !Number.isSafeInteger(coinCost) || coinCost <= 0) {
           return json({ error: "Invalid couple blessing gift." }, 400);
         }
-        const pair = await env.DB.prepare(
-          "SELECT pair_id FROM relationship_pairs WHERE (user_a = ? OR user_b = ?) AND tag_status = 'ACTIVE' AND active_tag_type = 'COUPLE' LIMIT 1"
-        ).bind(uid, uid).first();
+        const pair = await activeCoupleForUser(env, uid);
         if (!pair) return json({ error: "An active Couple relationship is required." }, 403);
         const existing = await env.DB.prepare(
           "SELECT gift_id FROM couple_blessing_events WHERE gift_id = ? AND pair_id = ? LIMIT 1"
@@ -933,9 +956,7 @@ export default {
         return json({ ok: true, blessingAdded: coinCost });
       }
       if (request.method === "GET" && url.pathname === "/v1/bff/couple-gifts") {
-        const pair = await env.DB.prepare(
-          "SELECT pair_id FROM relationship_pairs WHERE (user_a = ? OR user_b = ?) AND tag_status = 'ACTIVE' AND active_tag_type = 'COUPLE' LIMIT 1"
-        ).bind(uid, uid).first();
+        const pair = await activeCoupleForUser(env, uid);
         if (!pair) return json({ gifts: [] });
         const [gifts, totals] = await Promise.all([
           env.DB.prepare(
@@ -973,20 +994,21 @@ export default {
         const coupleId = typeof body.coupleId === "string" ? body.coupleId.trim() : "";
         const ringId = typeof body.ringId === "string" ? body.ringId.trim() : "";
         if (!coupleId || !ringId || ringId.length > 120) return json({ error: "Invalid ring selection." }, 400);
-        const pair = await env.DB.prepare(
-          "SELECT pair_id FROM relationship_pairs WHERE pair_id = ? AND (user_a = ? OR user_b = ?) AND tag_status = 'ACTIVE' AND active_tag_type = 'COUPLE' LIMIT 1"
-        ).bind(coupleId, uid, uid).first();
-        if (!pair) return json({ error: "Active Couple relationship not found." }, 403);
+        const pair = await activeCoupleForUser(env, uid);
+        if (!pair || pair.pair_id !== coupleId) return json({ error: "Active Couple relationship not found." }, 403);
         const owned = await env.DB.prepare(
           "SELECT ring_id FROM user_relationship_rings WHERE user_id = ? AND ring_id = ? LIMIT 1"
         ).bind(uid, ringId).first();
         if (!owned) return json({ error: "This ring is not in your collection." }, 403);
-        await env.DB.prepare(
-          "UPDATE relationship_pairs SET ring_id = ?, updated_at = ? WHERE pair_id = ? AND (user_a = ? OR user_b = ?)"
-        ).bind(ringId, Math.floor(Date.now() / 1000), pair.pair_id, uid, uid).run();
-        await env.DB.prepare(
-          "UPDATE relationship_links SET ring_id = ?, updated_at = ? WHERE tag_type = 'COUPLE' AND ((user_id = ? AND partner_id = (SELECT CASE WHEN user_a = ? THEN user_b ELSE user_a END FROM relationship_pairs WHERE pair_id = ?)) OR (user_id = (SELECT CASE WHEN user_a = ? THEN user_b ELSE user_a END FROM relationship_pairs WHERE pair_id = ?) AND partner_id = ?))"
-        ).bind(ringId, Math.floor(Date.now() / 1000), uid, uid, pair.pair_id, uid, pair.pair_id, uid).run();
+        const now = Math.floor(Date.now() / 1000);
+        await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE relationship_links SET ring_id = ?, updated_at = ? WHERE user_id = ? AND partner_id = ? AND tag_type = 'COUPLE'"
+          ).bind(ringId, now, uid, pair.partner_id),
+          env.DB.prepare(
+            "UPDATE relationship_links SET ring_id = ?, updated_at = ? WHERE user_id = ? AND partner_id = ? AND tag_type = 'COUPLE'"
+          ).bind(ringId, now, pair.partner_id, uid)
+        ]);
         return json({ ok: true, ringId });
       }
       if (request.method === "POST" && url.pathname === "/v1/bff/rings/purchase") {
