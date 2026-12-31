@@ -733,24 +733,35 @@ export default {
         });
       }
       if (url.pathname === "/v1/bff/couple-cover") {
-        const pair = await env.DB.prepare(
-          "SELECT pair_id, user_a, user_b FROM relationship_pairs WHERE (user_a = ? OR user_b = ?) AND tag_status = 'ACTIVE' AND active_tag_type = 'COUPLE' LIMIT 1"
-        ).bind(uid, uid).first();
-        if (!pair) return json({ error: "Active couple relationship not found." }, 404);
+        // Resolve the active couple from the canonical directional relationship
+        // links, not the legacy relationship_pairs projection. Both members must
+        // have the reciprocal COUPLE link before sharing the same cover record.
+        const ownLink = await env.DB.prepare(
+          "SELECT partner_id FROM relationship_links WHERE user_id = ? AND tag_type = 'COUPLE' LIMIT 1"
+        ).bind(uid).first();
+        if (!ownLink?.partner_id || ownLink.partner_id === uid) {
+          return json({ error: "Active couple relationship not found." }, 404);
+        }
+        const reciprocal = await env.DB.prepare(
+          "SELECT 1 AS ok FROM relationship_links WHERE user_id = ? AND partner_id = ? AND tag_type = 'COUPLE' LIMIT 1"
+        ).bind(ownLink.partner_id, uid).first();
+        if (!reciprocal) return json({ error: "Couple relationship is not synchronized yet." }, 409);
+        const pairId = await pairIdFor(uid, ownLink.partner_id);
         if (request.method === "GET") {
           const settings = await env.DB.prepare(
             "SELECT cover_image_url FROM couple_home_settings WHERE pair_id = ? LIMIT 1"
-          ).bind(pair.pair_id).first();
+          ).bind(pairId).first();
           return json({ coverImageUrl: settings?.cover_image_url || "" });
         }
         if (request.method === "PUT") {
           let body;
           try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
           const coverImageUrl = typeof body.coverImageUrl === "string" ? body.coverImageUrl.trim().slice(0, 2048) : "";
-          if (coverImageUrl && !/^https:\/\//i.test(coverImageUrl)) return json({ error: "Cover URL must use HTTPS." }, 400);
+          if (!/^https:\/\//i.test(coverImageUrl)) return json({ error: "Cover URL must use HTTPS." }, 400);
+          const now = Math.floor(Date.now() / 1000);
           await env.DB.prepare(
             "INSERT INTO couple_home_settings (pair_id, cover_image_url, updated_by, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(pair_id) DO UPDATE SET cover_image_url = excluded.cover_image_url, updated_by = excluded.updated_by, updated_at = excluded.updated_at"
-          ).bind(pair.pair_id, coverImageUrl, uid, Math.floor(Date.now() / 1000)).run();
+          ).bind(pairId, coverImageUrl, uid, now).run();
           return json({ ok: true, coverImageUrl });
         }
       }
