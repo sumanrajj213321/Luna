@@ -776,7 +776,7 @@ fun InboxScreen(
                                     onClick = {
                                         respondingInboxInviteId = invite.inviteId
                                         relationshipInviteStatus = ""
-                                        chatInviteScope.launch {
+                                        inboxInviteScope.launch {
                                             try {
                                                 bffInviteRepository.respondToIncomingInvite(currentUser.userId, invite.inviteId, true)
                                                 incomingRelationshipInvites = incomingRelationshipInvites.filterNot { it.inviteId == invite.inviteId }
