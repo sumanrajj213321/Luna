@@ -1749,14 +1749,22 @@ private fun ChatDetailScreen(
                                 textAlign = TextAlign.Center,
                                 style = MaterialTheme.typography.bodyLarge
                             )
-                            if (finalStatus == "PENDING" && !isSender) {
+                            if (finalStatus == "EXPIRED") {
+                                Text(
+                                    "EXPIRED",
+                                    color = MaterialTheme.colorScheme.error,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(vertical = 8.dp)
+                                )
+                            } else {
+                                val canRespond = finalStatus == "PENDING" && !isSender
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Button(
                                         modifier = Modifier.weight(1f),
-                                        enabled = chatInviteBusyId == null,
+                                        enabled = canRespond && chatInviteBusyId == null,
                                         onClick = {
                                             chatInviteBusyId = invite.inviteId
                                             chatInviteError = ""
@@ -1775,10 +1783,10 @@ private fun ChatDetailScreen(
                                                 chatInviteBusyId = null
                                             }
                                         }
-                                    ) { Text(if (chatInviteBusyId == invite.inviteId) "Please wait…" else "Accept") }
+                                    ) { Text("Accept") }
                                     OutlinedButton(
                                         modifier = Modifier.weight(1f),
-                                        enabled = chatInviteBusyId == null,
+                                        enabled = canRespond && chatInviteBusyId == null,
                                         onClick = {
                                             chatInviteBusyId = invite.inviteId
                                             chatInviteError = ""
@@ -1799,18 +1807,19 @@ private fun ChatDetailScreen(
                                         }
                                     ) { Text("Reject") }
                                 }
-                            } else {
-                                Text(
-                                    text = when (finalStatus) {
-                                        "ACCEPTED" -> "ACCEPTED"
-                                        "REJECTED" -> "REJECTED"
-                                        "EXPIRED" -> "EXPIRED"
-                                        else -> "WAITING FOR RESPONSE"
-                                    },
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(vertical = 8.dp)
-                                )
+                                if (finalStatus != "PENDING") {
+                                    Text(
+                                        finalStatus,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                } else if (isSender) {
+                                    Text(
+                                        "WAITING FOR RESPONSE",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                             if (chatInviteError.isNotBlank()) {
                                 Text(chatInviteError, color = MaterialTheme.colorScheme.error,
