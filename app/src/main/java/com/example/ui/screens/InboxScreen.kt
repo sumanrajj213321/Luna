@@ -1375,6 +1375,24 @@ private fun ChatDetailScreen(
         }
     }
 
+    val chatInviteRepository = remember { BffSpaceRepository() }
+    var chatRelationshipInvites by remember(conversation.id, currentUser.userId) {
+        mutableStateOf<List<BffIncomingInvite>>(emptyList())
+    }
+    var chatInviteBusyId by remember { mutableStateOf<String?>(null) }
+    var chatInviteError by remember { mutableStateOf("") }
+    LaunchedEffect(conversation.id, currentUser.userId, peerId, isGroup) {
+        if (!isGroup && peerId.isNotBlank() && !isOfficialBot) {
+            runCatching { chatInviteRepository.loadIncomingInvites(currentUser.userId) }
+                .onSuccess { all ->
+                    chatRelationshipInvites = all.filter {
+                        (it.inviterId == peerId && it.invitedTo == currentUser.userId) ||
+                        (it.inviterId == currentUser.userId && it.invitedTo == peerId)
+                    }
+                }
+                .onFailure { chatInviteError = it.localizedMessage ?: "Could not load relationship invitations." }
+        }
+    }
     val messages by observeMessages(conversation.id).collectAsStateWithLifecycle(initialValue = emptyList())
     var olderMessages by remember(conversation.id) { mutableStateOf<List<DirectMessage>>(emptyList()) }
     var loadingOlder by remember(conversation.id) { mutableStateOf(false) }
@@ -1765,6 +1783,140 @@ private fun ChatDetailScreen(
                     Text("You're all caught up", modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                         textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            if (chatRelationshipInvites.isNotEmpty()) {
+                items(chatRelationshipInvites, key = { "relationship_invite_${it.inviteId}" }) { invite ->
+                    val isSender = invite.inviterId == currentUser.userId
+                    val tagLabel = when (invite.tagType) {
+                        "COUPLE" -> "Couple"
+                        "BESTIE" -> "Bestie"
+                        "BRO" -> "Bro"
+                        "CONFIDANT" -> "Confidant"
+                        else -> "Relationship"
+                    }
+                    val expired = invite.status == "EXPIRED" ||
+                        (invite.status == "PENDING" && invite.expiresAt > 0L &&
+                            invite.expiresAt <= System.currentTimeMillis() / 1000L)
+                    val finalStatus = if (expired) "EXPIRED" else invite.status
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.5.dp, Brush.horizontalGradient(listOf(VibePink, VibeViolet, VibeGold)))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = if (isSender) "You sent a $tagLabel tag invitation"
+                                    else "${invite.inviterName} sent you a $tagLabel tag invitation",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                textAlign = TextAlign.Center
+                            )
+                            if (invite.tagType == "COUPLE") {
+                                Image(
+                                    painter = painterResource(id = R.drawable.butterfly_love_ring),
+                                    contentDescription = "Couple ring",
+                                    modifier = Modifier.size(164.dp),
+                                    contentScale = ContentScale.Fit
+                                )
+                            } else {
+                                Text(
+                                    text = when (invite.tagType) {
+                                        "BESTIE" -> "✦ BESTIE ✦"
+                                        "BRO" -> "✦ BRO ✦"
+                                        else -> "✦ CONFIDANT ✦"
+                                    },
+                                    color = VibeViolet,
+                                    fontWeight = FontWeight.Black,
+                                    style = MaterialTheme.typography.headlineMedium
+                                )
+                            }
+                            Text(
+                                text = invite.proposalMessage.ifBlank {
+                                    when (invite.tagType) {
+                                        "COUPLE" -> "A little ring, a special promise. Will you be my partner? 💍"
+                                        "BESTIE" -> "Would you like to be my Bestie?"
+                                        "BRO" -> "Would you like to be my Bro?"
+                                        else -> "Would you like to be my Confidant?"
+                                    }
+                                },
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            if (finalStatus == "PENDING" && !isSender) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Button(
+                                        modifier = Modifier.weight(1f),
+                                        enabled = chatInviteBusyId == null,
+                                        onClick = {
+                                            chatInviteBusyId = invite.inviteId
+                                            chatInviteError = ""
+                                            inboxInviteScope.launch {
+                                                runCatching {
+                                                    chatInviteRepository.respondToIncomingInvite(
+                                                        currentUser.userId, invite.inviteId, true
+                                                    )
+                                                }.onSuccess {
+                                                    chatRelationshipInvites = chatRelationshipInvites.map {
+                                                        if (it.inviteId == invite.inviteId) it.copy(status = "ACCEPTED") else it
+                                                    }
+                                                }.onFailure {
+                                                    chatInviteError = it.localizedMessage ?: "Could not accept invitation."
+                                                }
+                                                chatInviteBusyId = null
+                                            }
+                                        }
+                                    ) { Text(if (chatInviteBusyId == invite.inviteId) "Please wait…" else "Accept") }
+                                    OutlinedButton(
+                                        modifier = Modifier.weight(1f),
+                                        enabled = chatInviteBusyId == null,
+                                        onClick = {
+                                            chatInviteBusyId = invite.inviteId
+                                            chatInviteError = ""
+                                            inboxInviteScope.launch {
+                                                runCatching {
+                                                    chatInviteRepository.respondToIncomingInvite(
+                                                        currentUser.userId, invite.inviteId, false
+                                                    )
+                                                }.onSuccess {
+                                                    chatRelationshipInvites = chatRelationshipInvites.map {
+                                                        if (it.inviteId == invite.inviteId) it.copy(status = "REJECTED") else it
+                                                    }
+                                                }.onFailure {
+                                                    chatInviteError = it.localizedMessage ?: "Could not reject invitation."
+                                                }
+                                                chatInviteBusyId = null
+                                            }
+                                        }
+                                    ) { Text("Reject") }
+                                }
+                            } else {
+                                Text(
+                                    text = when (finalStatus) {
+                                        "ACCEPTED" -> "ACCEPTED"
+                                        "REJECTED" -> "REJECTED"
+                                        "EXPIRED" -> "EXPIRED"
+                                        else -> "WAITING FOR RESPONSE"
+                                    },
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(vertical = 8.dp)
+                                )
+                            }
+                            if (chatInviteError.isNotBlank()) {
+                                Text(chatInviteError, color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                            }
+                        }
+                    }
                 }
             }
             itemsIndexed(
