@@ -998,31 +998,38 @@ export default {
       if (!profileUserId) return json({ error: "Profile user is required" }, 400);
       const profile = await env.DB.prepare("SELECT user_id, username, avatar_url FROM public_profiles WHERE user_id = ? AND account_status = 'ACTIVE' LIMIT 1").bind(profileUserId).first();
       if (!profile) return json({ error: "BFF profile is not available in D1 yet" }, 404);
+      // relationship_links is the canonical active-tag table. Do not make the
+      // profile read depend on the older relationship_pairs/public_tags projection:
+      // those tables may be incomplete for relationships created before D1 cutover.
       const rows = await env.DB.prepare(
-        `SELECT r.pair_id AS tag_id,
-                COALESCE(NULLIF(r.active_tag_type, ''), t.tag_type) AS tag_type,
+        `SELECT
+                (l.user_id || ':' || l.partner_id || ':' || l.tag_type) AS tag_id,
+                l.tag_type AS tag_type,
                 'ACTIVE' AS status,
-                COALESCE(t.intimacy_points, r.familiarity_points, 0) AS intimacy_points,
-                COALESCE(t.started_at, r.updated_at) AS started_at,
-                r.ring_id AS ring_id,
-                CASE WHEN r.user_a = ? THEN r.user_b ELSE r.user_a END AS partner_id,
-                p.username AS partner_name, p.avatar_url AS partner_avatar_url
-         FROM relationship_pairs r
-         LEFT JOIN relationship_public_tags t
-           ON t.tag_id = r.pair_id AND t.status = 'ACTIVE'
+                COALESCE(t.intimacy_points, 0) AS intimacy_points,
+                l.started_at AS started_at,
+                l.ring_id AS ring_id,
+                l.partner_id AS partner_id,
+                p.username AS partner_name,
+                p.avatar_url AS partner_avatar_url
+         FROM relationship_links l
          LEFT JOIN public_profiles p
-           ON p.user_id = CASE WHEN r.user_a = ? THEN r.user_b ELSE r.user_a END
-          AND p.account_status = 'ACTIVE'
-         WHERE (r.user_a = ? OR r.user_b = ?)
-           AND r.tag_status = 'ACTIVE'
-           AND COALESCE(NULLIF(r.active_tag_type, ''), t.tag_type) IN ('COUPLE','BRO','BESTIE','CONFIDANT')
-         ORDER BY CASE WHEN COALESCE(NULLIF(r.active_tag_type, ''), t.tag_type) = 'COUPLE' THEN 0 ELSE 1 END,
-                  COALESCE(t.intimacy_points, r.familiarity_points, 0) DESC
+           ON p.user_id = l.partner_id AND p.account_status = 'ACTIVE'
+         LEFT JOIN relationship_public_tags t
+           ON t.user_a = CASE WHEN l.user_id < l.partner_id THEN l.user_id ELSE l.partner_id END
+          AND t.user_b = CASE WHEN l.user_id < l.partner_id THEN l.partner_id ELSE l.user_id END
+          AND t.tag_type = l.tag_type AND t.status = 'ACTIVE'
+         WHERE l.user_id = ?
+           AND l.tag_type IN ('COUPLE','BRO','BESTIE','CONFIDANT')
+         ORDER BY CASE WHEN l.tag_type = 'COUPLE' THEN 0 ELSE 1 END,
+                  COALESCE(t.intimacy_points, 0) DESC,
+                  l.updated_at DESC
          LIMIT 20`
-      ).bind(profileUserId, profileUserId, profileUserId, profileUserId).all();
+      ).bind(profileUserId).all();
       return json({ user: { id: profile.user_id, name: profile.username || "Yuna user", avatarUrl: profile.avatar_url || "" }, tags: rows.results || [] });
     } catch (error) {
       if (error instanceof Response) return error;
+      console.error("GET /v1/bff-space failed", error);
       return json({ error: "Relationship data is temporarily unavailable" }, 503);
     }
   }
