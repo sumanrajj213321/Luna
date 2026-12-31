@@ -1274,24 +1274,29 @@ private fun ChatDetailScreen(
     }
     var chatInviteBusyId by remember { mutableStateOf<String?>(null) }
     var chatInviteError by remember { mutableStateOf("") }
-    LaunchedEffect(conversation.id, currentUser.userId, peerId, isGroup) {
+    LaunchedEffect(conversation.id, currentUser.userId, peerId, isGroup, isOfficialBot) {
         if (!isGroup && peerId.isNotBlank() && !isOfficialBot) {
-            runCatching { chatInviteRepository.loadIncomingInvites(currentUser.userId) }
-                .onSuccess { all ->
-                    chatInviteError = ""
-                    chatRelationshipInvites = all.filter { invite ->
-                        val validPair = invite.inviterId.isNotBlank() &&
-                            invite.invitedTo.isNotBlank() &&
-                            invite.inviterId != invite.invitedTo &&
-                            peerId.isNotBlank() &&
-                            peerId != currentUser.userId
-                        validPair && (
-                            (invite.inviterId == peerId && invite.invitedTo == currentUser.userId) ||
-                            (invite.inviterId == currentUser.userId && invite.invitedTo == peerId)
-                        )
-                    }.sortedBy { it.createdAt }
-                }
-                .onFailure { chatInviteError = it.localizedMessage ?: "Could not load relationship invitations." }
+            // Keep the open chat in sync with invitations arriving after the screen
+            // was opened. A one-shot load left incoming requests invisible until reopen.
+            while (true) {
+                runCatching { chatInviteRepository.loadIncomingInvites(currentUser.userId) }
+                    .onSuccess { all ->
+                        chatInviteError = ""
+                        chatRelationshipInvites = all.filter { invite ->
+                            val validPair = invite.inviterId.isNotBlank() &&
+                                invite.invitedTo.isNotBlank() &&
+                                invite.inviterId != invite.invitedTo &&
+                                peerId.isNotBlank() &&
+                                peerId != currentUser.userId
+                            validPair && (
+                                (invite.inviterId == peerId && invite.invitedTo == currentUser.userId) ||
+                                (invite.inviterId == currentUser.userId && invite.invitedTo == peerId)
+                            )
+                        }.sortedBy { it.createdAt }
+                    }
+                    .onFailure { chatInviteError = it.localizedMessage ?: "Could not load relationship invitations." }
+                delay(15_000)
+            }
         }
     }
     val messages by observeMessages(conversation.id).collectAsStateWithLifecycle(initialValue = emptyList())
