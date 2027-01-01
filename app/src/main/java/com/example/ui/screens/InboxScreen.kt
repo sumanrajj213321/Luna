@@ -4195,6 +4195,8 @@ fun FamilyInboxChatScreen(
                 val id = item["messageId"] as? String ?: ""
                 val mine = item["senderId"] == currentUser.userId
                 val recalled = item["recalled"] == true
+                val familyGifUrl = item["gifUrl"] as? String ?: ""
+                var familyGifLoadFailed by remember(id, familyGifUrl) { mutableStateOf(false) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
                     if (!mine) {
                         VibeAvatar(
@@ -4259,12 +4261,14 @@ fun FamilyInboxChatScreen(
                                         }
                                     }
                                     item["type"] == "GIF" -> {
-                                        val gifUrl = item["gifUrl"] as? String ?: ""
-                                        if (gifUrl.startsWith("https://") && gifUrl.contains("giphy.com/")) {
-                                            AsyncImage(model = gifUrl, contentDescription = "Animated Family chat GIF",
+                                        if (!familyGifUrl.startsWith("https://") || !familyGifUrl.contains("giphy.com/") || familyGifLoadFailed) {
+                                            Text("GIF couldn't load", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        } else {
+                                            AsyncImage(model = familyGifUrl, contentDescription = "Animated Family chat GIF",
                                                 modifier = Modifier.widthIn(max = 230.dp).heightIn(max = 190.dp).clip(RoundedCornerShape(10.dp)),
-                                                contentScale = ContentScale.Fit)
-                                        } else Text("GIF unavailable", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                contentScale = ContentScale.Fit,
+                                                onError = { familyGifLoadFailed = true })
+                                        }
                                     }
                                     item["type"] == "VOICE" -> {
                                         val totalSeconds = ((((item["voiceDurationMs"] as? Number)?.toLong() ?: 0L) + 999L) / 1000L).coerceAtLeast(1L)
