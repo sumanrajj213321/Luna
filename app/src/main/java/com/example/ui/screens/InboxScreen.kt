@@ -1839,6 +1839,7 @@ private fun ChatDetailScreen(
                 key = { index, msg -> msg.id.ifBlank { "dm_${index}_${msg.senderId}_${msg.text.hashCode()}" } }
             ) { messageIndex, msg ->
                 val isOfficialBotMessage = msg.senderId == OFFICIAL_BOT_UID
+                var gifLoadFailed by remember(msg.id, msg.gifUrl) { mutableStateOf(false) }
                 if (msg.type == "SYSTEM" && !isOfficialBotMessage) {
                     Box(
                         modifier = Modifier.fillMaxWidth(),
@@ -2032,8 +2033,23 @@ private fun ChatDetailScreen(
                                     }
                                 }
                             }
-                            if (msg.type == "GIF" && msg.gifUrl.isNotBlank()) {
-                                AsyncImage(model = msg.gifUrl, contentDescription = "Animated GIF", modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Fit)
+                            if (msg.type == "GIF") {
+                                if (msg.gifUrl.isBlank() || gifLoadFailed) {
+                                    Text(
+                                        "GIF couldn't load",
+                                        modifier = Modifier.padding(12.dp),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                } else {
+                                    AsyncImage(
+                                        model = msg.gifUrl,
+                                        contentDescription = "Animated GIF",
+                                        modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp)),
+                                        contentScale = ContentScale.Fit,
+                                        onError = { gifLoadFailed = true }
+                                    )
+                                }
                             }
                             if (msg.type == "IMAGE" && (msg.imageData.isNotBlank() || msg.imageUri.isNotBlank())) {
                                 val imageCreatedAt = msg.createdAt?.toDate()?.time
