@@ -545,7 +545,12 @@ class VibePlayViewModel(
         viewModelScope.launch {
             val result = inboxRepository.sendGifMessage(conversation, sender, gifUrl, gifId, replyTo)
             result.onSuccess { onComplete(true) }
-                .onFailure { _statusMessage.value = safeUserErrorMessage(it.localizedMessage, "GIF send failed"); onComplete(false) }
+                .onFailure {
+                    Log.e("YunaGifSend", "Direct/Group GIF write failed", it)
+                    val detail = it.localizedMessage?.takeIf(String::isNotBlank)
+                    _statusMessage.value = if (detail != null) "GIF send failed: $detail" else "GIF send failed. Check connection and try again."
+                    onComplete(false)
+                }
         }
     }
 
