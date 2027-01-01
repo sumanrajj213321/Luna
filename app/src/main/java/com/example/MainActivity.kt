@@ -1,6 +1,10 @@
 package com.example
 
 import android.os.Bundle
+import coil.Coil
+import coil.ImageLoader
+import coil.decode.GifDecoder
+import coil.decode.ImageDecoderDecoder
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -196,6 +200,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Register animated GIF decoders on Coil's process-wide ImageLoader.
+        // Every AsyncImage in Inbox, Family and other chat surfaces uses this loader.
+        val gifImageLoader = ImageLoader.Builder(applicationContext)
+            .components {
+                if (android.os.Build.VERSION.SDK_INT >= 28) {
+                    add(ImageDecoderDecoder.Factory())
+                } else {
+                    add(GifDecoder.Factory())
+                }
+            }
+            .build()
+        Coil.setImageLoader(gifImageLoader)
         enableEdgeToEdge()
         val prefs = PreferencesRepository(applicationContext)
         setContent {
