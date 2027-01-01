@@ -867,9 +867,9 @@ class InboxRepository(
             "gifUrl" to safeUrl,
             "gifId" to gifId.take(80),
             "read" to false,
-            // Use a concrete timestamp so orderBy("createdAt") never sees a
-            // pending null timestamp for a just-sent GIF.
-            "createdAt" to com.google.firebase.Timestamp.now()
+            // Firestore rules require createdAt <= request.time. A device clock
+            // can be ahead, so use the server timestamp for reliable acceptance.
+            "createdAt" to FieldValue.serverTimestamp()
         )
         if (sender.gender in listOf("UNSPECIFIED", "FEMALE", "MALE", "NON_BINARY")) data["senderGender"] = sender.gender
         if (replyTo != null) {
