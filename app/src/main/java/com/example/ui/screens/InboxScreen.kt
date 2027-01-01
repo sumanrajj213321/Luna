@@ -3815,6 +3815,11 @@ fun FamilyInboxChatScreen(
     var playingMessageId by remember { mutableStateOf<String?>(null) }
     var player by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
     var familyMembers by remember(familyId) { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var showFamilyGifPicker by remember { mutableStateOf(false) }
+    var familyGifQuery by remember { mutableStateOf("") }
+    var familyGifResults by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var familyGifLoading by remember { mutableStateOf(false) }
+    var familyGifError by remember { mutableStateOf("") }
     var showFamilyGiftPicker by remember { mutableStateOf(false) }
     var selectedFamilyGift by remember { mutableStateOf<GiftCatalogItem?>(null) }
     var selectedFamilyGiftRecipient by remember { mutableStateOf<String?>(null) }
@@ -3978,6 +3983,68 @@ fun FamilyInboxChatScreen(
         db.collection("families").document(familyId).collection("messages").add(payload)
             .addOnSuccessListener { messageText = ""; replyTarget = null; sending = false }
             .addOnFailureListener { sending = false; sendError = it.localizedMessage ?: "Message could not be sent." }
+    }
+
+    suspend fun searchFamilyGifs(query: String) {
+        familyGifLoading = true
+        familyGifError = ""
+        try {
+            val apiKey = com.example.BuildConfig.GIPHY_API_KEY.trim()
+            require(apiKey.isNotBlank()) { "GIF service is not configured. Add GIPHY_API_KEY and rebuild." }
+            val results = withContext(Dispatchers.IO) {
+                val encoded = java.net.URLEncoder.encode(query.trim(), "UTF-8")
+                val url = "https://api.giphy.com/v1/gifs/search?api_key=$apiKey&limit=30&rating=pg&q=$encoded"
+                val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                connection.connectTimeout = 10000
+                connection.readTimeout = 10000
+                try {
+                    check(connection.responseCode in 200..299) { "GIF search failed." }
+                    val json = org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    val data = json.getJSONArray("data")
+                    (0 until data.length()).mapNotNull { index ->
+                        val item = data.getJSONObject(index)
+                        val images = item.getJSONObject("images")
+                        val rendition = images.optJSONObject("fixed_height") ?: images.optJSONObject("original")
+                        val gifUrl = rendition?.optString("url").orEmpty()
+                        if (gifUrl.startsWith("https://") && gifUrl.contains("giphy.com/")) gifUrl to item.optString("id") else null
+                    }
+                } finally { connection.disconnect() }
+            }
+            familyGifResults = results
+            if (results.isEmpty()) familyGifError = "No GIFs found."
+        } catch (e: Exception) {
+            familyGifError = e.localizedMessage ?: "Could not load GIFs."
+        } finally { familyGifLoading = false }
+    }
+
+    fun sendFamilyGif(gif: Pair<String, String>) {
+        if (sending || gif.first.length > 600 || !gif.first.startsWith("https://") || !gif.first.contains("giphy.com/")) {
+            sendError = "This GIF link is invalid. Choose another GIF."
+            return
+        }
+        sending = true
+        sendError = null
+        val payload = mutableMapOf<String, Any>(
+            "senderId" to currentUser.userId, "senderName" to currentUser.username,
+            "senderAvatarUrl" to currentUser.avatarUrl, "text" to "", "type" to "GIF",
+            "gifUrl" to gif.first, "gifId" to gif.second.take(80),
+            "createdAt" to FieldValue.serverTimestamp()
+        )
+        replyTarget?.let { target ->
+            payload["replyToId"] = target["messageId"] as? String ?: ""
+            payload["replyToSenderId"] = target["senderId"] as? String ?: ""
+            payload["replyToSenderName"] = target["senderName"] as? String ?: "Member"
+            payload["replyToText"] = (target["text"] as? String).orEmpty().ifBlank {
+                when (target["type"] as? String) { "IMAGE" -> "Photo"; "VOICE" -> "Voice note"; "GIF" -> "GIF"; else -> "Message" }
+            }.take(300)
+        }
+        db.collection("families").document(familyId).collection("messages").add(payload)
+            .addOnSuccessListener { sending = false; showFamilyGifPicker = false; replyTarget = null; familyGifError = "" }
+            .addOnFailureListener { e ->
+                sending = false
+                familyGifError = e.localizedMessage ?: "GIF could not be sent."
+                sendError = familyGifError
+            }
     }
 
     fun sendFamilyChatGift(gift: GiftCatalogItem) {
@@ -4175,6 +4242,14 @@ fun FamilyInboxChatScreen(
                                             )
                                         }
                                     }
+                                    item["type"] == "GIF" -> {
+                                        val gifUrl = item["gifUrl"] as? String ?: ""
+                                        if (gifUrl.startsWith("https://") && gifUrl.contains("giphy.com/")) {
+                                            AsyncImage(model = gifUrl, contentDescription = "Animated Family chat GIF",
+                                                modifier = Modifier.widthIn(max = 230.dp).heightIn(max = 190.dp).clip(RoundedCornerShape(10.dp)),
+                                                contentScale = ContentScale.Fit)
+                                        } else Text("GIF unavailable", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                     item["type"] == "VOICE" -> {
                                         val totalSeconds = ((((item["voiceDurationMs"] as? Number)?.toLong() ?: 0L) + 999L) / 1000L).coerceAtLeast(1L)
                                         Row(
@@ -4308,6 +4383,17 @@ fun FamilyInboxChatScreen(
                     }
                 })
             IconButton(
+                onClick = {
+                    showFamilyGifPicker = true
+                    familyGifError = ""
+                    if (familyGifResults.isEmpty()) {
+                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch { searchFamilyGifs("") }
+                    }
+                },
+                enabled = !sending,
+                modifier = Modifier.size(42.dp).testTag("family_chat_send_gif_button")
+            ) { Text("GIF", color = VibeCyan, fontWeight = FontWeight.Bold) }
+            IconButton(
                 onClick = { showFamilyGiftPicker = true; sendError = null },
                 enabled = !sendingFamilyGift,
                 modifier = Modifier.size(44.dp).clip(CircleShape)
@@ -4392,6 +4478,39 @@ fun FamilyInboxChatScreen(
                         .background(Color.Black.copy(alpha = 0.45f), CircleShape)
                 ) {
                     Icon(Icons.Filled.Close, contentDescription = "Close full-size photo", tint = Color.White)
+                }
+            }
+        }
+    }
+
+    if (showFamilyGifPicker) {
+        Dialog(onDismissRequest = { if (!familyGifLoading) showFamilyGifPicker = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Surface(modifier = Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.78f),
+                shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surface) {
+                Column(Modifier.fillMaxSize().padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("GIFs · Powered by GIPHY", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        IconButton(onClick = { showFamilyGifPicker = false }) { Icon(Icons.Default.Close, contentDescription = "Close GIF picker") }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(value = familyGifQuery, onValueChange = { familyGifQuery = it },
+                            modifier = Modifier.weight(1f), singleLine = true, placeholder = { Text("Search GIFs") })
+                        Button(onClick = { kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch { searchFamilyGifs(familyGifQuery) } },
+                            enabled = !familyGifLoading) { Text("Search") }
+                    }
+                    when {
+                        familyGifLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                        familyGifError.isNotBlank() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(familyGifError, color = MaterialTheme.colorScheme.error) }
+                        else -> LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(familyGifResults) { gif ->
+                                AsyncImage(model = gif.first, contentDescription = "Select GIF",
+                                    modifier = Modifier.fillMaxWidth().height(125.dp).clip(RoundedCornerShape(10.dp))
+                                        .clickable(enabled = !sending) { sendFamilyGif(gif) }, contentScale = ContentScale.Crop)
+                            }
+                        }
+                    }
                 }
             }
         }
