@@ -2700,7 +2700,7 @@ service cloud.firestore {
               getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.giftTransactionId)).data.quantity == request.resource.data.giftQuantity &&
               getAfter(/databases/$(database)/documents/gift_transactions/$(request.resource.data.giftTransactionId)).data.familyId == familyId &&
               request.resource.data.recipientId in get(/databases/$(database)/documents/families/$(familyId)).data.memberIds
-            : (request.resource.data.text.size() > 0 || ('imageData' in request.resource.data) || ('voiceData' in request.resource.data))) &&
+            : (request.resource.data.text.size() > 0 || ('imageData' in request.resource.data) || ('voiceData' in request.resource.data) || (request.resource.data.type == 'GIF' && 'gifUrl' in request.resource.data))) &&
           request.resource.data.createdAt == request.time;
         allow update: if isFamilyMember() && (
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedFor']) &&
