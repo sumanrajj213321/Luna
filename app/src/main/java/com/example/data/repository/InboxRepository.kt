@@ -392,7 +392,10 @@ class InboxRepository(
                     // Notification failure must not block the chat message.
                 }
             }
-            ChatPushNotifier.notify("conversation", conversation.id, msgRef.id)
+            // The GIF message and in-app notification documents are already persisted above.
+        // Do not make GIF delivery depend on the optional push-worker network request:
+        // that request can be cancelled when the chat screen leaves composition and
+        // incorrectly surface "GIF send failed" after the message was saved.
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
