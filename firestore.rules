@@ -2665,7 +2665,7 @@ service cloud.firestore {
             'voiceData', 'voiceDurationMs', 'replyToId', 'replyToSenderId',
             'replyToSenderName', 'replyToText', 'createdAt',
             'recipientId', 'recipientName', 'giftId', 'giftName', 'giftCoins',
-            'giftQuantity', 'giftTransactionId'
+            'giftQuantity', 'giftTransactionId', 'gifUrl', 'gifId'
           ]) &&
           request.resource.data.senderId == request.auth.uid &&
           request.resource.data.senderName is string &&
@@ -2674,7 +2674,9 @@ service cloud.firestore {
           (!('senderAvatarUrl' in request.resource.data) || (request.resource.data.senderAvatarUrl is string && request.resource.data.senderAvatarUrl.size() <= 500)) &&
           request.resource.data.text is string &&
           request.resource.data.text.size() <= 1000 &&
-          (!('type' in request.resource.data) || request.resource.data.type in ['TEXT', 'IMAGE', 'VOICE', 'GIFT']) &&
+          (!('type' in request.resource.data) || request.resource.data.type in ['TEXT', 'IMAGE', 'VOICE', 'GIFT', 'GIF']) &&
+          (!('gifUrl' in request.resource.data) || (request.resource.data.gifUrl is string && request.resource.data.gifUrl.size() <= 600 && request.resource.data.gifUrl.matches('https://.*giphy\\.com/.*'))) &&
+          (!('gifId' in request.resource.data) || (request.resource.data.gifId is string && request.resource.data.gifId.size() <= 80)) &&
           (!('imageData' in request.resource.data) || (request.resource.data.imageData is string && request.resource.data.imageData.size() <= 819200)) &&
           (!('voiceData' in request.resource.data) || (request.resource.data.voiceData is string && request.resource.data.voiceData.size() <= 700000)) &&
           (!('voiceDurationMs' in request.resource.data) || (request.resource.data.voiceDurationMs is int && request.resource.data.voiceDurationMs >= 0 && request.resource.data.voiceDurationMs <= 120000)) &&
