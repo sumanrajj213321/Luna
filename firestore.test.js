@@ -2772,3 +2772,58 @@ test("Family Chat gifts atomically debit coins, update EXP, and create the gift 
 
   await assertSucceeds(batch.commit());
 });
+
+
+test("Direct and group GIF messages are accepted for conversation participants", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const directId = [ALICE_UID, BOB_UID].sort().join("_");
+  const groupId = "gif_group_test_1";
+  const parent = {
+    conversationType: "DIRECT",
+    groupName: "",
+    groupAvatarUrl: "",
+    ownerId: "",
+    adminIds: [],
+    participantIds: [ALICE_UID, BOB_UID].sort(),
+    participantNames: { [ALICE_UID]: "Alice", [BOB_UID]: "Bob" },
+    participantAvatars: { [ALICE_UID]: "", [BOB_UID]: "" },
+    lastMessage: "Conversation started",
+    lastSenderId: ALICE_UID,
+    unreadBy: [],
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  };
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const admin = ctx.firestore();
+    await admin.collection("conversations").doc(directId).set(parent);
+    await admin.collection("conversations").doc(groupId).set({
+      ...parent, conversationType: "GROUP", ownerId: ALICE_UID,
+      adminIds: [ALICE_UID], groupName: "GIF test",
+      participantIds: [ALICE_UID, BOB_UID],
+    });
+  });
+  const gifPayload = {
+    participantIds: [ALICE_UID, BOB_UID].sort(),
+    senderId: ALICE_UID,
+    senderName: "Alice",
+    senderAvatarUrl: "",
+    type: "GIF",
+    text: "",
+    gifUrl: "https://media.giphy.com/media/test123/giphy.gif",
+    gifId: "test123",
+    read: false,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+  };
+  await assertSucceeds(
+    aliceDb.collection("conversations").doc(directId)
+      .collection("messages").doc("direct_gif_test_1").set(gifPayload)
+  );
+  await assertSucceeds(
+    aliceDb.collection("conversations").doc(groupId)
+      .collection("messages").doc("group_gif_test_1").set({
+        ...gifPayload,
+        participantIds: [ALICE_UID, BOB_UID],
+      })
+  );
+});
