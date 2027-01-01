@@ -4044,7 +4044,8 @@ fun FamilyInboxChatScreen(
             "senderId" to currentUser.userId, "senderName" to currentUser.username,
             "senderAvatarUrl" to currentUser.avatarUrl, "text" to "", "type" to "GIF",
             "gifUrl" to gif.first, "gifId" to gif.second.take(80),
-            "createdAt" to FieldValue.serverTimestamp()
+            // Keep the timestamp immediately queryable by the ordered live listener.
+            "createdAt" to Timestamp.now()
         )
         replyTarget?.let { target ->
             payload["replyToId"] = target["messageId"] as? String ?: ""
