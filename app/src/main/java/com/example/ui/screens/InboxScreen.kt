@@ -3969,7 +3969,26 @@ fun FamilyInboxChatScreen(
             .orderBy("createdAt", Query.Direction.ASCENDING).limitToLast(100)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) sendError = error.localizedMessage ?: "Could not load Family messages."
-                else messages = snapshot?.documents?.mapNotNull { doc -> doc.data?.plus("messageId" to doc.id) }.orEmpty()
+                else messages = snapshot?.documents
+                    ?.mapNotNull { doc ->
+                        doc.data?.toMutableMap()?.apply {
+                            // Resolve pending serverTimestamp values consistently with
+                            // the Direct/Group message observer before rendering/sorting.
+                            doc.getTimestamp(
+                                "createdAt",
+                                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                            )?.let { put("createdAt", it) }
+                            put("messageId", doc.id)
+                        }
+                    }
+                    ?.sortedWith(
+                        compareBy<Map<String, Any?>> {
+                            (it["createdAt"] as? Timestamp)?.seconds ?: Long.MAX_VALUE
+                        }.thenBy {
+                            (it["createdAt"] as? Timestamp)?.nanoseconds ?: Int.MAX_VALUE
+                        }
+                    )
+                    .orEmpty()
             }
         onDispose {
             listener.remove()
