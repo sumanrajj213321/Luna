@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
+import android.util.Log
 import java.io.ByteArrayOutputStream
 import com.example.R
 import com.example.data.firebase.OperationType
@@ -839,6 +840,8 @@ class InboxRepository(
 
     suspend fun sendGifMessage(conversation: Conversation, sender: UserProfile, gifUrl: String, gifId: String, replyTo: DirectMessage? = null): Result<Unit> = runCatching {
         val uid = requireUserId()
+        val authUid = auth.currentUser?.uid
+        Log.i("YunaGifDiag", "GIF_START conversationId=${conversation.id} authUid=$authUid senderUid=${sender.userId} modelHasUid=${uid in conversation.participantIds}")
         require(uid == sender.userId && uid in conversation.participantIds) { "You are not a member of this conversation." }
         val safeUrl = gifUrl.trim()
         require(safeUrl.startsWith("https://") && safeUrl.length <= 600 && safeUrl.contains("giphy.com/")) { "Invalid GIF URL." }
@@ -859,8 +862,10 @@ class InboxRepository(
         @Suppress("UNCHECKED_CAST")
         val currentParticipantIds = (latestConversation.get("participantIds") as? List<String>)
             ?: emptyList()
+        val parentHasUid = uid in currentParticipantIds
+        Log.i("YunaGifDiag", "GIF_PARENT conversationId=${conversation.id} exists=${latestConversation.exists()} authUid=$authUid parentHasUid=$parentHasUid participantCount=${currentParticipantIds.size} parentUidMatch=${currentParticipantIds == conversation.participantIds}")
         check(currentParticipantIds.isNotEmpty() && currentParticipantIds.size <= 50 &&
-              currentParticipantIds.all { it.isNotBlank() } && uid in currentParticipantIds) {
+              currentParticipantIds.all { it.isNotBlank() } && parentHasUid) {
             "You are no longer a member of this conversation."
         }
         val msgRef = convRef.collection("messages").document()
@@ -893,9 +898,12 @@ class InboxRepository(
         // cannot roll back the message in the same atomic batch.
         try {
             msgRef.set(data).await()
+            Log.i("YunaGifDiag", "GIF_WRITE_OK conversationId=${conversation.id} messageId=${msgRef.id}")
         } catch (e: Exception) {
+            val firestoreCode = (e as? com.google.firebase.firestore.FirebaseFirestoreException)?.code?.name ?: "NOT_FIRESTORE_EXCEPTION"
+            Log.e("YunaGifDiag", "GIF_WRITE_DENIED conversationId=${conversation.id} messageId=${msgRef.id} authUid=$authUid senderUid=$uid parentHasUid=$parentHasUid participantCount=${currentParticipantIds.size} firestoreCode=$firestoreCode exception=${e.javaClass.simpleName} message=${e.localizedMessage}", e)
             throw IllegalStateException(
-                "GIF message write denied at conversations/${conversation.id}/messages: ${e.localizedMessage}", e
+                "GIF message write denied ($firestoreCode) at conversations/${conversation.id}/messages: ${e.localizedMessage}", e
             )
         }
         try {
