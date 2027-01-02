@@ -2815,6 +2815,10 @@ test("Direct and group GIF messages are accepted for conversation participants",
     read: false,
     createdAt: firebase.firestore.FieldValue.serverTimestamp(),
   };
+  // Exercise the same parent-document access used by the client inbox flow,
+  // then the exact GIF message create for both direct and group conversations.
+  await assertSucceeds(aliceDb.collection("conversations").doc(directId).get());
+  await assertSucceeds(aliceDb.collection("conversations").doc(groupId).get());
   await assertSucceeds(
     aliceDb.collection("conversations").doc(directId)
       .collection("messages").doc("direct_gif_test_1").set(gifPayload)
