@@ -875,9 +875,10 @@ class InboxRepository(
             "gifUrl" to safeUrl,
             "gifId" to gifId.take(80),
             "read" to false,
-            // Firestore rules require createdAt <= request.time. A device clock
-            // can be ahead, so use the server timestamp for reliable acceptance.
-            "createdAt" to FieldValue.serverTimestamp()
+            // Use a concrete Firestore timestamp for GIF creates. This avoids
+            // server-timestamp transform evaluation differences on message-create
+            // rules while keeping the field sortable by the existing inbox listener.
+            "createdAt" to com.google.firebase.Timestamp.now()
         )
         if (sender.gender in listOf("UNSPECIFIED", "FEMALE", "MALE", "NON_BINARY")) data["senderGender"] = sender.gender
         if (replyTo != null) {
