@@ -207,19 +207,13 @@ service cloud.firestore {
 
 
 
-    // GIF messages use a focused schema; membership is verified against the
-    // authoritative parent conversation in the create rule.
+    // GIF authorization depends on authenticated conversation membership.
+    // Optional presentation metadata must not prevent a valid GIF from sending.
     function isValidGifMessage(data) {
       return data.type == 'GIF' &&
              data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
              data.gifUrl is string && data.gifUrl.size() <= 600 &&
-             data.gifUrl.matches('https://.*giphy\\.com/.*') &&
-             data.text is string && data.text.size() <= 1000 &&
-             (!('gifId' in data) || (data.gifId is string && data.gifId.size() <= 80)) &&
-             (!('senderName' in data) || (data.senderName is string && data.senderName.size() <= 60)) &&
-             (!('senderAvatarUrl' in data) || (data.senderAvatarUrl is string && data.senderAvatarUrl.size() <= 500)) &&
-             (!('senderGender' in data) || data.senderGender in ['UNSPECIFIED', 'FEMALE', 'MALE', 'NON_BINARY']) &&
-             data.read is bool;
+             data.gifUrl.matches('https://.*giphy\\.com/.*');
     }
 
     function isValidDirectMessage(data) {
