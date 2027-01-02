@@ -846,19 +846,14 @@ class InboxRepository(
             require(replyTo.id.isNotBlank() && replyTo.senderId in conversation.participantIds) { "The message you are replying to is no longer available." }
         }
         val convRef = db.collection("conversations").document(conversation.id)
-        // Use the latest server-side membership list. The screen's Conversation
-        // model can be stale after group membership changes, and Firestore rules
-        // require the message participantIds to exactly match the parent document.
-        val latestConversation = try {
-            convRef.get().await()
-        } catch (e: Exception) {
-            throw IllegalStateException("GIF conversation read denied: ${e.localizedMessage}", e)
+        // The Conversation instance is supplied by the live, participant-scoped
+        // inbox listener. Avoid an extra parent-document read on every GIF send;
+        // Firestore rules still verify membership and require this list to match
+        // the authoritative parent document atomically with the message create.
+        val currentParticipantIds = conversation.participantIds.distinct().take(50)
+        check(currentParticipantIds.isNotEmpty() && uid in currentParticipantIds) {
+            "You are no longer a member of this conversation."
         }
-        check(latestConversation.exists()) { "This conversation no longer exists." }
-        @Suppress("UNCHECKED_CAST")
-        val currentParticipantIds = (latestConversation.get("participantIds") as? List<String>)
-            ?.distinct()?.take(50) ?: emptyList()
-        check(uid in currentParticipantIds) { "You are no longer a member of this conversation." }
         val msgRef = convRef.collection("messages").document()
         val recipients = currentParticipantIds.filter { it != uid }.take(49)
         val data = mutableMapOf<String, Any>(
