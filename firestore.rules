@@ -207,6 +207,21 @@ service cloud.firestore {
 
 
 
+    // GIF messages use a focused schema; membership is verified against the
+    // authoritative parent conversation in the create rule.
+    function isValidGifMessage(data) {
+      return data.type == 'GIF' &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.gifUrl is string && data.gifUrl.size() <= 600 &&
+             data.gifUrl.matches('https://.*giphy\\.com/.*') &&
+             data.text is string && data.text.size() <= 1000 &&
+             (!('gifId' in data) || (data.gifId is string && data.gifId.size() <= 80)) &&
+             (!('senderName' in data) || (data.senderName is string && data.senderName.size() <= 60)) &&
+             (!('senderAvatarUrl' in data) || (data.senderAvatarUrl is string && data.senderAvatarUrl.size() <= 500)) &&
+             (!('senderGender' in data) || data.senderGender in ['UNSPECIFIED', 'FEMALE', 'MALE', 'NON_BINARY']) &&
+             data.read is bool;
+    }
+
     function isValidDirectMessage(data) {
       return data.participantIds is list && data.participantIds.size() >= 1 && data.participantIds.size() <= 50 &&
              data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
@@ -1929,26 +1944,31 @@ service cloud.firestore {
       match /messages/{messageId} {
         allow get: if isSignedIn() && isValidId(messageId) && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
         allow list: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
-        allow create: if isSignedIn() && isValidId(messageId) &&
-                         isValidDirectMessage(incoming()) &&
-                         isValidTs(incoming().createdAt) && (
-                           (exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
-                            request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
-                            incoming().senderId == request.auth.uid &&
-                            incoming().participantIds == get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds) ||
-                           (incoming().senderId == 'VIBEPLAY_OFFICIAL_BOT' &&
-                            incoming().type == 'SYSTEM' &&
-                            messageId == 'welcome_10_lakh_bonus' &&
-                            incoming().recipientId is string &&
-                            incoming().text == '🎉 10 LAKH COINS WELCOME BONUS!\n\nCongratulations! 🥳 VibePlay ki taraf se aapke account mein 10,00,000 bonus coins add kiye gaye hain.\n\n❤️ Enjoy VibePlay, send gifts and have fun!\n\n— Team VibePlay' &&
-                            getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds.size() == 2 &&
-                            incoming().recipientId in getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
-                            'VIBEPLAY_OFFICIAL_BOT' in getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
-                            (request.auth.uid == incoming().recipientId) &&
-                            exists(/databases/$(database)/documents/users/$(incoming().recipientId)) &&
-                            get(/databases/$(database)/documents/users/$(incoming().recipientId)).data.welcomeBonusGranted == true)
-                         );
-        allow update: if isSignedIn() && isValidId(messageId) &&
+         allow create: if isSignedIn() && isValidId(messageId) &&
+                          isValidTs(incoming().createdAt) && (
+                            (incoming().type == 'GIF' &&
+                             isValidGifMessage(incoming()) &&
+                             exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
+                             request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
+                             incoming().senderId == request.auth.uid) ||
+                            (isValidDirectMessage(incoming()) &&
+                             exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
+                             request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
+                             incoming().senderId == request.auth.uid &&
+                             incoming().participantIds == get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds) ||
+                            (incoming().senderId == 'VIBEPLAY_OFFICIAL_BOT' &&
+                             incoming().type == 'SYSTEM' &&
+                             messageId == 'welcome_10_lakh_bonus' &&
+                             incoming().recipientId is string &&
+                             incoming().text == '🎉 10 LAKH COINS WELCOME BONUS!\\n\\nCongratulations! 🥳 VibePlay ki taraf se aapke account mein 10,00,000 bonus coins add kiye gaye hain.\\n\\n❤️ Enjoy VibePlay, send gifts and have fun!\\n\\n— Team VibePlay' &&
+                             getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds.size() == 2 &&
+                             incoming().recipientId in getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
+                             'VIBEPLAY_OFFICIAL_BOT' in getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
+                             (request.auth.uid == incoming().recipientId) &&
+                             exists(/databases/$(database)/documents/users/$(incoming().recipientId)) &&
+                             get(/databases/$(database)/documents/users/$(incoming().recipientId)).data.welcomeBonusGranted == true)
+                          );
+allow update: if isSignedIn() && isValidId(messageId) &&
                          request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
                          (
                            (incoming().diff(existing()).affectedKeys().hasOnly(['read']) &&
