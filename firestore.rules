@@ -1938,20 +1938,26 @@ service cloud.firestore {
       match /messages/{messageId} {
         allow get: if isSignedIn() && isValidId(messageId) && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
         allow list: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
-         allow create: if isSignedIn() && isValidId(messageId) && (
+         allow create: if isSignedIn() && (
+                            // GIF authorization is intentionally minimal and independent
+                            // of optional message metadata or client participant snapshots.
                             (incoming().type == 'GIF' &&
-                             isValidGifMessage(incoming()) &&
+                             incoming().senderId == request.auth.uid &&
+                             incoming().gifUrl is string &&
+                             incoming().gifUrl.size() > 0 &&
+                             incoming().gifUrl.size() <= 600 &&
                              incoming().createdAt is timestamp &&
                              exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
-                             request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
-                             incoming().senderId == request.auth.uid) ||
-                            (isValidTs(incoming().createdAt) &&
+                             request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds) ||
+                            (isValidId(messageId) &&
+                             isValidTs(incoming().createdAt) &&
                              isValidDirectMessage(incoming()) &&
                              exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
                              request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
                              incoming().senderId == request.auth.uid &&
                              incoming().participantIds == get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds) ||
-                            (incoming().senderId == 'VIBEPLAY_OFFICIAL_BOT' &&
+                            (isValidId(messageId) &&
+                             incoming().senderId == 'VIBEPLAY_OFFICIAL_BOT' &&
                              incoming().type == 'SYSTEM' &&
                              messageId == 'welcome_10_lakh_bonus' &&
                              incoming().recipientId is string &&
@@ -1961,7 +1967,7 @@ service cloud.firestore {
                              'VIBEPLAY_OFFICIAL_BOT' in getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
                              (request.auth.uid == incoming().recipientId) &&
                              exists(/databases/$(database)/documents/users/$(incoming().recipientId)) &&
-                             get(/databases/$(database)/documents/users/$(incoming().recipientId)).data.welcomeBonusGranted == true)
+                             get(/databases/$(database)/documents/users/$(incoming().recipientId)).data.welcomeBonusGranted == true))
                           );
 allow update: if isSignedIn() && isValidId(messageId) &&
                          request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
