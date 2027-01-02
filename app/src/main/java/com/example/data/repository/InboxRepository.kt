@@ -849,7 +849,11 @@ class InboxRepository(
         // Use the latest server-side membership list. The screen's Conversation
         // model can be stale after group membership changes, and Firestore rules
         // require the message participantIds to exactly match the parent document.
-        val latestConversation = convRef.get().await()
+        val latestConversation = try {
+            convRef.get().await()
+        } catch (e: Exception) {
+            throw IllegalStateException("GIF conversation read denied: ${e.localizedMessage}", e)
+        }
         check(latestConversation.exists()) { "This conversation no longer exists." }
         @Suppress("UNCHECKED_CAST")
         val currentParticipantIds = (latestConversation.get("participantIds") as? List<String>)
@@ -882,7 +886,13 @@ class InboxRepository(
         val updatedAvatars = conversation.participantAvatars.toMutableMap().apply { put(uid, sender.avatarUrl.take(500)) }
         // Write the GIF message independently so a denied conversation-summary update
         // cannot roll back the message in the same atomic batch.
-        msgRef.set(data).await()
+        try {
+            msgRef.set(data).await()
+        } catch (e: Exception) {
+            throw IllegalStateException(
+                "GIF message write denied at conversations/${conversation.id}/messages: ${e.localizedMessage}", e
+            )
+        }
         try {
             convRef.update(mapOf(
                 "participantNames" to updatedNames,
