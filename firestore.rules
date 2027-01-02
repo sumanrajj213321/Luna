@@ -1938,14 +1938,15 @@ service cloud.firestore {
       match /messages/{messageId} {
         allow get: if isSignedIn() && isValidId(messageId) && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
         allow list: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
-         allow create: if isSignedIn() && isValidId(messageId) &&
-                          isValidTs(incoming().createdAt) && (
+         allow create: if isSignedIn() && isValidId(messageId) && (
                             (incoming().type == 'GIF' &&
                              isValidGifMessage(incoming()) &&
+                             incoming().createdAt is timestamp &&
                              exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
                              request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
                              incoming().senderId == request.auth.uid) ||
-                            (isValidDirectMessage(incoming()) &&
+                            (isValidTs(incoming().createdAt) &&
+                             isValidDirectMessage(incoming()) &&
                              exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
                              request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
                              incoming().senderId == request.auth.uid &&
