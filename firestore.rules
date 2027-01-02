@@ -1967,7 +1967,7 @@ service cloud.firestore {
                              'VIBEPLAY_OFFICIAL_BOT' in getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
                              (request.auth.uid == incoming().recipientId) &&
                              exists(/databases/$(database)/documents/users/$(incoming().recipientId)) &&
-                             get(/databases/$(database)/documents/users/$(incoming().recipientId)).data.welcomeBonusGranted == true))
+                             get(/databases/$(database)/documents/users/$(incoming().recipientId)).data.welcomeBonusGranted == true)
                           );
 allow update: if isSignedIn() && isValidId(messageId) &&
                          request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
