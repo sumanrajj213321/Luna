@@ -902,8 +902,11 @@ class InboxRepository(
         } catch (e: Exception) {
             val firestoreCode = (e as? com.google.firebase.firestore.FirebaseFirestoreException)?.code?.name ?: "NOT_FIRESTORE_EXCEPTION"
             Log.e("YunaGifDiag", "GIF_WRITE_DENIED conversationId=${conversation.id} messageId=${msgRef.id} authUid=$authUid senderUid=$uid parentHasUid=$parentHasUid participantCount=${currentParticipantIds.size} firestoreCode=$firestoreCode exception=${e.javaClass.simpleName} message=${e.localizedMessage}", e)
+            val authMatchesSender = authUid == uid
+            val modelMembership = uid in conversation.participantIds
+            val parentMembership = uid in currentParticipantIds
             throw IllegalStateException(
-                "GIF message write denied ($firestoreCode) at conversations/${conversation.id}/messages: ${e.localizedMessage}", e
+                "GIF_DIAG code=$firestoreCode authMatchesSender=$authMatchesSender modelMembership=$modelMembership parentMembership=$parentMembership participantCount=${currentParticipantIds.size}. Message write denied: ${e.localizedMessage}", e
             )
         }
         try {
