@@ -1946,8 +1946,6 @@ service cloud.firestore {
                              incoming().gifUrl is string &&
                              incoming().gifUrl.size() > 0 &&
                              incoming().gifUrl.size() <= 600 &&
-                             incoming().createdAt is timestamp &&
-                             exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
                              request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds) ||
                             (isValidId(messageId) &&
                              isValidTs(incoming().createdAt) &&
