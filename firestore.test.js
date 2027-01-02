@@ -2830,4 +2830,34 @@ test("Direct and group GIF messages are accepted for conversation participants",
         participantIds: [ALICE_UID, BOB_UID],
       })
   );
+
+  // GIF creation is authorized by the authenticated sender's membership in
+  // the authoritative parent conversation, not a client-copied participant list.
+  await assertSucceeds(
+    aliceDb.collection("conversations").doc(directId)
+      .collection("messages").doc("direct_gif_without_participant_copy").set({
+        senderId: ALICE_UID,
+        senderName: "Alice",
+        senderAvatarUrl: "",
+        type: "GIF",
+        text: "",
+        gifUrl: "https://media.giphy.com/media/test456/giphy.gif",
+        gifId: "test456",
+        read: false,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      })
+  );
+  const charlieDb = testEnv.authenticatedContext("charlie_uid").firestore();
+  await assertFails(
+    charlieDb.collection("conversations").doc(directId)
+      .collection("messages").doc("outsider_gif_test").set({
+        senderId: "charlie_uid",
+        type: "GIF",
+        text: "",
+        gifUrl: "https://media.giphy.com/media/test789/giphy.gif",
+        gifId: "test789",
+        read: false,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      })
+  );
 });
